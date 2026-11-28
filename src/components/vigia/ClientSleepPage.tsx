@@ -214,6 +214,29 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const [awakenings, setAwakenings] = useState(0);
   const [notes, setNotes] = useState("");
   const [feeling, setFeeling] = useState<WakeFeeling | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  function openForm() {
+    setSaved(null);
+    setMessage(null);
+    setFormOpen(true);
+  }
+  // Botão "Registrar noite" do cabeçalho abre este formulário.
+  useEffect(() => {
+    const open = () => openForm();
+    window.addEventListener("nv-sleep-register", open);
+    return () => window.removeEventListener("nv-sleep-register", open);
+  }, []);
+  /** Dia em que acordou + hora de dormir + hora de acordar; se dormiu "depois" da hora de acordar, foi na véspera. */
+  function setTimes(day: string, bedTime: string, wakeTime: string) {
+    if (!day || !bedTime || !wakeTime) return;
+    const bt = bedTime.slice(0, 5),
+      wt = wakeTime.slice(0, 5);
+    const prev = new Date(Date.parse(day + "T12:00:00Z") - 86_400_000).toISOString().slice(0, 10);
+    setWake(`${day}T${wt}`);
+    setBed(`${bt > wt ? prev : day}T${bt}`);
+  }
   // sensor ao vivo
   const [bpm, setBpm] = useState<number | null>(null);
   const [samples, setSamples] = useState<{ t: number; bpm: number }[]>([]);
@@ -331,8 +354,14 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       ok: true,
       text: "Noite encerrada. Confira os horários, avalie a qualidade e salve o registro.",
     });
+    setSaved(null);
+    setFormOpen(true);
   }
 
+  const draftHours = (() => {
+    const h = (fromLocalInput(wake).getTime() - fromLocalInput(bed).getTime()) / 3_600_000;
+    return Number.isFinite(h) ? h : 0;
+  })();
   async function save() {
     const bedAt = fromLocalInput(bed),
       wakeAt = fromLocalInput(wake);
@@ -353,6 +382,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       ))
     )
       return;
+    setSaving(true);
     const row = {
       sleep_date: acreDateKey(wakeAt),
       bed_at: bedAt.toISOString(),
@@ -371,8 +401,13 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           { ...row, patient_id: patientId, owner_id: ownerId },
           { onConflict: "patient_id,sleep_date" },
         );
-      if (r.error)
-        return setMessage({ ok: false, text: "Não foi possível salvar o registro de sono." });
+      if (r.error) {
+        setSaving(false);
+        return setMessage({
+          ok: false,
+          text: `Não foi possível salvar o registro de sono (${r.error.message}). Tente de novo.`,
+        });
+      }
     } else {
       const list = [
         ...logs.filter((l) => l.sleep_date !== row.sleep_date),
@@ -384,7 +419,12 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         /* indisponível */
       }
     }
+    setSaving(false);
     setMessage({ ok: true, text: `Sono de ${hm(h)} registrado. Nota ${sleepScore(row)}.` });
+    setSaved(
+      `${hm(h)} de sono, de ${clock(bedAt.toISOString())} às ${clock(wakeAt.toISOString())}. Nota do sono: ${sleepScore(row)}.`,
+    );
+    setAwakenings(0);
     setSensorHr(null);
     setNotes("");
     setFeeling(null);
@@ -885,108 +925,245 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       <SleepWakePanel logs={logs} range={range} />
 
       <section
-        className="border border-border bg-card p-3.5 shadow-card"
+        className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-3.5 shadow-card"
         id="nv-sleep-form"
         aria-label="Registrar noite"
         data-register-target="Registrar noite"
       >
-        <h3 className="flex items-center gap-2 text-sm font-bold">
-          <Sparkles size={16} className="text-indigo-500" /> Registrar noite de sono
-        </h3>
-        <div className="mt-2 grid items-end gap-2 text-xs font-semibold sm:grid-cols-2 lg:grid-cols-[1.2fr_1.2fr_5rem_auto_2fr_auto]">
-          <label>
-            Fui dormir
-            <input
-              type="datetime-local"
-              className={field}
-              value={bed}
-              onChange={(e) => setBed(e.target.value)}
-            />
-          </label>
-          <label>
-            Acordei
-            <input
-              type="datetime-local"
-              className={field}
-              value={wake}
-              onChange={(e) => setWake(e.target.value)}
-            />
-          </label>
-          <label>
-            Despertares na noite
-            <input
-              type="number"
-              min={0}
-              max={30}
-              className={field}
-              value={awakenings}
-              onChange={(e) => setAwakenings(Math.max(0, Math.min(30, Number(e.target.value))))}
-            />
-          </label>
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-indigo-500/15 text-indigo-500">
+            <BedDouble size={18} />
+          </span>
           <div>
-            Qualidade percebida
-            <div
-              className="mt-1 flex h-9 items-center"
-              role="group"
-              aria-label="Qualidade de 1 a 5"
-            >
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={quality >= n}
-                  aria-label={`${n} de 5`}
-                  onClick={() => setQuality(n)}
-                  className="grid size-8 place-items-center hover:bg-muted"
-                >
-                  <Star
-                    size={19}
-                    className={
-                      quality >= n ? "fill-amber-400 text-amber-400" : "text-muted-foreground"
-                    }
-                  />
-                </button>
-              ))}
-            </div>
+            <h3 className="text-sm font-bold">Registrar noite de sono</h3>
+            <p className="text-xs text-muted-foreground">
+              Hora que dormiu, hora que acordou e como se sentiu.
+            </p>
           </div>
-          <label>
-            Observações
-            <input
-              className={field}
-              maxLength={300}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ex.: café à noite, treino tarde, quarto quente"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => void save()}
-            className="inline-flex h-9 items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-500 px-4 text-xs font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97]"
-          >
-            <Save size={15} /> Salvar noite
-          </button>
         </div>
-        <WakeFeelingCards value={feeling} onChange={setFeeling} />
-        {sensorHr && (
-          <p className="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-700 dark:text-rose-300">
-            Dados do sensor nesta noite: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm. Serão
-            salvos junto com o registro.
-          </p>
-        )}
-        {message && (
+        <button
+          type="button"
+          onClick={() => openForm()}
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-4 text-sm font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97]"
+        >
+          <Moon size={16} /> Registrar noite
+        </button>
+        {message && !formOpen && (
           <p
             role="status"
-            className={`mt-3 rounded-xl px-3 py-2 text-sm font-medium ${message.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
+            className={`basis-full rounded-xl px-3 py-2 text-sm font-medium ${message.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
           >
             {message.text}
           </p>
         )}
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          A nota do sono é uma estimativa educativa (duração, qualidade percebida e despertares).
-          Não substitui avaliação médica nem exame do sono.
-        </p>
       </section>
+
+      {formOpen && (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-black/60 p-3 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="nv-sleep-dialog-title"
+          onKeyDown={(e) => e.key === "Escape" && setFormOpen(false)}
+          onClick={(e) => e.target === e.currentTarget && setFormOpen(false)}
+        >
+          <div className="nv-sleep-pop flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
+            <div className="nv-dark relative h-28 shrink-0 overflow-hidden bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] px-5 pt-5 text-white">
+              <div
+                aria-hidden="true"
+                className="nv-moon pointer-events-none absolute right-6 top-4 size-16 rounded-full bg-amber-100/90 shadow-[inset_-10px_-4px_0_rgba(30,27,75,.55),0_0_40px_rgba(253,230,138,.35)]"
+              />
+              <div
+                aria-hidden="true"
+                className="nv-stars pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(1.5px 1.5px at 10% 30%, #fff, transparent), radial-gradient(1px 1px at 30% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 52% 40%, #fff, transparent), radial-gradient(1px 1px at 68% 20%, #fff, transparent), radial-gradient(1px 1px at 44% 75%, #fff, transparent), radial-gradient(1.5px 1.5px at 20% 80%, #fff, transparent)",
+                }}
+              />
+              <p className="relative text-xs font-semibold text-white/70">Monitoramento do sono</p>
+              <h2
+                id="nv-sleep-dialog-title"
+                className="relative font-display text-xl font-extrabold"
+              >
+                Como foi sua noite?
+              </h2>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setFormOpen(false)}
+                className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-black/30 text-white hover:bg-black/50"
+              >
+                ×
+              </button>
+            </div>
+
+            {saved ? (
+              <div className="flex flex-col items-center gap-3 px-6 py-8 text-center" role="status">
+                <span className="nv-sleep-check grid size-16 place-items-center rounded-full bg-emerald-500 text-3xl text-white">
+                  ✓
+                </span>
+                <p className="text-lg font-extrabold">Noite registrada</p>
+                <p className="text-sm text-muted-foreground">{saved}</p>
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(false)}
+                  className="mt-2 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                >
+                  Concluir
+                </button>
+              </div>
+            ) : (
+              <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5">
+                <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
+                  <label className="col-span-3 sm:col-span-1">
+                    Dia em que acordou
+                    <input
+                      type="date"
+                      className={field + " rounded-lg"}
+                      value={wake.slice(0, 10)}
+                      max={acreDateKey()}
+                      onChange={(e) => setTimes(e.target.value, bed.slice(11), wake.slice(11))}
+                    />
+                  </label>
+                  <label className="col-span-3 sm:col-span-1 max-sm:col-span-1">
+                    <span className="inline-flex items-center gap-1">
+                      <BedDouble size={13} /> Fui dormir
+                    </span>
+                    <input
+                      type="time"
+                      className={field + " rounded-lg"}
+                      value={bed.slice(11, 16)}
+                      onChange={(e) => setTimes(wake.slice(0, 10), e.target.value, wake.slice(11))}
+                    />
+                  </label>
+                  <label className="col-span-2 sm:col-span-1">
+                    <span className="inline-flex items-center gap-1">
+                      <Sunrise size={13} /> Acordei
+                    </span>
+                    <input
+                      type="time"
+                      className={field + " rounded-lg"}
+                      value={wake.slice(11, 16)}
+                      onChange={(e) => setTimes(wake.slice(0, 10), bed.slice(11), e.target.value)}
+                    />
+                  </label>
+                </div>
+                <p className="-mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs">
+                  {draftHours > 0 ? (
+                    <>
+                      Dormiu <b>{hm(draftHours)}</b> · de {bed.slice(8, 10)}/{bed.slice(5, 7)} às{" "}
+                      {bed.slice(11, 16)} até {wake.slice(8, 10)}/{wake.slice(5, 7)} às{" "}
+                      {wake.slice(11, 16)}
+                    </>
+                  ) : (
+                    "Escolha a hora que dormiu e a hora que acordou."
+                  )}
+                </p>
+
+                <WakeFeelingCards value={feeling} onChange={setFeeling} />
+
+                <div className="grid grid-cols-2 gap-3 text-xs font-semibold">
+                  <div>
+                    Qualidade do sono
+                    <div className="mt-1 flex" role="group" aria-label="Qualidade de 1 a 5">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          aria-pressed={quality >= n}
+                          aria-label={`${n} de 5`}
+                          onClick={() => setQuality(n)}
+                          className="grid size-8 place-items-center rounded-md hover:bg-muted"
+                        >
+                          <Star
+                            size={20}
+                            className={
+                              quality >= n
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-muted-foreground"
+                            }
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    Acordou durante a noite
+                    <div className="mt-1 flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Menos"
+                        onClick={() => setAwakenings((v) => Math.max(0, v - 1))}
+                        className="grid size-8 place-items-center rounded-lg border border-border text-base hover:bg-muted"
+                      >
+                        −
+                      </button>
+                      <span className="w-14 text-center text-sm font-bold tabular-nums">
+                        {awakenings} {awakenings === 1 ? "vez" : "vezes"}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Mais"
+                        onClick={() => setAwakenings((v) => Math.min(30, v + 1))}
+                        className="grid size-8 place-items-center rounded-lg border border-border text-base hover:bg-muted"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <label className="text-xs font-semibold">
+                  Observações (opcional)
+                  <input
+                    className={field + " rounded-lg"}
+                    maxLength={240}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Ex.: café à noite, treino tarde, quarto quente"
+                  />
+                </label>
+
+                {sensorHr && (
+                  <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
+                    Sensor: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm. Entram junto com o
+                    registro.
+                  </p>
+                )}
+                {message && !message.ok && (
+                  <p
+                    role="alert"
+                    className="rounded-xl bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive"
+                  >
+                    {message.text}
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormOpen(false)}
+                    className="h-11 flex-1 rounded-xl border border-border text-sm font-bold hover:bg-muted"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void save()}
+                    className="inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 text-sm font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97] disabled:opacity-60"
+                  >
+                    <Save size={16} /> {saving ? "Salvando…" : "Salvar noite"}
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  A nota do sono é uma estimativa educativa. Não substitui avaliação médica.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <DayDetailDialog
         patientId={patientId}
         ownerId={ownerId}

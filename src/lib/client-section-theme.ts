@@ -1,5 +1,12 @@
 import {
   Coffee,
+  Dumbbell,
+  GlassWater,
+  Layers,
+  MoonStar,
+  Tablets,
+  Thermometer,
+  Toilet,
   Milk,
   HeartPulse,
   Activity,
@@ -77,7 +84,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   hidratacao: {
     label: "Hidratação",
-    icon: Droplets,
+    icon: GlassWater,
     image: "/images/caredigital-hidratacao.webp",
     position: "50% 45%",
     overlay: "from-sky-950 via-sky-900/80 to-cyan-500/10",
@@ -95,7 +102,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   atividade: {
     label: "Atividade",
-    icon: Activity,
+    icon: Dumbbell,
     image: "/images/painel-atividade.webp",
     position: "50% 60%",
     overlay: "from-orange-950 via-orange-900/80 to-amber-500/10",
@@ -131,7 +138,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   sono: {
     label: "Sono",
-    icon: Moon,
+    icon: MoonStar,
     image: "/images/show-sono.webp",
     position: "50% 35%",
     overlay: "from-indigo-950 via-indigo-900/80 to-violet-600/10",
@@ -140,7 +147,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   integrado: {
     label: "Integrada",
-    icon: Activity,
+    icon: Layers,
     image: "/images/hero-hidratacao.webp",
     position: "50% 45%",
     overlay: "from-teal-950 via-teal-900/80 to-sky-600/10",
@@ -149,7 +156,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   miccao: {
     label: "Micção",
-    icon: Droplets,
+    icon: Toilet,
     image: "/images/hero-hidratacao.webp",
     position: "50% 40%",
     overlay: "from-sky-950 via-sky-900/80 to-cyan-600/10",
@@ -176,7 +183,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   sintomas: {
     label: "Sintomas",
-    icon: Stethoscope,
+    icon: Thermometer,
     image: "/images/caredigital-care-hero.webp",
     position: "55% 30%",
     overlay: "from-rose-950 via-rose-900/80 to-pink-600/10",
@@ -185,7 +192,7 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
   },
   suplementos: {
     label: "Suplementos",
-    icon: Sparkles,
+    icon: Tablets,
     image: "/images/painel-suplementos.webp",
     position: "50% 50%",
     overlay: "from-violet-950 via-purple-900/80 to-amber-500/10",

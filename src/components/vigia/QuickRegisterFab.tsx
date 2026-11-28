@@ -33,6 +33,10 @@ export function QuickRegisterFab({ patientId, area, onRecorded }: Props) {
           : "Registrar dose";
 
   function go() {
+    if (area === "sono") {
+      window.dispatchEvent(new Event("nv-sleep-register"));
+      return;
+    }
     const target = document.querySelector<HTMLElement>("[data-register-target]");
     if (!target) return;
     target.scrollIntoView({ behavior: "smooth", block: "center" });

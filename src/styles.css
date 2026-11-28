@@ -4848,3 +4848,9 @@ main {
 .nv-stars { animation: nv-twinkle 3.2s ease-in-out infinite; }
 .nv-moon { animation: nv-moon-float 6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .nv-stars, .nv-moon { animation: none; } }
+
+/* Janela de registro do sono: entra com leve escala; o check de sucesso aparece com um pulo curto. */
+@keyframes nv-pop-in { from { opacity: 0; transform: scale(.96) translateY(6px) } to { opacity: 1; transform: none } }
+.nv-sleep-pop { animation: nv-pop-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.nv-sleep-check { animation: nv-pop-in 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: reduce) { .nv-sleep-pop, .nv-sleep-check { animation: none; } }

@@ -37,6 +37,12 @@ import {
   Utensils,
   X,
   type LucideIcon,
+  GlassWater,
+  Layers,
+  MoonStar,
+  Tablets,
+  Thermometer,
+  Toilet,
   ShoppingBag,
   Store,
   Users,
@@ -64,6 +70,24 @@ import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
 import { DialogProvider } from "@/lib/dialog";
 
+/** Cor de cada área no menu recolhido: cada ícone fica reconhecível mesmo sem o nome. */
+const RAIL_TINT: Record<string, string> = {
+  medicacao: "#fb7185",
+  suplementos: "#a78bfa",
+  hidratacao: "#38bdf8",
+  alimentacao: "#34d399",
+  atividade: "#fb923c",
+  sono: "#818cf8",
+  "saude-integrada": "#2dd4bf",
+  miccao: "#7dd3fc",
+  cafeina: "#fbbf24",
+  lactose: "#f9a8d4",
+  sintomas: "#f87171",
+  peso: "#e879f9",
+  medidas: "#22d3ee",
+  batimentos: "#fb7185",
+  indicadores: "#2dd4bf",
+};
 type NavItem = { to: string; hash?: string; label: string; icon: LucideIcon };
 type NavGroup = { title: string; items: NavItem[] };
 
@@ -131,16 +155,16 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
       title: "Rotina diária",
       items: [
         section("medicacao", "Medicação", Pill),
-        section("suplementos", "Suplementos", Sparkles),
-        section("hidratacao", "Hidratação", Droplets),
+        section("suplementos", "Suplementos", Tablets),
+        section("hidratacao", "Hidratação", GlassWater),
         section("alimentacao", "Alimentação", Utensils),
-        section("atividade", "Atividade", Activity),
-        section("sono", "Sono", BedDouble),
-        section("integrado", "Saúde integrada", Activity),
-        section("miccao", "Micção", Droplets),
+        section("atividade", "Atividade física", Dumbbell),
+        section("sono", "Sono", MoonStar),
+        section("integrado", "Saúde integrada", Layers),
+        section("miccao", "Micção", Toilet),
         section("cafeina", "Cafeína", Coffee),
         section("lactose", "Lactose", Milk),
-        section("sintomas", "Sintomas", Stethoscope),
+        section("sintomas", "Sintomas", Thermometer),
       ],
     },
     {
@@ -677,6 +701,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
         <span
           className={`nv-rail-icon relative grid size-7 shrink-0 place-items-center rounded-md transition-all duration-300 ${active ? `${theme?.pill ?? "bg-primary"} text-white shadow-[0_8px_20px_-8px_rgba(16,185,129,.85),inset_0_1px_0_rgba(255,255,255,.35)]` : "text-slate-400 group-hover:text-white"}`}
+          style={
+            !active && item.hash && RAIL_TINT[item.hash]
+              ? { color: RAIL_TINT[item.hash] }
+              : undefined
+          }
         >
           <Icon size={18} strokeWidth={1.9} />
         </span>
