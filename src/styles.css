@@ -4854,3 +4854,8 @@ main {
 .nv-sleep-pop { animation: nv-pop-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
 .nv-sleep-check { animation: nv-pop-in 260ms cubic-bezier(0.23, 1, 0.32, 1); }
 @media (prefers-reduced-motion: reduce) { .nv-sleep-pop, .nv-sleep-check { animation: none; } }
+
+/* Vapor do café subindo devagar no cartão de cafeína. */
+@keyframes nv-steam { 0%,100% { opacity: .5; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-3px) } }
+.nv-steam { animation: nv-steam 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nv-steam { animation: none; } }

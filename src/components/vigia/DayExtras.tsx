@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Activity as ActivityIcon,
   Coffee,
@@ -221,6 +221,54 @@ export function SleepCell({
   );
 }
 
+/** Xícara de café com vapor, desenhada em traço. */
+function CoffeeArt() {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      className="h-full w-auto"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        className="nv-steam"
+        d="M44 30c-6-7 6-11 0-19M60 30c-6-7 6-11 0-19M76 30c-6-7 6-11 0-19"
+      />
+      <path
+        d="M24 44h70v22a33 33 0 0 1-33 33h-4a33 33 0 0 1-33-33z"
+        fill="currentColor"
+        fillOpacity=".18"
+      />
+      <path d="M94 52h6a12 12 0 0 1 0 24h-8" />
+      <path d="M14 108h92" />
+    </svg>
+  );
+}
+
+/** Garrafa e copo de leite, desenhados em traço. */
+function MilkArt() {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      className="h-full w-auto"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M32 12h22v12l8 14v68H24V38l8-14z" />
+      <path d="M24 60h38v46H24z" fill="currentColor" fillOpacity=".2" stroke="none" />
+      <path d="M32 24h22" />
+      <path d="M74 54h30l-4 52H78z" />
+      <path d="M76 74h26l-2 32H78z" fill="currentColor" fillOpacity=".2" stroke="none" />
+    </svg>
+  );
+}
+
 type Tile = {
   key: string;
   label: string;
@@ -235,6 +283,8 @@ type Tile = {
   fmt: (v: number) => string;
   empty: string;
   photo?: string;
+  /** Ilustração própria (quando não há foto que combine). */
+  art?: ReactNode;
 };
 
 /** Sono, micção, cafeína e lactose em destaque, no mesmo formato dos cartões grandes do painel. */
@@ -280,7 +330,7 @@ export function DayExtras({
       alert: caf > DEFAULT_LIMIT_MG,
       fmt: (v) => `${v} mg`,
       empty: "Registrar cafeína",
-      photo: "/images/caredigital-alimentacao.webp",
+      art: <CoffeeArt />,
     },
     {
       key: "lactose",
@@ -293,7 +343,7 @@ export function DayExtras({
       pct: null,
       fmt: (v) => `${v} sintomas`,
       empty: "Registrar sintoma",
-      photo: "/images/caredigital-alimentacao.webp",
+      art: <MilkArt />,
     },
     {
       key: "atividade",
@@ -323,6 +373,15 @@ export function DayExtras({
             className={`group relative flex min-w-0 flex-col gap-2 overflow-hidden p-4 text-left transition-colors hover:bg-white/[.05] ${i % 2 === 0 ? "border-r border-white/10" : "xl:border-r xl:border-white/10"} ${i > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} last:border-r-0`}
           >
             {t.photo && <CellPhoto src={t.photo} />}
+            {t.art && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-3 right-2 h-[115%] opacity-[.22]"
+                style={{ color: t.color }}
+              >
+                {t.art}
+              </span>
+            )}
             <span className="relative flex items-center gap-2 text-xs font-semibold text-slate-300">
               <span
                 className="grid size-7 place-items-center rounded-lg text-white"
@@ -373,7 +432,7 @@ export function DayExtras({
               </span>
             ) : (
               <span
-                className="mt-auto inline-flex h-8 w-fit items-center rounded-full px-3 text-[11px] font-bold text-white transition group-hover:brightness-110"
+                className="relative mt-auto inline-flex h-8 w-fit items-center rounded-full px-3 text-[11px] font-bold text-white transition group-hover:brightness-110"
                 style={{ background: t.color }}
               >
                 + {t.empty}
