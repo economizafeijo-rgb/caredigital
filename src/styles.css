@@ -4841,3 +4841,10 @@ main {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+
+/* Sono: estrelas piscando e lua flutuando devagar. */
+@keyframes nv-twinkle { 0%,100% { opacity: .7 } 50% { opacity: .3 } }
+@keyframes nv-moon-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(6px) } }
+.nv-stars { animation: nv-twinkle 3.2s ease-in-out infinite; }
+.nv-moon { animation: nv-moon-float 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nv-stars, .nv-moon { animation: none; } }

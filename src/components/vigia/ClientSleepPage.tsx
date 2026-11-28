@@ -32,6 +32,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { DayDetailDialog } from "./DayDetailDialog";
 import { NextUpClock } from "./NextUpClock";
 import { SleepInsightsPanel } from "./SleepInsightsPanel";
+import {
+  SleepWakePanel,
+  WakeFeelingCards,
+  withFeeling,
+  type WakeFeeling,
+} from "./SleepWakeFeeling";
 import { acreDateKey } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
 
@@ -207,6 +213,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const [quality, setQuality] = useState(4);
   const [awakenings, setAwakenings] = useState(0);
   const [notes, setNotes] = useState("");
+  const [feeling, setFeeling] = useState<WakeFeeling | null>(null);
   // sensor ao vivo
   const [bpm, setBpm] = useState<number | null>(null);
   const [samples, setSamples] = useState<{ t: number; bpm: number }[]>([]);
@@ -355,7 +362,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       avg_hr: sensorHr?.avg ?? null,
       min_hr: sensorHr?.min ?? null,
       source: sensorHr ? "sensor" : "manual",
-      notes: notes.trim() || null,
+      notes: withFeeling(feeling, notes),
     };
     if (remote) {
       const r = await db
@@ -380,6 +387,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     setMessage({ ok: true, text: `Sono de ${hm(h)} registrado. Nota ${sleepScore(row)}.` });
     setSensorHr(null);
     setNotes("");
+    setFeeling(null);
     setReload((v) => v + 1);
   }
   async function remove(log: SleepLog) {
@@ -481,11 +489,11 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-100/10 shadow-[inset_-18px_-6px_0_rgba(255,255,255,.08)]"
+            className="nv-moon pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-100/10 shadow-[inset_-18px_-6px_0_rgba(255,255,255,.08)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-70"
+            className="nv-stars pointer-events-none absolute inset-0 opacity-70"
             style={{
               backgroundImage:
                 "radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 38% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 64% 30%, #fff, transparent), radial-gradient(1px 1px at 84% 16%, #fff, transparent), radial-gradient(1px 1px at 74% 62%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 70%, #fff, transparent)",
@@ -874,6 +882,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       </div>
 
       <SleepInsightsPanel logs={logs} patientId={patientId} ownerId={ownerId} />
+      <SleepWakePanel logs={logs} range={range} />
 
       <section
         className="border border-border bg-card p-3.5 shadow-card"
@@ -958,6 +967,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
             <Save size={15} /> Salvar noite
           </button>
         </div>
+        <WakeFeelingCards value={feeling} onChange={setFeeling} />
         {sensorHr && (
           <p className="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-700 dark:text-rose-300">
             Dados do sensor nesta noite: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm. Serão
