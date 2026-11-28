@@ -53,7 +53,18 @@ import {
   SUMMARY_HEX,
 } from "./evolution-ui";
 
-type Tab = "metas" | "hidratacao" | "alimentacao" | "suplementos" | "medicacao" | "sono" | "peso";
+type Tab =
+  | "metas"
+  | "hidratacao"
+  | "alimentacao"
+  | "suplementos"
+  | "medicacao"
+  | "sono"
+  | "miccao"
+  | "cafeina"
+  | "lactose"
+  | "atividade"
+  | "peso";
 const TABS: { key: Tab; label: string }[] = [
   { key: "metas", label: "Metas" },
   { key: "hidratacao", label: "Hidratação" },
@@ -61,6 +72,10 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "suplementos", label: "Suplementos" },
   { key: "medicacao", label: "Medicação" },
   { key: "sono", label: "Sono" },
+  { key: "miccao", label: "Micção" },
+  { key: "cafeina", label: "Cafeína" },
+  { key: "lactose", label: "Lactose" },
+  { key: "atividade", label: "Atividade" },
   { key: "peso", label: "Peso" },
 ];
 const SHORT_MONTHS = [
@@ -109,6 +124,10 @@ const SERIES: Record<Tab, Series> = {
   suplementos: { name: "Doses tomadas", unit: "doses", digits: 0, color: "#8b5cf6" },
   medicacao: { name: "Doses confirmadas", unit: "doses", digits: 0, color: "#ec4899" },
   sono: { name: "Horas de sono", unit: "h", digits: 1, color: "#6366f1" },
+  miccao: { name: "Idas ao banheiro", unit: "idas", digits: 1, color: "#38bdf8" },
+  cafeina: { name: "Cafeína", unit: "mg", digits: 0, color: "#d97706" },
+  lactose: { name: "Sintomas de lactose", unit: "sintomas", digits: 0, color: "#ec4899" },
+  atividade: { name: "Atividade física", unit: "min", digits: 0, color: "#10b981" },
   peso: { name: "Peso", unit: "kg", digits: 1, color: "#c026d3", line: true },
 };
 const TAB_METRIC: Partial<Record<Tab, GoalMetric>> = {
@@ -160,6 +179,16 @@ function dayRows(days: DayMetrics[], tab: Tab, targets: Targets): Row[] {
         };
       case "sono":
         return { ...base, value: d.sleep ? Number(d.sleep.hours.toFixed(2)) : null, target: 8 };
+      case "miccao":
+        return { ...base, value: d.extras?.urine || null, target: null };
+      case "cafeina": {
+        const mg = d.extras?.caffeineMg || null;
+        return { ...base, value: mg, target: 400, color: mg && mg > 400 ? "#ef4444" : base.color };
+      }
+      case "lactose":
+        return { ...base, value: d.extras?.lactose || null, target: null };
+      case "atividade":
+        return { ...base, value: d.activityMinutes || null, target: 30 };
       case "peso":
         return { ...base, value: d.weightKg, target: targets.targetWeightKg };
     }
@@ -191,6 +220,14 @@ function monthRows(days: DayMetrics[], tab: Tab, targets: Targets, year: number)
         return { ...base, value: s.medicationAdherence, target: 100 };
       case "sono":
         return { ...base, value: s.avgSleepHours, target: 8 };
+      case "miccao":
+        return { ...base, value: s.avgUrine, target: null };
+      case "cafeina":
+        return { ...base, value: s.avgCaffeineMg, target: 400 };
+      case "lactose":
+        return { ...base, value: s.lactoseTotal || null, target: null };
+      case "atividade":
+        return { ...base, value: s.activityMinutes || null, target: null };
       case "peso":
         return { ...base, value: s.weightLast, target: targets.targetWeightKg };
     }
@@ -463,7 +500,15 @@ function PeriodChart({
         ? "ml/dia"
         : yearly && tab === "alimentacao"
           ? "kcal/dia"
-          : series.unit;
+          : yearly && tab === "miccao"
+            ? "idas/dia"
+            : yearly && tab === "cafeina"
+              ? "mg/dia"
+              : yearly && tab === "atividade"
+                ? "min no mês"
+                : yearly && tab === "lactose"
+                  ? "sintomas no mês"
+                  : series.unit;
   const hasData = rows.some((row) => row.value !== null);
   if (!hasData)
     return (
