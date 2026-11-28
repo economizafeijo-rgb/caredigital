@@ -1,5 +1,5 @@
 import { HeartCell } from "./HeartCell";
-import { DayExtras } from "./DayExtras";
+import { CellPhoto, DayExtras, SleepCell, useExtrasWeek } from "./DayExtras";
 import { useEffect, useMemo, useState } from "react";
 import { useGoalFx } from "./GoalFx";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -199,6 +199,13 @@ function useWeek(patientId: string, ownerId: string, revision: number) {
   return { series, keys };
 }
 
+const PHOTO: Record<MetricKey, string> = {
+  hidratacao: "/images/caredigital-hidratacao.webp",
+  alimentacao: "/images/caredigital-alimentacao.webp",
+  medicacao: "/images/med-coracao.webp",
+  atividade: "/images/show-treinos.webp",
+};
+
 const order: MetricKey[] = ["hidratacao", "alimentacao", "medicacao", "atividade"];
 
 /** Meta de hoje por métrica: água pela meta do perfil, 3 refeições, doses programadas e 1 sessão de atividade. */
@@ -275,6 +282,7 @@ function DayBoard({
   onOpen: (k: MetricKey) => void;
 }) {
   useGoalCelebrations(series, waterGoal, scheduled);
+  const extras = useExtrasWeek(patientId, ownerId, revision);
   const cells = order.map((k) => {
     const days = series.find((s) => s.key === k)?.days ?? [0, 0, 0, 0, 0, 0, 0];
     const today = days[6];
@@ -369,14 +377,25 @@ function DayBoard({
               <div
                 key="coracao"
                 style={{ ["--c" as string]: "#fb7185" }}
-                className={`${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} flex min-w-0 flex-col hover:bg-white/[.035]`}
+                className={`${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} relative flex min-w-0 flex-col overflow-hidden hover:bg-white/[.035] [&>*:not(:first-child)]:relative`}
               >
+                <CellPhoto src={PHOTO.medicacao} />
                 <HeartCell
                   patientId={patientId}
                   ageYears={ageYears}
                   onOpen={() => onOpen("batimentos" as MetricKey)}
                 />
               </div>
+            );
+          // Sono fica em destaque no lugar da Atividade (que vai para a faixa de baixo).
+          if (c.k === "atividade")
+            return (
+              <SleepCell
+                key="sono"
+                data={extras}
+                onOpen={() => onOpen("sono" as MetricKey)}
+                className={`${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
+              />
             );
           const peak = Math.max(...c.days, c.target || 0, 1);
           return (
@@ -388,7 +407,8 @@ function DayBoard({
               className={`group relative flex min-w-0 flex-col gap-2.5 p-4 text-left transition-colors hover:bg-white/[.05] ${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
               style={{ ["--c" as string]: m.color }}
             >
-              <span className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+              <CellPhoto src={PHOTO[c.k]} />
+              <span className="relative flex items-center gap-2 text-xs font-semibold text-slate-300">
                 <span
                   className="grid size-7 place-items-center rounded-lg text-white"
                   style={{ background: m.color }}
@@ -407,7 +427,7 @@ function DayBoard({
                 )}
               </span>
               {c.empty ? (
-                <span className="flex flex-1 flex-col gap-2">
+                <span className="relative flex flex-1 flex-col gap-2">
                   <span className="text-xs text-slate-400">Sem registros nos últimos 7 dias</span>
                   <span className="flex min-h-10 flex-1 items-end gap-1" aria-hidden="true">
                     {keys.map((k) => (
@@ -427,7 +447,7 @@ function DayBoard({
                 </span>
               ) : (
                 <>
-                  <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <span className="relative flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                     <span className="whitespace-nowrap font-display text-[clamp(1rem,1.5vw,1.25rem)] font-extrabold leading-none tabular-nums">
                       {m.unit(c.today)}
                     </span>
@@ -436,7 +456,7 @@ function DayBoard({
                     </span>
                   </span>
                   {c.pct !== null && (
-                    <span className="flex items-center gap-2">
+                    <span className="relative flex items-center gap-2">
                       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
                         <i
                           className="nv-sheen block h-full rounded-full transition-[width] duration-700"
@@ -449,7 +469,7 @@ function DayBoard({
                     </span>
                   )}
                   <span
-                    className="mt-auto flex h-10 items-end gap-1"
+                    className="relative mt-auto flex h-10 items-end gap-1"
                     role="img"
                     aria-label={`${m.label} nos últimos 7 dias`}
                   >
@@ -474,9 +494,8 @@ function DayBoard({
         })}
       </div>
       <DayExtras
-        patientId={patientId}
-        ownerId={ownerId}
-        revision={revision}
+        data={extras}
+        activity={series.find((x) => x.key === "atividade")?.days ?? []}
         onOpen={(k) => onOpen(k as MetricKey)}
       />
     </section>
