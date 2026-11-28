@@ -372,7 +372,7 @@ export function ClientUrinationPage({
         <p className="text-[12.5px] leading-snug text-muted-foreground">{MEDICAL_NOTE}</p>
       </Collapsible>
 
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid gap-3">
         <ClientHealthHub patientId={patientId} ownerId={ownerId} only="miccao" />
 
         <Collapsible
