@@ -1,6 +1,7 @@
 import { SmartMetricsDashboard } from "@/components/vigia/SmartMetricsDashboard";
 import { DayTimeline } from "./OverviewCommandCenter";
 import { OverviewInsights } from "./OverviewInsights";
+import { BodyNowPanel } from "./BodyNowPanel";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -942,6 +943,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                   }}
                   onOpen={(key) => openSection(key as Parameters<typeof openSection>[0])}
                 />
+                <BodyNowPanel patientId={client.id} ownerId={client.owner_id} />
                 {tasks.length > 0 && (
                   <DayTimeline
                     tasks={tasks}

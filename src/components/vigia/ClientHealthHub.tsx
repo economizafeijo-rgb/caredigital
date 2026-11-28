@@ -13,6 +13,7 @@ import {
 import { HealthChart, type ChartSeries } from "./HealthChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
 import { UrinationTimeline } from "./UrinationTimeline";
+import { BodyNowPanel } from "./BodyNowPanel";
 import { Collapsible, LimitsCard, RangeTabs } from "./HealthBits";
 import { useHealthLimits } from "./useHealthLimits";
 import { useHealthSeries } from "./useHealthSeries";
@@ -434,6 +435,7 @@ export function ClientHealthHub({
           )}
         </Collapsible>
       )}
+      {!only && <BodyNowPanel patientId={patientId} ownerId={ownerId} />}
       {only === "miccao" && (
         <section
           className="border border-border bg-card p-3.5 shadow-card"
