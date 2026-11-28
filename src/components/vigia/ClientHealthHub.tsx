@@ -11,6 +11,7 @@ import {
   type RangeId,
 } from "@/lib/health-ranges";
 import { HealthChart, type ChartSeries } from "./HealthChart";
+import { UrinationAnalysis } from "./UrinationAnalysis";
 import { Collapsible, LimitsCard, RangeTabs } from "./HealthBits";
 import { useHealthLimits } from "./useHealthLimits";
 import { useHealthSeries } from "./useHealthSeries";
@@ -472,6 +473,8 @@ export function ClientHealthHub({
           />
         )}
       </div>
+
+      {only === "miccao" && <UrinationAnalysis urine={d.urine} />}
 
       {only !== "lactose" && (
         <Collapsible

@@ -17,7 +17,7 @@ export type ChartSeries = {
   digits?: number;
 };
 
-const PAD = { l: 38, r: 38, t: 16, b: 28 };
+const PAD = { l: 40, r: 40, t: 26, b: 28 };
 
 const nice = (max: number) => {
   if (max <= 0) return 1;
@@ -107,6 +107,9 @@ export function HealthChart({
   const leftAxis: "a" | "b" = scale.a.has ? "a" : "b";
   const showRight = scale.a.has && scale.b.has;
   const step = Math.ceil(n / 8);
+  const axisUnit = (ax: "a" | "b") => vis.find((s) => (s.axis ?? "a") === ax)?.unit ?? "";
+  const axisColor = (ax: "a" | "b") =>
+    vis.find((s) => (s.axis ?? "a") === ax)?.color ?? "currentColor";
 
   function move(e: React.PointerEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -133,7 +136,7 @@ export function HealthChart({
           {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
         </div>
       )}
-      <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Séries do gráfico">
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Séries do gráfico">
         {series.map((s) => {
           const on = !off.has(s.id);
           return (
@@ -141,6 +144,7 @@ export function HealthChart({
               key={s.id}
               type="button"
               aria-pressed={on}
+              title={on ? "Toque para ocultar" : "Toque para mostrar"}
               onClick={() =>
                 setOff((o) => {
                   const next = new Set(o);
@@ -149,28 +153,37 @@ export function HealthChart({
                   return next;
                 })
               }
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${on ? "bg-muted/60" : "border-border text-muted-foreground opacity-60"}`}
-              style={on ? { borderColor: s.color } : undefined}
+              className={`inline-flex h-7 items-center gap-1.5 border px-2 text-[11px] font-semibold transition-colors ${on ? "border-border bg-muted/50 text-foreground" : "border-dashed border-border text-muted-foreground line-through opacity-70"}`}
             >
-              <span className="size-2.5 rounded-full" style={{ background: s.color }} />
+              {s.type === "bar" ? (
+                <i className="h-2.5 w-2 rounded-[1px]" style={{ background: s.color }} />
+              ) : (
+                <i className="relative h-0.5 w-3.5" style={{ background: s.color }}>
+                  <b
+                    className="absolute -top-[3px] left-1/2 size-2 -translate-x-1/2 rounded-full border-2 bg-card"
+                    style={{ borderColor: s.color }}
+                  />
+                </i>
+              )}
               {s.label}
+              <span className="font-normal text-muted-foreground">({s.unit})</span>
             </button>
           );
         })}
       </div>
 
       {vis.some(canCum) && (
-        <div className="mb-2 inline-flex rounded-full bg-muted/60 p-0.5 text-xs font-semibold">
+        <div className="mb-2 inline-flex border border-border text-[11px] font-semibold">
           {[
-            [false, "Por intervalo"],
-            [true, "Progresso"],
+            [false, n === 24 ? "Hora a hora" : "Por período"],
+            [true, "Acumulado"],
           ].map(([v, l]) => (
             <button
               key={String(v)}
               type="button"
               aria-pressed={cum === v}
               onClick={() => setCum(v as boolean)}
-              className={`h-8 rounded-full px-3 transition ${cum === v ? "bg-card shadow-sm" : "text-muted-foreground"}`}
+              className={`h-7 px-3 transition-colors ${cum === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/50"}`}
             >
               {l as string}
             </button>
@@ -179,28 +192,31 @@ export function HealthChart({
       )}
 
       {/* Leitura do ponto tocado, ou resumo do período */}
-      <div className="mb-1 min-h-[3.25rem] rounded-2xl bg-muted/40 px-3 py-2" aria-live="polite">
+      <div
+        className="mb-1 min-h-[3.4rem] border-l-2 border-primary/60 bg-muted/30 px-3 py-1.5"
+        aria-live="polite"
+      >
         <p className="text-[11px] font-semibold text-muted-foreground">
-          {pick !== null ? buckets[pick].long : "Resumo do período"}
+          {pick !== null
+            ? buckets[pick].long
+            : "Total do período · toque no gráfico para ver cada intervalo"}
         </p>
-        <div className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
+        <div className="mt-0.5 flex flex-wrap gap-x-5 gap-y-0.5">
           {vis.map((s) => {
             const v = pick !== null ? s.values[pick] : summary(s);
+            const dg = s.digits ?? (s.unit === "g" ? 1 : 0);
             return (
-              <span
-                key={s.id}
-                className="text-sm font-bold tabular-nums"
-                style={{ color: s.color }}
-              >
-                {fmt(v, s.digits ?? (s.unit === "g" ? 1 : 0))}
-                <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">
-                  {s.unit} {pick === null && s.agg === "avg" ? "(média)" : ""}
+              <span key={s.id} className="flex items-baseline gap-1 tabular-nums">
+                <i className="size-2 self-center rounded-full" style={{ background: s.color }} />
+                <b className="text-base font-extrabold leading-tight">{fmt(v, dg)}</b>
+                <span className="text-[11px] text-muted-foreground">
+                  {s.unit}
+                  {pick === null && s.agg === "avg" ? " (média)" : ""}
+                  {pick !== null && v === 0 ? " · sem registro" : ""}
+                  {cum && pick !== null && canCum(s)
+                    ? ` · acumulado ${fmt(cumOf(s)[pick], dg)} ${s.unit}`
+                    : ""}
                 </span>
-                {cum && pick !== null && canCum(s) && (
-                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
-                    · acumulado {fmt(cumOf(s)[pick], s.digits ?? (s.unit === "g" ? 1 : 0))} {s.unit}
-                  </span>
-                )}
               </span>
             );
           })}
@@ -271,6 +287,18 @@ export function HealthChart({
               </g>
             );
           })}
+          {scale.a.has || scale.b.has ? (
+            <g fontSize="10" fontWeight="700">
+              <text x={PAD.l - 5} y={PAD.t - 11} textAnchor="end" fill={axisColor(leftAxis)}>
+                {axisUnit(leftAxis)}
+              </text>
+              {showRight && (
+                <text x={W - PAD.r + 5} y={PAD.t - 11} fill={axisColor("b")}>
+                  {axisUnit("b")}
+                </text>
+              )}
+            </g>
+          ) : null}
           {buckets.map((b, i) =>
             i % step === 0 || i === n - 1 ? (
               <text
@@ -352,6 +380,63 @@ export function HealthChart({
                 );
               });
             })}
+          {!cum &&
+            slot >= 30 &&
+            vis
+              .filter((s) => s.type === "bar")
+              .map((s, si, arr) => {
+                const ax = s.axis ?? "a";
+                const bw = Math.min(26, (slot * (n > 14 ? 0.56 : 0.7)) / arr.length);
+                return s.values.map((v, i) =>
+                  v > 0 ? (
+                    <text
+                      key={`t-${s.id}-${i}`}
+                      x={cx(i) - (bw * arr.length) / 2 + si * bw + bw / 2}
+                      y={y(v, ax) - 4}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fontWeight="700"
+                      fill="currentColor"
+                      opacity={pick === null || pick === i ? 0.85 : 0.4}
+                    >
+                      {fmt(v, s.digits ?? 0)}
+                    </text>
+                  ) : null,
+                );
+              })}
+          {!cum &&
+            vis
+              .filter((s) => s.type === "bar" && s.agg === "sum")
+              .slice(0, 1)
+              .map((s) => {
+                const filled = s.values.filter((v) => v > 0);
+                if (filled.length < 2) return null;
+                const avg = filled.reduce((a, b) => a + b, 0) / filled.length;
+                const yy = y(avg, s.axis ?? "a");
+                return (
+                  <g key={`avg-${s.id}`}>
+                    <line
+                      x1={PAD.l}
+                      x2={W - PAD.r}
+                      y1={yy}
+                      y2={yy}
+                      stroke="currentColor"
+                      strokeOpacity=".45"
+                      strokeDasharray="3 4"
+                    />
+                    <text
+                      x={PAD.l + 3}
+                      y={yy - 3}
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill="currentColor"
+                      opacity=".6"
+                    >
+                      média {fmt(avg, s.digits ?? 0)} {s.unit}
+                    </text>
+                  </g>
+                );
+              })}
           {cum &&
             vis.filter(canCum).map((s) => {
               const ax = s.axis ?? "a";
@@ -389,30 +474,38 @@ export function HealthChart({
             .map((s) => {
               const ax = s.axis ?? "a";
               const pts: [number, number][] = s.values.map((v, i) => [cx(i), y(v, ax)]);
-              const line = smooth(pts);
+              // Contagens e notas são pontos distintos: linha reta, sem curva que inventa valores.
+              // Só liga dias com registro: dia sem registro não vira queda para zero.
+              let d = "";
+              let pen = false;
+              s.values.forEach((v, i) => {
+                if (v > 0) {
+                  d += `${pen ? "L" : "M"}${pts[i][0]},${pts[i][1]} `;
+                  pen = true;
+                } else pen = false;
+              });
               return (
                 <g key={s.id}>
                   <path
-                    d={`${line} L${cx(n - 1)},${PAD.t + ih} L${cx(0)},${PAD.t + ih} Z`}
-                    fill={`url(#${uid}-${s.id})`}
-                  />
-                  <path
-                    d={line}
+                    d={d}
                     fill="none"
                     stroke={s.color}
-                    strokeWidth="2.8"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  {pick !== null && (
-                    <circle
-                      cx={cx(pick)}
-                      cy={y(s.values[pick], ax)}
-                      r="4.5"
-                      fill="var(--card, #fff)"
-                      stroke={s.color}
-                      strokeWidth="2.5"
-                    />
+                  {s.values.map((v, i) =>
+                    v > 0 ? (
+                      <circle
+                        key={i}
+                        cx={pts[i][0]}
+                        cy={pts[i][1]}
+                        r={pick === i ? 5 : 3.5}
+                        fill="var(--card, #fff)"
+                        stroke={s.color}
+                        strokeWidth="2.2"
+                      />
+                    ) : null,
                   )}
                 </g>
               );
@@ -431,8 +524,9 @@ export function HealthChart({
         </svg>
       </div>
       {!vis.length ? null : (
-        <p className="mt-1 text-center text-[10px] text-muted-foreground">
-          Toque ou arraste no gráfico para ver cada intervalo.
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          Barras mostram a quantidade registrada em cada intervalo; pontos ligados mostram a
+          contagem. Intervalos sem registro ficam vazios, não valem zero.
         </p>
       )}
     </div>
