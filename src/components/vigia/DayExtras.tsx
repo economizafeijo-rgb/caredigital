@@ -267,7 +267,8 @@ export function DayExtras({
       pct: Math.min(100, Math.round((pee / 6) * 100)),
       fmt: (v) => `${v} idas`,
       empty: "Registrar micção",
-      photo: "/images/hero-hidratacao.webp",
+      photo: "/images/card-miccao.webp",
+      photoPos: "50% 80%",
     },
     {
       key: "cafeina",
