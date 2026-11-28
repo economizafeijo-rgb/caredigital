@@ -246,7 +246,7 @@ function WeightChart({
   yearly: boolean;
   onPick: (day: string) => void;
 }) {
-  const [bars, setBars] = useState(true);
+  const [bars, setBars] = useState(false);
   const [focus, setFocus] = useState<"min" | "max" | null>(null);
   const target = rows.find((r) => r.target)?.target ?? null;
   const data = useMemo<WeightRow[]>(() => {
@@ -462,7 +462,7 @@ function WeightChart({
             <Area
               yAxisId="left"
               dataKey="value"
-              type="monotone"
+              type="monotoneX"
               stroke={col.line}
               strokeWidth={3}
               fill="url(#weight-area)"
@@ -492,190 +492,295 @@ function PeriodChart({
   onPick: (day: string) => void;
 }) {
   if (tab === "peso") return <WeightChart rows={rows} yearly={yearly} onPick={onPick} />;
+  return <BarPeriodChart rows={rows} tab={tab} yearly={yearly} onPick={onPick} />;
+}
+
+const unitFor = (tab: Tab, yearly: boolean) => {
+  if (!yearly) return SERIES[tab].unit;
+  const map: Partial<Record<Tab, string>> = {
+    suplementos: "%",
+    medicacao: "%",
+    hidratacao: "ml/dia",
+    alimentacao: "kcal/dia",
+    miccao: "idas/dia",
+    cafeina: "mg/dia",
+    atividade: "min no mês",
+    lactose: "sintomas no mês",
+  };
+  return map[tab] ?? SERIES[tab].unit;
+};
+
+/** Gráfico de barras do período: destaque ao passar o dedo, meta e média como linhas fixas e resumo no topo. */
+function BarPeriodChart({
+  rows,
+  tab,
+  yearly,
+  onPick,
+}: {
+  rows: Row[];
+  tab: Tab;
+  yearly: boolean;
+  onPick: (day: string) => void;
+}) {
   const series = SERIES[tab];
-  const unit =
-    yearly && (tab === "suplementos" || tab === "medicacao")
-      ? "%"
-      : yearly && tab === "hidratacao"
-        ? "ml/dia"
-        : yearly && tab === "alimentacao"
-          ? "kcal/dia"
-          : yearly && tab === "miccao"
-            ? "idas/dia"
-            : yearly && tab === "cafeina"
-              ? "mg/dia"
-              : yearly && tab === "atividade"
-                ? "min no mês"
-                : yearly && tab === "lactose"
-                  ? "sintomas no mês"
-                  : series.unit;
-  const hasData = rows.some((row) => row.value !== null);
-  if (!hasData)
+  const unit = unitFor(tab, yearly);
+  const [hover, setHover] = useState<number | null>(null);
+  const [showSecond, setShowSecond] = useState(true);
+  const withData = rows.filter((r) => r.value !== null);
+  if (!withData.length)
     return (
       <p className="grid h-56 place-items-center rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
         Sem registros neste período para esta categoria.
       </p>
     );
-  const hasTarget = rows.some((row) => row.target);
-  const vals = rows.map((r) => r.value).filter((v): v is number => v !== null);
-  const avg = vals.length > 1 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  const vals = withData.map((r) => r.value as number);
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const best = withData.reduce((a, r) => ((r.value as number) > (a.value as number) ? r : a));
+  // Meta como linha reta: o valor mais frequente do período (evita a "escadinha" quando muda num dia).
+  const targets = rows.map((r) => r.target).filter((t): t is number => !!t);
+  const freq = new Map<number, number>();
+  for (const t of targets) freq.set(t, (freq.get(t) ?? 0) + 1);
+  const target = targets.length ? [...freq.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
+  const isLimit = tab === "cafeina";
+  const inGoal = target
+    ? withData.filter((r) =>
+        isLimit ? (r.value as number) <= target : (r.value as number) >= target,
+      ).length
+    : null;
+  const focus = hover !== null ? rows[hover] : (withData[withData.length - 1] ?? null);
+  const fmt = (v: number | null | undefined, d = series.digits) =>
+    v === null || v === undefined ? "—" : nf(v, d);
+  const colors = Array.from(new Set(rows.map((r) => r.color)));
+  const legend =
+    tab === "metas"
+      ? null
+      : TAB_METRIC[tab] || isLimit
+        ? [
+            ["#10b981", isLimit ? "Dentro do limite" : "Meta atingida"],
+            ["#ef4444", isLimit ? "Acima do limite" : "Meta não atingida"],
+          ]
+        : null;
+
   return (
-    <div className="h-64 w-full cursor-pointer sm:h-72">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart
-          data={rows}
-          margin={{ top: 8, right: series.secondary ? 4 : 8, left: -12, bottom: 0 }}
-          onClick={(state: any) => {
-            const day = state?.activePayload?.[0]?.payload?.day;
-            if (day) onPick(day);
-          }}
-        >
-          <defs>
-            {Array.from(new Set(rows.map((r) => r.color))).map((c) => (
-              <linearGradient key={c} id={`bar-${c.replace("#", "")}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={c} stopOpacity={1} />
-                <stop offset="100%" stopColor={c} stopOpacity={0.55} />
-              </linearGradient>
-            ))}
-          </defs>
-          <CartesianGrid
-            strokeDasharray="2 6"
-            stroke="currentColor"
-            className="text-border/60"
-            vertical={false}
-          />
-          <XAxis
-            dataKey="label"
-            tick={axis}
-            className="text-muted-foreground"
-            tickLine={false}
-            axisLine={false}
-            interval={yearly ? 0 : "preserveStartEnd"}
-            minTickGap={8}
-          />
-          <YAxis
-            yAxisId="left"
-            tick={axis}
-            className="text-muted-foreground"
-            tickLine={false}
-            axisLine={false}
-            width={46}
-            domain={[0, "auto"]}
-          />
-          {series.secondary && (
-            <YAxis
-              yAxisId="right"
-              orientation="right"
+    <div className="flex flex-col gap-2">
+      <div
+        className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-l-2 pl-3"
+        style={{ borderColor: series.color }}
+      >
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold text-muted-foreground">
+            {focus ? focus.full : series.name}
+            {hover === null && focus ? " · último registro" : ""}
+          </p>
+          <p className="flex items-baseline gap-1.5">
+            <span
+              className="font-display text-2xl font-extrabold tabular-nums"
+              style={{ color: focus?.value != null ? focus.color : undefined }}
+            >
+              {fmt(focus?.value)}
+            </span>
+            <span className="text-xs font-semibold text-muted-foreground">
+              {focus?.value != null ? unit : "sem registro"}
+            </span>
+            {series.secondary && focus?.value2 != null && (
+              <span className="ml-2 text-xs font-bold" style={{ color: series.secondary.color }}>
+                {nf(focus.value2)} {series.secondary.unit} de {series.secondary.name.toLowerCase()}
+              </span>
+            )}
+          </p>
+        </div>
+        <dl className="flex flex-wrap gap-1.5 text-[11px]">
+          <div className="rounded-lg border border-border px-2 py-1">
+            <dt className="text-muted-foreground">Média</dt>
+            <dd className="font-bold tabular-nums">
+              {fmt(avg)} {unit}
+            </dd>
+          </div>
+          <button
+            type="button"
+            onClick={() => onPick(best.day)}
+            className="rounded-lg border border-border px-2 py-1 text-left hover:bg-muted"
+          >
+            <span className="block text-muted-foreground">Maior · {best.label}</span>
+            <span className="block font-bold tabular-nums">
+              {fmt(best.value)} {unit}
+            </span>
+          </button>
+          {target !== null && inGoal !== null && (
+            <div className="rounded-lg border border-border px-2 py-1">
+              <dt className="text-muted-foreground">{isLimit ? "Dentro do limite" : "Na meta"}</dt>
+              <dd className="font-bold tabular-nums">
+                {inGoal} de {withData.length}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      <div className="h-64 w-full cursor-pointer sm:h-72">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart
+            data={rows}
+            margin={{
+              top: 14,
+              right: series.secondary && showSecond ? 4 : 10,
+              left: -12,
+              bottom: 0,
+            }}
+            onMouseMove={(state: any) =>
+              setHover(
+                typeof state?.activeTooltipIndex === "number" ? state.activeTooltipIndex : null,
+              )
+            }
+            onMouseLeave={() => setHover(null)}
+            onClick={(state: any) => {
+              const day = state?.activePayload?.[0]?.payload?.day;
+              if (day) onPick(day);
+            }}
+          >
+            <defs>
+              {colors.map((c) => (
+                <linearGradient
+                  key={c}
+                  id={`pbar-${c.replace("#", "")}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="0%" stopColor={c} stopOpacity={1} />
+                  <stop offset="100%" stopColor={c} stopOpacity={0.35} />
+                </linearGradient>
+              ))}
+            </defs>
+            <CartesianGrid
+              strokeDasharray="2 6"
+              stroke="currentColor"
+              className="text-border/50"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="label"
               tick={axis}
               className="text-muted-foreground"
               tickLine={false}
               axisLine={false}
-              width={40}
+              interval={yearly ? 0 : "preserveStartEnd"}
+              minTickGap={16}
             />
-          )}
-          <Tooltip
-            cursor={{ fill: "rgba(148,163,184,0.15)" }}
-            content={
-              <ChartTip
-                title={(r) => r.full}
-                rows={(r) => [
-                  [
-                    series.name,
-                    r.value === null ? "sem registro" : `${nf(r.value, series.digits)} ${unit}`,
-                    r.color,
-                  ],
-                  ...(series.secondary
-                    ? [
-                        [
-                          series.secondary.name,
-                          r.value2 == null
-                            ? "sem registro"
-                            : `${nf(r.value2)} ${series.secondary.unit}`,
-                          series.secondary.color,
-                        ] as [string, string, string],
-                      ]
-                    : []),
-                  ...(r.target
-                    ? [
-                        ["Meta", `${nf(r.target, series.digits)} ${unit}`, "#10b981"] as [
-                          string,
-                          string,
-                          string,
-                        ],
-                      ]
-                    : []),
-                  ["Clique para abrir", yearly ? "o mês" : "o dia"],
-                ]}
+            <YAxis
+              yAxisId="left"
+              tick={axis}
+              className="text-muted-foreground"
+              tickLine={false}
+              axisLine={false}
+              width={46}
+              domain={[0, (max: number) => Math.max(max, target ?? 0) * 1.08]}
+              tickFormatter={(v: number) => nf(v)}
+            />
+            {series.secondary && showSecond && (
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                tick={{ ...axis, fill: series.secondary.color }}
+                tickLine={false}
+                axisLine={false}
+                width={36}
               />
-            }
-          />
-          {hasTarget && (
-            <Line
-              yAxisId="left"
-              dataKey="target"
-              type="stepAfter"
-              stroke="#10b981"
-              strokeWidth={1.5}
-              strokeOpacity={0.8}
-              strokeDasharray="5 5"
-              dot={false}
-              isAnimationActive
-              animationDuration={800}
-              animationEasing="ease-out"
-              connectNulls
-            />
-          )}
-          {avg !== null && !series.line && (
-            <ReferenceLine
-              yAxisId="left"
-              y={avg}
-              stroke="#94a3b8"
-              strokeDasharray="2 4"
-              label={{
-                value: `média ${nf(avg, series.digits)}`,
-                position: "insideTopLeft",
-                fill: "#94a3b8",
-                fontSize: 10,
-              }}
-            />
-          )}
-          {series.line ? (
-            <Line
+            )}
+            <Tooltip cursor={{ fill: "rgba(148,163,184,0.10)" }} content={() => null} />
+            {target !== null && (
+              <ReferenceLine
+                yAxisId="left"
+                y={target}
+                stroke={isLimit ? "#ef4444" : "#10b981"}
+                strokeDasharray="6 4"
+                strokeWidth={1.5}
+                label={{
+                  value: `${isLimit ? "limite" : "meta"} ${nf(target, series.digits)}`,
+                  position: "insideTopRight",
+                  fill: isLimit ? "#ef4444" : "#10b981",
+                  fontSize: 10,
+                  fontWeight: 700,
+                }}
+              />
+            )}
+            {vals.length > 1 && (
+              <ReferenceLine
+                yAxisId="left"
+                y={avg}
+                stroke="#94a3b8"
+                strokeDasharray="2 4"
+                label={{
+                  value: "média",
+                  position: "insideBottomLeft",
+                  fill: "#94a3b8",
+                  fontSize: 10,
+                }}
+              />
+            )}
+            <Bar
               yAxisId="left"
               dataKey="value"
-              type="monotone"
-              stroke={series.color}
-              strokeWidth={3}
-              dot={{ r: 3.5, fill: "#fff", stroke: series.color, strokeWidth: 2 }}
-              activeDot={{ r: 6 }}
-              connectNulls
+              radius={[6, 6, 2, 2]}
+              maxBarSize={yearly ? 40 : 20}
               isAnimationActive
-              animationDuration={800}
+              animationDuration={500}
               animationEasing="ease-out"
-            />
-          ) : (
-            <Bar yAxisId="left" dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={yearly ? 40 : 22}>
-              {rows.map((row) => (
-                <Cell key={row.day} fill={`url(#bar-${row.color.replace("#", "")})`} />
+            >
+              {rows.map((row, i) => (
+                <Cell
+                  key={row.day}
+                  fill={`url(#pbar-${row.color.replace("#", "")})`}
+                  fillOpacity={hover === null || hover === i ? 1 : 0.35}
+                  stroke={hover === i ? row.color : "none"}
+                  strokeWidth={1.5}
+                />
               ))}
             </Bar>
-          )}
-          {series.secondary && (
-            <Line
-              yAxisId="right"
-              dataKey="value2"
-              type="monotone"
-              stroke={series.secondary.color}
-              strokeWidth={2.5}
-              dot={{ r: 2.5 }}
-              connectNulls
-              isAnimationActive
-              animationDuration={800}
-              animationEasing="ease-out"
-            />
-          )}
-        </ComposedChart>
-      </ResponsiveContainer>
+            {series.secondary && showSecond && (
+              <Line
+                yAxisId="right"
+                dataKey="value2"
+                type="linear"
+                stroke={series.secondary.color}
+                strokeWidth={2}
+                strokeOpacity={0.9}
+                dot={{ r: 3, fill: series.secondary.color, strokeWidth: 0 }}
+                activeDot={{ r: 5 }}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            )}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+        {legend ? (
+          legend.map(([c, l]) => (
+            <span key={l} className="inline-flex items-center gap-1.5">
+              <i className="size-2.5 rounded-sm" style={{ background: c }} /> {l}
+            </span>
+          ))
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            <i className="size-2.5 rounded-sm" style={{ background: series.color }} /> {series.name}
+          </span>
+        )}
+        {series.secondary && (
+          <button
+            type="button"
+            aria-pressed={showSecond}
+            onClick={() => setShowSecond((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-semibold ${showSecond ? "border-border text-foreground" : "border-dashed border-border"}`}
+          >
+            <i className="h-0.5 w-3 rounded-full" style={{ background: series.secondary.color }} />
+            {series.secondary.name}
+          </button>
+        )}
+        <span className="ml-auto">Toque numa barra para abrir {yearly ? "o mês" : "o dia"}</span>
+      </div>
     </div>
   );
 }
