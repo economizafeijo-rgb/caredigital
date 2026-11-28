@@ -77,33 +77,26 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
       </p>
     );
 
-  const H = 190;
-  const pad = { l: 40, r: 12, t: 18, b: 26 };
-  const iw = w - pad.l - pad.r;
-  const ih = H - pad.t - pad.b;
-  const maxMl = Math.max(400, ...trips.map((t) => t.ml ?? 0));
-  const top = Math.ceil(maxMl / 100) * 100;
-  const x = (t: number) => pad.l + ((t - start) / (end - start)) * iw;
-  const y = (ml: number) => pad.t + ih - (ml / top) * ih;
-  const ticksY = [0, top / 2, top];
-
-  // Rótulos do eixo X: horas (um dia) ou dias (vários dias).
-  const xTicks: { t: number; label: string }[] =
-    days === 1
-      ? [0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => ({
-          t: start + h * 3_600_000,
-          label: `${String(h % 24).padStart(2, "0")}h`,
-        }))
-      : Array.from({ length: days }, (_, i) => start + i * 86_400_000)
-          .filter((_, i, all) => all.length <= 8 || i % Math.ceil(all.length / 8) === 0)
-          .map((t) => ({ t: t + 12 * 3_600_000, label: dayLabel(t).replace(/^\w+, /, "") }));
-
-  // Faixas da noite (22h às 6h) para enxergar idas noturnas.
-  const nights = Array.from({ length: days + 1 }, (_, i) => {
-    const d0 = start + (i - 1) * 86_400_000;
-    return { a: Math.max(start, d0 + 22 * 3_600_000), b: Math.min(end, d0 + 30 * 3_600_000) };
-  }).filter((n) => n.b > n.a);
-
+  // Uma faixa por dia (mais recente em cima); cada ida é uma bolha no horário exato,
+  // do tamanho do volume, com os ml escritos dentro.
+  const dayStarts = Array.from({ length: days }, (_, i) => start + (days - 1 - i) * 86_400_000);
+  const labelW = days === 1 ? 0 : 74;
+  const laneH = days === 1 ? 64 : 40;
+  const axisH = 20;
+  const H = dayStarts.length * laneH + axisH;
+  const iw = Math.max(120, w - labelW - 8);
+  const xh = (t: number, d0: number) => labelW + ((t - d0) / 86_400_000) * iw;
+  const maxMl = Math.max(300, ...trips.map((t) => t.ml ?? 0));
+  const radius = (ml: number | null) =>
+    ml === null ? 7 : Math.round(8 + Math.sqrt(ml / maxMl) * (days === 1 ? 14 : 9));
+  const night = (t: number) => {
+    const h = Number(
+      new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).format(
+        new Date(t),
+      ),
+    );
+    return h >= 22 || h < 6;
+  };
   const focus = sel !== null ? trips[sel] : (trips[trips.length - 1] ?? null);
   const withMl = trips.filter((t) => t.ml !== null);
   const gaps = trips.slice(1).map((t, i) => t.t - trips[i].t);
@@ -165,107 +158,149 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
           aria-label={`${trips.length} idas ao banheiro no período, cada uma no seu horário`}
           onMouseLeave={() => setSel(null)}
         >
-          {nights.map((n, i) => (
-            <rect key={i} x={x(n.a)} y={pad.t} width={x(n.b) - x(n.a)} height={ih} fill={NIGHT} />
-          ))}
-          {ticksY.map((v) => (
-            <g key={v}>
-              <line
-                x1={pad.l}
-                x2={w - pad.r}
-                y1={y(v)}
-                y2={y(v)}
-                stroke="currentColor"
-                className="text-border"
-                strokeDasharray={v === 0 ? undefined : "2 6"}
-              />
-              <text
-                x={pad.l - 6}
-                y={y(v) + 3}
-                textAnchor="end"
-                fontSize="10"
-                className="fill-muted-foreground"
-              >
-                {v}
-              </text>
-            </g>
-          ))}
-          <text x={pad.l - 6} y={pad.t - 6} textAnchor="end" fontSize="10" fill={COLOR}>
-            ml
-          </text>
-          {xTicks.map((tk) => (
-            <text
-              key={tk.t}
-              x={x(tk.t)}
-              y={H - 8}
-              textAnchor="middle"
-              fontSize="10"
-              className="fill-muted-foreground"
-            >
-              {tk.label}
-            </text>
-          ))}
-          {trips.map((tp) => {
-            const cx = x(tp.t);
-            const on = focus?.i === tp.i;
-            const dim = sel !== null && !on;
-            const cy = tp.ml !== null ? y(tp.ml) : y(0) - 6;
+          {dayStarts.map((d0, row) => {
+            const y0 = row * laneH;
+            const cy = y0 + laneH / 2;
+            const lane = trips.filter((tp) => tp.t >= d0 && tp.t < d0 + 86_400_000);
             return (
-              <g
-                key={tp.i}
-                onMouseEnter={() => setSel(tp.i)}
-                onClick={() => setSel(tp.i)}
-                style={{ cursor: "pointer", opacity: dim ? 0.35 : 1 }}
-              >
-                <rect x={cx - 9} y={pad.t} width={18} height={ih} fill="transparent" />
-                {tp.ml !== null && (
-                  <line
-                    x1={cx}
-                    x2={cx}
-                    y1={y(0)}
-                    y2={cy}
-                    stroke={COLOR}
-                    strokeWidth={on ? 3 : 2}
-                    strokeLinecap="round"
-                  />
-                )}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={on ? 6 : 4.5}
-                  fill={tp.ml !== null ? COLOR : "transparent"}
-                  stroke={COLOR}
-                  strokeWidth={2}
+              <g key={d0}>
+                <rect
+                  x={labelW}
+                  y={y0 + 3}
+                  width={iw}
+                  height={laneH - 6}
+                  rx={laneH / 2 - 3}
+                  fill="currentColor"
+                  className="text-muted-foreground"
+                  opacity={0.08}
                 />
-                {on && tp.ml !== null && (
+                {/* noite: 0h-6h e 22h-24h */}
+                <rect
+                  x={xh(d0, d0)}
+                  y={y0 + 3}
+                  width={(6 / 24) * iw}
+                  height={laneH - 6}
+                  fill={NIGHT}
+                />
+                <rect
+                  x={xh(d0 + 22 * 3_600_000, d0)}
+                  y={y0 + 3}
+                  width={(2 / 24) * iw}
+                  height={laneH - 6}
+                  fill={NIGHT}
+                />
+                {labelW > 0 && (
                   <text
-                    x={cx}
-                    y={cy - 10}
-                    textAnchor="middle"
+                    x={0}
+                    y={cy + 4}
                     fontSize="11"
-                    fontWeight="700"
-                    className="fill-foreground"
+                    fontWeight="600"
+                    className="fill-muted-foreground"
                   >
-                    {tp.ml}
+                    {dayLabel(d0 + 12 * 3_600_000)}
                   </text>
                 )}
+                {lane.length === 0 && (
+                  <text
+                    x={labelW + iw / 2}
+                    y={cy + 4}
+                    textAnchor="middle"
+                    fontSize="10"
+                    className="fill-muted-foreground"
+                    opacity={0.6}
+                  >
+                    sem registro
+                  </text>
+                )}
+                {lane.map((tp) => {
+                  const cx = xh(tp.t, d0);
+                  const r = radius(tp.ml);
+                  const on = focus?.i === tp.i;
+                  const dim = sel !== null && !on;
+                  const fill = night(tp.t) ? "#818cf8" : COLOR;
+                  return (
+                    <g
+                      key={tp.i}
+                      onMouseEnter={() => setSel(tp.i)}
+                      onClick={() => setSel(tp.i)}
+                      style={{
+                        cursor: "pointer",
+                        opacity: dim ? 0.4 : 1,
+                        transition: "opacity 150ms",
+                      }}
+                    >
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={r + (on ? 3 : 0)}
+                        fill={tp.ml !== null ? fill : "transparent"}
+                        fillOpacity={tp.ml !== null ? 0.9 : 1}
+                        stroke={on ? "#fff" : fill}
+                        strokeWidth={on ? 2.5 : 2}
+                        strokeDasharray={tp.ml === null ? "3 2" : undefined}
+                      />
+                      {tp.ml !== null && r >= 11 && (
+                        <text
+                          x={cx}
+                          y={cy + 3.5}
+                          textAnchor="middle"
+                          fontSize={r >= 15 ? 11 : 9.5}
+                          fontWeight="800"
+                          fill="#0b1230"
+                          pointerEvents="none"
+                        >
+                          {tp.ml}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
+          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
+            <g key={h}>
+              <line
+                x1={labelW + (h / 24) * iw}
+                x2={labelW + (h / 24) * iw}
+                y1={0}
+                y2={dayStarts.length * laneH}
+                stroke="currentColor"
+                className="text-border"
+                strokeDasharray="2 5"
+                opacity={h % 6 === 0 ? 0.9 : 0.4}
+              />
+              {(days === 1 || h % 6 === 0) && (
+                <text
+                  x={labelW + (h / 24) * iw}
+                  y={H - 6}
+                  textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}
+                  fontSize="10"
+                  className="fill-muted-foreground"
+                >
+                  {String(h).padStart(2, "0")}h
+                </text>
+              )}
+            </g>
+          ))}
         </svg>
       </div>
 
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <i className="size-2.5 rounded-full" style={{ background: COLOR }} /> ida com volume (ml)
+          <i className="size-2.5 rounded-full" style={{ background: COLOR }} /> ida de dia (ml
+          dentro da bolha; maior = mais volume)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <i className="size-2.5 rounded-full border-2" style={{ borderColor: COLOR }} /> ida sem
-          volume informado
+          <i className="size-2.5 rounded-full" style={{ background: "#818cf8" }} /> ida à noite (22h
+          às 6h)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <i className="h-2.5 w-4" style={{ background: "rgba(129,140,248,.35)" }} /> noite (22h às
-          6h)
+          <i
+            className="size-2.5 rounded-full border-2 border-dashed"
+            style={{ borderColor: COLOR }}
+          />{" "}
+          sem volume informado
         </span>
       </p>
 
