@@ -4834,3 +4834,10 @@ main {
 #care-content *:focus {
   scroll-margin: 0;
 }
+
+/* Visão geral: indicadores em uma faixa larga, sem coluna sobrando ao lado. */
+@media (min-width: 1100px) {
+  .care-wide-indicators .care-overview-indicator-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

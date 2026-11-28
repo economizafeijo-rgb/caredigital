@@ -1,4 +1,5 @@
 import { HeartCell } from "./HeartCell";
+import { DayExtras } from "./DayExtras";
 import { useEffect, useMemo, useState } from "react";
 import { useGoalFx } from "./GoalFx";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -259,9 +260,13 @@ function DayBoard({
   scheduled,
   onOpen,
   patientId,
+  ownerId,
+  revision,
   ageYears,
 }: {
   patientId: string;
+  ownerId: string;
+  revision: number;
   ageYears?: number | null;
   series: Series[];
   keys: string[];
@@ -468,6 +473,12 @@ function DayBoard({
           );
         })}
       </div>
+      <DayExtras
+        patientId={patientId}
+        ownerId={ownerId}
+        revision={revision}
+        onOpen={(k) => onOpen(k as MetricKey)}
+      />
     </section>
   );
 }
@@ -514,6 +525,8 @@ export function OverviewInsights({
         scheduled={scheduled}
         onOpen={onOpen}
         patientId={patientId}
+        ownerId={ownerId}
+        revision={revision}
         ageYears={ageYears}
       />
     );
@@ -525,6 +538,8 @@ export function OverviewInsights({
       scheduled={scheduled}
       onOpen={onOpen}
       patientId={patientId}
+      ownerId={ownerId}
+      revision={revision}
       ageYears={ageYears}
     />
   );

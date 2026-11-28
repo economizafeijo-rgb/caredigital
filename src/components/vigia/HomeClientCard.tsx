@@ -950,14 +950,12 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                   />
                 )}
 
-                <div
-                  className={`columns-1 gap-3 lg:columns-2 [&>*]:mb-3 [&>*]:break-inside-avoid ${tasks.length > 0 ? "min-[1500px]:columns-3" : "min-[1300px]:columns-3"}`}
-                >
+                <div className="grid items-start gap-3 lg:grid-cols-2">
                   <>
                     {tasks.length > 0 && (
                       <section
                         aria-label="Próximo cuidado"
-                        className="relative shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-indigo-900 to-blue-800 p-4 text-white shadow-card"
+                        className="relative shrink-0 lg:order-last overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-indigo-900 to-blue-800 p-4 text-white shadow-card"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold opacity-85">
                           <span>Próximo cuidado</span>
@@ -999,7 +997,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                       title="Saúde e nutrição"
                       accent="#8b5cf6"
                       summary="IMC, água, macros e energia"
-                      className="shrink-0"
+                      className="care-wide-indicators shrink-0 lg:order-first lg:col-span-2"
                     >
                       <ClientOverviewIndicators
                         hideHeading
@@ -1040,7 +1038,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                       title="Agenda de hoje"
                       accent="#38bdf8"
                       summary={`${tasks.length} ${tasks.length === 1 ? "cuidado" : "cuidados"} hoje`}
-                      className="w-full"
+                      className="w-full lg:order-last"
                       action={
                         <button
                           type="button"
