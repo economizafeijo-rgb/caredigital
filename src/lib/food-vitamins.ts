@@ -163,7 +163,7 @@ const extra = new Map<string, NutrientKey[]>([
     ["B12", "B3", "zinco", "ferro"],
   ),
   ...G(
-    "frango frango_frito frango_cozido frango_coxa frango_molho frango_grelhado frango_assado galinha_caipira",
+    "frango frango_frito frango_cozido frango_coxa frango_molho frango_grelhado frango_assado galinha_caipira pato_assado pato_assado_pele pato_ensopado pato_frito pato_tucupi pato_cru",
     ["B3", "B6", "selenio"],
   ),
   ...G("peixe tilapia pirarucu matrinxa jaraqui caldo_piranha", ["B12", "B3", "selenio"]),

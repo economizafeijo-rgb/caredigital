@@ -107,6 +107,15 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "Prefira sem pele e com pouco óleo no molho; o frango cozido simples é mais leve.",
   ],
   frango_assado: ["moderacao", "A pele concentra a gordura: retire antes de comer."],
+  pato_assado_pele: [
+    "moderacao",
+    "Pele e gordura do pato são ricas em gordura saturada: retire antes de comer.",
+  ],
+  pato_frito: [
+    "moderacao",
+    "Fritura soma gordura a uma carne que já é gordurosa; prefira assado ou ensopado.",
+  ],
+  pato_tucupi: ["moderacao", "Prato rico em proteína e ferro; o caldo costuma ter bastante sal."],
   hamburguer_grelhado: [
     "moderacao",
     "Caseiro e grelhado é melhor; o industrializado tem mais sódio.",
@@ -218,6 +227,8 @@ const swaps: Record<string, string[]> = {
   cereal_milho: ["aveia", "mingau_aveia_leite"],
   mingau_maisena: ["mingau_aveia_leite"],
   frango_assado: ["frango_grelhado"],
+  pato_assado_pele: ["pato_assado", "pato_ensopado"],
+  pato_frito: ["pato_assado", "pato_ensopado"],
   frango_molho: ["frango", "frango_grelhado"],
   churrasco: ["contrafile_grelhado", "frango_grelhado"],
   bisteca_grelhada: ["contrafile_grelhado", "frango_grelhado"],
