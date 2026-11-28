@@ -23,10 +23,10 @@ import { Collapsible } from "./HealthBits";
 import { EmptyState } from "./EmptyState";
 
 const COLS = "id,at,volume,ml,notes";
-const toneCls = {
-  ok: "border-emerald-500/40 bg-emerald-500/10",
-  info: "border-sky-500/40 bg-sky-500/10",
-  warn: "border-amber-500/50 bg-amber-500/10",
+const toneDot = {
+  ok: "bg-emerald-500",
+  info: "bg-sky-500",
+  warn: "bg-amber-500",
 } as const;
 
 export function ClientUrinationPage({
@@ -349,27 +349,28 @@ export function ClientUrinationPage({
         </p>
       )}
 
-      <div className="grid items-start gap-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className={`rounded-xl border px-3.5 py-2.5 ${toneCls[insight.tone]}`}>
-          <p className="text-sm font-bold">{insight.title}</p>
-          <p className="mt-1 text-[13px] leading-snug">{insight.text}</p>
-          {plan && (
-            <p className="mt-2 text-[13px] leading-snug">
-              <b>Ritmo para o resto do dia:</b> faltam {plan.remainingMl} ml. Beba cerca de{" "}
-              {plan.cupMl} ml a cada {plan.everyMin} min ({plan.cups} copos), até {plan.stopAt}, e
-              evite beber muito de uma vez.
-            </p>
-          )}
-        </div>
-
-        <Collapsible
-          title="Sobre estas orientações"
-          summary="Não substitui avaliação médica"
-          icon={<Info size={16} className="text-sky-500" />}
-        >
-          <p className="text-[12.5px] leading-snug text-muted-foreground">{MEDICAL_NOTE}</p>
-        </Collapsible>
+      <div className="rounded-xl border border-border bg-card px-3.5 py-2.5">
+        <p className="flex items-center gap-1.5 text-sm font-bold">
+          <span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />
+          {insight.title}
+        </p>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{insight.text}</p>
+        {plan && (
+          <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+            <b className="text-foreground">Ritmo para o resto do dia:</b> faltam {plan.remainingMl}{" "}
+            ml. Beba cerca de {plan.cupMl} ml a cada {plan.everyMin} min ({plan.cups} copos), até{" "}
+            {plan.stopAt}, e evite beber muito de uma vez.
+          </p>
+        )}
       </div>
+
+      <Collapsible
+        title="Sobre estas orientações"
+        summary="Não substitui avaliação médica"
+        icon={<Info size={16} />}
+      >
+        <p className="text-[12.5px] leading-snug text-muted-foreground">{MEDICAL_NOTE}</p>
+      </Collapsible>
 
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <ClientHealthHub patientId={patientId} ownerId={ownerId} only="miccao" />

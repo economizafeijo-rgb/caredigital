@@ -386,59 +386,52 @@ export function ClientHealthHub({
       )}
 
       {only === "miccao" && (
-        <div className="grid grid-cols-3 gap-2" aria-label="Resumo da micção no período">
-          <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3">
-            <p className="text-[11px] font-semibold text-muted-foreground">Idas</p>
-            <p className="mt-0.5 text-2xl font-black tabular-nums leading-none">{nf(tUri)}</p>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              {nf(tUri / dayCount(d.urine), 1)} por dia
-            </p>
-          </div>
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
-            <p className="text-[11px] font-semibold text-muted-foreground">Total urinado</p>
-            <p className="mt-0.5 text-2xl font-black tabular-nums leading-none">
-              {nf(tUriMl)}
-              <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
-            </p>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              {uriNoMl ? `${uriNoMl} sem volume informado` : "todos com volume"}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-muted/40 p-3">
-            <p className="text-[11px] font-semibold text-muted-foreground">Mais recente</p>
-            <p className="mt-0.5 text-2xl font-black tabular-nums leading-none">
-              {lastUri?.ml ? nf(lastUri.ml) : "—"}
-              {lastUri?.ml ? (
-                <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
-              ) : null}
-            </p>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              {lastUri ? lastUriWhen : "sem registro"}
-            </p>
-          </div>
-        </div>
-      )}
-      {only === "miccao" && uriTempAvg !== null && (
-        <div
-          className="flex items-center gap-3 rounded-2xl border px-3 py-2.5"
-          style={{
-            borderColor: `${feel(uriTempAvg).color}55`,
-            background: `${feel(uriTempAvg).color}12`,
-          }}
+        <Collapsible
+          title="Resumo do período"
+          summary={`${nf(tUri)} idas · ${nf(tUriMl)} ml`}
+          icon={<Waves size={16} />}
+          defaultOpen
         >
-          <span
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-lg font-black"
-            style={{ background: `${feel(uriTempAvg).color}25`, color: feel(uriTempAvg).color }}
-          >
-            {Math.round(uriTempAvg)}°
-          </span>
-          <p className="text-xs leading-snug text-muted-foreground">
-            <b className="text-foreground">Clima nas idas ao banheiro:</b> média de{" "}
-            {nf(uriTempAvg, 1)} °C ({feel(uriTempAvg).label})
-            {uriTempMin !== null ? `, mínima de ${nf(uriTempMin, 1)} °C` : ""}. Cada registro mostra
-            a temperatura da hora.
-          </p>
-        </div>
+          <div className="grid grid-cols-3 gap-2" aria-label="Resumo da micção no período">
+            <div className="border border-border p-2.5">
+              <p className="text-[11px] font-semibold text-muted-foreground">Idas</p>
+              <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">{nf(tUri)}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {nf(tUri / dayCount(d.urine), 1)} por dia
+              </p>
+            </div>
+            <div className="border border-border p-2.5">
+              <p className="text-[11px] font-semibold text-muted-foreground">Total urinado</p>
+              <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
+                {nf(tUriMl)}
+                <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
+              </p>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {uriNoMl ? `${uriNoMl} sem volume informado` : "todos com volume"}
+              </p>
+            </div>
+            <div className="border border-border p-2.5">
+              <p className="text-[11px] font-semibold text-muted-foreground">Mais recente</p>
+              <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
+                {lastUri?.ml ? nf(lastUri.ml) : "—"}
+                {lastUri?.ml ? (
+                  <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
+                ) : null}
+              </p>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {lastUri ? lastUriWhen : "sem registro"}
+              </p>
+            </div>
+          </div>
+          {uriTempAvg !== null && (
+            <p className="mt-2 border-t border-border pt-2 text-xs leading-snug text-muted-foreground">
+              <b className="text-foreground">Clima nas idas ao banheiro:</b> média de{" "}
+              {nf(uriTempAvg, 1)} °C ({feel(uriTempAvg).label})
+              {uriTempMin !== null ? `, mínima de ${nf(uriTempMin, 1)} °C` : ""}. Cada registro
+              mostra a temperatura da hora.
+            </p>
+          )}
+        </Collapsible>
       )}
       <div className={only ? "grid gap-3" : "grid items-start gap-3 lg:grid-cols-3"}>
         {(!only || only === "miccao") && (
