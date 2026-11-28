@@ -21,8 +21,11 @@ import {
   BluetoothOff,
   HeartPulse,
   Lightbulb,
+  Check,
   Moon,
+  MoonStar,
   Save,
+  X,
   Sparkles,
   Star,
   Sunrise,
@@ -40,6 +43,7 @@ import {
 } from "./SleepWakeFeeling";
 import { acreDateKey } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
+import { clientSectionTheme } from "@/lib/client-section-theme";
 
 export type SleepLog = {
   id: string;
@@ -208,8 +212,16 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     d.setHours(d.getHours() - 8);
     return d;
   };
-  const [bed, setBed] = useState(() => toLocalInput(yesterdayNight()));
-  const [wake, setWake] = useState(() => toLocalInput(new Date()));
+  const defaultNight = () => {
+    const today = acreDateKey();
+    const prev = new Date(Date.parse(today + "T12:00:00Z") - 86_400_000).toISOString().slice(0, 10);
+    const nowLocal = toLocalInput(new Date());
+    const wakeAt = nowLocal.slice(11, 16) < "07:00" ? nowLocal : `${today}T07:00`;
+    return { bed: `${prev}T23:00`, wake: wakeAt };
+  };
+  void yesterdayNight;
+  const [bed, setBed] = useState(() => defaultNight().bed);
+  const [wake, setWake] = useState(() => defaultNight().wake);
   const [quality, setQuality] = useState(4);
   const [awakenings, setAwakenings] = useState(0);
   const [notes, setNotes] = useState("");
@@ -529,7 +541,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         >
           <div
             aria-hidden="true"
-            className="nv-moon pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-100/10 shadow-[inset_-18px_-6px_0_rgba(255,255,255,.08)]"
+            className="nv-moon nv-round pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-100/10 shadow-[inset_-18px_-6px_0_rgba(255,255,255,.08)]"
           />
           <div
             aria-hidden="true"
@@ -590,12 +602,13 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 actionLabel="Vou dormir"
                 onAction={deviceName ? startNight : undefined}
               />
-              <a
-                href="#nv-sleep-form"
+              <button
+                type="button"
+                onClick={() => openForm()}
                 className="nv-bump mt-2 inline-flex h-9 items-center gap-2 bg-white px-3.5 text-[13px] font-bold text-indigo-950 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
               >
                 <BedDouble size={15} /> Registrar noite
-              </a>
+              </button>
             </div>
           </div>
         </section>
@@ -967,105 +980,110 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           onKeyDown={(e) => e.key === "Escape" && setFormOpen(false)}
           onClick={(e) => e.target === e.currentTarget && setFormOpen(false)}
         >
-          <div className="nv-sleep-pop flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
-            <div className="nv-dark relative h-28 shrink-0 overflow-hidden bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] px-5 pt-5 text-white">
-              <div
-                aria-hidden="true"
-                className="nv-moon pointer-events-none absolute right-6 top-4 size-16 rounded-full bg-amber-100/90 shadow-[inset_-10px_-4px_0_rgba(30,27,75,.55),0_0_40px_rgba(253,230,138,.35)]"
+          <div className="nv-sleep-pop flex max-h-[94dvh] w-full max-w-[26rem] flex-col overflow-hidden border border-border bg-card shadow-2xl">
+            <div className="nv-dark relative h-[5.5rem] shrink-0 overflow-hidden text-white">
+              <img
+                src={clientSectionTheme.sono.image}
+                alt=""
+                className="absolute inset-0 size-full object-cover"
+                style={{ objectPosition: clientSectionTheme.sono.position }}
               />
+              <div className="absolute inset-0 bg-gradient-to-r from-indigo-950 via-indigo-950/85 to-indigo-900/30" />
               <div
                 aria-hidden="true"
                 className="nv-stars pointer-events-none absolute inset-0"
                 style={{
                   backgroundImage:
-                    "radial-gradient(1.5px 1.5px at 10% 30%, #fff, transparent), radial-gradient(1px 1px at 30% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 52% 40%, #fff, transparent), radial-gradient(1px 1px at 68% 20%, #fff, transparent), radial-gradient(1px 1px at 44% 75%, #fff, transparent), radial-gradient(1.5px 1.5px at 20% 80%, #fff, transparent)",
+                    "radial-gradient(1.5px 1.5px at 12% 30%, #fff, transparent), radial-gradient(1px 1px at 34% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 42%, #fff, transparent), radial-gradient(1px 1px at 46% 78%, #fff, transparent)",
                 }}
               />
-              <p className="relative text-xs font-semibold text-white/70">Monitoramento do sono</p>
-              <h2
-                id="nv-sleep-dialog-title"
-                className="relative font-display text-xl font-extrabold"
-              >
-                Como foi sua noite?
-              </h2>
+              <div className="relative flex h-full items-center gap-3 px-4">
+                <span className="nv-moon nv-round grid size-11 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/25">
+                  <MoonStar size={20} />
+                </span>
+                <div className="min-w-0">
+                  <h2
+                    id="nv-sleep-dialog-title"
+                    className="font-display text-lg font-extrabold leading-tight"
+                  >
+                    Como foi sua noite?
+                  </h2>
+                  <p className="text-xs text-white/75">Leva menos de 1 minuto</p>
+                </div>
+              </div>
               <button
                 type="button"
                 aria-label="Fechar"
                 onClick={() => setFormOpen(false)}
-                className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-black/30 text-white hover:bg-black/50"
+                className="absolute right-2 top-2 z-10 grid size-8 place-items-center text-white/80 hover:bg-white/10 hover:text-white"
               >
-                ×
+                <X size={16} />
               </button>
             </div>
 
             {saved ? (
-              <div className="flex flex-col items-center gap-3 px-6 py-8 text-center" role="status">
-                <span className="nv-sleep-check grid size-16 place-items-center rounded-full bg-emerald-500 text-3xl text-white">
-                  ✓
+              <div className="flex flex-col items-center gap-2 px-6 py-7 text-center" role="status">
+                <span className="nv-sleep-check nv-round grid size-14 place-items-center rounded-full bg-emerald-500 text-white">
+                  <Check size={28} strokeWidth={3} />
                 </span>
-                <p className="text-lg font-extrabold">Noite registrada</p>
+                <p className="text-base font-extrabold">Noite registrada</p>
                 <p className="text-sm text-muted-foreground">{saved}</p>
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="mt-2 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                  className="mt-2 inline-flex h-10 items-center bg-primary px-6 text-sm font-bold text-primary-foreground"
                 >
                   Concluir
                 </button>
               </div>
             ) : (
-              <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5">
-                <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
-                  <label className="col-span-3 sm:col-span-1">
-                    Dia em que acordou
+              <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
+                <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-2 text-[11px] font-semibold text-muted-foreground">
+                  <label>
+                    Acordei no dia
                     <input
                       type="date"
-                      className={field + " rounded-lg"}
+                      className={field + " text-foreground"}
                       value={wake.slice(0, 10)}
                       max={acreDateKey()}
                       onChange={(e) => setTimes(e.target.value, bed.slice(11), wake.slice(11))}
                     />
                   </label>
-                  <label className="col-span-3 sm:col-span-1 max-sm:col-span-1">
-                    <span className="inline-flex items-center gap-1">
-                      <BedDouble size={13} /> Fui dormir
-                    </span>
+                  <label>
+                    Dormi às
                     <input
                       type="time"
-                      className={field + " rounded-lg"}
+                      className={field + " text-foreground"}
                       value={bed.slice(11, 16)}
                       onChange={(e) => setTimes(wake.slice(0, 10), e.target.value, wake.slice(11))}
                     />
                   </label>
-                  <label className="col-span-2 sm:col-span-1">
-                    <span className="inline-flex items-center gap-1">
-                      <Sunrise size={13} /> Acordei
-                    </span>
+                  <label>
+                    Acordei às
                     <input
                       type="time"
-                      className={field + " rounded-lg"}
+                      className={field + " text-foreground"}
                       value={wake.slice(11, 16)}
                       onChange={(e) => setTimes(wake.slice(0, 10), bed.slice(11), e.target.value)}
                     />
                   </label>
                 </div>
-                <p className="-mt-2 rounded-xl bg-muted/60 px-3 py-2 text-xs">
-                  {draftHours > 0 ? (
-                    <>
-                      Dormiu <b>{hm(draftHours)}</b> · de {bed.slice(8, 10)}/{bed.slice(5, 7)} às{" "}
-                      {bed.slice(11, 16)} até {wake.slice(8, 10)}/{wake.slice(5, 7)} às{" "}
-                      {wake.slice(11, 16)}
-                    </>
-                  ) : (
-                    "Escolha a hora que dormiu e a hora que acordou."
-                  )}
-                </p>
+                <div className="flex items-center gap-3 border-l-2 border-indigo-500 bg-muted/50 px-3 py-2">
+                  <span className="font-display text-xl font-extrabold tabular-nums">
+                    {draftHours > 0 ? hm(draftHours) : "—"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {draftHours > 0
+                      ? `de sono · ${draftHours >= 7 && draftHours <= 9 ? "dentro do ideal (7 a 9h)" : draftHours < 7 ? "abaixo do ideal (7 a 9h)" : "acima do ideal (7 a 9h)"}`
+                      : "confira os horários"}
+                  </span>
+                </div>
 
                 <WakeFeelingCards value={feeling} onChange={setFeeling} />
 
-                <div className="grid grid-cols-2 gap-3 text-xs font-semibold">
+                <div className="grid grid-cols-2 gap-3 text-[11px] font-semibold text-muted-foreground">
                   <div>
-                    Qualidade do sono
+                    Qualidade
                     <div className="mt-1 flex" role="group" aria-label="Qualidade de 1 a 5">
                       {[1, 2, 3, 4, 5].map((n) => (
                         <button
@@ -1074,14 +1092,14 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                           aria-pressed={quality >= n}
                           aria-label={`${n} de 5`}
                           onClick={() => setQuality(n)}
-                          className="grid size-8 place-items-center rounded-md hover:bg-muted"
+                          className="grid size-7 place-items-center hover:bg-muted"
                         >
                           <Star
-                            size={20}
+                            size={18}
                             className={
                               quality >= n
                                 ? "fill-amber-400 text-amber-400"
-                                : "text-muted-foreground"
+                                : "text-muted-foreground/60"
                             }
                           />
                         </button>
@@ -1089,24 +1107,24 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                     </div>
                   </div>
                   <div>
-                    Acordou durante a noite
-                    <div className="mt-1 flex items-center gap-2">
+                    Acordou na noite
+                    <div className="mt-1 flex h-7 items-center border border-border">
                       <button
                         type="button"
                         aria-label="Menos"
                         onClick={() => setAwakenings((v) => Math.max(0, v - 1))}
-                        className="grid size-8 place-items-center rounded-lg border border-border text-base hover:bg-muted"
+                        className="grid h-full w-8 place-items-center text-foreground hover:bg-muted"
                       >
                         −
                       </button>
-                      <span className="w-14 text-center text-sm font-bold tabular-nums">
-                        {awakenings} {awakenings === 1 ? "vez" : "vezes"}
+                      <span className="flex-1 text-center text-xs font-bold text-foreground tabular-nums">
+                        {awakenings}×
                       </span>
                       <button
                         type="button"
                         aria-label="Mais"
                         onClick={() => setAwakenings((v) => Math.min(30, v + 1))}
-                        className="grid size-8 place-items-center rounded-lg border border-border text-base hover:bg-muted"
+                        className="grid h-full w-8 place-items-center text-foreground hover:bg-muted"
                       >
                         +
                       </button>
@@ -1114,27 +1132,24 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   </div>
                 </div>
 
-                <label className="text-xs font-semibold">
-                  Observações (opcional)
-                  <input
-                    className={field + " rounded-lg"}
-                    maxLength={240}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Ex.: café à noite, treino tarde, quarto quente"
-                  />
-                </label>
+                <input
+                  aria-label="Observações (opcional)"
+                  className={field + " -mt-1"}
+                  maxLength={240}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Observações (opcional): café à noite, quarto quente…"
+                />
 
                 {sensorHr && (
-                  <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
-                    Sensor: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm. Entram junto com o
-                    registro.
+                  <p className="bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                    Sensor: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm.
                   </p>
                 )}
                 {message && !message.ok && (
                   <p
                     role="alert"
-                    className="rounded-xl bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive"
+                    className="bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
                   >
                     {message.text}
                   </p>
@@ -1143,7 +1158,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   <button
                     type="button"
                     onClick={() => setFormOpen(false)}
-                    className="h-11 flex-1 rounded-xl border border-border text-sm font-bold hover:bg-muted"
+                    className="h-10 flex-1 border border-border text-sm font-bold hover:bg-muted"
                   >
                     Cancelar
                   </button>
@@ -1151,14 +1166,11 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                     type="button"
                     disabled={saving}
                     onClick={() => void save()}
-                    className="inline-flex h-11 flex-[2] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 text-sm font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97] disabled:opacity-60"
+                    className="inline-flex h-10 flex-[2] items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-500 text-sm font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97] disabled:opacity-60"
                   >
-                    <Save size={16} /> {saving ? "Salvando…" : "Salvar noite"}
+                    <Save size={15} /> {saving ? "Salvando…" : "Salvar noite"}
                   </button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  A nota do sono é uma estimativa educativa. Não substitui avaliação médica.
-                </p>
               </div>
             )}
           </div>

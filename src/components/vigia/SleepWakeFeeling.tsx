@@ -44,9 +44,11 @@ export function WakeFeelingCards({
   onChange: (v: WakeFeeling | null) => void;
 }) {
   return (
-    <fieldset className="mt-3">
-      <legend className="text-xs font-semibold">Como você se sentiu ao acordar?</legend>
-      <div className="mt-1.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <fieldset>
+      <legend className="text-[11px] font-semibold text-muted-foreground">
+        Como você acordou?
+      </legend>
+      <div className="mt-1 grid grid-cols-3 gap-1.5">
         {WAKE_FEELINGS.map((f) => {
           const on = value === f.key;
           return (
@@ -55,13 +57,22 @@ export function WakeFeelingCards({
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? null : f.key)}
-              className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-center text-[11px] font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[.97] ${on ? "bg-muted" : "border-border hover:bg-muted/60"}`}
-              style={on ? { borderColor: f.color } : undefined}
+              className={`flex h-9 items-center gap-1.5 border px-2 text-left text-[11px] font-semibold leading-tight transition-colors duration-150 active:scale-[.97] ${on ? "text-foreground" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+              style={
+                on
+                  ? {
+                      borderColor: f.color,
+                      background: `color-mix(in srgb, ${f.color} 14%, transparent)`,
+                    }
+                  : undefined
+              }
             >
-              <span className="text-2xl leading-none" aria-hidden="true">
+              <span className="text-base leading-none" aria-hidden="true">
                 {f.emoji}
               </span>
-              {f.key}
+              <span className="min-w-0 truncate">
+                {f.key === "Com dor de cabeça" ? "Dor de cabeça" : f.key}
+              </span>
             </button>
           );
         })}
