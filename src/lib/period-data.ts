@@ -121,6 +121,9 @@ export async function loadPeriodRaw(
     reviews,
     prefsRow,
     profRow,
+    urine,
+    caffeineLogs,
+    lactoseLogs,
   ] = await Promise.all([
     fetchAll((a, b) =>
       scope(db.from("care_hydration").select("amount_ml,recorded_at"))
@@ -256,6 +259,15 @@ export async function loadPeriodRaw(
       .select("birth_date,sex,height_cm,weight_kg,activity_level,care_goal,health_conditions")
       .eq("id", patientId)
       .maybeSingle(),
+    ...(["care_urination_logs", "care_caffeine_logs", "care_lactose_logs"] as const).map((t) =>
+      fetchAll((a, b) =>
+        scope(db.from(t).select(t === "care_caffeine_logs" ? "at,mg" : "at"))
+          .gte("at", startIso)
+          .lte("at", endIso)
+          .order("at")
+          .range(a, b),
+      ),
+    ),
   ]);
 
   note("hidratação", water.failed);
@@ -269,6 +281,12 @@ export async function loadPeriodRaw(
   note("agenda de medicação", checklist.failed);
   note("sono", sleep.failed);
   note("peso", weights.failed);
+  note("micção", urine.failed);
+  note("cafeína", caffeineLogs.failed);
+  note("lactose", lactoseLogs.failed);
+  raw.urine = urine.rows.map((row) => ({ at: row.at }));
+  raw.caffeine = caffeineLogs.rows.map((row) => ({ at: row.at, mg: Number(row.mg) || 0 }));
+  raw.lactose = lactoseLogs.rows.map((row) => ({ at: row.at }));
   note("observações das metas", reviews.failed);
 
   // Hidratação = água + outras bebidas (suco, chá, café, leite…), igual ao painel de hidratação.

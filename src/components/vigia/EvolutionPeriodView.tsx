@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import {
   Activity,
+  Coffee,
+  Milk,
+  Waves,
   CalendarCheck,
   ClipboardList,
   Droplets,
@@ -662,7 +665,7 @@ function Kpis({ days }: { days: DayMetrics[] }) {
       ? s.weightLast - s.weightFirst
       : null;
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-8">
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-6">
       <Kpi
         icon={Target}
         label="Metas atingidas"
@@ -717,25 +720,51 @@ function Kpis({ days }: { days: DayMetrics[] }) {
         note="das noites registradas"
       />
       <Kpi
-        icon={delta !== null ? Scale : Activity}
-        label={delta !== null ? "Peso no período" : "Atividade física"}
-        tone={
-          delta !== null
-            ? "bg-fuchsia-500/15 text-fuchsia-600"
-            : "bg-emerald-500/15 text-emerald-600"
-        }
+        icon={Scale}
+        label="Peso no período"
+        tone="bg-fuchsia-500/15 text-fuchsia-600"
         value={
           delta !== null
             ? `${delta > 0 ? "+" : ""}${nf(delta, 1)} kg`
-            : s.activityMinutes
-              ? `${nf(s.activityMinutes)} min`
+            : s.weightLast !== null
+              ? `${nf(s.weightLast, 1)} kg`
               : "—"
         }
         note={
           delta !== null
             ? `${nf(s.weightFirst, 1)} → ${nf(s.weightLast, 1)} kg`
-            : "treinos registrados"
+            : s.weightLast !== null
+              ? "único registro no período"
+              : "sem pesagem no período"
         }
+      />
+      <Kpi
+        icon={Waves}
+        label="Micção por dia"
+        tone="bg-sky-500/15 text-sky-600"
+        value={s.avgUrine ? `${nf(s.avgUrine, 1)} idas` : "—"}
+        note="média dos dias com registro"
+      />
+      <Kpi
+        icon={Coffee}
+        label="Cafeína por dia"
+        tone="bg-amber-500/15 text-amber-600"
+        value={s.avgCaffeineMg ? `${nf(s.avgCaffeineMg)} mg` : "—"}
+        note="anotada + café, chá e refri das bebidas"
+      />
+      <Kpi
+        icon={Milk}
+        label="Sintomas de lactose"
+        tone="bg-pink-500/15 text-pink-600"
+        value={`${s.lactoseTotal}`}
+        note="registrados no período"
+      />
+      <Kpi
+        icon={Activity}
+        label="Atividade física"
+        tone="bg-emerald-500/15 text-emerald-600"
+        value={s.activityMinutes ? `${nf(s.activityMinutes)} min` : "—"}
+        note={`${s.activityDays} ${s.activityDays === 1 ? "dia ativo" : "dias ativos"}`}
       />
     </div>
   );
