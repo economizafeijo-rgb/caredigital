@@ -23,6 +23,12 @@ import {
 } from "@/lib/body-engine";
 import { useDailyNutrition } from "./DailyNutritionPanel";
 import { Retractable } from "./Retractable";
+import { useIntakeRecords } from "./useIntakeRecords";
+import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
+
+const openArea = (area: ClientSection) => {
+  window.location.hash = clientSectionHashes[area];
+};
 
 const tz = "America/Rio_Branco";
 const hhmm = (ms: number) =>
@@ -239,8 +245,10 @@ function Card({
   title,
   value,
   note,
+  area,
   children,
 }: {
+  area: ClientSection;
   icon: LucideIcon;
   color: string;
   title: string;
@@ -249,7 +257,13 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 border border-border bg-card p-3">
+    <button
+      type="button"
+      onClick={() => openArea(area)}
+      aria-label={`${title}: abrir a área`}
+      className="group flex min-w-0 flex-col gap-1 border border-border bg-card p-3 text-left transition-colors hover:border-[color:var(--c)] hover:bg-muted/40"
+      style={{ ["--c" as string]: color }}
+    >
       <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
         <span className="grid size-6 place-items-center text-white" style={{ background: color }}>
           <Icon size={13} />
@@ -266,7 +280,13 @@ function Card({
         <span>24h</span>
       </span>
       <p className="text-xs leading-snug text-muted-foreground">{note}</p>
-    </div>
+      <span
+        className="mt-auto pt-1 text-[11px] font-bold opacity-80 group-hover:opacity-100"
+        style={{ color }}
+      >
+        Abrir área →
+      </span>
+    </button>
   );
 }
 
@@ -277,6 +297,8 @@ function Card({
 export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerId: string }) {
   const raw = useBodyToday(patientId, ownerId);
   const nutrition = useDailyNutrition(patientId, ownerId);
+  // Mesma lista de cafeína da área Cafeína: bebidas, refeições, porções, suplementos e manuais.
+  const intake = useIntakeRecords(patientId, ownerId, 2);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -297,9 +319,10 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
     if (!raw) return null;
     const step = 20;
     const end = start + 24 * HOUR;
-    const caf = series(start, end, step, (t) => caffeineAt(raw.doses, t));
-    const cafNow = caffeineAt(raw.doses, now);
-    const sleepSafe = cafNow >= 50 ? caffeineBelowAt(raw.doses, 50, now) : null;
+    const doses = intake.caffeine.map((c) => ({ t: Date.parse(c.at), mg: c.mg }));
+    const caf = series(start, end, step, (t) => caffeineAt(doses, t));
+    const cafNow = caffeineAt(doses, now);
+    const sleepSafe = cafNow >= 50 ? caffeineBelowAt(doses, 50, now) : null;
     const fluid = series(
       start,
       now,
@@ -324,7 +347,7 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
     const carbs = series(start, end, 10, (t) => carbLoadAt(meals, raw.acts, t));
     const carbsNow = carbLoadAt(meals, raw.acts, now);
     return { caf, cafNow, sleepSafe, fluid, fluidNow, energy, energyNow, carbs, carbsNow };
-  }, [raw, meals, now, start]);
+  }, [raw, meals, now, start, intake.caffeine]);
 
   return (
     <Retractable
@@ -352,6 +375,7 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
               icon={Coffee}
               color="#f59e0b"
               title="Cafeína no corpo"
+              area="cafeina"
               value={`${nf(calc.cafNow)} mg`}
               note={
                 calc.cafNow < 50
@@ -372,6 +396,7 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
               icon={Droplets}
               color="#0ea5e9"
               title="Balanço de líquidos"
+              area="hidratacao"
               value={`${calc.fluidNow.balance >= 0 ? "+" : ""}${nf(calc.fluidNow.balance)} ml`}
               note={`Bebeu ${nf(calc.fluidNow.intake)} ml; saíram ~${nf(calc.fluidNow.out)} ml (urina, suor e respiração).${calc.fluidNow.balance < -300 ? " Está no negativo: beba um copo de água." : ""}`}
             >
@@ -387,6 +412,7 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
               icon={Flame}
               color="#f97316"
               title="Balanço de energia"
+              area="alimentacao"
               value={`${calc.energyNow.balance >= 0 ? "+" : ""}${nf(calc.energyNow.balance)} kcal`}
               note={`Comeu ${nf(calc.energyNow.eaten)} kcal; o corpo já gastou ~${nf(calc.energyNow.burned)} kcal (repouso + atividade).`}
             >
@@ -402,6 +428,7 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
               icon={Wheat}
               color="#a855f7"
               title="Carboidrato em absorção"
+              area="alimentacao"
               value={`${nf(calc.carbsNow)} g`}
               note={
                 calc.carbsNow > 0

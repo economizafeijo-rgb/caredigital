@@ -22,6 +22,7 @@ import { TempChip } from "./TempChip";
 import { useHourlyTemps } from "@/lib/weather";
 import { useIntakeRecords } from "./useIntakeRecords";
 import { useHealthLimits } from "./useHealthLimits";
+import { CaffeineDayChart } from "./CaffeineDayChart";
 import { ClientHealthHub } from "./ClientHealthHub";
 
 const COLS = "id,at,source,ml,mg";
@@ -220,84 +221,14 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
         </p>
       </div>
 
-      <div className="rounded-3xl border border-border bg-card p-4">
-        <h3 className="text-sm font-bold">Cafeína no organismo hoje</h3>
-        <p className="mb-2 text-[11px] text-muted-foreground">
-          Estimativa hora a hora (meia-vida de ~5 h). A linha tracejada é o horário atual.
-        </p>
-        <svg
-          viewBox={`0 0 ${cw} ${ch}`}
-          className="mx-auto max-h-48 w-full"
-          role="img"
-          aria-label="Cafeína estimada no organismo ao longo do dia"
-        >
-          <defs>
-            <linearGradient id="cafg" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-          {[0, 0.5, 1].map((f) => (
-            <line
-              key={f}
-              x1="8"
-              x2={cw - 8}
-              y1={py(peak * f)}
-              y2={py(peak * f)}
-              className="stroke-border"
-              strokeDasharray="3 4"
-            />
-          ))}
-          <path d={`${curve} L${px(23)},${py(0)} L${px(0)},${py(0)} Z`} fill="url(#cafg)" />
-          <path d={curve} fill="none" stroke="#f59e0b" strokeWidth="3" strokeLinejoin="round" />
-          {intake.map((v, h) =>
-            v > 0 ? (
-              <g key={h}>
-                <line
-                  x1={px(h)}
-                  x2={px(h)}
-                  y1={py(0)}
-                  y2={py(0) - 10}
-                  stroke="#b45309"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </g>
-            ) : null,
-          )}
-          <line
-            x1={px(nowHr)}
-            x2={px(nowHr)}
-            y1="8"
-            y2={py(0)}
-            stroke="#64748b"
-            strokeDasharray="4 4"
-          />
-          {[0, 6, 12, 18, 23].map((h) => (
-            <text
-              key={h}
-              x={px(h)}
-              y={ch - 6}
-              textAnchor="middle"
-              fontSize="10.5"
-              className="fill-muted-foreground"
-            >
-              {h}h
-            </text>
-          ))}
-          <text x="10" y="12" fontSize="10.5" className="fill-muted-foreground">
-            {Math.round(peak)} mg
-          </text>
-        </svg>
-        <p className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <i className="inline-block h-0.5 w-4 rounded bg-amber-500" /> no organismo
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <i className="inline-block h-2.5 w-1 rounded bg-amber-700" /> dose registrada
-          </span>
-        </p>
-      </div>
+      <Collapsible
+        title="Cafeína no corpo hoje"
+        summary={`${residualMg(todayLogs, nowMs)} mg agora · toque no gráfico para ler cada horário`}
+        icon={<Coffee size={16} />}
+        defaultOpen
+      >
+        <CaffeineDayChart doses={all.map((l) => ({ at: l.at, mg: l.mg, label: l.source }))} />
+      </Collapsible>
 
       <ClientHealthHub patientId={patientId} ownerId={ownerId} only="cafeina" />
 

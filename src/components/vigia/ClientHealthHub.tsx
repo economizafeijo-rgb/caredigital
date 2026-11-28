@@ -381,10 +381,17 @@ export function ClientHealthHub({
       )}
 
       {(only === "cafeina" || only === "lactose" || !only) && (
-        <LimitsCard
-          limits={limits}
-          focus={only === "cafeina" ? "caffeine" : only === "lactose" ? "lactose" : undefined}
-        />
+        <Collapsible
+          title="Seus limites"
+          summary="Calculados do seu perfil · toque para ver"
+          icon={<Sparkles size={16} />}
+          defaultOpen={false}
+        >
+          <LimitsCard
+            limits={limits}
+            focus={only === "cafeina" ? "caffeine" : only === "lactose" ? "lactose" : undefined}
+          />
+        </Collapsible>
       )}
 
       {only === "miccao" && (

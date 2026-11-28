@@ -319,8 +319,9 @@ function DayBoard({
       aria-label="Painel do dia"
       className="nv-dark nv-scan grid overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#121b45] via-[#0b1230] to-[#080e24] text-white shadow-card lg:grid-cols-[16rem_minmax(0,1fr)]"
     >
-      <div className="relative flex flex-col justify-between gap-3 border-b border-white/10 p-4 lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-400">
+      <div className="relative flex flex-col justify-between gap-2 overflow-hidden border-b border-white/10 px-4 py-3 lg:gap-3 lg:border-b-0 lg:border-r lg:p-4">
+        <CellPhoto src="/images/card-pontuacao.webp" position="70% 40%" />
+        <div className="relative flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-400">
           <span>Pontuação do dia</span>
           <span className="inline-flex items-center gap-1.5 text-emerald-300">
             <i className="nv-live size-1.5 rounded-full bg-emerald-400" /> ao vivo
@@ -329,9 +330,9 @@ function DayBoard({
         <div
           role="img"
           aria-label={`Pontuação ${score} de 100. ${status}.`}
-          className="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-3"
+          className="relative flex items-center gap-3 lg:flex-col lg:items-start lg:gap-3"
         >
-          <div className="relative size-[7.5rem] shrink-0">
+          <div className="relative size-[4.5rem] shrink-0 lg:size-[7.5rem]">
             <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
               <defs>
                 <linearGradient id="nv-score-grad" x1="0" y1="0" x2="1" y2="1">
@@ -359,14 +360,21 @@ function DayBoard({
                 className="transition-[stroke-dasharray] duration-700"
               />
             </svg>
-            <p className="absolute inset-0 grid place-content-center text-center font-display text-4xl font-extrabold leading-none tabular-nums">
+            <p className="absolute inset-0 grid place-content-center text-center font-display text-2xl font-extrabold leading-none tabular-nums lg:text-4xl">
               {shownScore}
-              <span className="mt-0.5 text-[11px] font-semibold text-slate-400">de 100</span>
+              <span className="mt-0.5 text-[10px] font-semibold text-slate-400 lg:text-[11px]">
+                de 100
+              </span>
             </p>
           </div>
-          <p className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-sm font-semibold text-cyan-200">
-            {status}
-          </p>
+          <div className="min-w-0">
+            <p className="w-fit rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-sm font-semibold text-cyan-200">
+              {status}
+            </p>
+            <p className="mt-1 text-[11px] leading-snug text-slate-400 lg:hidden">
+              Média das metas de hoje: água, refeições e atividade.
+            </p>
+          </div>
         </div>
       </div>
       <div className="grid grid-cols-2 divide-white/10 max-lg:divide-y xl:grid-cols-4 xl:divide-x">
@@ -415,10 +423,10 @@ function DayBoard({
                 >
                   <m.icon size={13} />
                 </span>
-                {m.label}
+                <span className="min-w-0 truncate">{m.label}</span>
                 {!c.empty && c.trend !== null && (
                   <span
-                    className={`ml-auto inline-flex items-center gap-0.5 text-[11px] font-bold ${c.trend >= 0 ? "text-emerald-300" : "text-amber-300"}`}
+                    className={`ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-bold ${c.trend >= 0 ? "text-emerald-300" : "text-amber-300"}`}
                     title="Hoje comparado à média dos 6 dias anteriores"
                   >
                     {c.trend >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}

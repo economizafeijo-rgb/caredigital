@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Info, Lock, Milk, Trash2 } from "lucide-react";
+import { Info, Lock, Milk, Sparkles, Trash2 } from "lucide-react";
 import { acreDateKey, acreTimeLabel } from "@/lib/acre-time";
 import { LACTOSE_THRESHOLDS as T } from "@/lib/intake-detect";
 import { useCareLogs } from "./useCareLogs";
 import { TempChip } from "./TempChip";
 import { useHourlyTemps } from "@/lib/weather";
 import { useHealthLimits } from "./useHealthLimits";
+import { IntakeDayBars } from "./IntakeDayBars";
 import { ClientHealthHub } from "./ClientHealthHub";
 import { Collapsible } from "./HealthBits";
 import { useDialog } from "@/lib/dialog";
@@ -175,77 +176,100 @@ export function ClientLactosePage({ patientId, ownerId }: { patientId: string; o
         </p>
       </div>
 
+      <Collapsible
+        title="Lactose de hoje, hora a hora"
+        summary={`${todayRecs.length} ${todayRecs.length === 1 ? "registro" : "registros"} · ${todayG} g`}
+        icon={<Milk size={16} className="text-emerald-500" />}
+        defaultOpen
+      >
+        <IntakeDayBars
+          items={todayRecs.map((r) => ({ at: r.at, value: r.g, label: r.label }))}
+          unit="g"
+          color="#10b981"
+          limit={mealLimit}
+          limitLabel={`até ${mealLimit} g por vez`}
+          empty="Nenhum laticínio registrado hoje. Leite, queijo, iogurte, requeijão e doces com leite entram sozinhos ao registrar refeições e bebidas."
+        />
+      </Collapsible>
+
       <ClientHealthHub patientId={patientId} ownerId={ownerId} only="lactose" />
 
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <h3 className="mb-2 text-sm font-bold">Como você se sentiu?</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {SYMPTOMS.map((s) => (
+      <Collapsible
+        title="Como você se sentiu?"
+        summary="Registre sintomas ou que passou bem"
+        icon={<Sparkles size={16} />}
+        defaultOpen={false}
+      >
+        <div>
+          <div className="flex flex-wrap gap-1.5">
+            {SYMPTOMS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={sel.includes(s)}
+                onClick={() =>
+                  setSel((v) => (v.includes(s) ? v.filter((x) => x !== s) : [...v, s]))
+                }
+                className={`rounded-full border px-3 py-1 text-xs ${sel.includes(s) ? "border-emerald-500 bg-emerald-500/10 font-semibold" : "border-border"}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            Intensidade
+            {[1, 2, 3].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={sev === n}
+                onClick={() => setSev(n)}
+                className={`h-8 rounded-lg px-3 ${sev === n ? "bg-emerald-600 font-bold text-white" : "border border-border"}`}
+              >
+                {SEVERITY[n]}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
-              key={s}
               type="button"
-              aria-pressed={sel.includes(s)}
-              onClick={() => setSel((v) => (v.includes(s) ? v.filter((x) => x !== s) : [...v, s]))}
-              className={`rounded-full border px-3 py-1 text-xs ${sel.includes(s) ? "border-emerald-500 bg-emerald-500/10 font-semibold" : "border-border"}`}
+              disabled={saving || !sel.length}
+              onClick={() => void saveSymptom(false)}
+              className="h-10 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
             >
-              {s}
+              Registrar sintomas
             </button>
-          ))}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-          Intensidade
-          {[1, 2, 3].map((n) => (
             <button
-              key={n}
               type="button"
-              aria-pressed={sev === n}
-              onClick={() => setSev(n)}
-              className={`h-8 rounded-lg px-3 ${sev === n ? "bg-emerald-600 font-bold text-white" : "border border-border"}`}
+              disabled={saving}
+              onClick={() => void saveSymptom(true)}
+              className="h-10 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted disabled:opacity-60"
             >
-              {SEVERITY[n]}
+              Passei bem
             </button>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={saving || !sel.length}
-            onClick={() => void saveSymptom(false)}
-            className="h-10 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
-          >
-            Registrar sintomas
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void saveSymptom(true)}
-            className="h-10 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-          >
-            Passei bem
-          </button>
-        </div>
-        {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
-        {!remote && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Salvando neste aparelho até a tabela ser ativada.
+          </div>
+          {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
+          {!remote && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Salvando neste aparelho até a tabela ser ativada.
+            </p>
+          )}
+          <p className="mt-3 text-sm">
+            {personal.nBad + personal.nOk < 2
+              ? "Registre como se sentiu depois de laticínios. Com alguns registros o app estima a dose que o seu corpo tolera."
+              : personal.bad !== null && personal.ok !== null
+                ? `Quando passou bem, a maior refeição antes foi de ~${personal.ok} g; com sintomas, ~${personal.bad} g. ${personal.bad > personal.ok ? `Seu limite por refeição deve ficar perto de ${personal.ok} g.` : "Não há diferença clara de dose: outros alimentos podem pesar."}`
+                : personal.bad !== null
+                  ? `Seus sintomas apareceram após refeições de ~${personal.bad} g de lactose. Teste doses menores.`
+                  : `Você passou bem com refeições de ~${personal.ok} g de lactose.`}
           </p>
-        )}
-        <p className="mt-3 text-sm">
-          {personal.nBad + personal.nOk < 2
-            ? "Registre como se sentiu depois de laticínios. Com alguns registros o app estima a dose que o seu corpo tolera."
-            : personal.bad !== null && personal.ok !== null
-              ? `Quando passou bem, a maior refeição antes foi de ~${personal.ok} g; com sintomas, ~${personal.bad} g. ${personal.bad > personal.ok ? `Seu limite por refeição deve ficar perto de ${personal.ok} g.` : "Não há diferença clara de dose: outros alimentos podem pesar."}`
-              : personal.bad !== null
-                ? `Seus sintomas apareceram após refeições de ~${personal.bad} g de lactose. Teste doses menores.`
-                : `Você passou bem com refeições de ~${personal.ok} g de lactose.`}
-        </p>
-      </div>
+        </div>
+      </Collapsible>
 
       <Collapsible
         title={`Laticínios registrados${range > 1 ? ` (${range} dias)` : " hoje"}`}
         summary={`${listRecs.length} ${listRecs.length === 1 ? "registro" : "registros"}`}
         icon={<Milk size={16} className="text-emerald-500" />}
-        defaultOpen
       >
         {!listRecs.length ? (
           <p className="text-sm text-muted-foreground">
