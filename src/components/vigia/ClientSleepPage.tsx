@@ -35,6 +35,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DayDetailDialog } from "./DayDetailDialog";
 import { NextUpClock } from "./NextUpClock";
 import { SleepInsightsPanel } from "./SleepInsightsPanel";
+import { Retractable } from "./Retractable";
 import {
   SleepWakePanel,
   WakeFeelingCards,
@@ -534,7 +535,17 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         </p>
       )}
 
-      <div className="grid items-stretch gap-2.5 xl:grid-cols-[19.5rem_minmax(0,1fr)_17rem]">
+      <div id="nv-sleep-form" data-register-target="Registrar noite">
+        {message && !formOpen && (
+          <p
+            role="status"
+            className={`px-3 py-2 text-sm font-medium ${message.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
+          >
+            {message.text}
+          </p>
+        )}
+      </div>
+      <div className="grid items-stretch gap-2.5 xl:grid-cols-[19.5rem_minmax(0,1fr)]">
         <section
           className="nv-dark relative overflow-hidden border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
           aria-label="Resumo do sono"
@@ -568,7 +579,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
             <div className="min-w-0">
               {focus && <NightBar log={focus} />}
               {focus && (
-                <div className="mt-2 grid grid-cols-2 gap-px bg-white/10 text-xs sm:grid-cols-4">
+                <div className="mt-2 grid auto-cols-fr grid-flow-col gap-px bg-white/10 text-xs">
                   {[
                     [Moon, "Dormiu", clock(focus.bed_at)],
                     [Sunrise, "Acordou", clock(focus.wake_at)],
@@ -577,11 +588,12 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   ].map(([Icon, label, value]: any) => (
                     <span
                       key={label}
-                      className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5 transition-colors hover:bg-[#25206a]"
+                      className="flex min-w-0 flex-col gap-0.5 bg-[#1b1650] px-2 py-1.5 transition-colors hover:bg-[#25206a]"
                     >
-                      <Icon size={12} className="text-white/70" />
-                      <span className="text-white/70">{label}</span>
-                      <strong className="tabular-nums">{value}</strong>
+                      <span className="flex items-center gap-1 whitespace-nowrap text-[10px] text-white/70">
+                        <Icon size={11} /> {label}
+                      </span>
+                      <strong className="whitespace-nowrap text-sm tabular-nums">{value}</strong>
                     </span>
                   ))}
                 </div>
@@ -613,17 +625,14 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           </div>
         </section>
 
-        <section
-          className="border border-border bg-card p-3.5 shadow-card"
-          aria-label="Evolução do sono"
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="mr-auto">
-              <h3 className="text-sm font-bold">Evolução do sono</h3>
-              <p className="text-[11px] text-muted-foreground">
-                Horas e nota de cada noite. Toque numa barra para ver o dia.
-              </p>
-            </div>
+        <Retractable
+          id="sono-evolucao"
+          eyebrow="Horas e nota de cada noite"
+          title="Evolução do sono"
+          accent="#6366f1"
+          summary="Toque numa barra para ver o dia"
+          bodyClassName="px-3.5 pb-3.5"
+          action={
             <div role="group" aria-label="Período" className="flex gap-px bg-border p-px">
               {([7, 14, 30] as const).map((v) => (
                 <button
@@ -637,7 +646,8 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 </button>
               ))}
             </div>
-          </div>
+          }
+        >
           <div className="mt-2 grid grid-cols-2 gap-px bg-border">
             {[
               ["Média por noite", avgHours ? hm(avgHours) : "—", `meta ${GOAL_HOURS}h`],
@@ -814,162 +824,142 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               </button>
             )}
           </div>
-        </section>
-
-        <section
-          className="flex flex-col border border-border bg-card p-3.5 shadow-card"
-          aria-label="Sensor em tempo real"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
-              <HeartPulse size={17} className="text-rose-500" /> Sensor em tempo real
-            </h3>
-            {deviceName ? (
-              <button
-                type="button"
-                onClick={disconnect}
-                className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-[13px] font-bold transition hover:bg-muted active:scale-[.97]"
-              >
-                <BluetoothOff size={16} /> Desconectar
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void connect()}
-                disabled={!bluetooth}
-                className="inline-flex h-9 items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 text-[13px] font-bold text-white shadow-sm hover:brightness-110 disabled:opacity-50"
-              >
-                <Bluetooth size={16} /> Conectar sensor
-              </button>
-            )}
-          </div>
-          {!bluetooth ? (
-            <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
-              Este navegador não oferece Bluetooth para sites. Use o Chrome ou o Edge no Android ou
-              no computador. No iPhone, registre a noite manualmente.
-            </p>
-          ) : !deviceName ? (
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Conecte uma cinta, pulseira ou relógio que transmita frequência cardíaca por Bluetooth
-              (padrão "Heart Rate"). Os batimentos aparecem aqui ao vivo e entram no registro da
-              noite.
-            </p>
-          ) : (
-            <>
-              <div className="mt-3 flex items-end gap-3">
-                <span className="relative grid size-12 place-items-center">
-                  <span
-                    className="absolute inset-0 animate-ping rounded-full bg-rose-500/30"
-                    style={{ animationDuration: bpm ? `${Math.max(0.35, 60 / bpm)}s` : "1s" }}
-                  />
-                  <HeartPulse size={26} className="relative text-rose-500" />
-                </span>
-                <p className="text-4xl font-extrabold tabular-nums leading-none">
-                  {bpm ?? "—"}
-                  <span className="ml-1 text-base font-semibold text-muted-foreground">bpm</span>
-                </p>
-                <span className="ml-auto text-right text-xs text-muted-foreground">
-                  {deviceName}
-                  <br />
-                  {samples.length} leituras
-                </span>
-              </div>
-              <div className="mt-1 h-20">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={samples} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="hrFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.45} />
-                        <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <YAxis hide domain={["dataMin - 5", "dataMax + 5"]} />
-                    <Area
-                      type="monotone"
-                      dataKey="bpm"
-                      stroke="#f43f5e"
-                      strokeWidth={2.5}
-                      fill="url(#hrFill)"
-                      isAnimationActive={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {session ? (
-                  <button
-                    type="button"
-                    onClick={endNight}
-                    className="inline-flex h-9 items-center gap-2 bg-amber-500 px-3.5 text-[13px] font-bold text-slate-950"
-                  >
-                    <Sunrise size={17} /> Acordei · encerrar noite
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={startNight}
-                    className="inline-flex h-9 items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 text-[13px] font-bold text-white"
-                  >
-                    <Moon size={17} /> Vou dormir · iniciar noite
-                  </button>
-                )}
-                {session && (
-                  <span className="text-sm text-muted-foreground">
-                    Monitorando desde {clock(new Date(session.start).toISOString())}
-                    {session.count
-                      ? ` · média ${Math.round(session.sum / session.count)} bpm · mínima ${session.min}`
-                      : ""}
-                  </span>
-                )}
-              </div>
-            </>
-          )}
-          <ol className="mt-auto grid gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-            <li>
-              1. Ligue o Bluetooth do relógio ou da cinta e ative a transmissão de batimentos.
-            </li>
-            <li>2. Toque em Conectar sensor e escolha o aparelho na lista.</li>
-            <li>3. Deixe a tela aberta durante a noite: a média e a mínima entram no registro.</li>
-          </ol>
-        </section>
+        </Retractable>
       </div>
 
       <SleepInsightsPanel logs={logs} patientId={patientId} ownerId={ownerId} />
-      <SleepWakePanel logs={logs} range={range} />
-
-      <section
-        className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-3.5 shadow-card"
-        id="nv-sleep-form"
-        aria-label="Registrar noite"
-        data-register-target="Registrar noite"
+      <Retractable
+        id="sono-acordado"
+        eyebrow="Ao acordar"
+        title="Horas dormidas e tempo acordado"
+        accent="#f59e0b"
+        summary="Sono x acordado e como você tem acordado"
+        defaultOpen={false}
+        bodyClassName="px-1 pb-1"
       >
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-indigo-500/15 text-indigo-500">
-            <BedDouble size={18} />
-          </span>
-          <div>
-            <h3 className="text-sm font-bold">Registrar noite de sono</h3>
-            <p className="text-xs text-muted-foreground">
-              Hora que dormiu, hora que acordou e como se sentiu.
-            </p>
-          </div>
+        <SleepWakePanel logs={logs} range={range} />
+      </Retractable>
+      <Retractable
+        id="sono-sensor"
+        eyebrow="Bluetooth"
+        title="Sensor em tempo real"
+        accent="#f43f5e"
+        summary={
+          deviceName ? `Conectado: ${deviceName}` : "Batimentos da noite com relógio ou cinta"
+        }
+        defaultOpen={false}
+        bodyClassName="flex flex-col px-3.5 pb-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-bold">
+            <HeartPulse size={17} className="text-rose-500" /> Sensor em tempo real
+          </h3>
+          {deviceName ? (
+            <button
+              type="button"
+              onClick={disconnect}
+              className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-[13px] font-bold transition hover:bg-muted active:scale-[.97]"
+            >
+              <BluetoothOff size={16} /> Desconectar
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void connect()}
+              disabled={!bluetooth}
+              className="inline-flex h-9 items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 text-[13px] font-bold text-white shadow-sm hover:brightness-110 disabled:opacity-50"
+            >
+              <Bluetooth size={16} /> Conectar sensor
+            </button>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => openForm()}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-4 text-sm font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97]"
-        >
-          <Moon size={16} /> Registrar noite
-        </button>
-        {message && !formOpen && (
-          <p
-            role="status"
-            className={`basis-full rounded-xl px-3 py-2 text-sm font-medium ${message.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
-          >
-            {message.text}
+        {!bluetooth ? (
+          <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+            Este navegador não oferece Bluetooth para sites. Use o Chrome ou o Edge no Android ou no
+            computador. No iPhone, registre a noite manualmente.
           </p>
+        ) : !deviceName ? (
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            Conecte uma cinta, pulseira ou relógio que transmita frequência cardíaca por Bluetooth
+            (padrão "Heart Rate"). Os batimentos aparecem aqui ao vivo e entram no registro da
+            noite.
+          </p>
+        ) : (
+          <>
+            <div className="mt-3 flex items-end gap-3">
+              <span className="relative grid size-12 place-items-center">
+                <span
+                  className="absolute inset-0 animate-ping rounded-full bg-rose-500/30"
+                  style={{ animationDuration: bpm ? `${Math.max(0.35, 60 / bpm)}s` : "1s" }}
+                />
+                <HeartPulse size={26} className="relative text-rose-500" />
+              </span>
+              <p className="text-4xl font-extrabold tabular-nums leading-none">
+                {bpm ?? "—"}
+                <span className="ml-1 text-base font-semibold text-muted-foreground">bpm</span>
+              </p>
+              <span className="ml-auto text-right text-xs text-muted-foreground">
+                {deviceName}
+                <br />
+                {samples.length} leituras
+              </span>
+            </div>
+            <div className="mt-1 h-20">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={samples} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="hrFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.45} />
+                      <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <YAxis hide domain={["dataMin - 5", "dataMax + 5"]} />
+                  <Area
+                    type="monotone"
+                    dataKey="bpm"
+                    stroke="#f43f5e"
+                    strokeWidth={2.5}
+                    fill="url(#hrFill)"
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {session ? (
+                <button
+                  type="button"
+                  onClick={endNight}
+                  className="inline-flex h-9 items-center gap-2 bg-amber-500 px-3.5 text-[13px] font-bold text-slate-950"
+                >
+                  <Sunrise size={17} /> Acordei · encerrar noite
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startNight}
+                  className="inline-flex h-9 items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 text-[13px] font-bold text-white"
+                >
+                  <Moon size={17} /> Vou dormir · iniciar noite
+                </button>
+              )}
+              {session && (
+                <span className="text-sm text-muted-foreground">
+                  Monitorando desde {clock(new Date(session.start).toISOString())}
+                  {session.count
+                    ? ` · média ${Math.round(session.sum / session.count)} bpm · mínima ${session.min}`
+                    : ""}
+                </span>
+              )}
+            </div>
+          </>
         )}
-      </section>
+        <ol className="mt-auto grid gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          <li>1. Ligue o Bluetooth do relógio ou da cinta e ative a transmissão de batimentos.</li>
+          <li>2. Toque em Conectar sensor e escolha o aparelho na lista.</li>
+          <li>3. Deixe a tela aberta durante a noite: a média e a mínima entram no registro.</li>
+        </ol>
+      </Retractable>
 
       {formOpen && (
         <div
