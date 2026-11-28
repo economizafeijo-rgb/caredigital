@@ -12,6 +12,7 @@ import {
 } from "@/lib/health-ranges";
 import { HealthChart, type ChartSeries } from "./HealthChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
+import { UrinationTimeline } from "./UrinationTimeline";
 import { Collapsible, LimitsCard, RangeTabs } from "./HealthBits";
 import { useHealthLimits } from "./useHealthLimits";
 import { useHealthSeries } from "./useHealthSeries";
@@ -433,14 +434,26 @@ export function ClientHealthHub({
           )}
         </Collapsible>
       )}
+      {only === "miccao" && (
+        <section
+          className="border border-border bg-card p-3.5 shadow-card"
+          aria-label="Cada ida ao banheiro"
+        >
+          <h3 className="text-sm font-bold">Cada ida ao banheiro</h3>
+          <p className="mb-2 text-xs text-muted-foreground">
+            Hora exata e volume de cada ida. Toque numa ida para ver os detalhes.
+          </p>
+          <UrinationTimeline urine={d.urine} range={range} />
+        </section>
+      )}
       <div className={only ? "grid gap-3" : "grid items-start gap-3 lg:grid-cols-3"}>
         {(!only || only === "miccao") && (
           <HealthChart
             key={`${only ?? "all"}-${range}`}
-            title={only === "miccao" ? "Volume e idas ao banheiro" : "Líquidos e idas ao banheiro"}
+            title={only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"}
             hint={
               only === "miccao"
-                ? "Quanto você urinou (ml) e quantas vezes foi ao banheiro."
+                ? "Soma do volume (ml) e das idas em cada hora ou dia. Para cada ida separada, veja o gráfico acima."
                 : "O que você bebeu e quantas vezes foi ao banheiro."
             }
             buckets={buckets}
