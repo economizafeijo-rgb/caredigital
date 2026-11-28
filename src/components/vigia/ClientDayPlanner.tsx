@@ -29,7 +29,15 @@ import {
   UtensilsCrossed,
   X,
   MoreHorizontal,
+  Coffee,
+  Dumbbell,
+  GlassWater,
+  Milk,
+  MoonStar,
+  Tablets,
+  Toilet,
 } from "lucide-react";
+import { detectCaffeine } from "@/lib/intake-detect";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
 import { mealKindOf } from "@/lib/day-plan";
@@ -46,7 +54,18 @@ import { EmptyState } from "./EmptyState";
  * e traz a ação de um toque (Tomei, Bebi, Registrar).
  */
 type PatientCare = ReminderTask & { patient_id: string };
-type Kind = "med" | "supl" | "agua" | "refeicao" | "atividade" | "sono" | "cuidado";
+type Kind =
+  | "med"
+  | "supl"
+  | "agua"
+  | "refeicao"
+  | "atividade"
+  | "sono"
+  | "miccao"
+  | "cafeina"
+  | "lactose"
+  | "coracao"
+  | "cuidado";
 type Status = "done" | "late" | "now" | "planned" | "skipped";
 type Item = {
   id: string;
@@ -121,14 +140,14 @@ const KINDS: Record<
     label: "Suplementos",
     color: "#7c3aed",
     soft: "bg-violet-500/12 text-violet-600 dark:text-violet-300",
-    icon: Sparkles,
+    icon: Tablets,
     area: "suplementos",
   },
   agua: {
     label: "Água",
     color: "#0284c7",
     soft: "bg-sky-500/12 text-sky-600 dark:text-sky-300",
-    icon: Droplets,
+    icon: GlassWater,
     area: "hidratacao",
   },
   refeicao: {
@@ -142,15 +161,43 @@ const KINDS: Record<
     label: "Movimento",
     color: "#ea580c",
     soft: "bg-orange-500/12 text-orange-600 dark:text-orange-300",
-    icon: Activity,
+    icon: Dumbbell,
     area: "atividade",
   },
   sono: {
     label: "Sono",
     color: "#4f46e5",
     soft: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300",
-    icon: Moon,
+    icon: MoonStar,
     area: "sono",
+  },
+  miccao: {
+    label: "Micção",
+    color: "#0ea5e9",
+    soft: "bg-sky-500/12 text-sky-600 dark:text-sky-300",
+    icon: Toilet,
+    area: "miccao",
+  },
+  cafeina: {
+    label: "Cafeína",
+    color: "#d97706",
+    soft: "bg-amber-500/12 text-amber-600 dark:text-amber-300",
+    icon: Coffee,
+    area: "cafeina",
+  },
+  lactose: {
+    label: "Lactose",
+    color: "#db2777",
+    soft: "bg-pink-500/12 text-pink-600 dark:text-pink-300",
+    icon: Milk,
+    area: "lactose",
+  },
+  coracao: {
+    label: "Coração",
+    color: "#e11d48",
+    soft: "bg-rose-500/12 text-rose-600 dark:text-rose-300",
+    icon: HeartPulse,
+    area: "batimentos",
   },
   cuidado: {
     label: "Equipe",
@@ -362,6 +409,45 @@ export function ClientDayPlanner({
           setRaw({ water, bev, meds, medIn, sup, supIn, acts, mlogs, foods, sleep, resp });
       },
     );
+    return () => {
+      active = false;
+    };
+  }, [patientId, ownerId, day, reload, revision]);
+
+  // Micção, cafeína anotada, sintomas de lactose e medições do coração de hoje.
+  const [more, setMore] = useState<{ urine: any[]; caf: any[]; lac: any[]; heart: any[] }>({
+    urine: [],
+    caf: [],
+    lac: [],
+    heart: [],
+  });
+  useEffect(() => {
+    let active = true;
+    const db = supabase as any;
+    const from = new Date(day + "T00:00:00-05:00").toISOString();
+    const to = new Date(day + "T23:59:59.999-05:00").toISOString();
+    const q = (t: string, cols: string, col: string) =>
+      Promise.resolve(
+        db
+          .from(t)
+          .select(cols)
+          .eq("patient_id", patientId)
+          .eq("owner_id", ownerId)
+          .gte(col, from)
+          .lte(col, to)
+          .order(col),
+      ).then(
+        (r: any) => r?.data ?? [],
+        () => [],
+      );
+    void Promise.all([
+      q("care_urination_logs", "id,at,ml,volume", "at"),
+      q("care_caffeine_logs", "id,at,source,mg", "at"),
+      q("care_lactose_logs", "id,at,severity", "at"),
+      q("care_heart_rate_sessions", "id,started_at,ended_at,avg_bpm,min_bpm,max_bpm", "started_at"),
+    ]).then(([urine, caf, lac, heart]) => {
+      if (active) setMore({ urine, caf, lac, heart });
+    });
     return () => {
       active = false;
     };
@@ -838,6 +924,72 @@ export function ClientDayPlanner({
       });
     }
 
+    // Micção
+    for (const u of more.urine)
+      out.push({
+        id: `uri-${u.id}`,
+        kind: "miccao",
+        at: Date.parse(u.at),
+        title: "Micção",
+        detail:
+          Number(u.ml) > 0
+            ? `${Math.round(Number(u.ml))} ml`
+            : u.volume
+              ? `volume ${u.volume}`
+              : "registrada",
+        status: "done",
+        doneAt: Date.parse(u.at),
+      });
+    // Cafeína: anotada à mão + reconhecida nas bebidas do dia (café, chá, refrigerante…)
+    for (const c of more.caf)
+      out.push({
+        id: `caf-${c.id}`,
+        kind: "cafeina",
+        at: Date.parse(c.at),
+        title: `Cafeína · ${Math.round(Number(c.mg) || 0)} mg`,
+        detail: c.source || "registro manual",
+        status: "done",
+        doneAt: Date.parse(c.at),
+      });
+    for (const b of raw.bev) {
+      const hit = detectCaffeine(String(b.name ?? ""), Number(b.amount_ml) || 0);
+      if (!hit) continue;
+      out.push({
+        id: `cafbev-${b.id}`,
+        kind: "cafeina",
+        at: Date.parse(b.consumed_at),
+        title: `Cafeína · ${hit.mg} mg`,
+        detail: `${b.name} · ${Math.round(Number(b.amount_ml) || 0)} ml`,
+        status: "done",
+        doneAt: Date.parse(b.consumed_at),
+      });
+    }
+    // Sintomas de lactose
+    for (const l of more.lac)
+      out.push({
+        id: `lac-${l.id}`,
+        kind: "lactose",
+        at: Date.parse(l.at),
+        title: "Sintoma de lactose",
+        detail: l.severity ? `intensidade ${l.severity}` : "registrado",
+        status: "done",
+        doneAt: Date.parse(l.at),
+      });
+    // Coração: medições com sensor
+    for (const h of more.heart)
+      out.push({
+        id: `hr-${h.id}`,
+        kind: "coracao",
+        at: Date.parse(h.started_at),
+        title: h.avg_bpm ? `Batimentos · média ${h.avg_bpm} bpm` : "Medição de batimentos",
+        detail:
+          [h.min_bpm ? `mín ${h.min_bpm}` : "", h.max_bpm ? `máx ${h.max_bpm}` : ""]
+            .filter(Boolean)
+            .join(" · ") || "medição com sensor",
+        status: "done",
+        doneAt: Date.parse(h.started_at),
+      });
+
     // Cuidados programados pela equipe
     for (const task of tasks) {
       const st = careReminderState(task, now);
@@ -889,7 +1041,7 @@ export function ClientDayPlanner({
         );
     }
     return out.sort((a, b) => a.at - b.at);
-  }, [raw, now, day, waterTarget, tasks, resolved, patientId, ownerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [raw, more, now, day, waterTarget, tasks, resolved, patientId, ownerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(Object.keys(KINDS).map((k) => [k, 0])) as Record<Kind, number>;
@@ -900,7 +1052,8 @@ export function ClientDayPlanner({
   const visible = matching;
   const actionable = items.filter(
     (i) =>
-      i.kind !== "sono" &&
+      // Sono, micção, cafeína, lactose e coração são registros livres, não itens previstos.
+      !["sono", "miccao", "cafeina", "lactose", "coracao"].includes(i.kind) &&
       i.status !== "skipped" &&
       (i.status === "done" || i.status === "late" || i.at <= now),
   );
@@ -1042,12 +1195,21 @@ export function ClientDayPlanner({
           count={items.length}
         />
         {(Object.keys(KINDS) as Kind[])
-          .filter((k) => counts[k] > 0)
+          .filter((k) => counts[k] > 0 || k !== "cuidado")
           .map((k) => (
             <FilterChip
               key={k}
               on={filter === k}
-              onClick={() => setFilter(filter === k ? "todos" : k)}
+              onClick={() => {
+                if (counts[k] > 0) return setFilter(filter === k ? "todos" : k);
+                // Sem registro hoje: leva para a área para registrar.
+                go(KINDS[k].area);
+                if (k === "sono")
+                  window.setTimeout(
+                    () => window.dispatchEvent(new Event("nv-sleep-register")),
+                    600,
+                  );
+              }}
               color={KINDS[k].color}
               label={KINDS[k].label}
               count={counts[k]}
@@ -1174,9 +1336,14 @@ function FilterChip({
   return (
     <button
       type="button"
-      aria-pressed={on}
+      aria-pressed={count > 0 ? on : undefined}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1.5 border px-3 text-xs font-semibold transition active:scale-95 ${on ? "border-transparent text-white shadow-sm" : "border-border bg-card text-foreground hover:bg-muted"}`}
+      title={
+        count > 0
+          ? `Mostrar só ${label}`
+          : `Nenhum registro hoje. Toque para registrar ${label.toLowerCase()}`
+      }
+      className={`inline-flex h-8 items-center gap-1.5 border px-3 text-xs font-semibold transition active:scale-95 ${on ? "border-transparent text-white shadow-sm" : count > 0 ? "border-border bg-card text-foreground hover:bg-muted" : "border-dashed border-border bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}
       style={on ? { background: color } : undefined}
     >
       {Icon ? (
@@ -1190,7 +1357,7 @@ function FilterChip({
       <span
         className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? "bg-white/25" : "bg-muted text-muted-foreground"}`}
       >
-        {count}
+        {count > 0 ? count : "+"}
       </span>
     </button>
   );
