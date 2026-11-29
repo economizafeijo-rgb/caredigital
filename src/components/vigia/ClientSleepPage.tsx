@@ -733,10 +733,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           className="nv-dark relative overflow-hidden border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
           aria-label="Resumo do sono"
         >
-          <div
-            aria-hidden="true"
-            className="nv-moon nv-round pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber-100/10 shadow-[inset_-18px_-6px_0_rgba(255,255,255,.08)]"
-          />
+
           <div
             aria-hidden="true"
             className="nv-stars pointer-events-none absolute inset-0 opacity-70"
