@@ -34,12 +34,87 @@ export const nightHours = (n: Pick<SleepNight, "bed_at" | "wake_at">) =>
 /** Faixa recomendada (horas) pela NSF para a idade. */
 export function recommendedRange(age: number | null): { min: number; max: number; label: string } {
   if (age === null || !Number.isFinite(age)) return { min: 7, max: 9, label: "adultos" };
-  if (age < 6) return { min: 10, max: 13, label: "3 a 5 anos" };
-  if (age < 14) return { min: 9, max: 11, label: "6 a 13 anos" };
-  if (age < 18) return { min: 8, max: 10, label: "14 a 17 anos" };
-  if (age < 26) return { min: 7, max: 9, label: "18 a 25 anos" };
-  if (age < 65) return { min: 7, max: 9, label: "26 a 64 anos" };
-  return { min: 7, max: 8, label: "65 anos ou mais" };
+  const b = sleepBand(age);
+  return { min: b.rec[0], max: b.rec[1], label: b.group };
+}
+
+/**
+ * Faixas de sono por idade (horas por 24 h) da National Sleep Foundation (Sleep Health, 2015):
+ * "recomendado" e "pode ser adequado". Fora disso, "não recomendado". Para até 18 anos vale também
+ * o consenso da AASM (2016); para adultos, a AASM/SRS recomenda 7 horas ou mais por noite.
+ * Vale para pessoas saudáveis; quem tem condição de saúde pode precisar de outra faixa.
+ */
+export type SleepBand = {
+  group: string;
+  rec: [number, number];
+  /** Faixa "pode ser adequado" abaixo e acima da recomendada. */
+  mayLow: number;
+  mayHigh: number;
+};
+export function sleepBand(age: number | null): SleepBand {
+  if (age === null || !Number.isFinite(age)) return sleepBand(30);
+  if (age < 1) return { group: "bebês", rec: [12, 15], mayLow: 10, mayHigh: 18 };
+  if (age < 3) return { group: "1 a 2 anos", rec: [11, 14], mayLow: 9, mayHigh: 16 };
+  if (age < 6) return { group: "3 a 5 anos", rec: [10, 13], mayLow: 8, mayHigh: 14 };
+  if (age < 14) return { group: "6 a 13 anos", rec: [9, 11], mayLow: 7, mayHigh: 12 };
+  if (age < 18) return { group: "14 a 17 anos", rec: [8, 10], mayLow: 7, mayHigh: 11 };
+  if (age < 26) return { group: "18 a 25 anos", rec: [7, 9], mayLow: 6, mayHigh: 11 };
+  if (age < 65) return { group: "26 a 64 anos", rec: [7, 9], mayLow: 6, mayHigh: 10 };
+  return { group: "65 anos ou mais", rec: [7, 8], mayLow: 5, mayHigh: 9 };
+}
+
+export type SleepClass = {
+  key: "ideal" | "aceitavel-curto" | "aceitavel-longo" | "insuficiente" | "excessivo";
+  label: string;
+  tone: "ok" | "warn" | "bad";
+  text: string;
+  band: SleepBand;
+};
+
+/** Classifica o tempo dormido numa noite pela faixa da idade. */
+export function classifySleep(hours: number, age: number | null): SleepClass {
+  const band = sleepBand(age);
+  const [lo, hi] = band.rec;
+  const faixa = `${lo} a ${hi} h`;
+  if (hours >= lo && hours <= hi)
+    return {
+      key: "ideal",
+      label: "Sono ideal",
+      tone: "ok",
+      text: `Dentro do recomendado para ${band.group} (${faixa}).`,
+      band,
+    };
+  if (hours < lo && hours >= band.mayLow)
+    return {
+      key: "aceitavel-curto",
+      label: "Um pouco curto",
+      tone: "warn",
+      text: `Pode ser adequado para algumas pessoas, mas está abaixo do recomendado (${faixa}).`,
+      band,
+    };
+  if (hours > hi && hours <= band.mayHigh)
+    return {
+      key: "aceitavel-longo",
+      label: "Um pouco longo",
+      tone: "warn",
+      text: `Pode ser adequado para algumas pessoas, mas está acima do recomendado (${faixa}).`,
+      band,
+    };
+  if (hours < lo)
+    return {
+      key: "insuficiente",
+      label: "Sono insuficiente",
+      tone: "bad",
+      text: `Abaixo do mínimo aceitável (${band.mayLow} h). Dormir pouco de forma frequente prejudica atenção, humor e saúde.`,
+      band,
+    };
+  return {
+    key: "excessivo",
+    label: "Sono excessivo",
+    tone: "bad",
+    text: `Acima do máximo aceitável (${band.mayHigh} h). Dormir muito de forma frequente pode indicar outro problema; vale conversar com um médico.`,
+    band,
+  };
 }
 
 export type SleepMetrics = {
