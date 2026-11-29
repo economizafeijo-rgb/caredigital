@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -15,7 +15,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ListChecks, Minus, type LucideIcon } from "lucide-react";
+import { MetricDetail } from "./MetricDetail";
 
 export type Series = { key: string; name: string; color: string };
 type Row = Record<string, number | string | undefined>;
@@ -132,6 +133,7 @@ export function MetricPanel({
   domain,
   goal,
   goalLabel,
+  about,
   children,
 }: {
   title: string;
@@ -150,9 +152,12 @@ export function MetricPanel({
   /** Meta diária (linha de referência e anel). */
   goal?: number;
   goalLabel?: string;
+  /** Texto "Como ler" do painel de detalhes. */
+  about?: string;
   children?: ReactNode;
 }) {
   const uid = useId().replace(/:/g, "");
+  const [detail, setDetail] = useState(false);
   const main = series[0];
   const values = data.map((d) => Number(d[main.key] ?? 0));
   const has = values.length > 0;
@@ -174,7 +179,11 @@ export function MetricPanel({
   );
   const grid = <CartesianGrid vertical={false} stroke="rgba(255,255,255,.06)" />;
   const tip = (cursor?: object) => (
-    <Tooltip cursor={cursor} content={<Tip unit={unit} decimals={decimals} />} />
+    <Tooltip
+      cursor={cursor}
+      isAnimationActive={false}
+      content={<Tip unit={unit} decimals={decimals} />}
+    />
   );
   const ref = (
     <ReferenceLine
@@ -464,6 +473,29 @@ export function MetricPanel({
             {!isStack && chip("Menor", `${fmt(min, decimals)} ${unit}`)}
             {goal ? chip(goalLabel ?? "Meta", `${fmt(goal, decimals)} ${unit}`) : null}
           </div>
+          <button
+            type="button"
+            onClick={() => setDetail(true)}
+            className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-2 border border-white/15 bg-white/[.04] text-xs font-bold text-white/85 transition-colors hover:bg-white/10"
+          >
+            <ListChecks size={15} style={{ color }} /> Ver registros e entender o período
+          </button>
+          {detail && (
+            <MetricDetail
+              title={title}
+              eyebrow={eyebrow}
+              icon={Icon}
+              color={color}
+              data={data}
+              series={series}
+              unit={unit}
+              decimals={decimals}
+              goal={goal}
+              goalLabel={goalLabel}
+              about={about}
+              onClose={() => setDetail(false)}
+            />
+          )}
         </>
       ) : (
         <div className="relative mt-3 grid h-36 place-items-center rounded-xl border border-dashed border-white/15 px-5 text-center text-sm text-white/60">

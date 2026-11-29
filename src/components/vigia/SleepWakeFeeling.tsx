@@ -153,6 +153,7 @@ export function SleepWakePanel({ logs, range }: { logs: Log[]; range: number }) 
             />
             <ReferenceLine y={8} stroke="#6366f1" strokeDasharray="4 4" />
             <Tooltip
+              isAnimationActive={false}
               cursor={{ fill: "currentColor", fillOpacity: 0.05 }}
               content={({ active, payload }) => {
                 const r = active ? (payload?.[0]?.payload as (typeof rows)[number]) : null;

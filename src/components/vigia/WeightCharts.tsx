@@ -410,6 +410,7 @@ export function WeightVariationPanel({
               strokeOpacity={0.5}
             />
             <Tooltip
+              isAnimationActive={false}
               cursor={{ fill: "rgba(148,163,184,0.14)" }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;

@@ -253,6 +253,7 @@ export function SmartMetricsDashboard() {
         data={metrics.hydration}
         series={[{ key: "value", name: "Água", color: "#38bdf8" }]}
         empty="Nenhum registro de hidratação encontrado neste período."
+        about="Soma da água e das bebidas registradas em cada dia. Para a maioria dos adultos, de 30 a 35 ml por kg de peso por dia é uma referência comum; calor, exercício e gestação aumentam a necessidade. Dias muito abaixo da média costumam coincidir com rotina corrida ou esquecimento de registrar."
       />
       <MetricPanel
         title="Evolução corporal"
@@ -266,6 +267,7 @@ export function SmartMetricsDashboard() {
         data={metrics.weight}
         series={[{ key: "value", name: "Peso", color: "#2dd4bf" }]}
         empty="Você ainda não possui pesagens registradas. O gráfico será preenchido quando houver uma medição salva."
+        about="Cada ponto é uma pesagem. O peso oscila 1 a 2 kg de um dia para o outro por água, sal, comida e horário; olhe a tendência de semanas, não um dia isolado. Pese sempre em condições parecidas (ao acordar, depois de urinar)."
       />
       <MetricPanel
         title="Energia diária"
@@ -277,6 +279,7 @@ export function SmartMetricsDashboard() {
         data={metrics.energy}
         series={[{ key: "value", name: "Energia", color: "#fb923c" }]}
         empty="Não há resumos calóricos históricos nem refeições com calorias calculadas neste período."
+        about="Calorias registradas por dia. Dias com poucos registros costumam parecer mais leves do que foram: se faltou anotar uma refeição, o total fica abaixo do real. Compare com a sua meta no plano."
       />
       <MetricPanel
         title="Macronutrientes registrados"
@@ -296,6 +299,7 @@ export function SmartMetricsDashboard() {
             : [{ key: "protein", name: "Proteína", color: "#2dd4bf" }]
         }
         empty="Não há refeições com macronutrientes registrados nos últimos 30 dias."
+        about="Gramas de proteína, carboidrato e gordura registrados por dia. A proteína sustenta músculo e saciedade; o carboidrato é a principal fonte de energia; a gordura leva vitaminas e hormônios. O equilíbrio ideal depende do seu objetivo."
       />
       <MetricPanel
         title="Duração do sono"
@@ -310,6 +314,7 @@ export function SmartMetricsDashboard() {
         data={metrics.hasSleepData ? metrics.sleep : []}
         series={[{ key: "value", name: "Sono", color: "#a78bfa" }]}
         empty="Nenhum diário de sono encontrado neste período. Registre o horário de dormir e acordar para acompanhar a evolução."
+        about="Horas dormidas por noite. Para adultos, 7 a 9 horas é a faixa recomendada (National Sleep Foundation e AASM/SRS); crianças e adolescentes precisam de mais. Noites muito diferentes entre si também prejudicam o descanso."
       />
       <MetricPanel
         title="Atividade física"
@@ -321,6 +326,7 @@ export function SmartMetricsDashboard() {
         data={metrics.hasActivityData ? metrics.activity : []}
         series={[{ key: "value", name: "Atividade", color: "#f97316" }]}
         empty="Nenhuma atividade com duração registrada neste período. Caminhadas e treinos aparecerão aqui após serem salvos."
+        about="Minutos de atividade por dia. A OMS recomenda de 150 a 300 minutos de atividade moderada por semana para adultos, em qualquer combinação de dias."
       />
       <article className="rounded-2xl border border-border bg-card p-3 shadow-card md:col-span-2 min-[1400px]:col-span-3">
         <div className="flex flex-wrap items-end justify-between gap-2">

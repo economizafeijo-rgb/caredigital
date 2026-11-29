@@ -2701,7 +2701,9 @@ button:disabled,
   opacity: 0.6;
 }
 .recharts-tooltip-wrapper {
-  transition: transform 0.18s ease-out !important;
+  /* A dica nunca captura o mouse nem corre atrás dele: sem isso o gráfico "treme" ao apontar. */
+  transition: none !important;
+  pointer-events: none !important;
   outline: none;
 }
 .recharts-tooltip-cursor {
@@ -4859,3 +4861,21 @@ main {
 @keyframes nv-steam { 0%,100% { opacity: .5; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-3px) } }
 .nv-steam { animation: nv-steam 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .nv-steam { animation: none; } }
+
+
+/* Estabilidade ao apontar o mouse: cartões e botões não se movem nem mudam de tamanho no hover.
+   Quando o cartão sobe 2 px, o ponteiro sai da borda, o hover cai, o cartão desce e o ciclo
+   se repete (tremor). Os ícones internos (group-hover) continuam animando. */
+#care-content :is([class*="hover:-translate-y"], [class*="hover:translate-y"], [class*="hover:scale"]):hover {
+  translate: none !important;
+  scale: none !important;
+  transform: none !important;
+}
+#care-content :is(.recharts-wrapper, .recharts-surface, .recharts-responsive-container) {
+  contain: layout;
+}
+@media (hover: none) {
+  .recharts-tooltip-cursor {
+    stroke-dasharray: none;
+  }
+}

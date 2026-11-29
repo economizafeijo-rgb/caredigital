@@ -381,6 +381,7 @@ function WeightChart({
             />
             <YAxis yAxisId="delta" hide domain={[-maxDelta * 1.3, maxDelta * 4.5]} />
             <Tooltip
+              isAnimationActive={false}
               cursor={{ stroke: "#94a3b8", strokeDasharray: "3 3" }}
               content={
                 <ChartTip
@@ -688,7 +689,11 @@ function BarPeriodChart({
                 width={36}
               />
             )}
-            <Tooltip cursor={{ fill: "rgba(148,163,184,0.10)" }} content={() => null} />
+            <Tooltip
+              isAnimationActive={false}
+              cursor={{ fill: "rgba(148,163,184,0.10)" }}
+              content={() => null}
+            />
             {target !== null && (
               <ReferenceLine
                 yAxisId="left"

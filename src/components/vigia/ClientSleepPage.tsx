@@ -854,6 +854,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                     width={34}
                   />
                   <Tooltip
+                    isAnimationActive={false}
                     cursor={{ fill: "#6366f1", fillOpacity: 0.08 }}
                     content={({ active, payload, label }) => {
                       const row = payload?.[0]?.payload;

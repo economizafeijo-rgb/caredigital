@@ -132,9 +132,7 @@ export function EvolutionDayView({
         <Panel
           title="Metas do dia"
           note={
-            m.closed
-              ? "Dia encerrado (horário do Acre)"
-              : "Em andamento · o dia fecha à meia-noite"
+            m.closed ? "Dia encerrado (horário do Acre)" : "Em andamento · o dia fecha à meia-noite"
           }
         >
           {shownGoals.length === 0 ? (
@@ -249,6 +247,7 @@ export function EvolutionDayView({
                         width={44}
                       />
                       <Tooltip
+                        isAnimationActive={false}
                         content={
                           <ChartTip
                             title={(r) => `${r.hour} · acumulado do dia`}
@@ -410,6 +409,7 @@ export function EvolutionDayView({
                           width={44}
                         />
                         <Tooltip
+                          isAnimationActive={false}
                           content={
                             <ChartTip
                               title={(r) => `${r.hour} · refeições`}
@@ -485,6 +485,7 @@ export function EvolutionDayView({
                             ))}
                           </Pie>
                           <Tooltip
+                            isAnimationActive={false}
                             formatter={(value: number, name: string) => [`${nf(value)} g`, name]}
                           />
                         </PieChart>
