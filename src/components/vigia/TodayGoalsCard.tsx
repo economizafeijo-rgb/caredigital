@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, Flame } from "lucide-react";
 import { acreDateKey, acreTimeLabel } from "@/lib/acre-time";
 import { microTargets } from "@/lib/food-parser";
 import { useDailyNutrition } from "./DailyNutritionPanel";
+import { useNutritionRisks } from "./NutritionGuard";
 import { useHealthLimits } from "./useHealthLimits";
 import { useIntakeRecords } from "./useIntakeRecords";
 import { NutrientDetailSheet, type DetailInfo, type DetailItem } from "./NutrientDetailSheet";
@@ -26,6 +27,8 @@ export function TodayGoalsCard({
   bare?: boolean;
 }) {
   const d = useDailyNutrition(patientId, ownerId, revision);
+  const risks = useNutritionRisks(d);
+  const sodiumMg = risks.find((r) => r.key === "sodium")?.value ?? 0;
   const { limits } = useHealthLimits(patientId);
   const intake = useIntakeRecords(patientId, ownerId, 2);
   const [weightKg, setWeightKg] = useState<number | null>(null);
@@ -70,6 +73,15 @@ export function TodayGoalsCard({
     c: "#2dd4bf",
   }));
   const fats: Row[] = [
+    {
+      id: "sodium",
+      label: "Sódio",
+      v: sodiumMg,
+      t: 2000,
+      u: "mg",
+      c: "#94a3b8",
+      limit: true,
+    },
     {
       id: "sugar",
       label: "Açúcar adicionado",
@@ -172,6 +184,8 @@ export function TodayGoalsCard({
       lactose: "A lactose é somada de leite, iogurte, queijos e outros laticínios.",
       sugar:
         "Açúcar livre: o adicionado a alimentos e bebidas, mais mel e sucos. Limite de 10% das calorias.",
+      sodium:
+        "Sódio: sal de cozinha, embutidos, temperos prontos, queijos e industrializados. Limite de 2.000 mg/dia (OMS).",
       satfat:
         "Gordura saturada: manteiga, queijos, carnes gordas, frituras e embutidos. Limite de 10% das calorias.",
     };
@@ -209,6 +223,17 @@ export function TodayGoalsCard({
           name: x.label,
           sub: acreTimeLabel(x.at),
           v: x.g,
+        })),
+      };
+    if (r.id === "sodium")
+      return {
+        ...base,
+        about,
+        items: (risks.find((x) => x.key === "sodium")?.culprits ?? []).map((x, i) => ({
+          id: `na-${i}`,
+          name: x.name,
+          sub: "estimado pelo alimento",
+          v: x.amount,
         })),
       };
     if (r.id === "satfat")
@@ -253,9 +278,9 @@ export function TodayGoalsCard({
           { id: "macros", label: "Macros", rows },
           {
             id: "acucar",
-            label: "Açúcar e gordura",
+            label: "Sódio e açúcar",
             rows: fats,
-            note: "Limites de 10% das calorias da sua meta (OMS). Estimado pelos alimentos registrados.",
+            note: "Sódio até 2.000 mg/dia; açúcar livre e gordura saturada até 10% das calorias da sua meta (OMS). Estimado pelos alimentos registrados.",
           },
           { id: "micro", label: "Vitaminas", rows: micro },
           {
