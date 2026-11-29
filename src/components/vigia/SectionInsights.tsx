@@ -372,7 +372,8 @@ export function SectionInsights({
   const [hidden, setHidden] = useState<{ a: boolean; b: boolean; t: boolean }>({
     a: false,
     b: false,
-    t: false,
+    // Média móvel desligada por padrão: era a linha laranja curva que confundia a leitura.
+    t: true,
   });
   const [selected, setSelected] = useState<string | null>(null);
   const [modal, setModal] = useState(false);
@@ -449,7 +450,13 @@ export function SectionInsights({
                 { y: Math.max(0, r.a - r.b), color: config.a.color, label: "Água" },
                 ...(!hidden.b ? [{ y: r.b, color: config.b.color, label: config.b.label }] : []),
               ]
-            : [{ y: r.a, color: config.a.color, label: config.a.label }],
+            : [
+                { y: r.a, color: config.a.color, label: config.a.label },
+                // Pendentes empilhados sobre os feitos: a barra inteira é o total programado do dia.
+                ...(config.b && bOnAxis && !hidden.b
+                  ? [{ y: r.b, color: config.b.color, label: config.b.label }]
+                  : []),
+              ],
       }));
   const series = [
     ...(!hidden.t
@@ -461,17 +468,6 @@ export function SectionInsights({
             dots: days <= 14,
             live: true,
             points: rows.map((r) => ({ x: toX(r.day), y: r.t ?? 0 })),
-          },
-        ]
-      : []),
-    ...(config.b && bOnAxis && !isWater && !hidden.b
-      ? [
-          {
-            id: "b",
-            label: config.b.label,
-            color: config.b.color,
-            dashed: true,
-            points: rows.map((r) => ({ x: toX(r.day), y: r.b })),
           },
         ]
       : []),
@@ -605,9 +601,7 @@ export function SectionInsights({
                 {(
                   [
                     ["a", isWater ? "Água" : config.a.label, config.a.color, false],
-                    ...(config.b && bOnAxis
-                      ? [["b", config.b.label, config.b.color, !isWater]]
-                      : []),
+                    ...(config.b && bOnAxis ? [["b", config.b.label, config.b.color, false]] : []),
                     ["t", TREND.label, TREND.color, false],
                   ] as [keyof typeof hidden, string, string, boolean][]
                 ).map(([key, label, color, dashed]) => (
@@ -619,14 +613,16 @@ export function SectionInsights({
                     className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition ${hidden[key] ? "text-muted-foreground line-through opacity-60 hover:opacity-100" : "bg-muted text-foreground hover:bg-muted/70"}`}
                   >
                     <i
-                      className={`inline-block ${key === "a" || (key === "b" && isWater) ? "size-2.5 rounded-[3px]" : dashed ? "w-3.5 border-t-2 border-dashed" : "h-[3px] w-3.5 rounded-full"}`}
+                      className={`inline-block ${key === "a" || key === "b" ? "size-2.5 rounded-[3px]" : dashed ? "w-3.5 border-t-2 border-dashed" : "h-[3px] w-3.5 rounded-full"}`}
                       style={dashed ? { borderColor: color } : { background: color }}
                     />
                     {label}
                   </button>
                 ))}
                 <span className="ml-auto text-[11px] text-muted-foreground">
-                  Toque numa barra para ver o dia
+                  {config.b && bOnAxis && !isWater
+                    ? `Cada barra é um dia: ${config.a.label.toLowerCase()} embaixo, ${config.b.label.toLowerCase()} em cima. Toque para ver o dia.`
+                    : "Cada barra é um dia. Toque para ver os detalhes."}
                 </span>
               </div>
               {!data ? (
@@ -711,9 +707,7 @@ export function SectionInsights({
               modal &&
               typeof document !== "undefined" &&
               createPortal(
-                <div
-                  className="fixed inset-0 z-[11600] grid !max-h-none place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
-                >
+                <div className="fixed inset-0 z-[11600] grid !max-h-none place-items-center bg-slate-950/60 p-4 backdrop-blur-sm">
                   <aside
                     role="dialog"
                     aria-modal="true"
@@ -756,7 +750,9 @@ export function SectionInsights({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {config.a.label}
-                      {config.b ? ` · ${fmt(picked.b)} ${section === "alimentacao" ? "g de proteína" : config.b.label.toLowerCase()}` : ""}
+                      {config.b
+                        ? ` · ${fmt(picked.b)} ${section === "alimentacao" ? "g de proteína" : config.b.label.toLowerCase()}`
+                        : ""}
                     </p>
                     {pct !== null && (
                       <div className="mt-2.5">
@@ -785,11 +781,14 @@ export function SectionInsights({
                     {config.b && (
                       <div className="mt-2.5 min-h-0 flex-1">
                         <p className="text-[11px] font-semibold text-muted-foreground">
-                          {section === "alimentacao" ? "Refeições do dia" : "Bebidas do dia"} ({data?.drinks.get(picked.day)?.length ?? 0})
+                          {section === "alimentacao" ? "Refeições do dia" : "Bebidas do dia"} (
+                          {data?.drinks.get(picked.day)?.length ?? 0})
                         </p>
                         {(data?.drinks.get(picked.day) ?? []).length === 0 ? (
                           <p className="mt-1 text-[11px] text-muted-foreground">
-                            {section === "alimentacao" ? "Nenhuma refeição registrada neste dia." : "Nenhuma bebida registrada neste dia."}
+                            {section === "alimentacao"
+                              ? "Nenhuma refeição registrada neste dia."
+                              : "Nenhuma bebida registrada neste dia."}
                           </p>
                         ) : (
                           <ul className="mt-1 grid max-h-40 gap-1 overflow-y-auto text-xs">
