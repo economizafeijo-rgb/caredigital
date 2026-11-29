@@ -323,7 +323,7 @@ export function GoalFxProvider({
     <FxContext.Provider value={value}>
       {children}
       {current && (
-        <div className="pointer-events-none fixed inset-x-0 top-3 z-[210] flex justify-center px-3 sm:top-16">
+        <div className="pointer-events-none fixed inset-x-0 top-3 z-[700] flex justify-center px-3 sm:top-16">
           <GoalCelebration
             key={current.id}
             item={current}
