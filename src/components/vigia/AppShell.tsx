@@ -808,7 +808,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Brand onDark />
                 </div>
                 {sidebarBody}
-                <div className="relative flex h-7 shrink-0 items-center gap-1 px-2 pb-1">
+                <div className="nv-rail-foot relative flex h-7 shrink-0 items-center gap-1 px-2 pb-1">
                   <p className="nv-rail-label nv-rail-credit min-w-0 flex-1 truncate text-[10px] text-slate-600">
                     Franc D&apos;nis · Feijó, Acre
                   </p>

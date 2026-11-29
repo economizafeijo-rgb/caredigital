@@ -1011,6 +1011,25 @@ iframe[title*="Lovable" i][title*="badge" i] {
   .sidebar-shell .nv-rail-link:hover .nv-rail-icon {
     transform: scale(1.08);
   }
+  /* Recolhido (56 px): avatar centrado e os dois botões do rodapé empilhados, sem corte. */
+  .sidebar-shell[data-collapsed] .nv-rail-account {
+    justify-content: center;
+  }
+  .sidebar-shell[data-collapsed] .sidebar-account-copy,
+  .sidebar-shell[data-collapsed] .sidebar-account-action {
+    display: none;
+  }
+  .sidebar-shell[data-collapsed] .nv-rail-foot {
+    height: auto;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0 6px;
+  }
+  .sidebar-shell[data-collapsed] .nv-rail-foot button {
+    margin: 0;
+    width: 2rem;
+    height: 1.75rem;
+  }
 }
 
 /* Páginas públicas de apresentação: a tipografia acompanha a largura E a altura da janela,
