@@ -31,6 +31,8 @@ import { acreDateKey } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
 import { SupplementPack, type PackShape } from "./SupplementPack";
 import { NextUpClock } from "./NextUpClock";
+import { KineticsChart } from "./KineticsChart";
+import { SUPPLEMENTS, findCompound, type DosePoint } from "@/lib/drug-kinetics";
 
 type Unit = "g" | "mg" | "mcg" | "UI" | "cápsula" | "comprimido" | "ml" | "scoop";
 export type SupplementPlan = {
@@ -925,6 +927,93 @@ export function buildDoses(plans: SupplementPlan[], intakes: Intake[], day: stri
     .sort((a, b) => a.at - b.at);
 }
 
+/** Efeito no organismo: da ingestão até o tempo de efeito, por suplemento cadastrado. */
+function SupplementEffect({
+  plans,
+  intakes,
+  doses,
+  day,
+}: {
+  plans: SupplementPlan[];
+  intakes: Intake[];
+  doses: Array<{ plan: SupplementPlan; slot: string; at: number; taken: boolean }>;
+  day: string;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const mine = useMemo(
+    () =>
+      plans
+        .filter((p) => p.active)
+        .map((p) => ({ plan: p, compound: findCompound(p.name, "suplemento") }))
+        .filter((x) => x.compound),
+    [plans],
+  );
+  const [sel, setSel] = useState("");
+  const [explore, setExplore] = useState("vitamina_d");
+  const current = mine.find((x) => x.plan.id === sel) ?? mine[0] ?? null;
+  const compound =
+    current?.compound ?? SUPPLEMENTS.find((d) => d.key === explore) ?? SUPPLEMENTS[0];
+  const points: DosePoint[] = current
+    ? [
+        ...intakes
+          .filter((i) => i.plan_id === current.plan.id && i.taken_on === day)
+          .map((i) => ({ at: Date.parse(i.taken_at) })),
+        ...doses
+          .filter((d) => d.plan.id === current.plan.id && !d.taken && d.at > now)
+          .map((d) => ({ at: d.at, projected: true })),
+      ]
+    : [];
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5">
+        {mine.map(({ plan }) => (
+          <button
+            key={plan.id}
+            type="button"
+            onClick={() => setSel(plan.id)}
+            aria-pressed={current?.plan.id === plan.id}
+            className={`h-8 border px-2.5 text-xs font-bold transition ${current?.plan.id === plan.id ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200" : "border-border hover:bg-muted"}`}
+          >
+            {plan.name}
+          </button>
+        ))}
+      </div>
+      {!current && (
+        <label className="mt-1 block text-xs font-semibold">
+          Veja como age (simulação de uma dose tomada agora)
+          <select
+            className="field mt-1 block h-10 w-full text-sm"
+            value={explore}
+            onChange={(e) => setExplore(e.target.value)}
+          >
+            {SUPPLEMENTS.map((d) => (
+              <option key={d.key} value={d.key}>
+                {d.label} · {d.group}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="mb-2 mt-2 text-xs text-muted-foreground">
+        {current
+          ? `${current.plan.name}: da ingestão ao efeito, com as doses de hoje (círculos cheios) e as previstas (vazios).`
+          : "Cadastre seus suplementos para ver a curva com os seus horários reais."}
+      </p>
+      <KineticsChart
+        compound={compound}
+        doses={points}
+        now={now}
+        accent="#059669"
+        doseLabel="ingestão"
+      />
+    </div>
+  );
+}
+
 export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }: Props) {
   const dialog = useDialog();
   const [plans, setPlans] = useState<SupplementPlan[]>([]);
@@ -1353,6 +1442,16 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
           </Retractable>
         </div>
       ) : null}
+
+      <Retractable
+        id="sup-efeito"
+        eyebrow="No corpo"
+        title="Efeito no organismo"
+        accent="#10b981"
+        summary="Da ingestão até o efeito"
+      >
+        <SupplementEffect plans={plans} intakes={intakes} doses={doses} day={day} />
+      </Retractable>
 
       {plans.length > 0 && (
         <Retractable
