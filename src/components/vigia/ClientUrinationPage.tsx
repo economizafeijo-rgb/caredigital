@@ -19,6 +19,7 @@ import {
 } from "@/lib/urination";
 import { useCareLogs, useLiquids } from "./useCareLogs";
 import { ClientHealthHub } from "./ClientHealthHub";
+import { UrinationCharts } from "./UrinationCharts";
 import { Collapsible } from "./HealthBits";
 import { EmptyState } from "./EmptyState";
 
@@ -373,6 +374,7 @@ export function ClientUrinationPage({
       </Collapsible>
 
       <div className="grid gap-3">
+        <UrinationCharts logs={items} liquids={liquids} goalMl={goalMl} now={nowMs} />
         <ClientHealthHub patientId={patientId} ownerId={ownerId} only="miccao" />
 
         <Collapsible
