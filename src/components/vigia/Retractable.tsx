@@ -59,7 +59,7 @@ export function Retractable({
   return (
     <section
       aria-label={title}
-      className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card ${className}`}
+      className={`relative flex min-w-0 flex-col overflow-hidden border border-border bg-card ${className}`}
       style={{
         backgroundImage: `linear-gradient(180deg, ${accent}10, transparent 3.5rem)`,
       }}
@@ -69,7 +69,7 @@ export function Retractable({
         className="absolute inset-y-0 left-0 w-[3px]"
         style={{ background: `linear-gradient(${accent}, ${accent}33)` }}
       />
-      <div className="flex items-center gap-2 py-2.5 pl-4 pr-2.5">
+      <div className="flex items-center gap-2 py-1.5 pl-3.5 pr-2">
         <button
           type="button"
           aria-expanded={open}
@@ -83,7 +83,7 @@ export function Retractable({
                 {eyebrow}
               </span>
             ) : null}
-            <span className="block truncate text-[15px] font-bold leading-tight">{title}</span>
+            <span className="block truncate text-sm font-bold leading-tight">{title}</span>
           </span>
           {summary ? (
             <span
@@ -93,7 +93,7 @@ export function Retractable({
             </span>
           ) : null}
           <span
-            className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-muted/40 text-muted-foreground transition group-hover:bg-muted group-active:scale-95"
+            className="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-muted/40 text-muted-foreground transition group-hover:bg-muted group-active:scale-95"
             aria-hidden="true"
           >
             <ChevronDown

@@ -150,7 +150,7 @@ export function HealthChart({
   };
 
   return (
-    <div className="rounded-3xl border border-border bg-card p-3.5 shadow-sm sm:p-4">
+    <div className="border border-border bg-card p-3">
       {(title || hint) && (
         <div className="mb-2">
           {title && <h3 className="text-sm font-bold">{title}</h3>}

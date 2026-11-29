@@ -159,15 +159,15 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-card">
+    <div className="overflow-hidden border border-border bg-card">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-muted/60"
+        className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition active:bg-muted/60"
       >
         {icon && (
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted">
+          <span className="grid size-7 shrink-0 place-items-center bg-muted">
             {icon}
           </span>
         )}
@@ -182,7 +182,7 @@ export function Collapsible({
           className={`shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && <div className="border-t border-border px-4 pb-4 pt-3">{children}</div>}
+      {open && <div className="border-t border-border px-3 pb-3 pt-2.5">{children}</div>}
     </div>
   );
 }

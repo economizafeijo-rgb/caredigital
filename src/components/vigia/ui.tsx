@@ -174,7 +174,7 @@ export function Panel({
   return (
     <div className={cn("panel", className)}>
       {(title || action) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-2.5 flex items-center justify-between gap-3">
           {title && <h2 className="text-base font-bold tracking-tight">{title}</h2>}
           {action}
         </div>
