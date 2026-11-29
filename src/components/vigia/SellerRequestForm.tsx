@@ -57,9 +57,9 @@ export function SellerRequestForm() {
   return (
     <section
       aria-labelledby="seller-request-title"
-      className="rounded-3xl border border-border bg-card p-5 shadow-card sm:p-8"
+      className="border border-border bg-card p-3.5 sm:p-4"
     >
-      <h2 id="seller-request-title" className="text-2xl font-extrabold tracking-tight">
+      <h2 id="seller-request-title" className="text-lg font-extrabold tracking-tight">
         Quero vender na NextVita
       </h2>
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

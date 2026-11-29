@@ -214,20 +214,23 @@ export function HealthChart({
 
       {/* Leitura do ponto tocado, ou resumo do período */}
       <div
-        className="mb-1 min-h-[3.4rem] border-l-2 border-primary/60 bg-muted/30 px-3 py-1.5"
+        className="mb-1 h-[2.9rem] overflow-hidden border-l-2 border-primary/60 bg-muted/30 px-2.5 py-1"
         aria-live="polite"
       >
-        <p className="text-[11px] font-semibold text-muted-foreground">
+        <p className="truncate text-[10.5px] font-semibold text-muted-foreground">
           {cur !== null
             ? buckets[cur].long
-            : "Total do período · toque no gráfico para ver cada intervalo; clique para fixar e ver os registros"}
+            : "Total do período · clique numa barra para ver os registros"}
         </p>
-        <div className="mt-0.5 flex flex-wrap gap-x-5 gap-y-0.5">
+        <div className="mt-0.5 flex gap-x-4 overflow-hidden whitespace-nowrap">
           {vis.map((s) => {
             const v = cur !== null ? s.values[cur] : summary(s);
             const dg = s.digits ?? (s.unit === "g" ? 1 : 0);
             return (
-              <span key={s.id} className="flex items-baseline gap-1 tabular-nums">
+              <span
+                key={s.id}
+                className="flex shrink-0 items-baseline gap-1 whitespace-nowrap tabular-nums"
+              >
                 <i className="size-2 self-center rounded-full" style={{ background: s.color }} />
                 <b className="text-base font-extrabold leading-tight">{fmt(v, dg)}</b>
                 <span className="text-[11px] text-muted-foreground">
@@ -237,7 +240,7 @@ export function HealthChart({
                   s.type === "bar" &&
                   s.agg === "sum" &&
                   s.values.filter((x) => x > 0).length > 1
-                    ? ` · média ${fmt(s.values.reduce((a, b) => a + b, 0) / s.values.filter((x) => x > 0).length, dg)} por ${n === 24 ? "hora" : "intervalo"} com registro (linha tracejada)`
+                    ? ` · média ${fmt(s.values.reduce((a, b) => a + b, 0) / s.values.filter((x) => x > 0).length, dg)}`
                     : ""}
                   {cur !== null && v === 0 ? " · sem registro" : ""}
                   {cum && cur !== null && canCum(s)
@@ -256,7 +259,7 @@ export function HealthChart({
       <div ref={boxRef} className="w-full">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full touch-pan-y select-none outline-none"
+          className="block w-full touch-pan-y select-none outline-none"
           role="img"
           tabIndex={0}
           aria-label={`${title ?? "Gráfico"}. Use as setas para navegar pelos intervalos.`}

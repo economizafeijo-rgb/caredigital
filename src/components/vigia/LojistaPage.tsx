@@ -87,7 +87,7 @@ export function LojistaPage() {
     );
   }
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-3">
       {state === "error" && (
         <p
           role="alert"
