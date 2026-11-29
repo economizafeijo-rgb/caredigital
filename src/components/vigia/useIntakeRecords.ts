@@ -4,7 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { ingredientById } from "@/lib/nutrition-catalog";
 import { parseFoodText } from "@/lib/food-parser";
 import { fetchAll } from "@/lib/fetch-all";
-import { detectCaffeine, detectLactose, detectSatFat, detectSugar } from "@/lib/intake-detect";
+import {
+  detectAlcohol,
+  detectCaffeine,
+  detectLactose,
+  detectSatFat,
+  detectSugar,
+} from "@/lib/intake-detect";
 
 const norm = (t: string) =>
   t
@@ -22,6 +28,7 @@ export type CaffeineRecord = {
   origin: IntakeOrigin;
 };
 export type NutrientRecord = { id: string; at: string; label: string; g: number };
+export type AlcoholRecord = NutrientRecord & { ml: number; abv: number; origin: IntakeOrigin };
 export type LactoseRecord = {
   id: string;
   at: string;
@@ -41,6 +48,7 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
   const [lactose, setLactose] = useState<LactoseRecord[]>([]);
   const [sugar, setSugar] = useState<NutrientRecord[]>([]);
   const [satFat, setSatFat] = useState<NutrientRecord[]>([]);
+  const [alcohol, setAlcohol] = useState<AlcoholRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -100,6 +108,7 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
       const lac: LactoseRecord[] = [];
       const sug: NutrientRecord[] = [];
       const sat: NutrientRecord[] = [];
+      const alc: AlcoholRecord[] = [];
       const addBoth = (
         id: string,
         at: string,
@@ -120,6 +129,17 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
           });
         const sg = detectSugar(text, amount);
         if (sg) sug.push({ id: `${origin}-s-${id}`, at, label: sg.label, g: sg.g });
+        const al = detectAlcohol(text, amount);
+        if (al)
+          alc.push({
+            id: `${origin}-a-${id}`,
+            at,
+            label: al.label,
+            g: al.g,
+            ml: Math.round(amount),
+            abv: al.abv,
+            origin,
+          });
         const sf = detectSatFat(text, amount);
         if (sf) sat.push({ id: `${origin}-f-${id}`, at, label: sf.label, g: sf.g });
         const l = detectLactose(text, amount);
@@ -223,6 +243,12 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
       setLactose(lacU);
       setSugar(uniq(sug));
       setSatFat(uniq(sat));
+      // Duas latas seguidas são duas doses: só descarta o mesmo item vindo de outra tabela.
+      const alcU: AlcoholRecord[] = [];
+      for (const a of alc)
+        if (!alcU.some((o) => o.origin !== a.origin && o.label === a.label && near(o.at, a.at)))
+          alcU.push(a);
+      setAlcohol(alcU.sort((x, y) => Date.parse(x.at) - Date.parse(y.at)));
       setLoaded(true);
     });
     return () => {
@@ -230,5 +256,5 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
     };
   }, [patientId, ownerId, days, reload]);
 
-  return { caffeine, lactose, sugar, satFat, loaded };
+  return { caffeine, lactose, sugar, satFat, alcohol, loaded };
 }

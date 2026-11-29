@@ -229,3 +229,44 @@ const hit = (rules: Rule[], text: string, amount: number): NutrientHit | null =>
 export const detectSugar = (text: string, amount: number) => hit(SUGAR_RULES, text, amount);
 /** Gordura saturada estimada (g) de um item. Null se não houver. */
 export const detectSatFat = (text: string, amount: number) => hit(SATFAT_RULES, text, amount);
+
+export type AlcoholHit = { g: number; abv: number; label: string };
+
+/**
+ * Teor alcoólico médio (% do volume) por tipo de bebida. A primeira regra que combina vence.
+ * Fontes: rótulos comuns no Brasil e tabelas de composição (cerveja 4 a 5%, vinho 11 a 13%,
+ * destilados 38 a 40%). Cervejas "sem álcool"/0,0% ficam de fora.
+ */
+const ALCOHOL_RULES: Array<[RegExp, number, string]> = [
+  [/\bipa\b|cerveja artesanal|\bstout\b/, 6.5, "Cerveja forte / artesanal"],
+  [
+    /cerveja|chope|chopp|pilsen|\blager\b|\bskol\b|amstel|brahma|heineken|budweiser|itaipava|antarctica original|\bmalzbier\b/,
+    4.8,
+    "Cerveja",
+  ],
+  [/espumante|champanhe|champagne|prosecco/, 11.5, "Espumante"],
+  [/\bvinho|sangria/, 12.5, "Vinho"],
+  [/caipirinha|caipiroska|caipirissima/, 12, "Caipirinha"],
+  [/batida|coquetel|cocktail|\bdrink\b|margarita|mojito|aperol|gin tonica/, 12, "Drink / coquetel"],
+  [/licor|amarula/, 18, "Licor"],
+  [
+    /cachaca|\bpinga\b|vodka|whisky|uisque|\bgin\b|\brum\b|tequila|conhaque|\bsake\b/,
+    40,
+    "Destilado",
+  ],
+];
+
+/** Álcool puro (g) estimado de um item pelo nome e volume (ml). Null se não tiver álcool. */
+export function detectAlcohol(text: string, ml: number): AlcoholHit | null {
+  if (!Number.isFinite(ml) || ml <= 0) return null;
+  const t = norm(text);
+  if (/sem alcool|nao alcoolic|zero alcool|\b0[,.]0 ?%|vinagre|molho|tempero|essencia/.test(t))
+    return null;
+  for (const [re, abv, label] of ALCOHOL_RULES) {
+    if (re.test(t)) {
+      // Etanol: 0,789 g/ml.
+      return { g: Math.round(ml * (abv / 100) * 0.789 * 10) / 10, abv, label };
+    }
+  }
+  return null;
+}

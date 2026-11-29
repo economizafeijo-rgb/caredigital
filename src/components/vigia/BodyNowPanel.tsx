@@ -24,6 +24,7 @@ import {
 import { useDailyNutrition } from "./DailyNutritionPanel";
 import { Retractable } from "./Retractable";
 import { useIntakeRecords } from "./useIntakeRecords";
+import { BodyCurves } from "./BodyCurves";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 
 const openArea = (area: ClientSection) => {
@@ -444,6 +445,16 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
               />
             </Card>
           </div>
+          <BodyCurves
+            entries={nutrition.entries}
+            caffeine={intake.caffeine}
+            lactose={intake.lactose}
+            alcohol={intake.alcohol}
+            acts={raw?.acts ?? []}
+            profile={raw?.profile ?? { weightKg: null, heightCm: null, age: null, sex: null }}
+            now={now}
+            start={start}
+          />
           <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
             Estimativas educativas, recalculadas a cada registro: não são exames. Linha tracejada =
             projeção até o fim do dia; linha vertical = agora. Beber água ou urinar não tira gordura
