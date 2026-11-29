@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   curve,
   dailyBuildUp,
@@ -22,9 +22,8 @@ const dayHhmm = (t: number) =>
     timeZone: TZ,
   }).format(t);
 
-const W = 640;
-const H = 250;
-const PAD = { l: 40, r: 14, t: 14, b: 30 };
+const H = 168;
+const PAD = { l: 36, r: 10, t: 14, b: 22 };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const tone = {
   idle: "text-muted-foreground",
@@ -53,6 +52,16 @@ export function KineticsChart({
 }) {
   const slow = isSlow(x);
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Desenho na largura real do cartão: texto e altura não incham em telas largas.
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [hover, setHover] = useState<number | null>(null);
   const ms = useMemo(() => milestones(x), [x]);
 
@@ -69,7 +78,19 @@ export function KineticsChart({
         90,
         Math.max(7, Math.ceil((x.stores?.daysToSteady ?? ms.clearH / 24 / 2) * 1.6)),
       );
-      return { kind: "days" as const, days, pts: dailyBuildUp(x, days) };
+      // Uso diário: em vez do serrilhado dose a dose, a média de cada dia (linha) e a oscilação do dia (faixa).
+      const raw = dailyBuildUp(x, days + 1);
+      const pts = Array.from({ length: days + 1 }, (_, d) => {
+        const inDay = raw.filter((p) => p.day >= d && p.day < d + 1);
+        const vals = (inDay.length ? inDay : [raw[raw.length - 1]]).map((p) => p.level);
+        return {
+          day: d,
+          level: vals.reduce((a, b) => a + b, 0) / vals.length,
+          lo: Math.min(...vals),
+          hi: Math.max(...vals),
+        };
+      });
+      return { kind: "days" as const, days, pts };
     }
     const first = Math.min(...used.map((d) => d.at));
     const last = Math.max(...used.map((d) => d.at));
@@ -98,6 +119,8 @@ export function KineticsChart({
           conc: p.level,
           effect: Math.min(1, p.level),
           t: p.day,
+          lo: p.lo,
+          hi: p.hi,
         }));
   const n = series.length;
   const line = (key: "conc" | "effect") =>
@@ -105,6 +128,25 @@ export function KineticsChart({
       .map((p, i) => `${i ? "L" : "M"}${xAt(i, n).toFixed(1)},${yAt(p[key]).toFixed(1)}`)
       .join(" ");
   const area = `${line("effect")} L${xAt(n - 1, n).toFixed(1)},${yAt(0)} L${xAt(0, n).toFixed(1)},${yAt(0)} Z`;
+  const band =
+    view.kind === "days"
+      ? series
+          .map(
+            (p, i) =>
+              `${i ? "L" : "M"}${xAt(i, n).toFixed(1)},${yAt((p as { hi?: number }).hi ?? p.conc).toFixed(1)}`,
+          )
+          .join(" ") +
+        " " +
+        series
+          .map((p, i) => ({ p, i }))
+          .reverse()
+          .map(
+            ({ p, i }) =>
+              `L${xAt(i, n).toFixed(1)},${yAt((p as { lo?: number }).lo ?? p.conc).toFixed(1)}`,
+          )
+          .join(" ") +
+        " Z"
+      : "";
 
   // Marcas do eixo X.
   const ticks: Array<{ i: number; text: string }> = [];
@@ -119,7 +161,10 @@ export function KineticsChart({
   } else {
     const step = view.days > 40 ? 14 : view.days > 20 ? 7 : view.days > 10 ? 2 : 1;
     for (let d = 0; d <= view.days; d += step)
-      ticks.push({ i: Math.round((d / view.days) * (n - 1)), text: `${d}d` });
+      ticks.push({
+        i: Math.round((d / view.days) * (n - 1)),
+        text: d === 0 ? "início" : `${d} dias`,
+      });
   }
 
   const idx = (clientX: number) => {
@@ -156,22 +201,22 @@ export function KineticsChart({
 
   return (
     <div className="min-w-0">
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         {cards.map(([k, v]) => (
-          <div key={k} className="border border-border bg-background/50 px-2 py-1.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {k}
-            </p>
-            <p className="text-sm font-extrabold tabular-nums">{v}</p>
+          <div key={k} className="bg-card px-2 py-1">
+            <p className="truncate text-[10.5px] font-semibold text-muted-foreground">{k}</p>
+            <p className="text-[13px] font-extrabold tabular-nums">{v}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-2 border border-border bg-background/40 p-1.5">
+      <div ref={boxRef} className="mt-2">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full touch-pan-y select-none"
+          width={W}
+          height={H}
+          className="block h-auto max-w-full touch-pan-y select-none"
           role="img"
           aria-label={`Gráfico de concentração e efeito de ${x.label} ao longo do tempo`}
           onPointerMove={(e) => setHover(idx(e.clientX))}
@@ -180,8 +225,8 @@ export function KineticsChart({
         >
           <defs>
             <linearGradient id={`kc-${x.key}`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#10b981" stopOpacity=".55" />
-              <stop offset="1" stopColor="#10b981" stopOpacity=".04" />
+              <stop offset="0" stopColor="#10b981" stopOpacity=".22" />
+              <stop offset="1" stopColor="#10b981" stopOpacity="0" />
             </linearGradient>
           </defs>
           {[0, 0.25, 0.5, 0.75, 1].map((g) => (
@@ -210,7 +255,7 @@ export function KineticsChart({
             <text
               key={t.i}
               x={xAt(t.i, n)}
-              y={H - 10}
+              y={H - 6}
               textAnchor="middle"
               fontSize="10"
               fill="currentColor"
@@ -219,13 +264,15 @@ export function KineticsChart({
               {t.text}
             </text>
           ))}
-          <path d={area} fill={`url(#kc-${x.key})`} />
+          {view.kind === "hours" && <path d={area} fill={`url(#kc-${x.key})`} />}
+          {view.kind === "days" && <path d={band} fill={accent} fillOpacity=".14" />}
           <path
             d={line("conc")}
             fill="none"
             stroke={accent}
-            strokeWidth="2.4"
+            strokeWidth="2"
             strokeLinejoin="round"
+            strokeLinecap="round"
           />
           {view.kind === "hours" &&
             used.map((d, k) => {
@@ -313,6 +360,7 @@ export function KineticsChart({
               strokeWidth="1.5"
             />
             <circle
+              display={view.kind === "days" ? "none" : undefined}
               cx={xAt(at, n)}
               cy={yAt(cur.effect)}
               r="4"
@@ -324,45 +372,64 @@ export function KineticsChart({
         </svg>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-1 pt-1 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <i className="inline-block h-0.5 w-4" style={{ background: accent }} /> No sangue
+            <i className="inline-block h-0.5 w-4" style={{ background: accent }} />{" "}
+            {view.kind === "days" ? "Nível no corpo (média do dia)" : "No sangue"}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <i className="inline-block size-2.5 bg-emerald-500/60" /> Efeito esperado
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <i className="inline-block size-2.5 rounded-full" style={{ background: accent }} />{" "}
-            {doseLabel} tomada
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <i
-              className="inline-block size-2.5 rounded-full border-2"
-              style={{ borderColor: accent }}
-            />{" "}
-            prevista
-          </span>
+          {view.kind === "days" ? (
+            <span className="inline-flex items-center gap-1">
+              <i className="inline-block h-2.5 w-4" style={{ background: accent, opacity: 0.25 }} />{" "}
+              Oscilação ao longo do dia
+            </span>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1">
+                <i className="inline-block size-2.5 bg-emerald-500/40" /> Efeito esperado
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <i className="inline-block size-2.5 rounded-full" style={{ background: accent }} />{" "}
+                {doseLabel} tomada
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <i
+                  className="inline-block size-2.5 rounded-full border-2"
+                  style={{ borderColor: accent }}
+                />{" "}
+                prevista
+              </span>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="mt-2 grid grid-cols-3 gap-1.5 text-center" aria-live="polite">
-        <div className="border border-border px-1.5 py-1.5">
-          <p className="text-[10px] text-muted-foreground">
-            {view.kind === "hours" ? (hover !== null ? "Instante" : "Agora") : "Instante"}
-          </p>
-          <p className="text-sm font-bold tabular-nums">{cur.label}</p>
-        </div>
-        <div className="border border-border px-1.5 py-1.5">
-          <p className="text-[10px] text-muted-foreground">No sangue</p>
-          <p className="text-sm font-bold tabular-nums" style={{ color: accent }}>
+      <p
+        className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 border-l-2 bg-muted/30 px-2.5 py-1 text-xs"
+        style={{ borderColor: accent }}
+        aria-live="polite"
+      >
+        <span className="text-muted-foreground">
+          {view.kind === "hours" ? (hover !== null ? "Instante" : "Agora") : "Dia"}{" "}
+          <strong className="text-foreground tabular-nums">
+            {view.kind === "days" ? `${Math.round(Number(cur.t))}` : cur.label}
+          </strong>
+        </span>
+        <span className="text-muted-foreground">
+          {view.kind === "days" ? "Nível" : "No sangue"}{" "}
+          <strong className="tabular-nums" style={{ color: accent }}>
             {pct(cur.conc)}
-          </p>
-        </div>
-        <div className="border border-border px-1.5 py-1.5">
-          <p className="text-[10px] text-muted-foreground">Efeito</p>
-          <p className="text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-300">
-            {pct(cur.effect)}
-          </p>
-        </div>
-      </div>
+          </strong>
+        </span>
+        {view.kind === "hours" && (
+          <span className="text-muted-foreground">
+            Efeito{" "}
+            <strong className="tabular-nums text-emerald-600 dark:text-emerald-300">
+              {pct(cur.effect)}
+            </strong>
+          </span>
+        )}
+        <span className="text-[10.5px] text-muted-foreground">
+          Passe o mouse ou toque no gráfico
+        </span>
+      </p>
       {stage && (
         <p className={`mt-1.5 text-xs font-semibold ${tone[stage.tone]}`}>
           {sim ? "Simulação de uma dose tomada agora. " : ""}
@@ -375,12 +442,17 @@ export function KineticsChart({
           {x.stores?.note ?? "O nível sobe aos poucos até estabilizar."}
         </p>
       )}
-      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{x.note}</p>
-      <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground/80">
-        Estimativa com valores médios de bula e literatura para adultos. O tempo real muda com
-        idade, peso, fígado, rins, comida e a forma do produto. Não é exame nem orientação médica;
-        siga a receita.
-      </p>
+      <details className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+        <summary className="cursor-pointer font-semibold text-foreground/80">
+          Como ler e limites da estimativa
+        </summary>
+        <p className="mt-1">{x.note}</p>
+        <p className="mt-1">
+          Estimativa com valores médios de bula e literatura para adultos. O tempo real muda com
+          idade, peso, fígado, rins, comida e a forma do produto. Não é exame nem orientação médica;
+          siga a receita.
+        </p>
+      </details>
     </div>
   );
 }
