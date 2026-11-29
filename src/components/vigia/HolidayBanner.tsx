@@ -48,12 +48,12 @@ export function HolidayBanner() {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-gradient-to-r from-[#08110e] via-[#08110e]/85 to-transparent max-sm:via-[#08110e]/90 max-sm:to-[#08110e]/55"
       />
-      <div className="flex min-h-[11.5rem] max-w-xl flex-col justify-center gap-2 px-5 py-5 sm:min-h-[13rem] sm:px-8">
+      <div className="flex max-w-2xl flex-col justify-center gap-1.5 px-4 py-3 sm:px-6">
         <p className="text-[12px] font-semibold text-[#e8c36a]">Boas festas · NextVita</p>
-        <h2 className="font-display text-2xl font-extrabold leading-tight sm:text-[1.75rem]">
+        <h2 className="font-display text-lg font-extrabold leading-tight sm:text-xl">
           Uma ceia que cuida de você
         </h2>
-        <p className="max-w-md text-[13.5px] leading-snug text-white/80">
+        <p className="max-w-lg text-[12.5px] leading-snug text-white/75">
           Monte um prato equilibrado, beba água entre os brindes e mantenha o sono em dia. O app
           acompanha cada registro nas festas.
         </p>

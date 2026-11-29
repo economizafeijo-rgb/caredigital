@@ -60,7 +60,7 @@ export function FlashDeals({ campaign }: { campaign: Campaign }) {
     <section
       id="relampago"
       aria-labelledby="relampago-title"
-      className="nv-dark grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-4 rounded-3xl bg-gradient-to-br from-[#3a1208] via-[#6b1d10] to-[#7c2d12] p-4 text-white max-sm:-mx-3 max-sm:rounded-none sm:p-7"
+      className="nv-dark grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl bg-gradient-to-br from-[#3a1208] via-[#6b1d10] to-[#7c2d12] p-4 text-white max-sm:-mx-3 max-sm:rounded-none sm:p-5"
     >
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">

@@ -46,7 +46,7 @@ export function HomePartnerBand() {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-[radial-gradient(70%_90%_at_100%_0%,rgba(63,224,200,.22),transparent_60%),radial-gradient(60%_80%_at_0%_100%,rgba(14,122,95,.35),transparent_60%)]"
       />
-      <div className="grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:p-10">
+      <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-8 lg:px-8 lg:py-6">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[12px] font-semibold text-[#7ff0dc]">
             <span className="size-1.5 rounded-full bg-[#3fe0c8]" aria-hidden="true" />
@@ -54,7 +54,7 @@ export function HomePartnerBand() {
           </p>
           <h2
             id="partner-band-title"
-            className="mt-3 max-w-[18ch] text-balance font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-tight sm:text-4xl"
+            className="mt-2 max-w-[22ch] text-balance font-display text-[1.5rem] font-extrabold leading-[1.1] tracking-tight sm:text-[1.9rem]"
           >
             Sua loja vendendo online em Feijó, sem complicação
           </h2>
@@ -63,7 +63,7 @@ export function HomePartnerBand() {
             alimentação, dos treinos e da saúde.
           </p>
 
-          <ul className="mt-6 grid gap-3.5">
+          <ul className="mt-3 grid gap-2">
             {benefits.map((b) => (
               <li key={b.title} className="flex gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#3fe0c8]/15 text-[#3fe0c8] ring-1 ring-[#3fe0c8]/25">
@@ -77,17 +77,17 @@ export function HomePartnerBand() {
             ))}
           </ul>
 
-          <div className="mt-7 grid gap-3 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center sm:flex sm:flex-wrap sm:items-center">
+          <div className="mt-4 grid gap-2 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center sm:flex sm:flex-wrap sm:items-center">
             <Link
               to="/lojista"
               hash="cadastro"
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#3fe0c8] px-6 text-[15px] font-extrabold text-slate-950 shadow-lg shadow-[#3fe0c8]/20 transition hover:bg-[#6ae9d6] active:scale-[.98]"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#3fe0c8] px-5 text-[14px] font-extrabold text-slate-950 shadow-lg shadow-[#3fe0c8]/20 transition hover:bg-[#6ae9d6] active:scale-[.98]"
             >
               Solicitar minha loja <ArrowRight size={17} aria-hidden="true" />
             </Link>
             <Link
               to="/lojista"
-              className="inline-flex h-12 items-center rounded-xl border border-white/25 px-5 text-sm font-semibold transition-colors hover:bg-white/10"
+              className="inline-flex h-10 items-center rounded-xl border border-white/25 px-4 text-sm font-semibold transition-colors hover:bg-white/10"
             >
               Ver planos e como funciona
             </Link>
@@ -122,7 +122,7 @@ export function HomePartnerBand() {
                 </span>
               </div>
             </div>
-            <ul className="grid grid-cols-3 gap-2 p-3 sm:pb-8">
+            <ul className="grid grid-cols-3 gap-2 p-3 sm:pb-5">
               {preview.map((p) => (
                 <li
                   key={p.name}
@@ -133,7 +133,7 @@ export function HomePartnerBand() {
                     alt=""
                     aria-hidden="true"
                     loading="lazy"
-                    className="aspect-square w-full object-cover"
+                    className="aspect-[4/3] w-full object-cover"
                   />
                   <span className="block p-2">
                     <span className="block truncate text-[11.5px] font-semibold">{p.name}</span>

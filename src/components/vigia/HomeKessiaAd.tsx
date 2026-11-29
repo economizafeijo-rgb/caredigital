@@ -146,17 +146,17 @@ const slides: Slide[] = [
     bg: "/images/hero-metricas.webp",
     tint: "from-[#062321]/95 via-[#0a4a3f]/85 to-[#062321]/60",
     render: (line) => (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
         <div className="min-w-0">
           <Tag>
             <Megaphone size={13} aria-hidden="true" /> Para empreendedores de Feijó
           </Tag>
-          <h2 className="mt-4 text-balance font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-[2rem]">
+          <h2 className="mt-3 text-balance font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
             Sua loja na vitrine de quem já cuida da rotina todo dia
           </h2>
           <p
             key={line}
-            className="nv-rise mt-3 min-h-[2.5rem] text-lg font-semibold text-[#3fe0c8]"
+            className="nv-rise mt-2 min-h-[2rem] text-base font-semibold text-[#3fe0c8]"
           >
             {line}
           </p>
@@ -252,7 +252,7 @@ function adSlide(a: AdRow): Slide {
         <Tag>
           <Megaphone size={13} aria-hidden="true" /> Patrocinado
         </Tag>
-        <h2 className="mt-4 text-balance font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-[2rem]">
+        <h2 className="mt-3 text-balance font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
           {a.title}
         </h2>
         {a.subtitle && <p className="mt-3 text-lg text-white/85">{a.subtitle}</p>}
@@ -287,7 +287,7 @@ function storeSlide(st: StoreSlideInput, cards: Card[], lines: string[]): Slide 
     lines,
     cards,
     render: (line, ctx) => (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.4fr)] lg:items-center lg:gap-10">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.4fr)] lg:items-center lg:gap-8">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/75">
             <Sparkles size={13} aria-hidden="true" className="text-amber-300" />
@@ -303,23 +303,23 @@ function storeSlide(st: StoreSlideInput, cards: Card[], lines: string[]): Slide 
                 src={st.logo}
                 alt=""
                 aria-hidden="true"
-                className="nv-round size-16 shrink-0 rounded-full object-cover shadow-xl ring-2 ring-white/40 sm:size-20"
+                className="nv-round size-12 shrink-0 rounded-full object-cover shadow-xl ring-2 ring-white/40 sm:size-14"
               />
             )}
-            <h2 className="min-w-0 text-balance font-display text-[1.65rem] font-extrabold leading-[1.05] tracking-tight sm:text-[1.9rem]">
+            <h2 className="min-w-0 text-balance font-display text-[1.35rem] font-extrabold leading-[1.08] tracking-tight sm:text-[1.6rem]">
               {st.name}
             </h2>
           </div>
           <p
             key={line}
             aria-live="polite"
-            className="nv-rise mt-3 min-h-[2.75rem] max-w-[26ch] text-balance text-[15px] font-medium leading-snug text-white/85 sm:text-lg"
+            className="nv-rise mt-2 min-h-[2.4rem] max-w-[30ch] text-balance text-[14px] font-medium leading-snug text-white/85 sm:text-base"
           >
             {line}
           </p>
           <a
             href={st.href}
-            className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#6b1450] shadow-lg transition hover:bg-pink-50 active:scale-[.98] sm:w-auto"
+            className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#6b1450] shadow-lg transition hover:bg-pink-50 active:scale-[.98] sm:w-auto"
           >
             <Store size={16} aria-hidden="true" /> Entrar na loja
             <ArrowRight size={15} aria-hidden="true" />
@@ -473,7 +473,7 @@ export function HomeKessiaAd() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="nv-dark relative isolate overflow-hidden bg-[#2a0a22] p-5 text-white max-sm:-mx-3 max-sm:rounded-none sm:rounded-3xl sm:p-8"
+      className="nv-dark relative isolate overflow-hidden bg-[#2a0a22] p-4 text-white max-sm:-mx-3 max-sm:rounded-none sm:rounded-2xl sm:px-6 sm:py-5"
     >
       {all.map((s, k) => (
         <img

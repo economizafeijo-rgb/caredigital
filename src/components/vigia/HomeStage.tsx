@@ -501,7 +501,7 @@ export function HomeStage({
           }}
         />
 
-        <div className="grid items-center gap-6 px-4 pb-5 pt-6 sm:gap-8 sm:p-8 sm:pb-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:p-10 lg:pb-7 xl:px-12">
+        <div className="grid items-center gap-5 px-4 pb-4 pt-5 sm:gap-6 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <CampaignPill />
@@ -522,7 +522,7 @@ export function HomeStage({
             <h1
               id="home-title"
               style={{ animationDelay: "180ms" }}
-              className="nv-rise mt-4 text-balance font-display text-[2.15rem] font-extrabold leading-[1.04] tracking-tight min-[400px]:text-[2.5rem] sm:text-[2.9rem] xl:text-[3.4rem]"
+              className="nv-rise mt-3 text-balance font-display text-[1.85rem] font-extrabold leading-[1.06] tracking-tight min-[400px]:text-[2.1rem] sm:text-[2.4rem] xl:text-[2.75rem]"
             >
               {client ? (
                 <>
@@ -536,18 +536,18 @@ export function HomeStage({
             <p
               key={goal.key}
               aria-live="polite"
-              className="nv-rise mt-3 min-h-[3.4rem] text-[15.5px] leading-relaxed text-slate-100 sm:max-w-[54ch] sm:text-base"
+              className="nv-rise mt-2 min-h-[2.8rem] text-[14.5px] leading-relaxed text-slate-200 sm:max-w-[54ch]"
             >
               {goal.line}
             </p>
 
             <div
               style={{ animationDelay: "320ms" }}
-              className="nv-rise mt-4 grid gap-2.5 sm:grid-cols-2 [&>*]:w-full"
+              className="nv-rise mt-3 grid gap-2 sm:grid-cols-2 [&>*]:w-full"
             >
               <a
                 href="#ofertas"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#3fe0c8] px-5 text-[15px] font-extrabold text-slate-950 transition hover:bg-[#6ae9d6] active:scale-[.98] motion-reduce:active:scale-100"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3fe0c8] px-5 text-[14px] font-extrabold text-slate-950 transition hover:bg-[#6ae9d6] active:scale-[.98] motion-reduce:active:scale-100"
               >
                 <ShoppingCart size={18} aria-hidden="true" /> Ver ofertas da loja
               </a>
@@ -555,7 +555,7 @@ export function HomeStage({
                 <>
                   <Link
                     to={panel}
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/5 px-5 text-[15px] font-semibold text-white backdrop-blur transition hover:bg-white/15"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/5 px-5 text-[14px] font-semibold text-white backdrop-blur transition hover:bg-white/15"
                   >
                     <LayoutDashboard size={17} aria-hidden="true" /> Abrir meu painel
                   </Link>
@@ -566,7 +566,7 @@ export function HomeStage({
               ) : (
                 <a
                   href="/entrar?mode=signup"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/5 px-5 text-[15px] font-semibold text-white backdrop-blur transition hover:bg-white/15"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/5 px-5 text-[14px] font-semibold text-white backdrop-blur transition hover:bg-white/15"
                 >
                   <Gift size={17} aria-hidden="true" /> Criar conta grátis
                 </a>
@@ -666,7 +666,7 @@ export function HomeStage({
                       })}
                     </div>
                     {/* Computador: foto da cena em moldura, com os produtos flutuando por cima. */}
-                    <div className="relative hidden h-[27rem] lg:block xl:h-[29rem]">
+                    <div className="relative hidden h-[22rem] lg:block xl:h-[23rem]">
                       <div className="absolute inset-0 overflow-hidden rounded-[1.75rem] ring-1 ring-white/15">
                         <img
                           src={heroBg[g.key]}
