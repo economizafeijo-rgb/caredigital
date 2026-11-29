@@ -290,6 +290,26 @@ export function ClientHealthHub({
       axis: "b",
       agg: "sum",
     },
+    {
+      // Temperatura média de cada hora/dia em Feijó: relação entre clima e o quanto você bebe.
+      id: "temp",
+      label: "Temperatura",
+      short: "°C",
+      color: "#f97316",
+      unit: "°C",
+      values: buckets.map((b) => {
+        const v: number[] = [];
+        for (let t = b.startMs; t < b.endMs; t += 3_600_000) {
+          const x = wx.temps[hourKey(t)];
+          if (x !== undefined) v.push(x);
+        }
+        return v.length ? Math.round((v.reduce((p, c) => p + c, 0) / v.length) * 10) / 10 : 0;
+      }),
+      type: "line",
+      axis: "b",
+      agg: "avg",
+      digits: 0,
+    },
   ];
   const uriChart: ChartSeries[] = [
     {

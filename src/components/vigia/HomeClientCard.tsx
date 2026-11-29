@@ -64,6 +64,7 @@ import { TodayGoalsCard } from "./TodayGoalsCard";
 import { Retractable, RetractAllBar } from "./Retractable";
 import { NutritionGuardWatcher } from "./NutritionGuard";
 import { GoalFxProvider } from "./GoalFx";
+import { WeatherKeeper } from "@/lib/weather";
 import { GoalWatcher } from "./GoalWatcher";
 import { EvolutionHub } from "./EvolutionHub";
 import { ClientWeightPage } from "./ClientWeightPage";
@@ -817,6 +818,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
 
   return (
     <GoalFxProvider onOpenHistory={() => openSection("indicadores")}>
+      {client && <WeatherKeeper patientId={client.id} ownerId={client.owner_id} />}
       {owner && client && (
         <GoalWatcher
           patientId={client.id}

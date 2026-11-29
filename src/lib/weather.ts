@@ -66,9 +66,10 @@ async function load(days: number): Promise<Record<string, number>> {
 async function archive(patientId: string, ownerId: string, temps: Record<string, number>) {
   const flag = `nv-weather-archived-${patientId}`;
   try {
-    if (Date.now() - Number(localStorage.getItem(flag) ?? 0) < 6 * 3_600_000) return;
-    const cut = hourKey(Date.now() - 72 * 3_600_000);
+    // Grava assim que entra uma hora nova: o registro de líquido feito agora já encontra a temperatura da hora.
     const now = hourKey(Date.now());
+    if (localStorage.getItem(flag) === now) return;
+    const cut = hourKey(Date.now() - 72 * 3_600_000);
     const rows = Object.entries(temps)
       .filter(([h]) => h >= cut && h <= now)
       .map(([hour, temp_c]) => ({ patient_id: patientId, owner_id: ownerId, hour, temp_c }));
@@ -76,7 +77,7 @@ async function archive(patientId: string, ownerId: string, temps: Record<string,
     const { error } = await (supabase as any)
       .from("care_weather_hours")
       .upsert(rows, { onConflict: "patient_id,hour" });
-    if (!error) localStorage.setItem(flag, String(Date.now()));
+    if (!error) localStorage.setItem(flag, now);
   } catch {
     /* clima guardado é opcional */
   }
@@ -84,6 +85,12 @@ async function archive(patientId: string, ownerId: string, temps: Record<string,
 
 export function useHourlyTemps(days = 8, who?: { patientId: string; ownerId: string }) {
   const [temps, setTemps] = useState<Record<string, number>>({});
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    // Revisa a cada 15 min: troca de hora grava a temperatura nova (precisa de internet; sem ela, segue sem clima).
+    const t = window.setInterval(() => setTick((v) => v + 1), 15 * 60_000);
+    return () => window.clearInterval(t);
+  }, []);
   useEffect(() => {
     let alive = true;
     load(days)
@@ -96,10 +103,16 @@ export function useHourlyTemps(days = 8, who?: { patientId: string; ownerId: str
     return () => {
       alive = false;
     };
-  }, [days, who?.patientId, who?.ownerId]);
+  }, [days, who?.patientId, who?.ownerId, tick]);
   return {
     temps,
     at: (iso: string | number) => temps[hourKey(iso)] ?? null,
     now: temps[hourKey(Date.now())] ?? null,
   };
+}
+
+/** Mantém o histórico de clima do paciente em dia enquanto o app está aberto (não desenha nada). */
+export function WeatherKeeper({ patientId, ownerId }: { patientId: string; ownerId: string }) {
+  useHourlyTemps(2, { patientId, ownerId });
+  return null;
 }

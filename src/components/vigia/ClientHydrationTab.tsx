@@ -1,3 +1,4 @@
+import { HydrationWeather } from "./HydrationWeather";
 import { Retractable } from "./Retractable";
 import { WaterGauge } from "./WaterGauge";
 import { HowItWorks, hydrationHowTo } from "./HowItWorks";
@@ -831,7 +832,8 @@ export function ClientHydrationTab({
             </label>
             <label className="text-[11px]">
               Idade (anos)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 className="field mt-1"
                 type="number"
                 min="18"
@@ -845,7 +847,8 @@ export function ClientHydrationTab({
             </label>
             <label className="text-[11px]">
               Peso (kg)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 className="field mt-1"
                 type="number"
                 min="30"
@@ -874,7 +877,8 @@ export function ClientHydrationTab({
             </label>
             <label className="text-[11px]">
               Treino habitual (min)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 className="field mt-1"
                 type="number"
                 min="0"
@@ -898,7 +902,8 @@ export function ClientHydrationTab({
               />
             </label>
             <label className="col-span-2 flex gap-2 rounded-lg border border-border p-2 text-xs">
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="checkbox"
                 checked={profile.fluid_restriction}
                 onChange={(e) => update({ fluid_restriction: e.target.checked })}
@@ -1029,6 +1034,17 @@ export function ClientHydrationTab({
           Meta do dia (24 h). O resumo automático não está disponível no momento.
         </p>
       )}
+      <Retractable
+        id="hid-clima"
+        eyebrow="Clima"
+        title="Hidratação e temperatura"
+        accent="#f97316"
+        summary="Quanto você bebe no calor e no frio"
+        defaultOpen={false}
+        bodyClassName="px-3 pb-3"
+      >
+        <HydrationWeather patientId={patientId} ownerId={ownerId} goal={goal} />
+      </Retractable>
       {schedule.length > 0 && (
         <Retractable
           id="hid-horarios"
@@ -1133,7 +1149,8 @@ export function ClientHydrationTab({
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-9">
                         <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <span>Volume</span>
-                          <input autoComplete="off"
+                          <input
+                            autoComplete="off"
                             aria-label={`Volume de água às ${time(task.scheduled_at)} em ml`}
                             type="number"
                             min={10}
