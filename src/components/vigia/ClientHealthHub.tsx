@@ -11,6 +11,7 @@ import {
   rangeLabel,
   type RangeId,
 } from "@/lib/health-ranges";
+import { FocusDayBar } from "./FocusDayBar";
 import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
 import { UrinationTimeline } from "./UrinationTimeline";
@@ -392,6 +393,7 @@ export function ClientHealthHub({
   ];
   void limitFor;
 
+  const dayNote = focusDay ? `no dia ${focusDay.slice(8, 10)}/${focusDay.slice(5, 7)}` : null;
   const tiles = [
     {
       icon: Droplets,
@@ -401,7 +403,7 @@ export function ClientHealthHub({
       label: "Líquidos",
       v: nf(tLiq),
       u: "ml",
-      sub: `${nf(tLiq / dayCount(d.liquids))} ml/dia`,
+      sub: dayNote ?? `${nf(tLiq / dayCount(d.liquids))} ml/dia`,
       to: "hidratacao",
     },
     {
@@ -412,7 +414,7 @@ export function ClientHealthHub({
       label: "Micção",
       v: nf(tUri),
       u: "vezes",
-      sub: `${nf(tUri / dayCount(d.urine), 1)} por dia`,
+      sub: dayNote ?? `${nf(tUri / dayCount(d.urine), 1)} por dia`,
       to: "miccao",
     },
     {
@@ -423,7 +425,9 @@ export function ClientHealthHub({
       label: "Cafeína",
       v: nf(tCaf),
       u: "mg",
-      sub: `${nf(tCaf / dayCount(d.caffeine))} mg/dia · limite ${limits.caffeineDayMg}`,
+      sub: dayNote
+        ? `${dayNote} · limite ${limits.caffeineDayMg}`
+        : `${nf(tCaf / dayCount(d.caffeine))} mg/dia · limite ${limits.caffeineDayMg}`,
       to: "cafeina",
     },
     {
@@ -466,58 +470,41 @@ export function ClientHealthHub({
           setRange(r);
         }}
       />
-      <p className="-mt-1 text-[11px] text-muted-foreground">
-        {focusDay ? `Dia ${focusDay.split("-").reverse().join("/")}` : rangeLabel(range)} ·{" "}
-        {hourly
-          ? "por hora"
-          : range === "6m"
-            ? "por semana"
-            : range === "1a"
-              ? "por mês"
-              : "por dia"}
-        {!d.loaded && " · carregando…"}
-      </p>
-      {(focusDay || range !== "hoje") && (
+      {focusDay ? (
+        <FocusDayBar
+          day={focusDay}
+          max={todayKey}
+          detail={`Todos os números e gráficos abaixo são deste dia, hora a hora${!d.loaded ? " · carregando…" : ""}`}
+          onChange={chooseDay}
+          onClose={() => setFocusDay(null)}
+        />
+      ) : (
         <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-          <button
-            type="button"
-            aria-label="Dia anterior"
-            disabled={!focusDay && true}
-            onClick={() => focusDay && chooseDay(acreAddDays(focusDay, -1))}
-            className="h-9 w-9 border border-border font-bold disabled:opacity-40"
-          >
-            ‹
-          </button>
-          <label className="flex items-center gap-1.5 border border-border px-2 py-1.5 font-semibold">
-            Ver um dia
-            <input
-              autoComplete="off"
-              type="date"
-              value={focusDay ?? ""}
-              max={todayKey}
-              onChange={(e) => chooseDay(e.target.value)}
-              className="bg-transparent text-xs"
-            />
-          </label>
-          <button
-            type="button"
-            aria-label="Próximo dia"
-            disabled={!focusDay || focusDay >= todayKey}
-            onClick={() => focusDay && chooseDay(acreAddDays(focusDay, 1))}
-            className="h-9 w-9 border border-border font-bold disabled:opacity-40"
-          >
-            ›
-          </button>
-          {focusDay && (
-            <button
-              type="button"
-              onClick={() => setFocusDay(null)}
-              className="h-9 border border-primary/40 bg-primary/10 px-3 font-bold text-primary"
-            >
-              Voltar ao período
-            </button>
+          <span className="text-[11px] text-muted-foreground">
+            {rangeLabel(range)} ·{" "}
+            {hourly
+              ? "por hora"
+              : range === "6m"
+                ? "por semana"
+                : range === "1a"
+                  ? "por mês"
+                  : "por dia"}
+            {!d.loaded && " · carregando…"}
+          </span>
+          {range !== "hoje" && (
+            <label className="ml-auto flex items-center gap-1.5 border border-border px-2 py-1 font-semibold">
+              Ver um dia
+              <input
+                autoComplete="off"
+                type="date"
+                value=""
+                max={todayKey}
+                onChange={(e) => e.target.value && chooseDay(e.target.value)}
+                className="bg-transparent text-xs"
+              />
+            </label>
           )}
-          {!focusDay && canDrill && (
+          {canDrill && (
             <span className="text-[11px] text-muted-foreground">ou toque numa data do gráfico</span>
           )}
         </div>
@@ -701,7 +688,10 @@ export function ClientHealthHub({
           {shown.length ? (
             <ul className="grid gap-1 text-[13px]">
               {shown.map((x) => (
-                <li key={x.t} className="border-l-2 border-amber-500/70 bg-muted/40 px-2.5 py-1.5 leading-snug">
+                <li
+                  key={x.t}
+                  className="border-l-2 border-amber-500/70 bg-muted/40 px-2.5 py-1.5 leading-snug"
+                >
                   {x.t}
                 </li>
               ))}

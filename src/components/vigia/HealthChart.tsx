@@ -365,16 +365,27 @@ export function HealthChart({
               </g>
             );
           })}
+          {pin !== null && (
+            <rect
+              x={cx(pin) - Math.max(16, slot / 2)}
+              y={H - 20}
+              width={Math.max(32, slot)}
+              height={16}
+              rx={3}
+              fill="var(--color-primary, #10b981)"
+            />
+          )}
           {buckets.map((b, i) =>
-            i % step === 0 || i === n - 1 ? (
+            i % step === 0 || i === n - 1 || i === pin ? (
               <text
                 key={b.startMs}
                 x={cx(i)}
                 y={H - 8}
                 textAnchor="middle"
                 fontSize="10.5"
-                fill="currentColor"
-                opacity={onDrill ? 0.85 : 0.6}
+                fontWeight={i === pin ? 800 : undefined}
+                fill={i === pin ? "var(--color-primary-foreground, #fff)" : "currentColor"}
+                opacity={i === pin ? 1 : onDrill ? 0.85 : 0.6}
                 textDecoration={onDrill ? "underline" : undefined}
                 style={onDrill ? { cursor: "pointer" } : undefined}
                 onClick={
