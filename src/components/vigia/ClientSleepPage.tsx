@@ -249,7 +249,7 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 /** Régua da noite (18h → 12h): mostra quando deitou e acordou frente à janela ideal 22h–06h. */
-function NightBar({ log }: { log: SleepLog }) {
+function NightBar({ log, segs = [] }: { log: SleepLog; segs?: SleepSegment[] }) {
   const minutesFrom18 = (iso: string) => {
     const d = new Date(Date.parse(iso) - 5 * 3_600_000);
     let m = d.getUTCHours() * 60 + d.getUTCMinutes() - 18 * 60;
@@ -268,6 +268,22 @@ function NightBar({ log }: { log: SleepLog }) {
           className="absolute inset-y-0 rounded-xl border border-dashed border-white/25"
           style={{ left: `${pos(4 * 60)}%`, width: `${pos(12 * 60) - pos(4 * 60)}%` }}
         />
+        {segs.map((x) => {
+          const sa = pos(minutesFrom18(x.start_at)),
+            sb = pos(minutesFrom18(x.end_at));
+          return sb > sa ? (
+            <span
+              key={x.id}
+              title={`${x.kind === "back" ? "Voltou a dormir" : "Cochilo"} ${clock(x.start_at)}–${clock(x.end_at)}`}
+              className="absolute inset-y-1 rounded-md"
+              style={{
+                left: `${sa}%`,
+                width: `${Math.max(1.5, sb - sa)}%`,
+                background: SLEEP_COLORS[x.kind],
+              }}
+            />
+          ) : null;
+        })}
         <span
           className="nv-progress absolute inset-y-1 rounded-lg bg-gradient-to-r from-indigo-400 via-violet-400 to-amber-300 shadow-[0_0_18px_rgba(167,139,250,.55)]"
           style={{ left: `${a}%`, width: `${Math.max(2, b - a)}%` }}
@@ -649,17 +665,28 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     .filter((d) => d.log)
     .reduce((s, d) => s + Math.max(0, GOAL_HOURS - d.total), 0);
   const focusTotals = focus ? totalsOf(focus.sleep_date, focus) : null;
+  const backGap = (() => {
+    if (!focus || !focusTotals?.backCount) return 0;
+    const first = seg.segments
+      .filter((x) => x.sleep_date === focus.sleep_date && x.kind === "back")
+      .sort((x, y) => x.start_at.localeCompare(y.start_at))[0];
+    return first
+      ? Math.round((Date.parse(first.start_at) - Date.parse(focus.wake_at)) / 60_000)
+      : 0;
+  })();
   const tip = !focus
     ? "Registre sua primeira noite para receber orientações."
-    : classifySleep(nightH(focus), age).key === "insuficiente"
-      ? `${classifySleep(nightH(focus), age).text} Tente deitar 30 minutos mais cedo hoje e evite telas na última hora.`
-      : classifySleep(nightH(focus), age).key === "excessivo"
-        ? classifySleep(nightH(focus), age).text
-        : focus.awakenings >= 3
-          ? "Muitos despertares. Reduza líquidos e cafeína à noite e mantenha o quarto escuro e fresco."
-          : regularity !== null && regularity > 60
-            ? "Seus horários de dormir variam bastante. Um horário fixo melhora a qualidade do sono."
-            : "Bom padrão de sono. Mantenha o horário regular e a rotina de desaceleração.";
+    : backGap > 30
+      ? `Sono em duas partes: você ficou ${backGap} min acordado no meio. As horas somam na noite, mas o sono interrompido descansa menos que o contínuo. Tente manter o horário de acordar fixo.`
+      : classifySleep(nightH(focus), age).key === "insuficiente"
+        ? `${classifySleep(nightH(focus), age).text} Tente deitar 30 minutos mais cedo hoje e evite telas na última hora.`
+        : classifySleep(nightH(focus), age).key === "excessivo"
+          ? classifySleep(nightH(focus), age).text
+          : focus.awakenings >= 3
+            ? "Muitos despertares. Reduza líquidos e cafeína à noite e mantenha o quarto escuro e fresco."
+            : regularity !== null && regularity > 60
+              ? "Seus horários de dormir variam bastante. Um horário fixo melhora a qualidade do sono."
+              : "Bom padrão de sono. Mantenha o horário regular e a rotina de desaceleração.";
   // Horário de dormir: média das últimas noites (ou 22h30); o lembrete toca 30 min antes, para desacelerar.
   const bedTarget = (() => {
     const recent = logs.slice(-7);
@@ -730,16 +757,32 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   {focus ? hm(nightH(focus)) : "—"}
                   <span className="ml-1.5 text-sm font-semibold text-white/70">de sono</span>
                 </p>
+                {focusTotals && focusTotals.backCount > 0 && (
+                  <p className="text-[11px] leading-tight text-white/75">
+                    {hm(focusTotals.main)} da noite + {hm(focusTotals.back)} ao voltar a dormir
+                  </p>
+                )}
               </div>
             </div>
             <div className="min-w-0">
-              {focus && <NightBar log={focus} />}
+              {focus && (
+                <NightBar
+                  log={focus}
+                  segs={seg.segments.filter(
+                    (x) => x.sleep_date === focus.sleep_date && x.kind === "back",
+                  )}
+                />
+              )}
               {focus && (
                 <div className="mt-2 grid auto-cols-fr grid-flow-col gap-px bg-white/10 text-xs">
                   {[
                     [Moon, "Dormiu", clock(focus.bed_at)],
                     [Sunrise, "Acordou", clock(focus.wake_at)],
-                    [AlarmClock, "Despertares", String(focus.awakenings)],
+                    [
+                      AlarmClock,
+                      "Despertares",
+                      String(focus.awakenings + (focusTotals?.backCount ?? 0)),
+                    ],
                     ...(focus.avg_hr ? [[HeartPulse, "FC média", `${focus.avg_hr} bpm`]] : []),
                   ].map(([Icon, label, value]: any) => (
                     <span
@@ -754,33 +797,105 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   ))}
                 </div>
               )}
-              {focusTotals && (focusTotals.backCount > 0 || focusTotals.napCount > 0) && (
-                <div className="mt-2 grid gap-px bg-white/10 text-xs">
-                  {focusTotals.backCount > 0 && (
-                    <span className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5">
-                      <i
-                        className="size-2.5 rounded-sm"
-                        style={{ background: SLEEP_COLORS.back }}
-                      />
-                      Voltou a dormir
-                      <strong className="ml-auto tabular-nums">+{hm(focusTotals.back)}</strong>
-                    </span>
-                  )}
-                  {focusTotals.napCount > 0 && (
-                    <span className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5">
-                      <i className="size-2.5 rounded-sm" style={{ background: SLEEP_COLORS.nap }} />
-                      Cochilo{focusTotals.napCount > 1 ? `s (${focusTotals.napCount})` : ""}
-                      <strong className="ml-auto tabular-nums">+{hm(focusTotals.naps)}</strong>
-                    </span>
-                  )}
-                  <span className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5 text-white/75">
-                    Total em 24 h
-                    <strong className="ml-auto tabular-nums text-white">
-                      {hm(focusTotals.total)}
-                    </strong>
-                  </span>
-                </div>
-              )}
+              {focus &&
+                focusTotals &&
+                (focusTotals.backCount > 0 || focusTotals.napCount > 0) &&
+                (() => {
+                  const daySegs = seg.segments
+                    .filter((x) => x.sleep_date === focus.sleep_date)
+                    .sort((x, y) => x.start_at.localeCompare(y.start_at));
+                  const backs = daySegs.filter((x) => x.kind === "back");
+                  const naps = daySegs.filter((x) => x.kind === "nap");
+                  const rows: {
+                    c?: string;
+                    label: string;
+                    time: string;
+                    value: string;
+                    muted?: boolean;
+                  }[] = [
+                    {
+                      c: SLEEP_COLORS.night,
+                      label: "Noite principal",
+                      time: `${clock(focus.bed_at)}–${clock(focus.wake_at)}`,
+                      value: hm(focusTotals.main),
+                    },
+                  ];
+                  let prevEnd = focus.wake_at;
+                  for (const x of backs) {
+                    const gap = Math.round((Date.parse(x.start_at) - Date.parse(prevEnd)) / 60_000);
+                    if (gap > 0)
+                      rows.push({
+                        label: "Acordado (não conta)",
+                        time: `${clock(prevEnd)}–${clock(x.start_at)}`,
+                        value: `${gap} min`,
+                        muted: true,
+                      });
+                    rows.push({
+                      c: SLEEP_COLORS.back,
+                      label: "Voltou a dormir",
+                      time: `${clock(x.start_at)}–${clock(x.end_at)}`,
+                      value: `+${hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}`,
+                    });
+                    prevEnd = x.end_at;
+                  }
+                  return (
+                    <div className="mt-2 border border-white/10 text-[11.5px]">
+                      <p className="bg-white/[.06] px-2 py-1 text-[10px] font-bold text-white/70">
+                        Como esta noite foi contada
+                      </p>
+                      {rows.map((r, i) => (
+                        <p
+                          key={i}
+                          className={`flex items-center gap-1.5 px-2 py-1 ${r.muted ? "text-white/45" : ""}`}
+                        >
+                          <i
+                            className="size-2 shrink-0 rounded-sm"
+                            style={{
+                              background: r.c ?? "transparent",
+                              outline: r.c ? undefined : "1px dashed rgba(255,255,255,.35)",
+                            }}
+                          />
+                          <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                          <span className="tabular-nums text-white/60">{r.time}</span>
+                          <strong className="w-12 text-right tabular-nums">{r.value}</strong>
+                        </p>
+                      ))}
+                      <p className="flex items-center gap-1.5 border-t border-white/15 bg-white/[.05] px-2 py-1">
+                        <span className="flex-1 font-bold">Sono da noite</span>
+                        <span className="text-[10px] text-white/55">vale para nota e médias</span>
+                        <strong className="w-12 text-right tabular-nums">
+                          {hm(focusTotals.night)}
+                        </strong>
+                      </p>
+                      {naps.length > 0 && (
+                        <>
+                          {naps.map((x) => (
+                            <p key={x.id} className="flex items-center gap-1.5 px-2 py-1">
+                              <i
+                                className="size-2 shrink-0 rounded-sm"
+                                style={{ background: SLEEP_COLORS.nap }}
+                              />
+                              <span className="min-w-0 flex-1 truncate">Cochilo (à parte)</span>
+                              <span className="tabular-nums text-white/60">
+                                {clock(x.start_at)}–{clock(x.end_at)}
+                              </span>
+                              <strong className="w-12 text-right tabular-nums">
+                                +{hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
+                              </strong>
+                            </p>
+                          ))}
+                          <p className="flex items-center gap-1.5 border-t border-white/15 px-2 py-1">
+                            <span className="flex-1 font-bold">Total em 24 h</span>
+                            <span className="text-[10px] text-white/55">abate o débito</span>
+                            <strong className="w-12 text-right tabular-nums">
+                              {hm(focusTotals.total)}
+                            </strong>
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
               <p className="mt-2 flex gap-2 border-l-2 border-amber-300 bg-white/[.07] p-2 text-xs leading-snug">
                 <Lightbulb size={15} className="mt-0.5 shrink-0 text-amber-300" />
                 {tip}
@@ -840,7 +955,11 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         >
           <div className="mt-1 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
             {[
-              ["Média por noite", avgHours ? hm(avgHours) : "—", `meta ${GOAL_HOURS}h`],
+              [
+                "Média por noite",
+                avgHours ? hm(avgHours) : "—",
+                `meta ${GOAL_HOURS}h · com volta a dormir`,
+              ],
               [
                 "Nota média",
                 avgScore ? String(avgScore) : "—",
@@ -897,6 +1016,11 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               Janela 22h–06h
             </span>
           </div>
+          <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
+            Cada coluna vai das 18h da véspera às 18h do dia. Azul + lilás formam o sono da noite
+            (somam na nota e nas médias). Laranja é cochilo: fica à parte e só entra no total do dia
+            e no débito.
+          </p>
           {(() => {
             const row = selected ? chart.find((c) => c.day === selected) : undefined;
             if (!row) return null;
