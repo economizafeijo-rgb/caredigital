@@ -626,8 +626,8 @@ export function ClientQuickIntake({
               aria-labelledby="quick-intake-title"
               className={
                 "care-premium-intake-dialog care-intake-responsive-v2 care-intake-oneview flex max-h-[94dvh] w-full min-w-0 " +
-                (mode === "water"
-                  ? "max-w-[560px]"
+                (mode === "water" || kind === "agua"
+                  ? "max-w-[460px]"
                   : "h-full max-h-full max-w-[min(1400px,100%)]") +
                 " flex-col overflow-hidden border border-border bg-card p-4 text-card-foreground shadow-2xl sm:p-5"
               }
@@ -675,7 +675,7 @@ export function ClientQuickIntake({
               </div>
               <form
                 className={
-                  "care-intake-oneview-form mt-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overflow-x-hidden overscroll-contain pr-1 [&_*]:min-w-0 " +
+                  "care-intake-oneview-form mt-2 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overflow-x-hidden overscroll-contain pr-1 [&_*]:min-w-0 " +
                   (mode === "water" ? "" : "")
                 }
                 onSubmit={(event) => void save(event)}
@@ -837,7 +837,8 @@ export function ClientQuickIntake({
                           />
                           <label className="text-xs font-semibold">
                             Nome da bebida
-                            <input autoComplete="off"
+                            <input
+                              autoComplete="off"
                               type="text"
                               className="field mt-1 w-full"
                               maxLength={100}
@@ -902,9 +903,9 @@ export function ClientQuickIntake({
                             [500, "Garrafa", 1],
                           ];
                           return (
-                            <div className="grid gap-3">
+                            <div className="grid gap-2">
                               <div
-                                className="grid grid-cols-4 gap-2"
+                                className="grid grid-cols-4 gap-px bg-border"
                                 role="radiogroup"
                                 aria-label="Volume"
                               >
@@ -918,15 +919,15 @@ export function ClientQuickIntake({
                                       aria-checked={on}
                                       onClick={() => setAmount(String(v))}
                                       className={
-                                        "group flex flex-col items-center gap-1 border p-2 pt-3 transition active:scale-95 " +
+                                        "group flex flex-col items-center gap-0.5 px-1 py-2 transition active:scale-95 " +
                                         (on
-                                          ? "border-sky-500 bg-sky-500/10 shadow-[0_8px_24px_-12px_rgba(14,165,233,.8)]"
-                                          : "border-border hover:border-sky-500/40 hover:bg-sky-500/[.05]")
+                                          ? "bg-sky-500/15 ring-1 ring-inset ring-sky-500"
+                                          : "bg-card hover:bg-sky-500/[.06]")
                                       }
                                     >
                                       <svg
                                         viewBox="0 0 40 52"
-                                        className="h-12 w-auto"
+                                        className="h-7 w-auto"
                                         aria-hidden="true"
                                       >
                                         {v === 500 ? (
@@ -965,24 +966,29 @@ export function ClientQuickIntake({
                                           style={{ transition: "y .5s ease, fill .2s" }}
                                         />
                                       </svg>
-                                      <strong className="text-sm tabular-nums">{v} ml</strong>
-                                      <span className="text-[10px] text-muted-foreground">{l}</span>
+                                      <strong className="text-[13px] leading-tight tabular-nums">
+                                        {v} ml
+                                      </strong>
+                                      <span className="text-[10px] leading-tight text-muted-foreground">
+                                        {l}
+                                      </span>
                                     </button>
                                   );
                                 })}
                               </div>
-                              <div className="flex items-center justify-center gap-3 bg-sky-500/[.07] p-3">
+                              <div className="flex items-center justify-center gap-2 border border-border bg-muted/30 px-2 py-1.5">
                                 <button
                                   type="button"
                                   aria-label="Menos 50 ml"
                                   onClick={() => setAmount(String(Math.max(10, ml - 50)))}
-                                  className="grid size-11 place-items-center border border-border bg-card text-lg font-bold transition hover:bg-muted active:scale-90"
+                                  className="grid size-9 place-items-center border border-border bg-card text-base font-bold transition hover:bg-muted active:scale-90"
                                 >
                                   −
                                 </button>
                                 <label className="flex items-baseline gap-1">
                                   <span className="sr-only">Quantidade consumida em ml</span>
-                                  <input autoComplete="off"
+                                  <input
+                                    autoComplete="off"
                                     type="number"
                                     min={10}
                                     max={1500}
@@ -990,7 +996,7 @@ export function ClientQuickIntake({
                                     required
                                     value={amount}
                                     onChange={(event) => setAmount(event.target.value)}
-                                    className="w-28 bg-transparent text-center text-4xl font-extrabold tabular-nums outline-none"
+                                    className="w-24 bg-transparent text-center text-3xl font-extrabold tabular-nums outline-none"
                                   />
                                   <span className="text-lg font-semibold text-muted-foreground">
                                     ml
@@ -1000,7 +1006,7 @@ export function ClientQuickIntake({
                                   type="button"
                                   aria-label="Mais 50 ml"
                                   onClick={() => setAmount(String(Math.min(1500, ml + 50)))}
-                                  className="grid size-11 place-items-center border border-border bg-card text-lg font-bold transition hover:bg-muted active:scale-90"
+                                  className="grid size-9 place-items-center border border-border bg-card text-base font-bold transition hover:bg-muted active:scale-90"
                                 >
                                   +
                                 </button>
@@ -1031,7 +1037,8 @@ export function ClientQuickIntake({
                       {!isFood && !isWater && (
                         <label className="text-xs font-semibold">
                           Quantidade consumida (ml)
-                          <input autoComplete="off"
+                          <input
+                            autoComplete="off"
                             type="number"
                             min={10}
                             max={1500}
@@ -1061,25 +1068,27 @@ export function ClientQuickIntake({
                             </p>
                           ) : null;
                         })()}
-                      <div className="min-w-0 max-w-full overflow-hidden border border-border/70 bg-card/80 p-3 space-y-2 text-foreground">
-                        <label className="block min-w-0 max-w-full text-xs font-semibold">
-                          Data e hora do consumo · horário do Acre (UTC−5)
-                          <input autoComplete="off"
-                            type="datetime-local"
-                            required
-                            value={consumedAt}
-                            onChange={(event) => {
-                              setConsumedAt(event.target.value);
-                              setManualTime(true);
-                            }}
-                            className="field care-intake-datetime mt-1 block w-full min-w-0 max-w-full"
-                            style={{ boxSizing: "border-box", minWidth: 0, maxWidth: "100%" }}
-                          />
-                        </label>
-                        <p className="text-[11px] text-muted-foreground">
-                          Já vem com o horário atual. Altere só se o consumo foi em outro momento.
-                        </p>
-                      </div>
+                      <label className="flex min-w-0 max-w-full items-center gap-2 border border-border/70 bg-card/80 px-2.5 py-1.5 text-xs font-semibold text-foreground">
+                        <span className="shrink-0 leading-tight">
+                          Quando
+                          <span className="block text-[10px] font-normal text-muted-foreground">
+                            Acre (UTC−5)
+                          </span>
+                        </span>
+                        <input
+                          autoComplete="off"
+                          type="datetime-local"
+                          required
+                          title="Já vem com o horário atual. Altere só se o consumo foi em outro momento."
+                          value={consumedAt}
+                          onChange={(event) => {
+                            setConsumedAt(event.target.value);
+                            setManualTime(true);
+                          }}
+                          className="field care-intake-datetime block w-full min-w-0 max-w-full !min-h-9"
+                          style={{ boxSizing: "border-box", minWidth: 0, maxWidth: "100%" }}
+                        />
+                      </label>
                       {!isWater && (
                         <p className="text-[11px] text-muted-foreground">
                           {isFood
