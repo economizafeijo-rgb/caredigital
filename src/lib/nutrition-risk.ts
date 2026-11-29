@@ -6,8 +6,33 @@
  * sal de cozinha usual (≈ 0,5%) nos preparos caseiros. Sal de mesa, molhos e temperos extras não
  * entram, a menos que o usuário os registre.
  */
-export type RiskKey = "sodium" | "sugar" | "fat";
+export type RiskKey = "sodium" | "sugar" | "fat" | "satfat" | "transfat";
 export type RiskLevel = "ok" | "near" | "over" | "severe";
+
+/**
+ * Gordura saturada e trans (estimativa): fração da gordura total do alimento. A OMS recomenda
+ * saturada < 10% e trans < 1% das calorias do dia. Sem a composição de cada rótulo, usamos a
+ * fração típica do tipo de alimento (TACO/USDA); trans só aparece em industrializados e fritos.
+ */
+const SAT_SHARE: Array<[RegExp, number]> = [
+  [
+    /manteiga|creme_leite|nata|queijo|requeijao|coco|bacon|toucinho|linguica|calabresa|salsicha/,
+    0.62,
+  ],
+  [/sorvete|chocolate|bolo|biscoito|pizza|coxinha|esfirra|pastel|salgad/, 0.42],
+  [/carne|bife|contrafile|picanha|costela|hamburguer|bisteca|panelada|feijoada|jaba|sol/, 0.4],
+  [/frango|galinha|ovo|omelete/, 0.3],
+  [/oleo|azeite|castanha|amendoim|abacate|peixe|tilapia|sardinha|pirarucu|tambaqui/, 0.2],
+];
+const satShare = (id: string) => SAT_SHARE.find(([re]) => re.test(id))?.[1] ?? 0.3;
+const TRANS_SHARE: Array<[RegExp, number]> = [
+  [
+    /margarina|biscoito_recheado|sorvete|bolo|biscoito|salgad|pastel|coxinha|esfirra|pizza|empanado/,
+    0.02,
+  ],
+  [/frito|batata_frita|mandioca_frita|banana_frita|quibe|pastel/, 0.01],
+];
+const transShare = (id: string) => TRANS_SHARE.find(([re]) => re.test(id))?.[1] ?? 0.002;
 
 /** Sódio (mg) por 100 g do alimento como é consumido. */
 export const sodiumPer100: Record<string, number> = {
@@ -314,6 +339,8 @@ export function evaluateRisks(
     sodium: new Map<string, { name: string; amount: number }>(),
     sugar: new Map<string, { name: string; amount: number }>(),
     fat: new Map<string, { name: string; amount: number }>(),
+    satfat: new Map<string, { name: string; amount: number }>(),
+    transfat: new Map<string, { name: string; amount: number }>(),
   };
   const add = (k: RiskKey, id: string, name: string, v: number) => {
     if (v <= 0) return;
@@ -343,6 +370,8 @@ export function evaluateRisks(
         : ((sugarPer100[f.id] ?? naturalSugarPer100[f.id] ?? 0) * f.grams) / 100;
       add("sugar", f.id, short, sugar);
       add("fat", f.id, short, f.nutrients.fat);
+      add("satfat", f.id, short, f.nutrients.fat * satShare(f.id));
+      add("transfat", f.id, short, f.nutrients.fat * transShare(f.id));
     }
   }
   const sum = (m: Map<string, { amount: number }>) =>
@@ -362,6 +391,21 @@ export function evaluateRisks(
         unit: "g",
         limit: Math.max(20, target.fat),
         extra: fatDirect,
+      },
+      // OMS: gordura saturada < 10% e trans < 1% das calorias do dia (9 kcal por grama).
+      {
+        key: "satfat",
+        label: "Gordura saturada",
+        unit: "g",
+        limit: Math.max(10, Math.round((target.kcal * 0.1) / 9)),
+        extra: fatDirect * 0.3,
+      },
+      {
+        key: "transfat",
+        label: "Gordura trans",
+        unit: "g",
+        limit: Math.max(1, Math.round(((target.kcal * 0.01) / 9) * 10) / 10),
+        extra: fatDirect * 0.005,
       },
     ];
   return defs.map((d) => {

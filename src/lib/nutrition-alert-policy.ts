@@ -16,7 +16,11 @@ export function pendingAlerts(
 ): { fire: RiskInfo[]; next: AlertState } {
   if (state.muted) return { fire: [], next: state };
   const fire = risks.filter(
-    (r) => (r.level === "over" || r.level === "severe") && !state.notified.includes(r.key),
+    (r) =>
+      (r.level === "over" || r.level === "severe") &&
+      // As estimativas de sódio têm margem de ~20%: só avisa quando passa com folga.
+      (r.key !== "sodium" || r.pct >= 1.2) &&
+      !state.notified.includes(r.key),
   );
   if (!fire.length) return { fire, next: state };
   return { fire, next: { ...state, notified: [...state.notified, ...fire.map((r) => r.key)] } };

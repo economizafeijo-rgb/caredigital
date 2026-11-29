@@ -15,7 +15,20 @@ import { alertSoundOn, playWarning } from "./NextUpClock";
 import { emptyAlertState, pendingAlerts, type AlertState } from "@/lib/nutrition-alert-policy";
 import { useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
 
-const ICONS = { sodium: Waves, sugar: Candy, fat: Droplet } as const;
+const ICONS = {
+  sodium: Waves,
+  sugar: Candy,
+  fat: Droplet,
+  satfat: Droplet,
+  transfat: Droplet,
+} as const;
+const ART = {
+  sodium: "sodium",
+  sugar: "sugar",
+  fat: "fat",
+  satfat: "fat",
+  transfat: "fat",
+} as const;
 const tz = "America/Rio_Branco";
 const dayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
 const fmt = (v: number, unit: string) => `${Math.round(v).toLocaleString("pt-BR")} ${unit}`;
@@ -75,11 +88,11 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
           {worst === "ok" ? "Tudo dentro do limite" : levelText[worst]}
         </span>
       </header>
-      <div className="grid gap-1.5 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-5">
         {risks.map((r) => {
           const Icon = ICONS[r.key];
           const col = levelColor[r.level];
-          const nc = NUTRIENT_COLOR[r.key];
+          const nc = NUTRIENT_COLOR[ART[r.key]];
           const fill = Math.min(1.3, r.pct) / 1.3;
           return (
             <article
@@ -90,7 +103,7 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                  <Icon size={13} style={{ color: NUTRIENT_INK[r.key] }} />
+                  <Icon size={13} style={{ color: NUTRIENT_INK[ART[r.key]] }} />
                   <span className="truncate">{r.label}</span>
                 </span>
                 <span className="shrink-0 tabular-nums">
@@ -143,12 +156,13 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
           Como os limites são calculados
         </summary>
         <p className="mt-1 leading-snug">
-          Limites: sódio abaixo de 2.000 mg/dia e açúcar livre abaixo de 10% das calorias (OMS);
-          gordura pela sua meta. Açúcar livre inclui o açúcar adicionado, o mel, os xaropes e os
-          sucos. Valores estimados (TACO/TBCA e rótulos) a partir do que você registrou; sal de
-          mesa, açúcar de colher e molhos só entram se forem registrados. Limonada sem a indicação
-          "sem açúcar" é contada como adoçada (estimativa de 10 g a cada 200 ml). Não substitui
-          orientação de médico ou nutricionista.
+          Limites da OMS: sódio abaixo de 2.000 mg/dia, açúcar livre abaixo de 10% das calorias,
+          gordura saturada abaixo de 10% e gordura trans abaixo de 1% das calorias; gordura total
+          pela sua meta. Saturada e trans são estimadas pelo tipo de alimento. Açúcar livre inclui o
+          açúcar adicionado, o mel, os xaropes e os sucos. Valores estimados (TACO/TBCA e rótulos) a
+          partir do que você registrou; sal de mesa, açúcar de colher e molhos só entram se forem
+          registrados. Limonada sem a indicação "sem açúcar" é contada como adoçada (estimativa de
+          10 g a cada 200 ml). Não substitui orientação de médico ou nutricionista.
         </p>
       </details>
     </section>
