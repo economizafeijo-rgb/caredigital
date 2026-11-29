@@ -398,6 +398,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const db = supabase as any;
   const seg = useSleepSegments(patientId, ownerId);
   const [segDialog, setSegDialog] = useState<{ kind: SegmentKind | null } | null>(null);
+  const [piece, setPiece] = useState<string | null>(null);
   /** Noite + volta a dormir (soma na noite) + cochilos (somam no total de 24 h). */
   const totalsOf = (day: string, log?: SleepLog) => dayTotals(log, seg.segments, day);
   const nightH = (log: SleepLog) => totalsOf(log.sleep_date, log).night;
@@ -676,17 +677,22 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   })();
   const tip = !focus
     ? "Registre sua primeira noite para receber orientações."
-    : backGap > 30
-      ? `Sono em duas partes: você ficou ${backGap} min acordado no meio. As horas somam na noite, mas o sono interrompido descansa menos que o contínuo. Tente manter o horário de acordar fixo.`
-      : classifySleep(nightH(focus), age).key === "insuficiente"
-        ? `${classifySleep(nightH(focus), age).text} Tente deitar 30 minutos mais cedo hoje e evite telas na última hora.`
-        : classifySleep(nightH(focus), age).key === "excessivo"
-          ? classifySleep(nightH(focus), age).text
-          : focus.awakenings >= 3
-            ? "Muitos despertares. Reduza líquidos e cafeína à noite e mantenha o quarto escuro e fresco."
-            : regularity !== null && regularity > 60
-              ? "Seus horários de dormir variam bastante. Um horário fixo melhora a qualidade do sono."
-              : "Bom padrão de sono. Mantenha o horário regular e a rotina de desaceleração.";
+    : focusTotals &&
+        focusTotals.napCount > 0 &&
+        classifySleep(nightH(focus), age).key === "insuficiente" &&
+        focusTotals.total >= GOAL_HOURS * 0.9
+      ? `A noite ficou curta (${hm(focusTotals.night)}), mas com cochilo você somou ${hm(focusTotals.total)} no dia e a meta de horas foi cumprida. O cochilo compensa parte do cansaço, mas não substitui o sono noturno contínuo.`
+      : backGap > 30
+        ? `Sono em duas partes: você ficou ${backGap} min acordado no meio. As horas somam na noite, mas o sono interrompido descansa menos que o contínuo. Tente manter o horário de acordar fixo.`
+        : classifySleep(nightH(focus), age).key === "insuficiente"
+          ? `${classifySleep(nightH(focus), age).text} Tente deitar 30 minutos mais cedo hoje e evite telas na última hora.`
+          : classifySleep(nightH(focus), age).key === "excessivo"
+            ? classifySleep(nightH(focus), age).text
+            : focus.awakenings >= 3
+              ? "Muitos despertares. Reduza líquidos e cafeína à noite e mantenha o quarto escuro e fresco."
+              : regularity !== null && regularity > 60
+                ? "Seus horários de dormir variam bastante. Um horário fixo melhora a qualidade do sono."
+                : "Bom padrão de sono. Mantenha o horário regular e a rotina de desaceleração.";
   // Horário de dormir: média das últimas noites (ou 22h30); o lembrete toca 30 min antes, para desacelerar.
   const bedTarget = (() => {
     const recent = logs.slice(-7);
@@ -733,7 +739,6 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           className="nv-dark relative overflow-hidden border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
           aria-label="Resumo do sono"
         >
-
           <div
             aria-hidden="true"
             className="nv-stars pointer-events-none absolute inset-0 opacity-70"
@@ -992,7 +997,10 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               <SleepTimeline
                 days={chart}
                 selected={selected}
-                onSelect={(d) => setSelected(d)}
+                onSelect={(d, p) => {
+                  setSelected(d);
+                  setPiece(p ?? null);
+                }}
                 scoreLabel={scoreLabel}
               />
             )}
@@ -1025,14 +1033,34 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-l-2 border-indigo-500 bg-muted/40 px-2.5 py-1.5 text-xs">
                 <strong className="text-sm">{short(row.day)}</strong>
                 {row.log && (
-                  <span className="tabular-nums">
-                    Noite {clock(row.log.bed_at)}–{clock(row.log.wake_at)}
+                  <span
+                    className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === "night" ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
+                  >
+                    <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS.night }} />
+                    Noite {clock(row.log.bed_at)}–{clock(row.log.wake_at)} · {hm(hours(row.log))}
                   </span>
                 )}
                 {row.segs.map((x) => (
-                  <span key={x.id} className="inline-flex items-center gap-1 tabular-nums">
+                  <span
+                    key={x.id}
+                    className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === x.id ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
+                  >
                     <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS[x.kind] }} />
-                    {x.kind === "back" ? "Voltou" : "Cochilo"} {clock(x.start_at)}–{clock(x.end_at)}
+                    {x.kind === "back" ? "Voltou a dormir" : "Cochilo"} {clock(x.start_at)}–
+                    {clock(x.end_at)} ·{" "}
+                    {hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
+                    {x.kind === "nap" && <span className="text-muted-foreground">(à parte)</span>}
+                    {piece === x.id && (
+                      <button
+                        type="button"
+                        aria-label="Excluir este registro"
+                        title="Excluir este registro"
+                        onClick={() => void removeSegment(x)}
+                        className="ml-0.5 grid size-5 place-items-center text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
                   </span>
                 ))}
                 <span>
@@ -1065,7 +1093,10 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   <button
                     type="button"
                     aria-label="Fechar"
-                    onClick={() => setSelected(null)}
+                    onClick={() => {
+                      setSelected(null);
+                      setPiece(null);
+                    }}
                     className="grid size-7 place-items-center text-muted-foreground hover:bg-muted"
                   >
                     <X size={13} />

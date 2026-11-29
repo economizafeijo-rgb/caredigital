@@ -35,7 +35,8 @@ export function SleepTimeline({
 }: {
   days: TimelineDay[];
   selected: string | null;
-  onSelect: (day: string) => void;
+  /** piece: "night" ou o id do registro clicado (volta a dormir / cochilo). */
+  onSelect: (day: string, piece?: string) => void;
   scoreLabel: (s: number) => string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -77,14 +78,14 @@ export function SleepTimeline({
       Math.max(0, (a - origin) / H),
       Math.min(24, (b - origin) / H),
     ];
-    const out: { kind: "night" | "back" | "nap"; a: number; b: number }[] = [];
+    const out: { id: string; kind: "night" | "back" | "nap"; a: number; b: number }[] = [];
     if (d.log) {
       const [a, b] = span(Date.parse(d.log.bed_at), Date.parse(d.log.wake_at));
-      if (b > a) out.push({ kind: "night", a, b });
+      if (b > a) out.push({ id: "night", kind: "night", a, b });
     }
     for (const s of d.segs) {
       const [a, b] = span(Date.parse(s.start_at), Date.parse(s.end_at));
-      if (b > a) out.push({ kind: s.kind, a, b });
+      if (b > a) out.push({ id: s.id, kind: s.kind, a, b });
     }
     return out;
   };
@@ -164,20 +165,7 @@ export function SleepTimeline({
                   className={isSel ? "fill-indigo-500/[.12]" : "fill-foreground/[.05]"}
                 />
               )}
-              {pieces(d).map((p, k) => (
-                <rect
-                  key={k}
-                  x={cx - barW / 2}
-                  y={y(p.a)}
-                  width={barW}
-                  height={Math.max(3, y(p.b) - y(p.a))}
-                  rx={Math.min(4, barW / 2)}
-                  fill={SLEEP_COLORS[p.kind]}
-                  opacity={dim}
-                  stroke="var(--card, #fff)"
-                  strokeWidth={p.kind === "night" ? 0 : 1.5}
-                />
-              ))}
+
               {showTotals && has && (
                 <text
                   x={cx}
@@ -215,6 +203,29 @@ export function SleepTimeline({
                 onPointerMove={() => hover !== i && setHover(i)}
                 onClick={() => pick(d)}
               />
+              {pieces(d).map((p) => (
+                <rect
+                  key={p.id}
+                  x={cx - barW / 2 - 2}
+                  y={y(p.a) - 1}
+                  width={barW + 4}
+                  height={Math.max(5, y(p.b) - y(p.a) + 2)}
+                  rx={Math.min(5, barW / 2 + 2)}
+                  fill={SLEEP_COLORS[p.kind]}
+                  fillOpacity={dim}
+                  stroke="var(--card, #fff)"
+                  strokeWidth={p.kind === "night" ? 2 : 3}
+                  style={{ cursor: "pointer" }}
+                  role="button"
+                  aria-label={`${short(d.day)}: ${p.kind === "night" ? "noite" : p.kind === "back" ? "voltou a dormir" : "cochilo"}`}
+                  onPointerEnter={() => setHover(i)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setNote(null);
+                    onSelect(d.day, p.id);
+                  }}
+                />
+              ))}
             </g>
           );
         })}
@@ -222,9 +233,9 @@ export function SleepTimeline({
 
       {hd && hd.total > 0 && (
         <div
-          className="pointer-events-none absolute top-1 z-10 w-56 border border-border bg-card/95 px-3 py-2 text-xs shadow-pop backdrop-blur"
+          className="pointer-events-none absolute top-1 z-10 w-64 border border-border bg-card/95 px-3 py-2 text-xs shadow-pop backdrop-blur"
           style={{
-            left: Math.min(Math.max(0, tipLeft - 112), w - 224),
+            left: Math.min(Math.max(0, tipLeft - 128), w - 256),
           }}
         >
           <p className="flex items-baseline justify-between gap-2">
@@ -250,7 +261,8 @@ export function SleepTimeline({
                 color={SLEEP_COLORS[s.kind]}
                 label={s.kind === "back" ? "Voltou a dormir" : "Cochilo"}
               >
-                {clock(Date.parse(s.start_at))}–{clock(Date.parse(s.end_at))} · {segMinutes(s)} min
+                {clock(Date.parse(s.start_at))}–{clock(Date.parse(s.end_at))} ·{" "}
+                {hm(segMinutes(s) / 60)}
               </Row>
             ))}
           <p className="mt-1.5 flex justify-between border-t border-border pt-1.5">
@@ -263,7 +275,9 @@ export function SleepTimeline({
               <strong className="tabular-nums">{hm(hd.total)}</strong>
             </p>
           )}
-          <p className="mt-1 text-[10px] text-muted-foreground">Clique para abrir o dia</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">
+            Clique numa barra para ver os detalhes
+          </p>
         </div>
       )}
       <p

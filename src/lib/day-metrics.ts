@@ -63,7 +63,12 @@ export type TaskEntry = {
 };
 export type SleepEntry = {
   day: string;
+  /** Sono da noite: bloco principal + volta a dormir. */
   hours: number;
+  /** Cochilos do dia (à parte da noite, mas contam para a meta de horas). */
+  naps?: number;
+  /** Horas de volta a dormir já incluídas em `hours`. */
+  back?: number;
   quality: number;
   awakenings: number;
   bedAt: string;
@@ -471,16 +476,20 @@ function buildOne(index: Map<string, Slot>, plans: PlanInfo[], day: string, ctx:
   }
   if (!future) {
     if (s.sleep) {
-      const met = s.sleep.hours >= SLEEP_GOAL_HOURS * 0.9;
+      // Meta = horas dormidas no dia: noite + volta a dormir + cochilos. A nota da noite não inclui cochilos.
+      const total = s.sleep.hours + (s.sleep.naps ?? 0);
+      const met = total >= SLEEP_GOAL_HOURS * 0.9;
       goals.push({
         metric: "sono",
         label: GOAL_INFO.sono.label,
         unit: "h",
         target: SLEEP_GOAL_HOURS,
-        actual: Number(s.sleep.hours.toFixed(2)),
-        pct: pctOf(s.sleep.hours, SLEEP_GOAL_HOURS),
+        actual: Number(total.toFixed(2)),
+        pct: pctOf(total, SLEEP_GOAL_HOURS),
         status: met ? "atingida" : "nao_atingida",
-        rule: "dormir pelo menos 90% das 8 horas de meta",
+        rule: s.sleep.naps
+          ? "dormir pelo menos 90% das 8 horas, somando noite, volta a dormir e cochilos"
+          : "dormir pelo menos 90% das 8 horas de meta",
         monotonic: false,
       });
     } else if (closed && hasData) {

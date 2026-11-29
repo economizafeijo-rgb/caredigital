@@ -417,13 +417,34 @@ export async function loadPeriodRaw(
     scheduledAt: row.scheduled_at,
     completedAt: row.completed_at ?? null,
   }));
+  // Volta a dormir soma na noite; cochilos ficam à parte (tabela opcional: se não existir, ignora).
+  const segs = await fetchAll((a, b) =>
+    scope(db.from("care_sleep_segments").select("sleep_date,kind,start_at,end_at"))
+      .gte("sleep_date", from)
+      .lte("sleep_date", to)
+      .order("sleep_date")
+      .range(a, b),
+  );
+  const segHours = (day: string, kind: string) =>
+    segs.rows
+      .filter((x) => x.sleep_date === day && x.kind === kind)
+      .reduce(
+        (t, x) => t + Math.max(0, Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000,
+        0,
+      );
   raw.sleep = sleep.rows.map((row) => {
-    const hours = (Date.parse(row.wake_at) - Date.parse(row.bed_at)) / 3_600_000;
+    const main = (Date.parse(row.wake_at) - Date.parse(row.bed_at)) / 3_600_000;
+    const back = segHours(row.sleep_date, "back");
+    const naps = segHours(row.sleep_date, "nap");
     return {
       day: row.sleep_date,
-      hours: Number.isFinite(hours) ? hours : 0,
+      hours: (Number.isFinite(main) ? main : 0) + back,
+      back,
+      naps,
       quality: Number(row.quality) || 0,
-      awakenings: Number(row.awakenings) || 0,
+      awakenings:
+        (Number(row.awakenings) || 0) +
+        segs.rows.filter((x) => x.sleep_date === row.sleep_date && x.kind === "back").length,
       bedAt: row.bed_at,
       wakeAt: row.wake_at,
     };
