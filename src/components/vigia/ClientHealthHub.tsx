@@ -699,9 +699,9 @@ export function ClientHealthHub({
           icon={<Sparkles size={16} className="text-amber-500" />}
         >
           {shown.length ? (
-            <ul className="grid gap-2 text-sm">
+            <ul className="grid gap-1 text-[13px]">
               {shown.map((x) => (
-                <li key={x.t} className="rounded-2xl bg-muted/50 p-3">
+                <li key={x.t} className="border-l-2 border-amber-500/70 bg-muted/40 px-2.5 py-1.5 leading-snug">
                   {x.t}
                 </li>
               ))}

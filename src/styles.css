@@ -4911,3 +4911,26 @@ main {
     grid-column: 1 / -1;
   }
 }
+
+/* Notas explicativas (texto secundário) em toda a área do cliente: menores, mais discretas e com
+   menos espaço, para não competir com o conteúdo. Dados e valores continuam no tamanho normal. */
+@utility nv-note {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--color-muted-foreground);
+}
+#care-content p.text-muted-foreground.text-sm,
+#care-content li.text-muted-foreground.text-sm {
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+#care-content p.text-muted-foreground.text-xs,
+#care-content li.text-muted-foreground.text-xs,
+#care-content p.text-muted-foreground[class*="text-[11px]"],
+#care-content p.text-muted-foreground[class*="text-[12px]"] {
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+#care-content p.text-muted-foreground:is(.mt-2, .mt-3, .mt-4) {
+  margin-top: 0.35rem;
+}
