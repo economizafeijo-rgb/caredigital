@@ -70,6 +70,17 @@ export function makeBuckets(id: RangeId): Bucket[] {
   });
 }
 
+/** 24 horas de um dia específico (AAAA-MM-DD, horário do Acre). */
+export function makeDayBuckets(key: string): Bucket[] {
+  const s = startOf(key);
+  return Array.from({ length: 24 }, (_, h) => ({
+    label: `${h}h`,
+    long: `${dm(key)} · ${String(h).padStart(2, "0")}:00 às ${String(h).padStart(2, "0")}:59`,
+    startMs: s + h * 3_600_000,
+    endMs: s + (h + 1) * 3_600_000,
+  }));
+}
+
 export const bucketIndex = (buckets: Bucket[], iso: string) => {
   const t = Date.parse(iso);
   return buckets.findIndex((b) => t >= b.startMs && t < b.endMs);

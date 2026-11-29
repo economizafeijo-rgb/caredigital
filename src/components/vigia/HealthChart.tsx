@@ -17,6 +17,9 @@ export type ChartSeries = {
   digits?: number;
 };
 
+export type DetailRow = { at: number; label: string; value: string; note?: string };
+export type BucketDetail = { rows: DetailRow[]; summary?: string };
+
 const PAD = { l: 40, r: 40, t: 26, b: 28 };
 
 const nice = (max: number) => {
@@ -54,16 +57,24 @@ export function HealthChart({
   series,
   title,
   hint,
+  details,
+  onDrill,
 }: {
   buckets: Bucket[];
   series: ChartSeries[];
   title?: string;
   hint?: string;
+  /** Registros de um intervalo (hora exata, item, quantidade): aparecem ao clicar na barra. */
+  details?: (i: number) => BucketDetail;
+  /** Abre o gráfico hora a hora do dia clicado. */
+  onDrill?: (i: number) => void;
 }) {
   const uid = useId().replace(/:/g, "");
   const [off, setOff] = useState<Set<string>>(new Set());
   const [pick, setPick] = useState<number | null>(null);
+  const [pin, setPin] = useState<number | null>(null);
   const n = buckets.length;
+  const cur = pick ?? pin;
   // Linha de progresso (acumulado) por padrão no dia, onde há 24 intervalos.
   const [cum, setCum] = useState(n === 24);
   const cumOf = (s: ChartSeries) => {
@@ -116,7 +127,18 @@ export function HealthChart({
     const x = ((e.clientX - r.left) / r.width) * W;
     setPick(Math.min(n - 1, Math.max(0, Math.floor((x - PAD.l) / slot))));
   }
+  function click(e: React.MouseEvent<SVGSVGElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.min(n - 1, Math.max(0, Math.floor((x - PAD.l) / slot)));
+    setPin((p) => (p === i ? null : i));
+  }
   function key(e: React.KeyboardEvent) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setPin((p) => (p === cur ? null : cur));
+      return;
+    }
     if (e.key === "ArrowRight") setPick((p) => Math.min(n - 1, (p ?? -1) + 1));
     else if (e.key === "ArrowLeft") setPick((p) => Math.max(0, (p ?? n) - 1));
     else if (e.key === "Escape") setPick(null);
@@ -197,13 +219,13 @@ export function HealthChart({
         aria-live="polite"
       >
         <p className="text-[11px] font-semibold text-muted-foreground">
-          {pick !== null
-            ? buckets[pick].long
-            : "Total do período · toque no gráfico para ver cada intervalo"}
+          {cur !== null
+            ? buckets[cur].long
+            : "Total do período · toque no gráfico para ver cada intervalo; clique para fixar e ver os registros"}
         </p>
         <div className="mt-0.5 flex flex-wrap gap-x-5 gap-y-0.5">
           {vis.map((s) => {
-            const v = pick !== null ? s.values[pick] : summary(s);
+            const v = cur !== null ? s.values[cur] : summary(s);
             const dg = s.digits ?? (s.unit === "g" ? 1 : 0);
             return (
               <span key={s.id} className="flex items-baseline gap-1 tabular-nums">
@@ -211,10 +233,10 @@ export function HealthChart({
                 <b className="text-base font-extrabold leading-tight">{fmt(v, dg)}</b>
                 <span className="text-[11px] text-muted-foreground">
                   {s.unit}
-                  {pick === null && s.agg === "avg" ? " (média)" : ""}
-                  {pick !== null && v === 0 ? " · sem registro" : ""}
-                  {cum && pick !== null && canCum(s)
-                    ? ` · acumulado ${fmt(cumOf(s)[pick], dg)} ${s.unit}`
+                  {cur === null && s.agg === "avg" ? " (média)" : ""}
+                  {cur !== null && v === 0 ? " · sem registro" : ""}
+                  {cum && cur !== null && canCum(s)
+                    ? ` · acumulado ${fmt(cumOf(s)[cur], dg)} ${s.unit}`
                     : ""}
                 </span>
               </span>
@@ -235,6 +257,7 @@ export function HealthChart({
           aria-label={`${title ?? "Gráfico"}. Use as setas para navegar pelos intervalos.`}
           onPointerMove={move}
           onPointerDown={move}
+          onClick={click}
           onPointerLeave={(e) => e.pointerType === "mouse" && setPick(null)}
           onKeyDown={key}
         >
@@ -308,15 +331,25 @@ export function HealthChart({
                 textAnchor="middle"
                 fontSize="10.5"
                 fill="currentColor"
-                opacity=".55"
+                opacity={onDrill ? 0.85 : 0.55}
+                textDecoration={onDrill ? "underline" : undefined}
+                style={onDrill ? { cursor: "pointer" } : undefined}
+                onClick={
+                  onDrill
+                    ? (e) => {
+                        e.stopPropagation();
+                        onDrill(i);
+                      }
+                    : undefined
+                }
               >
                 {b.label}
               </text>
             ) : null,
           )}
-          {pick !== null && (
+          {cur !== null && (
             <rect
-              x={PAD.l + pick * slot}
+              x={PAD.l + cur * slot}
               y={PAD.t}
               width={slot}
               height={ih}
@@ -373,9 +406,7 @@ export function HealthChart({
                     height={hh}
                     rx={Math.min(4, bw / 2)}
                     fill={over ? "#ef4444" : `url(#${uid}-${s.id})`}
-                    opacity={
-                      (cum && canCum(s) ? 0.45 : 1) * (pick === null || pick === i ? 1 : 0.55)
-                    }
+                    opacity={(cum && canCum(s) ? 0.45 : 1) * (cur === null || cur === i ? 1 : 0.55)}
                   />
                 );
               });
@@ -397,7 +428,7 @@ export function HealthChart({
                       fontSize="10"
                       fontWeight="700"
                       fill="currentColor"
-                      opacity={pick === null || pick === i ? 0.85 : 0.4}
+                      opacity={cur === null || cur === i ? 0.85 : 0.4}
                     >
                       {fmt(v, s.digits ?? 0)}
                     </text>
@@ -459,8 +490,8 @@ export function HealthChart({
                     strokeLinejoin="round"
                   />
                   <circle
-                    cx={cx(pick ?? n - 1)}
-                    cy={y(c[pick ?? n - 1] ?? last, ax)}
+                    cx={cx(cur ?? n - 1)}
+                    cy={y(c[cur ?? n - 1] ?? last, ax)}
                     r="5"
                     fill="var(--card, #fff)"
                     stroke={s.color}
@@ -500,7 +531,7 @@ export function HealthChart({
                         key={i}
                         cx={pts[i][0]}
                         cy={pts[i][1]}
-                        r={pick === i ? 5 : 3.5}
+                        r={cur === i ? 5 : 3.5}
                         fill="var(--card, #fff)"
                         stroke={s.color}
                         strokeWidth="2.2"
@@ -510,10 +541,10 @@ export function HealthChart({
                 </g>
               );
             })}
-          {pick !== null && (
+          {cur !== null && (
             <line
-              x1={cx(pick)}
-              x2={cx(pick)}
+              x1={cx(cur)}
+              x2={cx(cur)}
               y1={PAD.t}
               y2={PAD.t + ih}
               stroke="currentColor"
@@ -523,11 +554,86 @@ export function HealthChart({
           )}
         </svg>
       </div>
+      {pin !== null && details && (
+        <BucketPanel
+          title={buckets[pin].long}
+          detail={details(pin)}
+          onClose={() => setPin(null)}
+          onDrill={onDrill && n !== 24 ? () => onDrill(pin) : undefined}
+        />
+      )}
       {!vis.length ? null : (
         <p className="mt-1 text-[10px] text-muted-foreground">
           Barras mostram a quantidade registrada em cada intervalo; pontos ligados mostram a
           contagem. Intervalos sem registro ficam vazios, não valem zero.
         </p>
+      )}
+    </div>
+  );
+}
+
+const hhmm = (t: number) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Rio_Branco",
+  }).format(t);
+
+/** Registros de um intervalo fixado: hora exata, item e quantidade. */
+function BucketPanel({
+  title,
+  detail,
+  onClose,
+  onDrill,
+}: {
+  title: string;
+  detail: BucketDetail;
+  onClose: () => void;
+  onDrill?: () => void;
+}) {
+  return (
+    <div
+      className="mt-2 border border-border bg-muted/20 p-2.5"
+      role="region"
+      aria-label={`Registros de ${title}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-bold">Registros · {title}</p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-7 px-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted"
+        >
+          Fechar
+        </button>
+      </div>
+      {detail.rows.length ? (
+        <ul className="mt-1 divide-y divide-border">
+          {detail.rows.map((r, i) => (
+            <li key={i} className="flex items-baseline gap-3 py-1.5 text-[12.5px]">
+              <span className="w-12 shrink-0 font-mono font-bold tabular-nums">{hhmm(r.at)}</span>
+              <span className="min-w-0 flex-1">
+                {r.label}
+                {r.note ? (
+                  <span className="block text-[11px] text-muted-foreground">{r.note}</span>
+                ) : null}
+              </span>
+              <b className="shrink-0 tabular-nums">{r.value}</b>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-xs text-muted-foreground">Nenhum registro neste intervalo.</p>
+      )}
+      {detail.summary && <p className="mt-1 text-[11px] text-muted-foreground">{detail.summary}</p>}
+      {onDrill && (
+        <button
+          type="button"
+          onClick={onDrill}
+          className="mt-2 h-9 w-full border border-primary/40 bg-primary/10 text-xs font-bold text-primary hover:bg-primary/15"
+        >
+          Ver este dia hora a hora
+        </button>
       )}
     </div>
   );

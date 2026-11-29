@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
 import { BedDouble, Coffee, Droplets, Milk, Sparkles, Waves } from "lucide-react";
-import { acreDateKey, acreTimeLabel } from "@/lib/acre-time";
+import { acreAddDays, acreDateKey, acreTimeLabel } from "@/lib/acre-time";
 import { feel, hourKey, useHourlyTemps } from "@/lib/weather";
 import {
   aggregate,
   bucketDays,
   makeBuckets,
+  makeDayBuckets,
   rangeDays,
   rangeLabel,
   type RangeId,
 } from "@/lib/health-ranges";
-import { HealthChart, type ChartSeries } from "./HealthChart";
+import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
 import { UrinationTimeline } from "./UrinationTimeline";
 import { BodyNowPanel } from "./BodyNowPanel";
@@ -68,7 +69,98 @@ export function ClientHealthHub({
   const { limits } = useHealthLimits(patientId);
   const d = useHealthSeries(patientId, ownerId, range);
   const wx = useHourlyTemps(Math.min(92, rangeDays(range) + 1), { patientId, ownerId });
-  const buckets = useMemo(() => makeBuckets(range), [range]);
+  // Dia escolhido: o gráfico passa a mostrar as 24 horas dele em vez do período.
+  const [focusDay, setFocusDay] = useState<string | null>(null);
+  const hourly = range === "hoje" || focusDay !== null;
+  const buckets = useMemo(
+    () => (focusDay ? makeDayBuckets(focusDay) : makeBuckets(range)),
+    [range, focusDay],
+  );
+  const todayKey = acreDateKey();
+  const windowStart = acreAddDays(todayKey, -(rangeDays(range) - 1));
+  const chooseDay = (key: string) => {
+    if (!key || key > todayKey) return;
+    const diff = Math.round((Date.parse(todayKey) - Date.parse(key)) / 86_400_000) + 1;
+    if (range === "hoje" || diff > rangeDays(range))
+      setRange(
+        diff <= 7 ? "7d" : diff <= 14 ? "14d" : diff <= 30 ? "30d" : diff <= 182 ? "6m" : "1a",
+      );
+    setFocusDay(key);
+  };
+  const canDrill = !hourly && (range === "7d" || range === "14d" || range === "30d");
+  const inB = (b: { startMs: number; endMs: number }, at: string) => {
+    const t = Date.parse(at);
+    return t >= b.startMs && t < b.endMs;
+  };
+  const ORIGIN: Record<string, string> = {
+    bebida: "Bebida",
+    refeicao: "Refeição",
+    porcao: "Porção da biblioteca",
+    manual: "Registro manual",
+  };
+  const detailCaf = (i: number): BucketDetail => {
+    const b = buckets[i];
+    const caf = d.caffeine.filter((x) => inB(b, x.at));
+    const rows = [
+      ...caf.map((x) => ({
+        at: Date.parse(x.at),
+        label: x.label,
+        value: `${nf(x.mg)} mg`,
+        note: [ORIGIN[x.origin], x.ml ? `${x.ml} ml` : null].filter(Boolean).join(" · "),
+      })),
+      ...d.sleep
+        .filter((x) => inB(b, x.at))
+        .map((x) => ({
+          at: Date.parse(x.at),
+          label: "Acordou (sono registrado)",
+          value: `${nf(Math.round(x.hours * 10) / 10)} h`,
+        })),
+    ].sort((a, c) => a.at - c.at);
+    const total = caf.reduce((a, x) => a + x.mg, 0);
+    return {
+      rows,
+      summary: caf.length
+        ? `Total de cafeína: ${nf(total)} mg em ${caf.length} ${caf.length === 1 ? "registro" : "registros"}.`
+        : undefined,
+    };
+  };
+  const detailLac = (i: number): BucketDetail => {
+    const b = buckets[i];
+    const lac = d.lactose.filter((x) => inB(b, x.at));
+    const rows = [
+      ...lac.map((x) => ({
+        at: Date.parse(x.at),
+        label: x.label,
+        value: `${nf(x.g)} g`,
+        note: [ORIGIN[x.origin], x.free ? "sem lactose" : null].filter(Boolean).join(" · "),
+      })),
+      ...d.symptoms
+        .filter((x) => inB(b, x.at))
+        .map((x) => ({
+          at: Date.parse(x.at),
+          label: "Sintoma registrado",
+          value: `nível ${x.severity}`,
+        })),
+    ].sort((a, c) => a.at - c.at);
+    return { rows };
+  };
+  const detailLiq = (i: number): BucketDetail => {
+    const b = buckets[i];
+    const rows = [
+      ...d.liquids
+        .filter((x) => inB(b, x.at))
+        .map((x) => ({ at: Date.parse(x.at), label: "Líquido bebido", value: `${nf(x.v)} ml` })),
+      ...d.urine
+        .filter((x) => inB(b, x.at))
+        .map((x) => ({
+          at: Date.parse(x.at),
+          label: "Ida ao banheiro",
+          value: x.ml ? `${nf(x.ml)} ml` : String(x.volume || "–"),
+        })),
+    ].sort((a, c) => a.at - c.at);
+    return { rows };
+  };
+  const drill = canDrill ? (i: number) => setFocusDay(acreDateKey(buckets[i].startMs)) : undefined;
   const days = rangeDays(range);
 
   const m = useMemo(() => {
@@ -116,7 +208,7 @@ export function ClientHealthHub({
   const tLac = Math.round(sum(m.lac) * 10) / 10;
   const sleeps = d.sleep.length ? d.sleep.reduce((s, x) => s + x.hours, 0) / d.sleep.length : 0;
   const limitFor = (b: (typeof buckets)[number], per: number) =>
-    range === "hoje" ? undefined : per * bucketDays(b);
+    hourly ? undefined : per * bucketDays(b);
 
   const insights = useMemo(() => {
     const out: { k: "miccao" | "cafeina"; t: string }[] = [];
@@ -229,10 +321,9 @@ export function ClientHealthHub({
       type: "bar",
       axis: "a",
       agg: "sum",
-      limit:
-        range === "hoje"
-          ? { value: limits.caffeineDayMg, label: `${limits.caffeineDayMg} mg/dia` }
-          : undefined,
+      limit: hourly
+        ? { value: limits.caffeineDayMg, label: `${limits.caffeineDayMg} mg/dia` }
+        : undefined,
     },
     {
       id: "sono",
@@ -257,7 +348,7 @@ export function ClientHealthHub({
       axis: "a",
       agg: "sum",
       limit:
-        limits.lactoseIntolerant && range !== "hoje" && limits.lactoseDayG
+        limits.lactoseIntolerant && !hourly && limits.lactoseDayG
           ? {
               value: limits.lactoseDayG * bucketDays(buckets[0]),
               label: `${limits.lactoseDayG} g/dia`,
@@ -345,10 +436,16 @@ export function ClientHealthHub({
       <h2 id="hub-title" className="sr-only">
         Saúde integrada
       </h2>
-      <RangeTabs value={range} onChange={setRange} />
+      <RangeTabs
+        value={range}
+        onChange={(r) => {
+          setFocusDay(null);
+          setRange(r);
+        }}
+      />
       <p className="-mt-1 text-[11px] text-muted-foreground">
-        {rangeLabel(range)} ·{" "}
-        {range === "hoje"
+        {focusDay ? `Dia ${focusDay.split("-").reverse().join("/")}` : rangeLabel(range)} ·{" "}
+        {hourly
           ? "por hora"
           : range === "6m"
             ? "por semana"
@@ -357,6 +454,50 @@ export function ClientHealthHub({
               : "por dia"}
         {!d.loaded && " · carregando…"}
       </p>
+      {(focusDay || range !== "hoje") && (
+        <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+          <button
+            type="button"
+            aria-label="Dia anterior"
+            disabled={!focusDay && true}
+            onClick={() => focusDay && chooseDay(acreAddDays(focusDay, -1))}
+            className="h-9 w-9 border border-border font-bold disabled:opacity-40"
+          >
+            ‹
+          </button>
+          <label className="flex items-center gap-1.5 border border-border px-2 py-1.5 font-semibold">
+            Ver um dia
+            <input
+              type="date"
+              value={focusDay ?? ""}
+              max={todayKey}
+              onChange={(e) => chooseDay(e.target.value)}
+              className="bg-transparent text-xs"
+            />
+          </label>
+          <button
+            type="button"
+            aria-label="Próximo dia"
+            disabled={!focusDay || focusDay >= todayKey}
+            onClick={() => focusDay && chooseDay(acreAddDays(focusDay, 1))}
+            className="h-9 w-9 border border-border font-bold disabled:opacity-40"
+          >
+            ›
+          </button>
+          {focusDay && (
+            <button
+              type="button"
+              onClick={() => setFocusDay(null)}
+              className="h-9 border border-primary/40 bg-primary/10 px-3 font-bold text-primary"
+            >
+              Voltar ao período
+            </button>
+          )}
+          {!focusDay && canDrill && (
+            <span className="text-[11px] text-muted-foreground">ou toque numa data do gráfico</span>
+          )}
+        </div>
+      )}
 
       {!only && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -458,7 +599,7 @@ export function ClientHealthHub({
       <div className={only ? "grid gap-3" : "grid items-start gap-3 lg:grid-cols-3"}>
         {(!only || only === "miccao") && (
           <HealthChart
-            key={`${only ?? "all"}-${range}`}
+            key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title={only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"}
             hint={
               only === "miccao"
@@ -466,24 +607,30 @@ export function ClientHealthHub({
                 : "O que você bebeu e quantas vezes foi ao banheiro."
             }
             buckets={buckets}
+            details={detailLiq}
+            onDrill={drill}
             series={only === "miccao" ? uriChart : liqUri}
           />
         )}
         {(!only || only === "cafeina") && (
           <HealthChart
-            key={`${only ?? "all"}-${range}`}
+            key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title="Cafeína e sono"
             hint="Cafeína ingerida (bebidas, chás e refeições) junto com as horas dormidas."
             buckets={buckets}
+            details={detailCaf}
+            onDrill={drill}
             series={cafSleep}
           />
         )}
         {(!only || only === "lactose") && (
           <HealthChart
-            key={`${only ?? "all"}-${range}`}
+            key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title="Lactose e sintomas"
             hint="Lactose dos laticínios e a intensidade dos sintomas que você registrou."
             buckets={buckets}
+            details={detailLac}
+            onDrill={drill}
             series={lacSym}
           />
         )}
