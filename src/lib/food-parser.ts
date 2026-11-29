@@ -195,6 +195,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   quinari_zero: [0, 0, 0, 0, 0],
   guarana_antarctica_zero: [0, 0, 0, 0, 0],
   frango_assado: [0, 40, 12, 1.1, 240],
+  frango_assado_feira: [0, 30, 14, 1.2, 230],
   pato_assado: [0, 23, 12, 2.7, 252],
   pato_assado_pele: [0, 63, 11, 2.7, 204],
   pato_ensopado: [0, 20, 12, 2.6, 220],
@@ -572,6 +573,10 @@ const aliases: Array<[RegExp, string]> = [
   [/panelada|dobradinha|bucho/, "panelada"],
   [/churrasco|picanha|espetinho|costela/, "churrasco"],
   [/carne assada|assado de panela|lagarto/, "carne_assada"],
+  [
+    /frango (assado )?(de|da|na) (feira|padaria|televis[aã]o|tv|rua|espeto|churrasqueira)|frango de padaria|frango de televis[aã]o|frango no espeto|frango_assado_feira/,
+    "frango_assado_feira",
+  ],
   [/frango assado|galeto/, "frango_assado"],
   [/arroz integral/, "arroz_integral"],
   [/arroz/, "arroz"],
@@ -927,6 +932,7 @@ const defaultPortion: Record<string, number> = {
   quinari_zero: 350,
   guarana_antarctica_zero: 350,
   frango_assado: 150,
+  frango_assado_feira: 200,
   pato_assado: 150,
   pato_assado_pele: 150,
   pato_ensopado: 150,
@@ -1081,6 +1087,10 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     .toLowerCase()
     .normalize("NFC")
     .replace(/nescaf[eé] com leite (cremoso|\(?lata\)?)/g, "nescafe_leite_lata")
+    .replace(/[()]/g, " ")
+    // "com pele"/"sem pele" descreve o preparo, não é outro alimento (o "com" separaria em dois itens).
+    .replace(/\s+(com|sem) pele\b/g, " ")
+    .replace(/\s{2,}/g, " ")
     .replace(
       /(leite )?ninho (leite )?integral( preparado| dissolvido)?|leite ninho (preparado|dissolvido)|copo de leite ninho/g,
       "ninho_integral_preparado",

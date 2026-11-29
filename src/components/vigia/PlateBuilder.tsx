@@ -339,7 +339,13 @@ export function explicit(food: Parsed, g: number): string | null {
   for (const c of candidates) {
     const text = `${c} ${clampGrams(g)} ${measureUnit(food.id)}`;
     const back = parseFoodText(text);
-    if (back.length === 1 && back[0].id === food.id) return text;
+    // O texto precisa voltar com o mesmo alimento E a mesma quantidade; senão a edição "some".
+    if (
+      back.length === 1 &&
+      back[0].id === food.id &&
+      Math.abs(back[0].grams - clampGrams(g)) < 1
+    )
+      return text;
   }
   return null;
 }

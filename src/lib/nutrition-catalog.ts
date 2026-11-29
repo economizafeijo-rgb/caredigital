@@ -2052,6 +2052,15 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     note: "Praticamente sem calorias; usa adoçantes. Versões de cola têm cafeína. Confira o rótulo.",
   },
   {
+    id: "frango_assado_feira",
+    name: "Frango assado de feira ou padaria (inteiro, com pele e tempero)",
+    group: "proteinas",
+    protein: 24.5,
+    kcal: 215,
+    provenance: "estimativa",
+    note: "Mistura de peito, coxa e sobrecoxa com pele, temperado no espeto (USDA, frango de rotisseria). Tem bem mais sódio que o caseiro (cerca de 380 mg/100 g) pelo tempero e salmoura. Sem a pele, a gordura cai quase pela metade. Coxa ou sobrecoxa sozinha: cerca de 230 kcal/100 g; peito com pele: cerca de 185 kcal/100 g.",
+  },
+  {
     id: "frango_assado",
     name: "Frango assado com pele (peito)",
     group: "proteinas",
@@ -3137,6 +3146,7 @@ const macroMap: Record<
   quinari_zero: [0, 0, 0, "rotulo"],
   guarana_antarctica_zero: [0, 0, 0, "rotulo"],
   frango_assado: [0, 7.6, 0, "TACO"],
+  frango_assado_feira: [0, 12.8, 0, "estimativa"],
   pato_assado: [0, 11.2, 0],
   pato_assado_pele: [0, 28.4, 0],
   pato_ensopado: [0, 10, 0, "IBGE"],

@@ -107,6 +107,10 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "Prefira sem pele e com pouco óleo no molho; o frango cozido simples é mais leve.",
   ],
   frango_assado: ["moderacao", "A pele concentra a gordura: retire antes de comer."],
+  frango_assado_feira: [
+    "moderacao",
+    "Tempero e salmoura deixam o sódio alto, e a pele concentra a gordura: retire a pele e prefira o peito.",
+  ],
   pato_assado_pele: [
     "moderacao",
     "Pele e gordura do pato são ricas em gordura saturada: retire antes de comer.",
@@ -232,6 +236,7 @@ const swaps: Record<string, string[]> = {
   cereal_milho: ["aveia", "mingau_aveia_leite"],
   mingau_maisena: ["mingau_aveia_leite"],
   frango_assado: ["frango_grelhado"],
+  frango_assado_feira: ["frango_grelhado", "frango_assado"],
   pato_assado_pele: ["pato_assado", "pato_ensopado"],
   pato_frito: ["pato_assado", "pato_ensopado"],
   frango_molho: ["frango", "frango_grelhado"],
