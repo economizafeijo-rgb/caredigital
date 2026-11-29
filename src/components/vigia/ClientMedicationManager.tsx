@@ -23,6 +23,8 @@ import { acreDateKey } from "@/lib/acre-time";
 import { RecordInfo } from "./RecordInfo";
 import { NextUpClock } from "./NextUpClock";
 import { ExportPlanButton } from "./ExportPlanButton";
+import { KineticsChart } from "./KineticsChart";
+import { DRUGS, findCompound, type DosePoint } from "@/lib/drug-kinetics";
 
 export type ClientMedication = {
   id: string;
@@ -440,6 +442,109 @@ function DoseTimeline({
   );
 }
 
+/** Relógio ao vivo: mostra a hora exata que será gravada ao confirmar. */
+function LiveClockLine() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const text = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: "America/Rio_Branco",
+  }).format(now);
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-sm">
+      <Clock size={14} className="text-rose-500" /> Será registrada às{" "}
+      <strong className="tabular-nums">{text}</strong>
+    </p>
+  );
+}
+
+/** Efeito no organismo: escolhe o medicamento e mostra o gráfico de concentração e efeito. */
+function MedicationEffect({
+  meds,
+  intakes,
+  doses,
+  day,
+}: {
+  meds: ClientMedication[];
+  intakes: Intake[];
+  doses: Array<{ med: ClientMedication; slot: string; at: number; taken: boolean }>;
+  day: string;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const mine = useMemo(
+    () =>
+      meds
+        .filter((m) => m.active)
+        .map((m) => ({ med: m, compound: findCompound(m.name, "medicamento") }))
+        .filter((x) => x.compound),
+    [meds],
+  );
+  const [sel, setSel] = useState<string>("");
+  const [explore, setExplore] = useState("dipirona");
+  const current = mine.find((x) => x.med.id === sel) ?? mine[0] ?? null;
+  const compound = current?.compound ?? DRUGS.find((d) => d.key === explore) ?? DRUGS[0];
+  const points: DosePoint[] = current
+    ? [
+        ...intakes
+          .filter((i) => i.medication_id === current.med.id)
+          .map((i) => ({
+            at: i.taken_at ? Date.parse(i.taken_at) : Date.parse(`${day}T${i.slot}:00-05:00`),
+          })),
+        ...doses
+          .filter((d) => d.med.id === current.med.id && !d.taken && d.at > now)
+          .map((d) => ({ at: d.at, projected: true })),
+      ]
+    : [];
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5">
+        {mine.map(({ med }) => (
+          <button
+            key={med.id}
+            type="button"
+            onClick={() => setSel(med.id)}
+            aria-pressed={current?.med.id === med.id}
+            className={`h-8 border px-2.5 text-xs font-bold transition ${current?.med.id === med.id ? "border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-200" : "border-border hover:bg-muted"}`}
+          >
+            {med.name}
+          </button>
+        ))}
+      </div>
+      {!current && (
+        <label className="mt-1 block text-xs font-semibold">
+          Veja como age (simulação de uma dose tomada agora)
+          <select
+            className="field mt-1 block h-10 w-full text-sm"
+            value={explore}
+            onChange={(e) => setExplore(e.target.value)}
+          >
+            {DRUGS.map((d) => (
+              <option key={d.key} value={d.key}>
+                {d.label} · {d.group}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="mb-2 mt-2 text-xs text-muted-foreground">
+        {current
+          ? `${current.med.name}: curva com as doses que você registrou hoje (círculos cheios) e as previstas (vazios).`
+          : "Cadastre seus medicamentos para ver a curva com os seus horários reais."}
+      </p>
+      <KineticsChart compound={compound} doses={points} now={now} accent="#e11d48" />
+    </div>
+  );
+}
+
 type Pending =
   | { kind: "save"; value: Omit<ClientMedication, "id">; id?: string }
   | { kind: "delete"; med: ClientMedication }
@@ -531,6 +636,8 @@ export function ClientMedicationManager({
     if (!pending) return;
     const p = pending;
     setPending(null);
+    // Hora exata do clique em registrar (não a do horário previsto).
+    const takenAtIso = new Date().toISOString();
     let error: unknown = null,
       text = "";
     if (p.kind === "save") {
@@ -577,6 +684,7 @@ export function ClientMedicationManager({
                   owner_id: ownerId,
                   taken_on: day,
                   slot: p.slot,
+                  taken_at: takenAtIso,
                 },
                 { onConflict: "medication_id,taken_on,slot", ignoreDuplicates: true },
               )
@@ -588,7 +696,10 @@ export function ClientMedicationManager({
             ? prev.filter((x) => !(x.medication_id === p.med.id && x.slot === p.slot))
             : prev.some((x) => x.medication_id === p.med.id && x.slot === p.slot)
               ? prev
-              : [...prev, { medication_id: p.med.id, taken_on: day, slot: p.slot }],
+              : [
+                  ...prev,
+                  { medication_id: p.med.id, taken_on: day, slot: p.slot, taken_at: takenAtIso },
+                ],
         );
       else {
         const all = readLocal<Intake>(localKey(patientId, "intakes")).filter(
@@ -598,7 +709,10 @@ export function ClientMedicationManager({
           localKey(patientId, "intakes"),
           p.taken
             ? all.filter((x) => !(x.medication_id === p.med.id && x.slot === p.slot))
-            : [...all, { medication_id: p.med.id, taken_on: day, slot: p.slot }],
+            : [
+                ...all,
+                { medication_id: p.med.id, taken_on: day, slot: p.slot, taken_at: takenAtIso },
+              ],
         );
       }
       text = p.taken
@@ -747,7 +861,23 @@ export function ClientMedicationManager({
                         <strong className="block truncate text-sm">{med.name}</strong>
                         <span className="text-xs text-muted-foreground">
                           {med.dose}
-                          {taken ? " · tomada" : at < Date.now() ? " · atrasada" : ""}
+                          {taken
+                            ? ` · tomada${(() => {
+                                const t = intakes.find(
+                                  (x) => x.medication_id === med.id && x.slot === slot,
+                                )?.taken_at;
+                                return t
+                                  ? " às " +
+                                      new Intl.DateTimeFormat("pt-BR", {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        timeZone: "America/Rio_Branco",
+                                      }).format(Date.parse(t))
+                                  : "";
+                              })()}`
+                            : at < Date.now()
+                              ? " · atrasada"
+                              : ""}
                         </span>
                       </span>
                       <RecordInfo
@@ -791,6 +921,16 @@ export function ClientMedicationManager({
               </div>
             </Retractable>
           )}
+
+          <Retractable
+            id="med-efeito"
+            eyebrow="No corpo"
+            title="Efeito no organismo"
+            accent="#e11d48"
+            summary="Quando começa a agir e quando sai do sangue"
+          >
+            <MedicationEffect meds={meds} intakes={intakes} doses={doses} day={day} />
+          </Retractable>
 
           <Retractable
             id="med-lista"
@@ -1188,6 +1328,7 @@ export function ClientMedicationManager({
             <strong>{pending.med.name}</strong> · {pending.med.dose} · horário das{" "}
             <strong>{pending.slot}</strong>
           </p>
+          {!pending.taken && <LiveClockLine />}
           <p className="mt-2 text-muted-foreground">
             {pending.taken
               ? "A dose voltará a aparecer como pendente."
