@@ -394,7 +394,7 @@ function DoseTimeline({
           style={{ left: `${pos(now)}%` }}
           aria-hidden="true"
         >
-          <span className="absolute -top-1 left-1/2 -translate-x-1/2 rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">
+          <span className="absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">
             agora
           </span>
         </span>
