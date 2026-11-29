@@ -16,28 +16,7 @@ create policy care_weather_hours_update on public.care_weather_hours for update 
   using (public.care_can_access_patient(patient_id, owner_id))
   with check (public.care_can_access_patient(patient_id, owner_id));
 
--- Ao salvar um líquido (por qualquer tela ou função), preenche a temperatura da hora no horário do Acre.
-create or replace function public.care_fill_intake_temp()
-returns trigger language plpgsql security definer set search_path = public as $$
-declare v_at timestamptz;
-begin
-  if new.temp_c is not null then return new; end if;
-  v_at := case when tg_table_name = 'care_hydration' then new.recorded_at else new.consumed_at end;
-  if v_at is null then return new; end if;
-  select w.temp_c into new.temp_c
-    from public.care_weather_hours w
-   where w.patient_id = new.patient_id
-     and w.hour = to_char(v_at at time zone 'America/Rio_Branco', 'YYYY-MM-DD"T"HH24')
-   limit 1;
-  return new;
-end $$;
-
-drop trigger if exists care_hydration_fill_temp on public.care_hydration;
-create trigger care_hydration_fill_temp before insert or update of recorded_at on public.care_hydration
-  for each row execute function public.care_fill_intake_temp();
-drop trigger if exists care_beverages_fill_temp on public.care_client_beverages;
-create trigger care_beverages_fill_temp before insert or update of consumed_at on public.care_client_beverages
-  for each row execute function public.care_fill_intake_temp();
+-- Gatilhos que gravam a temperatura: ver 20261129150000_fix_intake_temp_trigger.sql (uma função por tabela).
 
 -- Preenche os registros antigos que já têm temperatura guardada para a hora.
 update public.care_hydration h set temp_c = w.temp_c
