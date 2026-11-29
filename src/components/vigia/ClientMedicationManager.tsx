@@ -20,6 +20,8 @@ import {
 import { MissedDoseRegularizer } from "./MissedDoseRegularizer";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
+import { useDialog } from "@/lib/dialog";
+import { ensureUnlocked } from "@/lib/record-lock";
 import { RecordInfo } from "./RecordInfo";
 import { NextUpClock } from "./NextUpClock";
 import { ExportPlanButton } from "./ExportPlanButton";
@@ -34,6 +36,7 @@ export type ClientMedication = {
   times: string[];
   instructions: string | null;
   active: boolean;
+  created_at?: string | null;
 };
 type Intake = { medication_id: string; taken_on: string; slot: string; taken_at?: string | null };
 type LibraryMed = { name: string; dose: string; times: string[]; use: string; tip: string };
@@ -568,6 +571,15 @@ export function ClientMedicationManager({
   const [openLib, setOpenLib] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [reload, setReload] = useState(0);
+  const [editTake, setEditTake] = useState<{
+    med: ClientMedication;
+    slot: string;
+    medId: string;
+    time: string;
+  } | null>(null);
+  const dialog = useDialog();
+  /** Depois de 24 h, editar ou excluir pede a senha de segurança. */
+  const guard = (at: string | null | undefined) => ensureUnlocked(at, dialog.prompt, dialog.notify);
   const day = acreDateKey();
   const db = supabase as any;
 
@@ -576,7 +588,7 @@ export function ClientMedicationManager({
     void Promise.all([
       db
         .from("care_client_medications")
-        .select("id,name,category,dose,times,instructions,active")
+        .select("id,name,category,dose,times,instructions,active,created_at")
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .order("created_at"),
@@ -623,6 +635,104 @@ export function ClientMedicationManager({
   const next = doses.find((d) => !d.taken && d.at >= Date.now() - 60 * 60_000);
   const done = doses.filter((d) => d.taken).length;
   const late = doses.filter((d) => !d.taken && d.at < Date.now()).length;
+
+  const clock = (iso: string | null | undefined) =>
+    iso
+      ? new Intl.DateTimeFormat("pt-BR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "America/Rio_Branco",
+        }).format(Date.parse(iso))
+      : "";
+
+  /** Marcar como tomada é livre; desfazer um registro tomado passa pela trava de 24 h. */
+  async function pickDose(med: ClientMedication, slot: string, taken: boolean) {
+    if (taken) {
+      const at = intakes.find((x) => x.medication_id === med.id && x.slot === slot)?.taken_at;
+      if (!(await guard(at ?? day))) return;
+    }
+    setPending({ kind: "take", med, slot, taken });
+  }
+
+  async function openEditTake(med: ClientMedication, slot: string) {
+    const row = intakes.find((x) => x.medication_id === med.id && x.slot === slot);
+    if (!(await guard(row?.taken_at ?? day))) return;
+    setMessage(null);
+    setEditTake({ med, slot, medId: med.id, time: clock(row?.taken_at) || slot });
+  }
+
+  async function saveTake() {
+    if (!editTake) return;
+    const e = editTake;
+    const newMed = meds.find((m) => m.id === e.medId);
+    const when = Date.parse(`${day}T${e.time}:00-05:00`);
+    if (!newMed || !Number.isFinite(when))
+      return setMessage({ ok: false, text: "Escolha o medicamento e um horário válido." });
+    if (when > Date.now() + 60_000)
+      return setMessage({ ok: false, text: "Informe um horário que já passou." });
+    const sameMed = e.medId === e.med.id;
+    const toMin = (hhmm: string) => {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    };
+    const slot = sameMed
+      ? e.slot
+      : newMed.times.length
+        ? newMed.times.reduce((best, t) =>
+            Math.abs(toMin(t) - toMin(e.time)) < Math.abs(toMin(best) - toMin(e.time)) ? t : best,
+          )
+        : e.time;
+    if (!sameMed && intakes.some((x) => x.medication_id === newMed.id && x.slot === slot))
+      return setMessage({
+        ok: false,
+        text: `${newMed.name} já tem dose registrada no horário das ${slot}.`,
+      });
+    const ok = await dialog.confirm(
+      "Confirmar alteração?",
+      `${e.med.name} (${e.slot}) passa a ${newMed.name} · ${newMed.dose}, tomada às ${e.time}.`,
+      false,
+      "Sim, alterar",
+    );
+    if (!ok) return;
+    const iso = new Date(when).toISOString();
+    const patch = { medication_id: newMed.id, slot, taken_at: iso };
+    if (remote) {
+      const r = await db
+        .from("care_client_medication_intakes")
+        .update(patch)
+        .eq("medication_id", e.med.id)
+        .eq("taken_on", day)
+        .eq("slot", e.slot)
+        .eq("patient_id", patientId)
+        .eq("owner_id", ownerId)
+        .select("slot");
+      if (r.error || !r.data?.length)
+        return setMessage({
+          ok: false,
+          text: "Não foi possível alterar o registro. Tente de novo.",
+        });
+    } else {
+      const all = readLocal<Intake>(localKey(patientId, "intakes"));
+      writeLocal(
+        localKey(patientId, "intakes"),
+        all.map((x) =>
+          x.taken_on === day && x.medication_id === e.med.id && x.slot === e.slot
+            ? { ...x, ...patch }
+            : x,
+        ),
+      );
+    }
+    setIntakes((prev) =>
+      prev.map((x) =>
+        x.medication_id === e.med.id && x.slot === e.slot && x.taken_on === day
+          ? { ...x, ...patch }
+          : x,
+      ),
+    );
+    setEditTake(null);
+    setMessage({ ok: true, text: `Registro alterado: ${newMed.name} às ${e.time}.` });
+  }
 
   function requestSave() {
     if (!draft) return;
@@ -839,9 +949,7 @@ export function ClientMedicationManager({
               <div>
                 <DoseTimeline
                   doses={doses}
-                  onPick={(d) =>
-                    setPending({ kind: "take", med: d.med, slot: d.slot, taken: d.taken })
-                  }
+                  onPick={(d) => void pickDose(d.med, d.slot, d.taken)}
                   bare
                 />
                 <h3 className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-sm font-bold">
@@ -905,9 +1013,19 @@ export function ClientMedicationManager({
                         ]}
                         description={med.instructions}
                       />
+                      {taken && (
+                        <button
+                          type="button"
+                          onClick={() => void openEditTake(med, slot)}
+                          aria-label={`Alterar registro de ${med.name} ${slot}`}
+                          className="grid size-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setPending({ kind: "take", med, slot, taken })}
+                        onClick={() => void pickDose(med, slot, taken)}
                         aria-label={
                           taken ? `Desfazer ${med.name} ${slot}` : `Tomei ${med.name} ${slot}`
                         }
@@ -996,7 +1114,8 @@ export function ClientMedicationManager({
                         </span>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            if (!(await guard(med.created_at))) return;
                             setMessage(null);
                             setDraft(med);
                           }}
@@ -1007,7 +1126,10 @@ export function ClientMedicationManager({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPending({ kind: "delete", med })}
+                          onClick={async () => {
+                            if (!(await guard(med.created_at))) return;
+                            setPending({ kind: "delete", med });
+                          }}
                           aria-label={`Excluir ${med.name}`}
                           className="grid size-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                         >
@@ -1285,6 +1407,44 @@ export function ClientMedicationManager({
         </div>
       )}
 
+      {editTake && (
+        <ConfirmDialog
+          title="Alterar registro da dose"
+          confirmLabel="Salvar alteração"
+          onConfirm={() => void saveTake()}
+          onCancel={() => setEditTake(null)}
+        >
+          <label className="block text-xs font-semibold text-muted-foreground">
+            Medicamento tomado
+            <select
+              value={editTake.medId}
+              onChange={(ev) => setEditTake({ ...editTake, medId: ev.target.value })}
+              className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+            >
+              {meds
+                .filter((m) => m.active || m.id === editTake.med.id)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} · {m.dose}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="mt-3 block text-xs font-semibold text-muted-foreground">
+            Horário em que tomou
+            <input
+              type="time"
+              value={editTake.time}
+              onChange={(ev) => setEditTake({ ...editTake, time: ev.target.value })}
+              className="mt-1 h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+            />
+          </label>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Você vai confirmar de novo antes de salvar. Registros com mais de 24 horas pedem a senha
+            de segurança.
+          </p>
+        </ConfirmDialog>
+      )}
       {pending?.kind === "save" && (
         <ConfirmDialog
           title={pending.id ? "Confirmar alterações?" : "Confirmar cadastro?"}

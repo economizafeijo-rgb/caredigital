@@ -29,6 +29,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
+import { ensureUnlocked } from "@/lib/record-lock";
 import { SupplementPack, type PackShape } from "./SupplementPack";
 import { NextUpClock } from "./NextUpClock";
 import { KineticsChart } from "./KineticsChart";
@@ -45,6 +46,7 @@ export type SupplementPlan = {
   with_food: boolean;
   notes: string | null;
   active: boolean;
+  created_at?: string | null;
 };
 type Intake = { id: string; plan_id: string; taken_on: string; slot: string; taken_at: string };
 type Task = {
@@ -1034,7 +1036,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
     void Promise.all([
       db
         .from("care_supplement_plans")
-        .select("id,name,kind,dose,unit,times,with_food,notes,active")
+        .select("id,name,kind,dose,unit,times,with_food,notes,active,created_at")
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .order("created_at"),
@@ -1119,6 +1121,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
   }
 
   async function removePlan(plan: SupplementPlan) {
+    if (!(await ensureUnlocked(plan.created_at, dialog.prompt, dialog.notify))) return;
     if (
       !(await dialog.confirm(
         "Remover suplemento?",
@@ -1140,6 +1143,10 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
   }
 
   async function toggleDose(plan: SupplementPlan, slot: string, taken: boolean) {
+    if (taken) {
+      const at = intakes.find((i) => i.plan_id === plan.id && i.slot === slot)?.taken_at;
+      if (!(await ensureUnlocked(at ?? day, dialog.prompt, dialog.notify))) return;
+    }
     const ok = await dialog.confirm(
       taken ? "Desfazer registro?" : "Confirmar dose?",
       taken
@@ -1497,7 +1504,13 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                     <div className="mt-3 flex gap-2">
                       <button
                         type="button"
-                        onClick={() => setEditing(plan)}
+                        onClick={async () => {
+                          if (
+                            !(await ensureUnlocked(plan.created_at, dialog.prompt, dialog.notify))
+                          )
+                            return;
+                          setEditing(plan);
+                        }}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted"
                       >
                         <Pencil size={14} /> Editar
