@@ -159,7 +159,7 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="overflow-hidden border border-border bg-card">
+    <div data-retract={open ? "open" : "closed"} className="overflow-hidden border border-border bg-card">
       <button
         type="button"
         aria-expanded={open}

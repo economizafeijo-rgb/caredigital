@@ -71,6 +71,8 @@ export function ClientHealthHub({
   const wx = useHourlyTemps(Math.min(92, rangeDays(range) + 1), { patientId, ownerId });
   // Dia escolhido: o gráfico passa a mostrar as 24 horas dele em vez do período.
   const [focusDay, setFocusDay] = useState<string | null>(null);
+  // Visão geral: um gráfico por vez, em abas (sem colunas desiguais e vazios ao abrir registros).
+  const [chartTab, setChartTab] = useState<"liq" | "caf" | "lac">("liq");
   const hourly = range === "hoje" || focusDay !== null;
   const buckets = useMemo(
     () => (focusDay ? makeDayBuckets(focusDay) : makeBuckets(range)),
@@ -358,6 +360,7 @@ export function ClientHealthHub({
     {
       id: "sint",
       label: "Sintomas (0 a 3)",
+      short: "sint.",
       color: "#ef4444",
       unit: "",
       values: m.sym,
@@ -467,7 +470,8 @@ export function ClientHealthHub({
           </button>
           <label className="flex items-center gap-1.5 border border-border px-2 py-1.5 font-semibold">
             Ver um dia
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               type="date"
               value={focusDay ?? ""}
               max={todayKey}
@@ -596,8 +600,34 @@ export function ClientHealthHub({
           <UrinationTimeline urine={d.urine} range={range} />
         </section>
       )}
-      <div className={only ? "grid gap-3" : "grid items-start gap-3 lg:grid-cols-3"}>
-        {(!only || only === "miccao") && (
+      {!only && (
+        <div
+          role="tablist"
+          aria-label="Gráfico"
+          className="-mb-2 flex gap-px overflow-x-auto bg-border p-px"
+        >
+          {(
+            [
+              ["liq", "Líquidos e banheiro"],
+              ["caf", "Cafeína e sono"],
+              ["lac", "Lactose e sintomas"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={chartTab === k}
+              onClick={() => setChartTab(k)}
+              className={`h-9 flex-1 shrink-0 px-3 text-[13px] font-semibold transition-colors ${chartTab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="grid gap-3">
+        {(only === "miccao" || (!only && chartTab === "liq")) && (
           <HealthChart
             key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title={only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"}
@@ -612,7 +642,7 @@ export function ClientHealthHub({
             series={only === "miccao" ? uriChart : liqUri}
           />
         )}
-        {(!only || only === "cafeina") && (
+        {(only === "cafeina" || (!only && chartTab === "caf")) && (
           <HealthChart
             key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title="Cafeína e sono"
@@ -623,7 +653,7 @@ export function ClientHealthHub({
             series={cafSleep}
           />
         )}
-        {(!only || only === "lactose") && (
+        {(only === "lactose" || (!only && chartTab === "lac")) && (
           <HealthChart
             key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title="Lactose e sintomas"

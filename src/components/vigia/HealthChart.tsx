@@ -15,6 +15,8 @@ export type ChartSeries = {
   /** Linha de limite no mesmo eixo. */
   limit?: { value: number; label: string };
   digits?: number;
+  /** Rótulo curto da faixa (até ~6 letras). */
+  short?: string;
 };
 
 export type DetailRow = { at: number; label: string; value: string; note?: string };
@@ -331,7 +333,7 @@ export function HealthChart({
                   fill="currentColor"
                   opacity=".75"
                 >
-                  {s.unit || s.label.split(" ")[0].toLowerCase()}
+                  {s.short ?? (s.unit || s.label.split(" ")[0].toLowerCase().slice(0, 6))}
                 </text>
                 {s.values.map((v, i) => {
                   if (!(v > 0)) return null;
@@ -641,7 +643,7 @@ function BucketPanel({
         </button>
       </div>
       {detail.rows.length ? (
-        <ul className="mt-1 divide-y divide-border">
+        <ul className="mt-1 max-h-48 divide-y divide-border overflow-y-auto overscroll-contain">
           {detail.rows.map((r, i) => (
             <li key={i} className="flex items-baseline gap-3 py-1.5 text-[12.5px]">
               <span className="w-12 shrink-0 font-mono font-bold tabular-nums">{hhmm(r.at)}</span>

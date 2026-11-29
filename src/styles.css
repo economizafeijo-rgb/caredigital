@@ -4898,3 +4898,16 @@ main {
     stroke-dasharray: none;
   }
 }
+
+/* Painéis retráteis em grades de 2 ou 3 colunas: fechados ficam compactos (sem esticar até a altura
+   do vizinho); abertos ocupam a linha inteira, para não deixar colunas vazias ao lado. */
+#care-content [class*="grid-cols-2"] > [data-retract],
+#care-content [class*="grid-cols-3"] > [data-retract] {
+  align-self: start;
+}
+@media (min-width: 768px) {
+  #care-content [class*="grid-cols-2"] > [data-retract="open"],
+  #care-content [class*="grid-cols-3"] > [data-retract="open"] {
+    grid-column: 1 / -1;
+  }
+}

@@ -59,6 +59,7 @@ export function Retractable({
   return (
     <section
       aria-label={title}
+      data-retract={open ? "open" : "closed"}
       className={`relative flex min-w-0 flex-col overflow-hidden border border-border bg-card ${className}`}
       style={{
         backgroundImage: `linear-gradient(180deg, ${accent}10, transparent 3.5rem)`,
