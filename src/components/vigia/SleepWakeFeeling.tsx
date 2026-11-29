@@ -1,14 +1,4 @@
 import { useMemo } from "react";
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
 /** Como o cliente se sentiu ao acordar. Guardado no começo das observações: "Ao acordar: <rótulo>". */
 export const WAKE_FEELINGS = [
@@ -126,86 +116,13 @@ export function SleepWakePanel({ logs, range }: { logs: Log[]; range: number }) 
       className="border border-border bg-card p-3.5 shadow-card"
       aria-label="Sono e tempo acordado"
     >
-      <h3 className="text-sm font-bold">Horas dormidas e tempo acordado</h3>
+      <h3 className="text-sm font-bold">Sono, tempo acordado e como você acorda</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {done.length
           ? `Média de ${hm(avgSleep)} de sono e ${hm(24 - avgSleep)} acordado por dia nos últimos ${range} dias.`
           : "Registre suas noites para ver o equilíbrio entre sono e tempo acordado."}
       </p>
-      <div className="mt-2 h-52">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 6, right: 4, left: -18, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.08} />
-            <XAxis
-              dataKey="day"
-              tick={{ fontSize: 10 }}
-              tickLine={false}
-              axisLine={false}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              domain={[0, 24]}
-              ticks={[0, 6, 12, 18, 24]}
-              tick={{ fontSize: 10 }}
-              tickLine={false}
-              axisLine={false}
-              unit="h"
-            />
-            <ReferenceLine y={8} stroke="#6366f1" strokeDasharray="4 4" />
-            <Tooltip
-              isAnimationActive={false}
-              cursor={{ fill: "currentColor", fillOpacity: 0.05 }}
-              content={({ active, payload }) => {
-                const r = active ? (payload?.[0]?.payload as (typeof rows)[number]) : null;
-                if (!r) return null;
-                return (
-                  <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-md">
-                    <p className="font-bold">{r.day}</p>
-                    {r.has ? (
-                      <>
-                        <p>
-                          Dormiu {hm(r.dormido)} · acordado {hm(r.acordado)}
-                        </p>
-                        <p>
-                          {r.despertares} {r.despertares === 1 ? "despertar" : "despertares"} na
-                          noite
-                        </p>
-                        {r.feeling && (
-                          <p>
-                            Ao acordar: {r.feeling.emoji} {r.feeling.key}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <p className="text-muted-foreground">Sem registro</p>
-                    )}
-                  </div>
-                );
-              }}
-            />
-            <Bar dataKey="dormido" stackId="d" fill="#6366f1" name="Dormido" />
-            <Bar
-              dataKey="acordado"
-              stackId="d"
-              fill="#fbbf24"
-              fillOpacity={0.45}
-              radius={[4, 4, 0, 0]}
-              name="Acordado"
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <i className="size-2 rounded-sm bg-indigo-500" /> Dormido
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i className="size-2 rounded-sm bg-amber-400/60" /> Acordado
-        </span>
-        <span>Linha tracejada: meta de 8h</span>
-      </p>
-
-      <div className="mt-3 border-t border-border pt-3">
+      <div className="mt-2 border-t border-border pt-2">
         <p className="text-xs font-bold">Como você tem acordado</p>
         {totalFelt ? (
           <>

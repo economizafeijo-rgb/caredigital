@@ -41,6 +41,12 @@ export function SleepTimeline({
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = window.setTimeout(() => setNote(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [note]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -51,16 +57,18 @@ export function SleepTimeline({
 
   const left = 34,
     top = 6,
-    plotH = 196,
-    bottom = 36,
+    plotH = 132,
+    bottom = 34,
     height = top + plotH + bottom;
   const plotW = w - left - 4;
-  const col = plotW / Math.max(1, days.length);
+  // Poucos dias: colunas com largura máxima, alinhadas à direita (o dia mais recente fica no canto).
+  const col = Math.min(64, plotW / Math.max(1, days.length));
+  const x0 = left + plotW - col * days.length;
   const barW = Math.max(5, Math.min(20, col * 0.56));
   const y = (h: number) => top + (h / 24) * plotH; // h = horas desde 18h da véspera
   const showTotals = col >= 30;
   const labelEvery = col >= 30 ? 1 : col >= 18 ? 2 : col >= 12 ? 3 : 5;
-  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+  const ticks = [0, 6, 12, 18, 24];
   const tickName = (t: number) => `${String((18 + t) % 24).padStart(2, "0")}h`;
 
   const pieces = (d: TimelineDay) => {
@@ -82,7 +90,13 @@ export function SleepTimeline({
   };
 
   const hd = hover !== null ? days[hover] : null;
-  const tipLeft = hover !== null ? left + col * hover + col / 2 : 0;
+  const tipLeft = hover !== null ? x0 + col * hover + col / 2 : 0;
+  const pick = (d: TimelineDay) => {
+    if (d.total > 0) {
+      setNote(null);
+      onSelect(d.day);
+    } else setNote(`Sem registro de sono em ${short(d.day)}.`);
+  };
 
   return (
     <div ref={box} className="relative select-none">
@@ -123,8 +137,19 @@ export function SleepTimeline({
             </text>
           </g>
         ))}
+        {days.length > 0 && x0 > left + 120 && (
+          <text
+            x={left + (x0 - left) / 2}
+            y={top + plotH / 2}
+            textAnchor="middle"
+            fontSize={11}
+            className="fill-muted-foreground"
+          >
+            Registros a partir de {short(days[0].day)}
+          </text>
+        )}
         {days.map((d, i) => {
-          const cx = left + col * i + col / 2;
+          const cx = x0 + col * i + col / 2;
           const has = d.total > 0;
           const isSel = selected === d.day;
           const dim = selected && !isSel ? 0.55 : 1;
@@ -132,7 +157,7 @@ export function SleepTimeline({
             <g key={d.day}>
               {(hover === i || isSel) && (
                 <rect
-                  x={left + col * i + 1}
+                  x={x0 + col * i + 1}
                   y={top}
                   width={col - 2}
                   height={plotH}
@@ -172,20 +197,23 @@ export function SleepTimeline({
                   textAnchor="middle"
                   fontSize={10.5}
                   className={isSel ? "fill-foreground font-bold" : "fill-muted-foreground"}
+                  textDecoration={has ? "underline" : undefined}
                 >
                   {short(d.day)}
                 </text>
               )}
               <rect
-                x={left + col * i}
+                x={x0 + col * i}
                 y={top}
                 width={col}
                 height={plotH + bottom}
                 fill="transparent"
-                style={{ cursor: has ? "pointer" : "default" }}
+                style={{ cursor: "pointer" }}
+                role="button"
+                aria-label={`${short(d.day)}: ${has ? `${hm(d.total)} de sono` : "sem registro"}`}
                 onPointerEnter={() => setHover(i)}
                 onPointerMove={() => hover !== i && setHover(i)}
-                onClick={() => has && onSelect(d.day)}
+                onClick={() => pick(d)}
               />
             </g>
           );
@@ -235,9 +263,16 @@ export function SleepTimeline({
               <strong className="tabular-nums">{hm(hd.total)}</strong>
             </p>
           )}
-          <p className="mt-1 text-[10px] text-muted-foreground">Clique para ver os detalhes</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Clique para abrir o dia</p>
         </div>
       )}
+      <p
+        role="status"
+        aria-live="polite"
+        className={`pointer-events-none absolute bottom-0 right-1 text-[11px] text-muted-foreground transition-opacity ${note ? "opacity-100" : "opacity-0"}`}
+      >
+        {note}
+      </p>
     </div>
   );
 }

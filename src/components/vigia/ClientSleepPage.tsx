@@ -616,6 +616,11 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const chart = useMemo<TimelineDay[]>(() => {
     const byDay = new Map(windowLogs.map((l) => [l.sleep_date, l]));
     const end = Date.parse(acreDateKey() + "T12:00:00Z");
+    // Só a partir do primeiro registro: não mostra dias anteriores, que nunca foram registrados.
+    const first = [logs[0]?.sleep_date, ...seg.segments.map((x) => x.sleep_date)]
+      .filter(Boolean)
+      .sort()[0] as string | undefined;
+    if (!first) return [];
     return Array.from({ length: range }, (_, i) => {
       const key = new Date(end - (range - 1 - i) * 86_400_000).toISOString().slice(0, 10);
       const log = byDay.get(key);
@@ -628,9 +633,9 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         total: t.total,
         score: log ? scoreOf(log) : null,
       };
-    });
+    }).filter((d) => d.day >= first);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windowLogs, range, seg.segments]);
+  }, [windowLogs, logs, range, seg.segments]);
   const last = logs.at(-1);
   const focus = (selected && logs.find((l) => l.sleep_date === selected)) || last;
   const avgHours = windowLogs.length
@@ -833,7 +838,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
             </div>
           }
         >
-          <div className="mt-2 grid grid-cols-2 gap-px bg-border">
+          <div className="mt-1 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
             {[
               ["Média por noite", avgHours ? hm(avgHours) : "—", `meta ${GOAL_HOURS}h`],
               [
@@ -846,26 +851,25 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 regularity === null ? "—" : `±${regularity} min`,
                 "variação do horário de dormir",
               ],
-              ["Débito de sono", debt ? hm(debt) : "0h00", `em ${range} dias`],
+              ["Débito de sono", debt ? hm(debt) : "0h00", `em ${chart.length || range} dias`],
             ].map(([label, value, note]) => (
-              <div
-                key={label}
-                className="bg-card px-2.5 py-1.5 transition-colors hover:bg-muted/60"
-              >
-                <p className="truncate text-[11px] font-semibold text-muted-foreground">{label}</p>
-                <p className="text-base font-extrabold leading-tight tabular-nums">{value}</p>
+              <div key={label} className="bg-card px-2.5 py-1">
+                <p className="truncate text-[10.5px] font-semibold text-muted-foreground">
+                  {label}
+                </p>
+                <p className="text-[15px] font-extrabold leading-tight tabular-nums">{value}</p>
                 <p className="truncate text-[10px] text-muted-foreground">{note}</p>
               </div>
             ))}
           </div>
-          <div className="mt-2 min-h-[238px]">
+          <div className="mt-2 min-h-[172px]">
             {!loaded ? (
               <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
-            ) : chart.every((d) => d.total === 0) ? (
+            ) : chart.length === 0 ? (
               <div className="grid h-full place-items-center rounded-2xl border border-dashed border-border text-center text-sm text-muted-foreground">
                 <span>
                   <BedDouble className="mx-auto mb-2 text-indigo-500" size={28} />
-                  Nenhuma noite registrada neste período.
+                  Nenhum registro de sono ainda. Registre sua primeira noite.
                 </span>
               </div>
             ) : (
@@ -877,40 +881,78 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               />
             )}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             {[
               [SLEEP_COLORS.night, "Noite"],
               [SLEEP_COLORS.back, "Voltou a dormir"],
               [SLEEP_COLORS.nap, "Cochilo"],
             ].map(([c, l]) => (
               <span key={l} className="inline-flex items-center gap-1.5">
-                <i className="size-3 rounded-sm" style={{ background: c }} />
+                <i className="size-2.5 rounded-sm" style={{ background: c }} />
                 {l}
               </span>
             ))}
             <span className="inline-flex items-center gap-1.5">
-              <i className="h-3 w-4 bg-indigo-500/15" />
+              <i className="h-2.5 w-3.5 bg-indigo-500/20" />
               Janela 22h–06h
             </span>
-            {selected && (
-              <button
-                type="button"
-                onClick={() => setDetail(selected)}
-                className="inline-flex h-8 items-center gap-1 rounded-lg bg-indigo-600 px-2.5 font-semibold text-white hover:brightness-110"
-              >
-                Ver dia completo
-              </button>
-            )}
-            {selected && focus && (
-              <button
-                type="button"
-                onClick={() => void remove(focus)}
-                className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 font-semibold text-destructive hover:bg-destructive/10"
-              >
-                <Trash2 size={13} /> Excluir noite de {short(focus.sleep_date)}
-              </button>
-            )}
           </div>
+          {(() => {
+            const row = selected ? chart.find((c) => c.day === selected) : undefined;
+            if (!row) return null;
+            return (
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-l-2 border-indigo-500 bg-muted/40 px-2.5 py-1.5 text-xs">
+                <strong className="text-sm">{short(row.day)}</strong>
+                {row.log && (
+                  <span className="tabular-nums">
+                    Noite {clock(row.log.bed_at)}–{clock(row.log.wake_at)}
+                  </span>
+                )}
+                {row.segs.map((x) => (
+                  <span key={x.id} className="inline-flex items-center gap-1 tabular-nums">
+                    <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS[x.kind] }} />
+                    {x.kind === "back" ? "Voltou" : "Cochilo"} {clock(x.start_at)}–{clock(x.end_at)}
+                  </span>
+                ))}
+                <span>
+                  Total <strong className="tabular-nums">{hm(row.total)}</strong>
+                </span>
+                {row.score !== null && (
+                  <span>
+                    Nota <strong>{row.score}</strong> · {scoreLabel(row.score)}
+                  </span>
+                )}
+                <span className="ml-auto flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDetail(row.day)}
+                    className="h-7 bg-indigo-600 px-2.5 font-semibold text-white hover:brightness-110"
+                  >
+                    Ver dia completo
+                  </button>
+                  {row.log && (
+                    <button
+                      type="button"
+                      aria-label={`Excluir noite de ${short(row.day)}`}
+                      title="Excluir noite"
+                      onClick={() => void remove(row.log as SleepLog)}
+                      className="grid size-7 place-items-center border border-border text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Fechar"
+                    onClick={() => setSelected(null)}
+                    className="grid size-7 place-items-center text-muted-foreground hover:bg-muted"
+                  >
+                    <X size={13} />
+                  </button>
+                </span>
+              </div>
+            );
+          })()}
         </Retractable>
       </div>
 
@@ -921,6 +963,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
         title="Cochilos e volta a dormir"
         accent="#f59e0b"
         summary="Sesta, cochilo após o almoço e sono retomado"
+        defaultOpen={false}
         bodyClassName="px-3.5 pb-3.5"
       >
         {!seg.remote && (
@@ -949,7 +992,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       <Retractable
         id="sono-acordado"
         eyebrow="Ao acordar"
-        title="Horas dormidas e tempo acordado"
+        title="Como você tem acordado"
         accent="#f59e0b"
         summary="Sono x acordado e como você tem acordado"
         defaultOpen={false}
