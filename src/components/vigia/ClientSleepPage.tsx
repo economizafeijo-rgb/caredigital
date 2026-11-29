@@ -1,19 +1,6 @@
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import {
   AlarmClock,
   BedDouble,
@@ -46,6 +33,9 @@ import { acreDateKey } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
 import { clientSectionTheme } from "@/lib/client-section-theme";
 import { classifySleep, sleepBand } from "@/lib/sleep-insights";
+import { dayTotals, type SegmentKind, type SleepSegment } from "@/lib/sleep-segments";
+import { SleepTimeline, SLEEP_COLORS, type TimelineDay } from "./SleepTimeline";
+import { NapPanel, SegmentDialog, useSleepSegments } from "./SleepSegments";
 
 export type SleepLog = {
   id: string;
@@ -102,7 +92,8 @@ function TimeControl({
         >
           −
         </button>
-        <input autoComplete="off"
+        <input
+          autoComplete="off"
           type="time"
           aria-label={label}
           value={value}
@@ -389,6 +380,33 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const db = supabase as any;
+  const seg = useSleepSegments(patientId, ownerId);
+  const [segDialog, setSegDialog] = useState<{ kind: SegmentKind | null } | null>(null);
+  /** Noite + volta a dormir (soma na noite) + cochilos (somam no total de 24 h). */
+  const totalsOf = (day: string, log?: SleepLog) => dayTotals(log, seg.segments, day);
+  const nightH = (log: SleepLog) => totalsOf(log.sleep_date, log).night;
+  /** Nota considera o sono retomado como parte da noite e cada retomada como um despertar. */
+  const scoreOf = (log: SleepLog) => {
+    const t = totalsOf(log.sleep_date, log);
+    if (!t.backCount) return sleepScore(log);
+    return sleepScore({
+      ...log,
+      wake_at: new Date(Date.parse(log.bed_at) + t.night * 3_600_000).toISOString(),
+      awakenings: log.awakenings + t.backCount,
+    });
+  };
+  async function removeSegment(s: SleepSegment) {
+    if (!(await ensureUnlocked(s.sleep_date, dialog.prompt, dialog.notify))) return;
+    if (
+      !(await dialog.confirm(
+        s.kind === "back" ? "Excluir volta a dormir?" : "Excluir cochilo?",
+        `O registro de ${short(s.sleep_date)}, das ${clock(s.start_at)} às ${clock(s.end_at)}, será removido definitivamente.`,
+        true,
+      ))
+    )
+      return;
+    await seg.remove(s);
+  }
   const bluetooth = typeof navigator !== "undefined" && "bluetooth" in navigator;
 
   useEffect(() => {
@@ -595,36 +613,43 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     const since = acreDateKey(new Date(Date.now() - (range - 1) * 86_400_000));
     return logs.filter((l) => l.sleep_date >= since);
   }, [logs, range]);
-  const chart = useMemo(() => {
+  const chart = useMemo<TimelineDay[]>(() => {
     const byDay = new Map(windowLogs.map((l) => [l.sleep_date, l]));
     const end = Date.parse(acreDateKey() + "T12:00:00Z");
     return Array.from({ length: range }, (_, i) => {
       const key = new Date(end - (range - 1 - i) * 86_400_000).toISOString().slice(0, 10);
       const log = byDay.get(key);
+      const t = dayTotals(log, seg.segments, key);
       return {
         day: key,
-        hours: log ? Number(hours(log).toFixed(2)) : 0,
-        score: log ? sleepScore(log) : null,
         log,
+        segs: seg.segments.filter((x) => x.sleep_date === key),
+        night: t.night,
+        total: t.total,
+        score: log ? scoreOf(log) : null,
       };
     });
-  }, [windowLogs, range]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [windowLogs, range, seg.segments]);
   const last = logs.at(-1);
   const focus = (selected && logs.find((l) => l.sleep_date === selected)) || last;
   const avgHours = windowLogs.length
-    ? windowLogs.reduce((s, l) => s + hours(l), 0) / windowLogs.length
+    ? windowLogs.reduce((s, l) => s + nightH(l), 0) / windowLogs.length
     : 0;
   const avgScore = windowLogs.length
-    ? Math.round(windowLogs.reduce((s, l) => s + sleepScore(l), 0) / windowLogs.length)
+    ? Math.round(windowLogs.reduce((s, l) => s + scoreOf(l), 0) / windowLogs.length)
     : 0;
   const regularity = bedtimeRegularity(windowLogs);
-  const debt = windowLogs.reduce((s, l) => s + Math.max(0, GOAL_HOURS - hours(l)), 0);
+  const debt = chart
+    .filter((d) => d.log)
+    .reduce((s, d) => s + Math.max(0, GOAL_HOURS - d.total), 0);
+  const focusTotals = focus ? totalsOf(focus.sleep_date, focus) : null;
   const tip = !focus
     ? "Registre sua primeira noite para receber orientações."
-    : classifySleep(hours(focus), age).key === "insuficiente"
-      ? `${classifySleep(hours(focus), age).text} Tente deitar 30 minutos mais cedo hoje e evite telas na última hora.`
-      : classifySleep(hours(focus), age).key === "excessivo"
-        ? classifySleep(hours(focus), age).text
+    : classifySleep(nightH(focus), age).key === "insuficiente"
+      ? `${classifySleep(nightH(focus), age).text} Tente deitar 30 minutos mais cedo hoje e evite telas na última hora.`
+      : classifySleep(nightH(focus), age).key === "excessivo"
+        ? classifySleep(nightH(focus), age).text
         : focus.awakenings >= 3
           ? "Muitos despertares. Reduza líquidos e cafeína à noite e mantenha o quarto escuro e fresco."
           : regularity !== null && regularity > 60
@@ -690,14 +715,14 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           />
           <div className="relative flex flex-col gap-2.5">
             <div className="flex items-center gap-3">
-              <ScoreRing score={focus ? sleepScore(focus) : 0} />
+              <ScoreRing score={focus ? scoreOf(focus) : 0} />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold text-white/70">
                   {selected ? "Noite selecionada" : "Última noite"}
                   {focus ? ` · ${short(focus.sleep_date)}` : ""}
                 </p>
                 <p className="text-2xl font-extrabold leading-tight tabular-nums">
-                  {focus ? hm(hours(focus)) : "—"}
+                  {focus ? hm(nightH(focus)) : "—"}
                   <span className="ml-1.5 text-sm font-semibold text-white/70">de sono</span>
                 </p>
               </div>
@@ -724,6 +749,33 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   ))}
                 </div>
               )}
+              {focusTotals && (focusTotals.backCount > 0 || focusTotals.napCount > 0) && (
+                <div className="mt-2 grid gap-px bg-white/10 text-xs">
+                  {focusTotals.backCount > 0 && (
+                    <span className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5">
+                      <i
+                        className="size-2.5 rounded-sm"
+                        style={{ background: SLEEP_COLORS.back }}
+                      />
+                      Voltou a dormir
+                      <strong className="ml-auto tabular-nums">+{hm(focusTotals.back)}</strong>
+                    </span>
+                  )}
+                  {focusTotals.napCount > 0 && (
+                    <span className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5">
+                      <i className="size-2.5 rounded-sm" style={{ background: SLEEP_COLORS.nap }} />
+                      Cochilo{focusTotals.napCount > 1 ? `s (${focusTotals.napCount})` : ""}
+                      <strong className="ml-auto tabular-nums">+{hm(focusTotals.naps)}</strong>
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1.5 bg-[#1b1650] px-2 py-1.5 text-white/75">
+                    Total em 24 h
+                    <strong className="ml-auto tabular-nums text-white">
+                      {hm(focusTotals.total)}
+                    </strong>
+                  </span>
+                </div>
+              )}
               <p className="mt-2 flex gap-2 border-l-2 border-amber-300 bg-white/[.07] p-2 text-xs leading-snug">
                 <Lightbulb size={15} className="mt-0.5 shrink-0 text-amber-300" />
                 {tip}
@@ -747,16 +799,23 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               >
                 <BedDouble size={15} /> Registrar noite
               </button>
+              <button
+                type="button"
+                onClick={() => setSegDialog({ kind: null })}
+                className="ml-2 mt-2 inline-flex h-9 items-center gap-2 border border-white/30 px-3 text-[13px] font-bold text-white transition hover:bg-white/10 active:scale-[.97]"
+              >
+                <MoonStar size={15} /> Cochilo / voltei a dormir
+              </button>
             </div>
           </div>
         </section>
 
         <Retractable
           id="sono-evolucao"
-          eyebrow="Horas e nota de cada noite"
+          eyebrow="Quando você dormiu, dia a dia"
           title="Evolução do sono"
           accent="#6366f1"
-          summary="Toque numa barra para ver o dia"
+          summary="Noite, volta a dormir e cochilos"
           bodyClassName="px-3.5 pb-3.5"
           action={
             <div role="group" aria-label="Período" className="flex gap-px bg-border p-px">
@@ -799,10 +858,10 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               </div>
             ))}
           </div>
-          <div className="mt-2 h-[200px]">
+          <div className="mt-2 min-h-[238px]">
             {!loaded ? (
               <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
-            ) : windowLogs.length === 0 ? (
+            ) : chart.every((d) => d.total === 0) ? (
               <div className="grid h-full place-items-center rounded-2xl border border-dashed border-border text-center text-sm text-muted-foreground">
                 <span>
                   <BedDouble className="mx-auto mb-2 text-indigo-500" size={28} />
@@ -810,127 +869,28 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 </span>
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart
-                  data={chart}
-                  margin={{ top: 10, right: 0, left: -18, bottom: 0 }}
-                  onClick={(state: any) => {
-                    const row = chart.find((c) => c.day === state?.activeLabel);
-                    if (row?.log) setSelected(row.day);
-                  }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="4 6"
-                    vertical={false}
-                    stroke="currentColor"
-                    className="text-border"
-                  />
-                  <XAxis
-                    dataKey="day"
-                    tickFormatter={short}
-                    tick={{ fontSize: 12, fill: "currentColor" }}
-                    className="text-muted-foreground"
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={14}
-                  />
-                  <YAxis
-                    yAxisId="h"
-                    domain={[0, 10]}
-                    unit="h"
-                    tick={{ fontSize: 12, fill: "currentColor" }}
-                    className="text-muted-foreground"
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    yAxisId="s"
-                    orientation="right"
-                    domain={[0, 100]}
-                    tick={{ fontSize: 12, fill: "currentColor" }}
-                    className="text-muted-foreground"
-                    tickLine={false}
-                    axisLine={false}
-                    width={34}
-                  />
-                  <Tooltip
-                    isAnimationActive={false}
-                    cursor={{ fill: "#6366f1", fillOpacity: 0.08 }}
-                    content={({ active, payload, label }) => {
-                      const row = payload?.[0]?.payload;
-                      if (!active || !row?.log) return null;
-                      return (
-                        <div className="rounded-2xl border border-border bg-card/95 px-3.5 py-2.5 text-sm shadow-pop backdrop-blur">
-                          <p className="font-bold">{short(String(label))}</p>
-                          <p>
-                            Sono: <strong>{hm(row.hours)}</strong>
-                          </p>
-                          <p>
-                            Nota: <strong>{row.score}</strong> · {scoreLabel(row.score)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {clock(row.log.bed_at)} → {clock(row.log.wake_at)}
-                          </p>
-                        </div>
-                      );
-                    }}
-                  />
-                  <ReferenceLine
-                    yAxisId="h"
-                    y={GOAL_HOURS}
-                    stroke="#6366f1"
-                    strokeDasharray="6 5"
-                    label={{
-                      value: `Meta ${GOAL_HOURS}h`,
-                      position: "insideTopLeft",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      fill: "#6366f1",
-                    }}
-                  />
-                  <Bar
-                    yAxisId="h"
-                    dataKey="hours"
-                    radius={[2, 2, 0, 0]}
-                    maxBarSize={34}
-                    cursor="pointer"
-                  >
-                    {chart.map((row) => (
-                      <Cell
-                        key={row.day}
-                        fill={row.score === null ? "transparent" : scoreColor(row.score)}
-                        fillOpacity={selected && selected !== row.day ? 0.45 : 0.95}
-                      />
-                    ))}
-                  </Bar>
-                  <Line
-                    yAxisId="s"
-                    dataKey="score"
-                    type="monotone"
-                    stroke="#a78bfa"
-                    strokeWidth={3}
-                    connectNulls
-                    dot={{ r: 3, fill: "#fff", stroke: "#a78bfa", strokeWidth: 2 }}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
+              <SleepTimeline
+                days={chart}
+                selected={selected}
+                onSelect={(d) => setSelected(d)}
+                scoreLabel={scoreLabel}
+              />
             )}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {[
-              ["#10b981", "Excelente"],
-              ["#6366f1", "Bom"],
-              ["#f59e0b", "Regular"],
-              ["#ef4444", "Atenção"],
+              [SLEEP_COLORS.night, "Noite"],
+              [SLEEP_COLORS.back, "Voltou a dormir"],
+              [SLEEP_COLORS.nap, "Cochilo"],
             ].map(([c, l]) => (
               <span key={l} className="inline-flex items-center gap-1.5">
-                <i className="size-3 rounded" style={{ background: c }} />
+                <i className="size-3 rounded-sm" style={{ background: c }} />
                 {l}
               </span>
             ))}
             <span className="inline-flex items-center gap-1.5">
-              <i className="h-0.5 w-4 rounded bg-violet-400" />
-              Nota
+              <i className="h-3 w-4 bg-indigo-500/15" />
+              Janela 22h–06h
             </span>
             {selected && (
               <button
@@ -955,6 +915,37 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       </div>
 
       <SleepInsightsPanel logs={logs} patientId={patientId} ownerId={ownerId} />
+      <Retractable
+        id="sono-cochilos"
+        eyebrow="Fora da noite"
+        title="Cochilos e volta a dormir"
+        accent="#f59e0b"
+        summary="Sesta, cochilo após o almoço e sono retomado"
+        bodyClassName="px-3.5 pb-3.5"
+      >
+        {!seg.remote && (
+          <p className="mb-2 border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
+            Modo local: estes registros ficam neste navegador até a atualização do banco ser
+            aplicada.
+          </p>
+        )}
+        <NapPanel
+          segments={seg.segments}
+          range={range}
+          onAdd={() => setSegDialog({ kind: null })}
+          onRemove={(x) => void removeSegment(x)}
+        />
+      </Retractable>
+      {segDialog && (
+        <SegmentDialog
+          initialKind={segDialog.kind}
+          nights={logs}
+          segments={seg.segments}
+          onClose={() => setSegDialog(null)}
+          onSave={seg.add}
+          confirm={(t, x) => dialog.confirm(t, x, false, "Confirmar")}
+        />
+      )}
       <Retractable
         id="sono-acordado"
         eyebrow="Ao acordar"
@@ -1174,7 +1165,8 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                         {name}
                       </button>
                     ))}
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       type="date"
                       aria-label="Outro dia"
                       className="h-10 min-w-0 flex-[1.4] border border-border bg-surface px-2 text-xs text-foreground"
@@ -1286,7 +1278,8 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   </div>
                 </div>
 
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   aria-label="Observações (opcional)"
                   className={field + " -mt-1"}
                   maxLength={240}
