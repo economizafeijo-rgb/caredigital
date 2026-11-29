@@ -5,7 +5,13 @@ import { fetchAll } from "@/lib/fetch-all";
 import { rangeDays, type RangeId } from "@/lib/health-ranges";
 import { useIntakeRecords } from "./useIntakeRecords";
 
-export type Pt = { at: string; v: number };
+export type Pt = {
+  at: string;
+  v: number;
+  name?: string;
+  kind?: string;
+  source?: "water" | "beverage";
+};
 export type UrineRow = { at: string; ml: number | null; volume: string; temp_c?: number | null };
 export type SymptomRow = { at: string; severity: number };
 
@@ -38,7 +44,7 @@ export function useHealthSeries(patientId: string, ownerId: string, range: Range
       );
     void Promise.all([
       q("care_hydration", "amount_ml,recorded_at", "recorded_at"),
-      q("care_client_beverages", "amount_ml,consumed_at", "consumed_at"),
+      q("care_client_beverages", "amount_ml,consumed_at,name,kind", "consumed_at"),
       // Tenta ler a temperatura gravada; se a coluna ainda não existe, lê sem ela.
       q("care_urination_logs", "at,ml,volume,temp_c", "at").then((r: any) =>
         r.error ? q("care_urination_logs", "at,ml,volume", "at") : r,
@@ -48,8 +54,18 @@ export function useHealthSeries(patientId: string, ownerId: string, range: Range
     ]).then(([w, b, u, s, sl]: any[]) => {
       if (!active) return;
       setLiquids([
-        ...(w.data ?? []).map((x: any) => ({ at: x.recorded_at, v: Number(x.amount_ml) || 0 })),
-        ...(b.data ?? []).map((x: any) => ({ at: x.consumed_at, v: Number(x.amount_ml) || 0 })),
+        ...(w.data ?? []).map((x: any) => ({
+          at: x.recorded_at,
+          v: Number(x.amount_ml) || 0,
+          source: "water" as const,
+        })),
+        ...(b.data ?? []).map((x: any) => ({
+          at: x.consumed_at,
+          v: Number(x.amount_ml) || 0,
+          name: x.name ?? undefined,
+          kind: x.kind ?? undefined,
+          source: "beverage" as const,
+        })),
       ]);
       setUrine(u.error ? readLocal(`nv-care_urination_logs-${patientId}`) : (u.data ?? []));
       setSymptoms(s.error ? readLocal(`nv-care_lactose_logs-${patientId}`) : (s.data ?? []));

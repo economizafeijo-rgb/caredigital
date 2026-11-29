@@ -12,6 +12,7 @@ import {
   type RangeId,
 } from "@/lib/health-ranges";
 import { FocusDayBar } from "./FocusDayBar";
+import { DRINK_TYPES, drinkType } from "@/lib/drink-type";
 import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
 import { UrinationTimeline } from "./UrinationTimeline";
@@ -152,7 +153,12 @@ export function ClientHealthHub({
     const rows = [
       ...d.liquids
         .filter((x) => inB(b, x.at))
-        .map((x) => ({ at: Date.parse(x.at), label: "Líquido bebido", value: `${nf(x.v)} ml` })),
+        .map((x) => ({
+          at: Date.parse(x.at),
+          label: x.source === "water" ? "Água" : x.name || drinkType(x).label,
+          value: `${nf(x.v)} ml`,
+          note: x.source === "water" ? undefined : drinkType(x).label,
+        })),
       ...d.urine
         .filter((x) => inB(b, x.at))
         .map((x) => ({
@@ -168,6 +174,17 @@ export function ClientHealthHub({
 
   const m = useMemo(() => {
     const liquids = aggregate(buckets, d.liquids, (x) => x.v);
+    // Cada tipo de líquido em sua cor (empilhado na barra de líquidos).
+    const liqParts = DRINK_TYPES.map((t) => ({
+      key: t.key,
+      label: t.label,
+      color: t.color,
+      values: aggregate(
+        buckets,
+        d.liquids.filter((x) => drinkType(x).key === t.key),
+        (x) => x.v,
+      ),
+    })).filter((p) => p.values.some((v) => v > 0));
     const urine = aggregate(buckets, d.urine);
     const urineMl = aggregate(buckets, d.urine, (x) => x.ml ?? 0);
     const caf = aggregate(buckets, d.caffeine, (x) => x.mg);
@@ -182,7 +199,7 @@ export function ClientHealthHub({
     const sleepSum = aggregate(buckets, d.sleep, (x) => x.hours);
     const sleepN = aggregate(buckets, d.sleep);
     const sleep = sleepSum.map((v, i) => (sleepN[i] ? Math.round((v / sleepN[i]) * 10) / 10 : 0));
-    return { liquids, urine, urineMl, caf, lac, sym, sleep };
+    return { liquids, liqParts, urine, urineMl, caf, lac, sym, sleep };
   }, [buckets, d]);
 
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -277,6 +294,7 @@ export function ClientHealthHub({
       color: "#0ea5e9",
       unit: "ml",
       values: m.liquids,
+      parts: m.liqParts,
       type: "bar",
       axis: "a",
       agg: "sum",
