@@ -93,6 +93,7 @@ export const drinkPresets: DrinkPreset[] = [
   d("refrigerante", "Refrigerante", "Refrigerante tipo laranja", 350, "refrigerante de laranja"),
   d("refrigerante", "Refrigerante", "Coca-Cola", 350, "coca-cola"),
   d("refrigerante", "Refrigerante", "Guaraná Antarctica", 350, "guaraná antarctica"),
+  d("refrigerante", "Refrigerante", "Guaraná Antarctica Zero Açúcar", 350, "guaraná antarctica zero"),
   d("refrigerante", "Refrigerante", "Guaraná regional (Baré, Tuchaua)", 350, "guaraná regional"),
   d("refrigerante", "Refrigerante", "Fanta Laranja", 350, "fanta laranja"),
   d("refrigerante", "Refrigerante", "Fanta Uva", 350, "fanta uva"),

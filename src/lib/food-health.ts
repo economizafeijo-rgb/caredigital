@@ -120,6 +120,10 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "moderacao",
     "Caseiro e grelhado é melhor; o industrializado tem mais sódio.",
   ],
+  guarana_antarctica_zero: [
+    "moderacao",
+    "Sem açúcar e sem calorias, mas com adoçante e um pouco de sódio: água continua sendo a melhor escolha.",
+  ],
   quinari_zero: [
     "moderacao",
     "Sem açúcar e sem calorias, mas com adoçantes artificiais: água é a melhor escolha.",
@@ -215,6 +219,7 @@ const swaps: Record<string, string[]> = {
   margarina: ["azeite"],
   refrigerante_zero: ["agua_coco", "suco_maracuja"],
   quinari_zero: ["agua_coco", "suco_maracuja"],
+  guarana_antarctica_zero: ["agua_coco", "suco_maracuja"],
   peixe_frito: ["peixe", "tilapia"],
   peixe_frito_empanado: ["peixe_frito_simples", "peixe"],
   peixe_frito_simples: ["peixe", "tilapia"],

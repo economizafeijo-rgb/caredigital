@@ -171,6 +171,7 @@ export const sodiumPer100: Record<string, number> = {
   nescafe_leite_lata: 29,
   ninho_integral_preparado: 49,
   quinari_zero: 17,
+  guarana_antarctica_zero: 15,
   cafe_leite_po: 45,
   biscoito_doce: 290,
   biscoito_recheado: 190,

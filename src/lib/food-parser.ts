@@ -193,6 +193,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   lombo_assado: [0, 0, 8, 1, 400],
   refrigerante_zero: [0, 0, 3, 0, 5],
   quinari_zero: [0, 0, 0, 0, 0],
+  guarana_antarctica_zero: [0, 0, 0, 0, 0],
   frango_assado: [0, 40, 12, 1.1, 240],
   pato_assado: [0, 23, 12, 2.7, 252],
   pato_assado_pele: [0, 63, 11, 2.7, 204],
@@ -496,6 +497,7 @@ const aliases: Array<[RegExp, string]> = [
   [/feij[aã]o[- ]preto/, "feijao_preto"],
   [/suco( natural)? de goiaba/, "suco_goiaba"],
   [/quinari_zero/, "quinari_zero"],
+  [/guarana_antarctica_zero/, "guarana_antarctica_zero"],
   [/refrigerante_zero/, "refrigerante_zero"],
   [/cerveja skol|\bskol\b/, "cerveja_skol"],
   [/cerveja amstel|\bamstel\b/, "cerveja_amstel"],
@@ -923,6 +925,7 @@ const defaultPortion: Record<string, number> = {
   cha_preto: 200,
   suco_uva: 250,
   quinari_zero: 350,
+  guarana_antarctica_zero: 350,
   frango_assado: 150,
   pato_assado: 150,
   pato_assado_pele: 150,
@@ -1091,6 +1094,10 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     .replace(
       /(guaran[aá] )?quinari( guaran[aá])?( zero| 0| diet| sem a[cç][uú]car)+/g,
       "quinari_zero",
+    )
+    .replace(
+      /(guaran[aá] antarctica|guaran[aá] ant[aá]rtica|antarctica)( zero| 0| diet| sem a[cç][uú]car| zero a[cç][uú]car| 0 a[cç][uú]car)+/g,
+      "guarana_antarctica_zero",
     )
     .replace(
       /(refrigerante|refri|coca(-| )?cola|coca|guaran[aá])( zero| 0| diet| light| sem a[cç][uú]car| zero a[cç][uú]car| 0 a[cç][uú]car)+/g,
