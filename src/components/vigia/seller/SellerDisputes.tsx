@@ -252,7 +252,7 @@ export function SellerDisputes({ vendor, onChanged }: { vendor: Vendor; onChange
                           : undefined
                       }
                     >
-                      <input
+                      <input autoComplete="off"
                         type="radio"
                         name="resolucao"
                         className="mt-1"
@@ -269,7 +269,7 @@ export function SellerDisputes({ vendor, onChanged }: { vendor: Vendor; onChange
                 {resolution === "reembolso_parcial" && (
                   <label className="text-[13px] font-semibold">
                     Valor a devolver (R$)
-                    <input
+                    <input autoComplete="off"
                       className={inputCls}
                       inputMode="decimal"
                       value={partial}

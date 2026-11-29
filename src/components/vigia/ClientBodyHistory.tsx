@@ -230,7 +230,7 @@ export function ClientBodyHistory({ patientId, ownerId, currentWeight, height }:
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <label className="text-xs">
               Data
-              <input
+              <input autoComplete="off"
                 type="date"
                 max={acreDateKey()}
                 value={date}
@@ -240,7 +240,7 @@ export function ClientBodyHistory({ patientId, ownerId, currentWeight, height }:
             </label>
             <label className="text-xs">
               Peso (kg)
-              <input
+              <input autoComplete="off"
                 inputMode="decimal"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}

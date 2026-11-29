@@ -113,7 +113,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
       <div className="grid gap-2.5 sm:grid-cols-6">
         <label className={`${lab} sm:col-span-3`}>
           Nome da loja
-          <input
+          <input autoComplete="off"
             className={field}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -133,7 +133,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
         </div>
         <label className={`${lab} sm:col-span-2`}>
           WhatsApp da loja
-          <input
+          <input autoComplete="off"
             className={field}
             inputMode="tel"
             value={phone}
@@ -143,7 +143,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
         </label>
         <label className={`${lab} sm:col-span-2`}>
           Cidade
-          <input
+          <input autoComplete="off"
             className={field}
             value={city}
             onChange={(e) => setCity(e.target.value)}
@@ -152,7 +152,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
         </label>
         <label className={`${lab} sm:col-span-2`}>
           Endereço (opcional)
-          <input
+          <input autoComplete="off"
             className={field}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
@@ -175,7 +175,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
         <legend className="px-1 text-xs font-bold">Como o cliente recebe</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className={chip(pickup)}>
-            <input
+            <input autoComplete="off"
               type="checkbox"
               checked={pickup}
               onChange={(e) => setPickup(e.target.checked)}
@@ -189,7 +189,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
             <Store size={14} /> Retirada na loja
           </label>
           <label className={chip(delivery)}>
-            <input
+            <input autoComplete="off"
               type="checkbox"
               checked={delivery}
               onChange={(e) => setDelivery(e.target.checked)}
@@ -207,7 +207,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
           <div className="grid gap-2.5 sm:grid-cols-3">
             <label className={lab}>
               Taxa de entrega (R$)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="decimal"
                 value={fee}
@@ -217,7 +217,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
             </label>
             <label className={lab}>
               Frete grátis a partir de (R$)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="decimal"
                 value={freeFrom}
@@ -227,7 +227,7 @@ export function LojistaSignup({ onCreated }: { onCreated: () => void }) {
             </label>
             <label className={lab}>
               Área atendida
-              <input
+              <input autoComplete="off"
                 className={field}
                 value={area}
                 onChange={(e) => setArea(e.target.value)}

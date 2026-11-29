@@ -252,7 +252,7 @@ export function CareTaskResolutionPanel({
           {action === "remarcado" && (
             <label className="mt-2 block text-[11px] font-bold text-foreground">
               Novo horário (Acre)
-              <input
+              <input autoComplete="off"
                 type="time"
                 required
                 value={time}

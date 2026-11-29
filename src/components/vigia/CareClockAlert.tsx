@@ -388,7 +388,7 @@ export function CareClockAlert({
                     <div className="care-clock-delay-options">
                       {["10", "20", "30", "custom"].map((value) => (
                         <label key={value}>
-                          <input
+                          <input autoComplete="off"
                             type="radio"
                             name="care-delay"
                             value={value}
@@ -402,7 +402,7 @@ export function CareClockAlert({
                     {delay === "custom" && (
                       <label className="care-clock-field">
                         Novo horário (Acre)
-                        <input
+                        <input autoComplete="off"
                           type="time"
                           required
                           value={customTime}

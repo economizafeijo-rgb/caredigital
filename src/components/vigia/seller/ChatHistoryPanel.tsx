@@ -153,7 +153,7 @@ export function ChatHistoryPanel({
               size={14}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input
+            <input autoComplete="off"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={

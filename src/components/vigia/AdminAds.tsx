@@ -219,7 +219,7 @@ export function AdminAds() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-semibold sm:col-span-2">
               Título
-              <input
+              <input autoComplete="off"
                 value={draft.title}
                 maxLength={80}
                 onChange={(e) => set({ title: e.target.value })}
@@ -229,7 +229,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold sm:col-span-2">
               Texto de apoio
-              <input
+              <input autoComplete="off"
                 value={draft.subtitle ?? ""}
                 maxLength={160}
                 onChange={(e) => set({ subtitle: e.target.value })}
@@ -268,7 +268,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold">
               Botão
-              <input
+              <input autoComplete="off"
                 value={draft.cta_label ?? ""}
                 maxLength={30}
                 onChange={(e) => set({ cta_label: e.target.value })}
@@ -277,7 +277,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold">
               Link do botão
-              <input
+              <input autoComplete="off"
                 value={draft.link_url ?? ""}
                 onChange={(e) => set({ link_url: e.target.value })}
                 className={field}
@@ -286,7 +286,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold sm:col-span-2">
               Imagem (endereço)
-              <input
+              <input autoComplete="off"
                 value={draft.image_url ?? ""}
                 onChange={(e) => set({ image_url: e.target.value })}
                 className={field}
@@ -295,7 +295,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold">
               Início
-              <input
+              <input autoComplete="off"
                 type="date"
                 value={draft.starts_on ?? ""}
                 onChange={(e) => set({ starts_on: e.target.value || null })}
@@ -304,7 +304,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold">
               Fim
-              <input
+              <input autoComplete="off"
                 type="date"
                 value={draft.ends_on ?? ""}
                 onChange={(e) => set({ ends_on: e.target.value || null })}
@@ -313,7 +313,7 @@ export function AdminAds() {
             </label>
             <label className="text-xs font-semibold">
               Prioridade (0–100)
-              <input
+              <input autoComplete="off"
                 type="number"
                 min={0}
                 max={100}
@@ -323,7 +323,7 @@ export function AdminAds() {
               />
             </label>
             <label className="flex items-center gap-2 self-end rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-semibold">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 checked={draft.active}
                 onChange={(e) => set({ active: e.target.checked })}

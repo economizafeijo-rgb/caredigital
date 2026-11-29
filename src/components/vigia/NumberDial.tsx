@@ -85,7 +85,7 @@ export function NumberDial({
         </button>
         <div className="min-w-0 flex-1 text-center">
           {typing ? (
-            <input
+            <input autoComplete="off"
               autoFocus
               inputMode="decimal"
               value={draft}
@@ -129,7 +129,7 @@ export function NumberDial({
           <Plus size={20} />
         </button>
       </div>
-      <input
+      <input autoComplete="off"
         type="range"
         min={min}
         max={max}

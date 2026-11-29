@@ -230,7 +230,7 @@ export function ClientBeverageTracker({
                 size={14}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <input autoComplete="off"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -379,7 +379,7 @@ export function ClientBeverageTracker({
 
           <label className="block text-xs font-semibold text-foreground">
             Nome da bebida
-            <input
+            <input autoComplete="off"
               className="field mt-1 w-full"
               type="text"
               maxLength={100}
@@ -407,7 +407,7 @@ export function ClientBeverageTracker({
               </button>
               <label className="flex items-baseline gap-1">
                 <span className="sr-only">Volume em ml</span>
-                <input
+                <input autoComplete="off"
                   type="number"
                   min={10}
                   max={1500}
@@ -451,7 +451,7 @@ export function ClientBeverageTracker({
           {kind !== "agua" && (
             <label className="block text-xs font-semibold text-foreground">
               Observações (opcional)
-              <input
+              <input autoComplete="off"
                 className="field mt-1 w-full"
                 type="text"
                 maxLength={300}

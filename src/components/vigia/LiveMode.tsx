@@ -1539,7 +1539,7 @@ function LiveDashboard({
                 </div>
                 {customOpen && (
                   <div className="mt-2 flex gap-1.5">
-                    <input
+                    <input autoComplete="off"
                       value={customMl}
                       onChange={(e) => setCustomMl(e.target.value.replace(/\D/g, ""))}
                       inputMode="numeric"
@@ -1627,7 +1627,7 @@ function LiveDashboard({
                   >
                     <Minus size={15} />
                   </button>
-                  <input
+                  <input autoComplete="off"
                     value={weightInput}
                     onChange={(e) => setWeightInput(e.target.value)}
                     inputMode="decimal"

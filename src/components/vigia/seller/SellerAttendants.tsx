@@ -258,7 +258,7 @@ export function SellerAttendants({
                     <label className="sr-only" htmlFor={`att-name-${a.id}`}>
                       Nome da atendente
                     </label>
-                    <input
+                    <input autoComplete="off"
                       id={`att-name-${a.id}`}
                       autoFocus
                       maxLength={40}
@@ -321,7 +321,7 @@ export function SellerAttendants({
                 <strong className="text-sm">Nova atendente</strong>
                 <label className="grid text-[13px] font-semibold">
                   Nome que os clientes veem
-                  <input
+                  <input autoComplete="off"
                     className={inputCls}
                     value={name}
                     maxLength={40}

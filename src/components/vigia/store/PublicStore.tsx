@@ -1726,7 +1726,7 @@ function VendorCheckout({
                       className={`flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[13px] ${pay === k ? "border-transparent font-semibold ring-2" : "border-border"}`}
                       style={pay === k ? { ["--tw-ring-color" as string]: accent } : undefined}
                     >
-                      <input
+                      <input autoComplete="off"
                         type="radio"
                         name="pay"
                         value={k}
@@ -1746,7 +1746,7 @@ function VendorCheckout({
               </fieldset>
               <label className="text-[13px] font-semibold">
                 Observação
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}

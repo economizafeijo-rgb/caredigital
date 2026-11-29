@@ -122,7 +122,7 @@ export function AdminModerationSettings() {
         {FIELDS.map((f) => (
           <label key={f.key} className="grid gap-1 text-xs font-semibold">
             {f.label}
-            <input
+            <input autoComplete="off"
               type="number"
               min={f.min}
               max={f.max}

@@ -1180,7 +1180,7 @@ export function ClientMedicationManager({
                 size={15}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <input autoComplete="off"
                 type="search"
                 value={libQuery}
                 onChange={(e) => setLibQuery(e.target.value)}
@@ -1302,7 +1302,7 @@ export function ClientMedicationManager({
             <div className="mt-4 grid gap-3 text-sm font-semibold">
               <label>
                 Nome
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={draft.name ?? ""}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -1312,7 +1312,7 @@ export function ClientMedicationManager({
               <div className="grid grid-cols-2 gap-3">
                 <label>
                   Dose
-                  <input
+                  <input autoComplete="off"
                     className={field}
                     value={draft.dose ?? ""}
                     onChange={(e) => setDraft({ ...draft, dose: e.target.value })}
@@ -1341,7 +1341,7 @@ export function ClientMedicationManager({
                       key={i}
                       className="inline-flex items-center rounded-xl border border-border bg-surface pl-2"
                     >
-                      <input
+                      <input autoComplete="off"
                         type="time"
                         value={t}
                         onChange={(e) => {
@@ -1432,7 +1432,7 @@ export function ClientMedicationManager({
           </label>
           <label className="mt-3 block text-xs font-semibold text-muted-foreground">
             Horário em que tomou
-            <input
+            <input autoComplete="off"
               type="time"
               value={editTake.time}
               onChange={(ev) => setEditTake({ ...editTake, time: ev.target.value })}

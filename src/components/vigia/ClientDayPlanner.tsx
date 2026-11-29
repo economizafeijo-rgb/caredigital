@@ -1777,7 +1777,7 @@ function ResolveSheet({
               </div>
               <label className="mt-2 block text-xs font-semibold text-muted-foreground">
                 Observação (opcional)
-                <input
+                <input autoComplete="off"
                   value={note}
                   onChange={(e) => setNote(e.target.value.slice(0, 280))}
                   maxLength={280}

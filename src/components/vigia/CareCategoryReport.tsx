@@ -928,7 +928,7 @@ export function CareCategoryReport({
                                     className="mt-1 block w-full rounded-lg border border-border bg-muted p-3 text-sm text-foreground"
                                   />
                                 ) : (
-                                  <input
+                                  <input autoComplete="off"
                                     value={editDescription}
                                     maxLength={100}
                                     onChange={(e) => setEditDescription(e.target.value)}
@@ -940,7 +940,7 @@ export function CareCategoryReport({
                             {selectedEvent.entryType !== "meal" && (
                               <label className="block text-xs font-semibold">
                                 Quantidade (ml)
-                                <input
+                                <input autoComplete="off"
                                   type="number"
                                   min={10}
                                   max={1500}
@@ -953,7 +953,7 @@ export function CareCategoryReport({
                             )}
                             <label className="block text-xs font-semibold">
                               Data e hora do consumo · Acre
-                              <input
+                              <input autoComplete="off"
                                 type="datetime-local"
                                 value={editAt}
                                 onChange={(e) => setEditAt(e.target.value)}

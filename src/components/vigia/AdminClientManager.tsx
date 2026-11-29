@@ -413,7 +413,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input
+            <input autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar por nome, e-mail ou telefone"
@@ -648,7 +648,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
             <div className="mt-4 grid gap-3 sm:grid-cols-2 text-sm font-semibold">
               <label className="sm:col-span-2">
                 Nome completo
-                <input
+                <input autoComplete="off"
                   className={input}
                   value={editing.full_name ?? ""}
                   onChange={(e) => setEditing({ ...editing, full_name: e.target.value })}
@@ -665,7 +665,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
               </label>
               <label>
                 Telefone
-                <input
+                <input autoComplete="off"
                   className={input}
                   value={editing.phone ?? ""}
                   onChange={(e) =>
@@ -676,7 +676,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
               </label>
               <label>
                 Nascimento
-                <input
+                <input autoComplete="off"
                   type="date"
                   className={input}
                   value={editing.birth_date ?? ""}
@@ -700,7 +700,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
               </label>
               <label>
                 Peso (kg)
-                <input
+                <input autoComplete="off"
                   inputMode="decimal"
                   className={input}
                   value={editing.weight_kg ?? ""}
@@ -711,7 +711,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
               </label>
               <label>
                 Altura (cm)
-                <input
+                <input autoComplete="off"
                   inputMode="numeric"
                   className={input}
                   value={editing.height_cm ?? ""}
@@ -751,7 +751,7 @@ export function AdminClientManager({ ownerId }: { ownerId: string }) {
                   <label className="sm:col-span-2">
                     Validade da licença
                     <div className="mt-1 flex flex-wrap gap-2">
-                      <input
+                      <input autoComplete="off"
                         type="date"
                         className="h-11 flex-1 rounded-xl border border-border bg-surface px-3"
                         value={editing.license_expires_on ?? ""}
@@ -1198,7 +1198,7 @@ export function LicenseKeyPanel({
             </label>
             <label>
               Quantidade
-              <input
+              <input autoComplete="off"
                 type="number"
                 min={1}
                 max={20}
@@ -1224,7 +1224,7 @@ export function LicenseKeyPanel({
             </label>
             <label>
               Observação
-              <input
+              <input autoComplete="off"
                 className={field}
                 value={note}
                 maxLength={120}

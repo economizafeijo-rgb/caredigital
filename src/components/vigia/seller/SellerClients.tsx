@@ -262,7 +262,7 @@ export function SellerClients({
                 size={15}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <input autoComplete="off"
                 className={`${inputCls} pl-9`}
                 placeholder="Buscar por nome, telefone, e-mail ou CPF"
                 value={query}
@@ -340,7 +340,7 @@ export function SellerClients({
                     <span className="flex items-center gap-1.5">
                       <Phone size={13} /> Telefone / WhatsApp
                     </span>
-                    <input
+                    <input autoComplete="off"
                       className={inputCls}
                       inputMode="tel"
                       placeholder="(68) 99999-9999"
@@ -350,7 +350,7 @@ export function SellerClients({
                   </label>
                   <label className="grid gap-1.5 text-[13px] font-semibold">
                     CPF
-                    <input
+                    <input autoComplete="off"
                       className={inputCls}
                       inputMode="numeric"
                       placeholder="000.000.000-00"
@@ -375,7 +375,7 @@ export function SellerClients({
                   <span className="flex items-center gap-1.5">
                     <MapPin size={13} /> Endereço de entrega
                   </span>
-                  <input
+                  <input autoComplete="off"
                     className={inputCls}
                     maxLength={200}
                     value={draft.address}

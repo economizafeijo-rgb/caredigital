@@ -467,7 +467,7 @@ export function ClientHealthHub({
           </button>
           <label className="flex items-center gap-1.5 border border-border px-2 py-1.5 font-semibold">
             Ver um dia
-            <input
+            <input autoComplete="off"
               type="date"
               value={focusDay ?? ""}
               max={todayKey}

@@ -1638,7 +1638,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
             <div className="mt-4 grid gap-3 text-sm">
               <label className="font-semibold">
                 Nome
-                <input
+                <input autoComplete="off"
                   value={editing.name ?? ""}
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                   className="mt-1 block h-11 w-full rounded-xl border border-border bg-surface px-3"
@@ -1648,7 +1648,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
               <div className="grid grid-cols-2 gap-3">
                 <label className="font-semibold">
                   Dose
-                  <input
+                  <input autoComplete="off"
                     inputMode="decimal"
                     value={editing.dose ?? ""}
                     onChange={(e) =>
@@ -1676,7 +1676,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                       key={index}
                       className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface pl-2"
                     >
-                      <input
+                      <input autoComplete="off"
                         type="time"
                         value={time}
                         onChange={(e) => {
@@ -1715,7 +1715,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                 </div>
               </div>
               <label className="flex items-center gap-2 font-semibold">
-                <input
+                <input autoComplete="off"
                   type="checkbox"
                   checked={Boolean(editing.with_food)}
                   onChange={(e) => setEditing({ ...editing, with_food: e.target.checked })}

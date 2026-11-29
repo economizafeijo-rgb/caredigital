@@ -177,7 +177,7 @@ export function HydrationPersonalPlan({
         <div className="grid grid-cols-2 gap-2.5">
           <label className="text-xs font-semibold">
             Idade (anos)
-            <input
+            <input autoComplete="off"
               type="number"
               min={18}
               max={110}
@@ -189,7 +189,7 @@ export function HydrationPersonalPlan({
           </label>
           <label className="text-xs font-semibold">
             Peso atual (kg)
-            <input
+            <input autoComplete="off"
               type="number"
               min={30}
               max={250}
@@ -202,7 +202,7 @@ export function HydrationPersonalPlan({
           </label>
           <label className="text-xs font-semibold">
             Treino hoje (min)
-            <input
+            <input autoComplete="off"
               type="number"
               min={0}
               max={480}
@@ -240,7 +240,7 @@ export function HydrationPersonalPlan({
             />
           </label>
           <label className="col-span-2 flex items-start gap-2 rounded-lg bg-muted/60 p-2.5 text-xs">
-            <input
+            <input autoComplete="off"
               type="checkbox"
               checked={p.restrictions}
               onChange={(e) => change({ restrictions: e.target.checked })}

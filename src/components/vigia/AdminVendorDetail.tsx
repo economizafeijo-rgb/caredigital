@@ -835,7 +835,7 @@ export function AdminVendorDetail({
                   </div>
                   <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted">
                     <ImagePlus size={14} /> {vendor.logo_url ? "Trocar logo" : "Enviar logo"}
-                    <input
+                    <input autoComplete="off"
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
@@ -869,7 +869,7 @@ export function AdminVendorDetail({
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-[13px] font-semibold">
                       Nome da loja
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         value={idf.name}
                         onChange={(e) => setIdf({ ...idf, name: e.target.value })}
@@ -879,7 +879,7 @@ export function AdminVendorDetail({
                     </label>
                     <label className="text-[13px] font-semibold">
                       Endereço da loja (link)
-                      <input
+                      <input autoComplete="off"
                         className={`${field} font-mono`}
                         value={idf.slug}
                         onChange={(e) =>
@@ -898,14 +898,14 @@ export function AdminVendorDetail({
                     <label className="text-[13px] font-semibold">
                       Cor da loja
                       <span className="mt-1 flex items-center gap-2">
-                        <input
+                        <input autoComplete="off"
                           type="color"
                           aria-label="Escolher cor"
                           value={idf.accent}
                           onChange={(e) => setIdf({ ...idf, accent: e.target.value })}
                           className="h-10 w-12 cursor-pointer rounded-lg border border-border bg-surface p-1"
                         />
-                        <input
+                        <input autoComplete="off"
                           className={`${field} mt-0 font-mono`}
                           value={idf.accent}
                           onChange={(e) => setIdf({ ...idf, accent: e.target.value })}
@@ -915,7 +915,7 @@ export function AdminVendorDetail({
                     </label>
                     <label className="text-[13px] font-semibold">
                       Cidade
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         value={idf.city}
                         onChange={(e) => setIdf({ ...idf, city: e.target.value })}
@@ -923,7 +923,7 @@ export function AdminVendorDetail({
                     </label>
                     <label className="text-[13px] font-semibold">
                       WhatsApp (com DDD)
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         inputMode="tel"
                         value={idf.phone}
@@ -932,7 +932,7 @@ export function AdminVendorDetail({
                     </label>
                     <label className="text-[13px] font-semibold">
                       Horário de atendimento
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         value={idf.opening}
                         onChange={(e) => setIdf({ ...idf, opening: e.target.value })}
@@ -952,7 +952,7 @@ export function AdminVendorDetail({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted">
                       <ImagePlus size={14} /> {busy === "identity" ? "Enviando…" : "Trocar banner"}
-                      <input
+                      <input autoComplete="off"
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         className="sr-only"
@@ -1115,7 +1115,7 @@ export function AdminVendorDetail({
                     </div>
                     <label className="text-[13px] font-semibold">
                       Mensalidade (R$)
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         inputMode="decimal"
                         value={fee}
@@ -1124,7 +1124,7 @@ export function AdminVendorDetail({
                     </label>
                     <label className="text-[13px] font-semibold">
                       Comissão (%)
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         inputMode="decimal"
                         value={bps}
@@ -1133,7 +1133,7 @@ export function AdminVendorDetail({
                     </label>
                     <label className="text-[13px] font-semibold">
                       Destaque na home até
-                      <input
+                      <input autoComplete="off"
                         type="date"
                         className={field}
                         value={featured}
@@ -1142,7 +1142,7 @@ export function AdminVendorDetail({
                     </label>
                   </div>
                   <label className="flex items-center gap-2 text-sm font-semibold">
-                    <input
+                    <input autoComplete="off"
                       type="checkbox"
                       checked={verified}
                       onChange={(e) => setVerified(e.target.checked)}
@@ -1188,7 +1188,7 @@ export function AdminVendorDetail({
                     <div className="mt-3 grid gap-2 sm:max-w-md">
                       <label className="text-[13px] font-semibold">
                         Digite <strong>{vendor.name}</strong> para confirmar
-                        <input
+                        <input autoComplete="off"
                           className={field}
                           value={delName}
                           onChange={(e) => setDelName(e.target.value)}
@@ -1320,7 +1320,7 @@ export function AdminVendorDetail({
                       </p>
                       <label className="text-xs font-semibold">
                         Nome do responsável
-                        <input
+                        <input autoComplete="off"
                           value={nName}
                           onChange={(e) => setNName(e.target.value)}
                           className={field}

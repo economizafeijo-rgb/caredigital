@@ -837,7 +837,7 @@ export function ClientQuickIntake({
                           />
                           <label className="text-xs font-semibold">
                             Nome da bebida
-                            <input
+                            <input autoComplete="off"
                               type="text"
                               className="field mt-1 w-full"
                               maxLength={100}
@@ -982,7 +982,7 @@ export function ClientQuickIntake({
                                 </button>
                                 <label className="flex items-baseline gap-1">
                                   <span className="sr-only">Quantidade consumida em ml</span>
-                                  <input
+                                  <input autoComplete="off"
                                     type="number"
                                     min={10}
                                     max={1500}
@@ -1031,7 +1031,7 @@ export function ClientQuickIntake({
                       {!isFood && !isWater && (
                         <label className="text-xs font-semibold">
                           Quantidade consumida (ml)
-                          <input
+                          <input autoComplete="off"
                             type="number"
                             min={10}
                             max={1500}
@@ -1064,7 +1064,7 @@ export function ClientQuickIntake({
                       <div className="min-w-0 max-w-full overflow-hidden border border-border/70 bg-card/80 p-3 space-y-2 text-foreground">
                         <label className="block min-w-0 max-w-full text-xs font-semibold">
                           Data e hora do consumo · horário do Acre (UTC−5)
-                          <input
+                          <input autoComplete="off"
                             type="datetime-local"
                             required
                             value={consumedAt}

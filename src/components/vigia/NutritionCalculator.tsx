@@ -534,7 +534,7 @@ export function NutritionCalculator({
               size={15}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input
+            <input autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               type="search"
@@ -618,7 +618,7 @@ export function NutritionCalculator({
                 Novo alimento{" "}
                 <span className="font-normal text-muted-foreground">· só você vê</span>
               </p>
-              <input
+              <input autoComplete="off"
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 maxLength={80}
@@ -646,7 +646,7 @@ export function NutritionCalculator({
                 </label>
                 <label className="font-semibold">
                   Valores por porção de (g)
-                  <input
+                  <input autoComplete="off"
                     inputMode="decimal"
                     value={draft.base}
                     onChange={(e) => setDraft({ ...draft, base: e.target.value })}
@@ -666,7 +666,7 @@ export function NutritionCalculator({
                 ).map(([k, l]) => (
                   <label key={k} className="font-semibold">
                     {l}
-                    <input
+                    <input autoComplete="off"
                       inputMode="decimal"
                       value={draft[k]}
                       onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
@@ -802,7 +802,7 @@ export function NutritionCalculator({
               <label className="sr-only" htmlFor="nv-calc-qty">
                 Quantidade
               </label>
-              <input
+              <input autoComplete="off"
                 id="nv-calc-qty"
                 inputMode="decimal"
                 value={qty}
@@ -829,7 +829,7 @@ export function NutritionCalculator({
               </span>
             </div>
           </div>
-          <input
+          <input autoComplete="off"
             type="range"
             min={5}
             max={600}

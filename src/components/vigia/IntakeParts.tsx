@@ -231,7 +231,7 @@ export function SidePanel({
       >
         <label className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-2 text-[11px] font-semibold text-muted-foreground">
           Quando · Acre (UTC−5)
-          <input
+          <input autoComplete="off"
             type="datetime-local"
             required
             value={consumedAt}

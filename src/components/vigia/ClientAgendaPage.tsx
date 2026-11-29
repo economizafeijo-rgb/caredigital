@@ -308,7 +308,7 @@ export function ClientAgendaPage({
               size={15}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input
+            <input autoComplete="off"
               aria-label="Pesquisar cuidado programado"
               type="search"
               value={query}

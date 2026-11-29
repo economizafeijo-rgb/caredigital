@@ -134,7 +134,7 @@ export function SportsNutritionLibrary() {
 
                 <Panel title="Estimativa de proteína pelo peso">
                   <Field label="Peso corporal em kg">
-                    <input
+                    <input autoComplete="off"
                       type="number"
                       inputMode="decimal"
                       min="1"

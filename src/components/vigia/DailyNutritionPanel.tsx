@@ -499,7 +499,7 @@ export function DailyNutritionPanel({
                 <label key={i} className="grid grid-cols-[1fr_6.5rem] items-center gap-3 text-sm">
                   <span className="min-w-0 truncate font-semibold">{food.name.split(",")[0]}</span>
                   <span className="flex items-center gap-1">
-                    <input
+                    <input autoComplete="off"
                       autoFocus={i === 0}
                       type="number"
                       inputMode="decimal"

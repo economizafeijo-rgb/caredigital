@@ -201,7 +201,7 @@ function Picker({
     <label className="grid gap-1 text-[11px] font-bold" style={{ color: tone }}>
       {title}
       {kind === "semana" && (
-        <input
+        <input autoComplete="off"
           type="date"
           className={field}
           value={value}
@@ -209,7 +209,7 @@ function Picker({
         />
       )}
       {kind === "mes" && (
-        <input
+        <input autoComplete="off"
           type="month"
           className={field}
           value={value.slice(0, 7)}
@@ -217,7 +217,7 @@ function Picker({
         />
       )}
       {kind === "ano" && (
-        <input
+        <input autoComplete="off"
           type="number"
           className={field}
           min={2000}

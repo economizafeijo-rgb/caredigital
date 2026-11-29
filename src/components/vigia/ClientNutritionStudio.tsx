@@ -477,7 +477,7 @@ export function ClientNutritionStudio({ patientId, ownerId, onLogged }: Props) {
         <div className="nv-rise grid gap-3 rounded-2xl border border-border bg-card p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="grid gap-3">
             <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 className="mt-0.5 size-4 accent-emerald-600"
                 checked={sensitive}
@@ -497,7 +497,7 @@ export function ClientNutritionStudio({ patientId, ownerId, onLogged }: Props) {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <label className="text-xs font-semibold">
                 Peso (kg)
-                <input
+                <input autoComplete="off"
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   inputMode="decimal"
@@ -515,7 +515,7 @@ export function ClientNutritionStudio({ patientId, ownerId, onLogged }: Props) {
               ).map(([k, l]) => (
                 <label key={k} className="text-xs font-semibold">
                   {l}
-                  <input
+                  <input autoComplete="off"
                     value={macroTargets[k]}
                     onChange={(e) => setMacroTargets({ ...macroTargets, [k]: e.target.value })}
                     inputMode="decimal"
@@ -740,7 +740,7 @@ export function ClientNutritionStudio({ patientId, ownerId, onLogged }: Props) {
                     size={15}
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
-                  <input
+                  <input autoComplete="off"
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}

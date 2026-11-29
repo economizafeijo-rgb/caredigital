@@ -310,7 +310,7 @@ export function Checkout({ onClose }: { onClose: () => void }) {
               </label>
               <label className="text-xs font-semibold">
                 Observações (opcional)
-                <input className={input} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                <input autoComplete="off" className={input} value={notes} onChange={(e) => setNotes(e.target.value)} />
               </label>
             </div>
             <div className="grid content-start gap-3">

@@ -623,7 +623,7 @@ export function PatientActivityHistory({
               size={16}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input
+            <input autoComplete="off"
               type="search"
               value={filters.query}
               onChange={(event) => setFilter({ query: event.target.value })}
@@ -1042,7 +1042,7 @@ export function PatientActivityHistory({
                     >
                       <label className="block text-[11px] font-semibold text-foreground">
                         Quantidade correta (ml)
-                        <input
+                        <input autoComplete="off"
                           type="number"
                           min={10}
                           max={1500}

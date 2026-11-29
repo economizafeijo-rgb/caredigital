@@ -639,7 +639,7 @@ export function ClientWeightPage({
                     size={15}
                     className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
-                  <input
+                  <input autoComplete="off"
                     type="date"
                     max={acreDateKey()}
                     value={date}
@@ -841,7 +841,7 @@ export function ClientWeightPage({
                                 <span className="pb-2 text-xs font-semibold">{label}</span>
                                 <label className="text-[11px] font-semibold">
                                   Peso (kg)
-                                  <input
+                                  <input autoComplete="off"
                                     inputMode="decimal"
                                     aria-label={`Novo peso de ${label}`}
                                     value={editing.weight}
@@ -853,7 +853,7 @@ export function ClientWeightPage({
                                 </label>
                                 <label className="text-[11px] font-semibold">
                                   Altura (cm)
-                                  <input
+                                  <input autoComplete="off"
                                     inputMode="numeric"
                                     aria-label={`Nova altura de ${label}`}
                                     value={editing.height}

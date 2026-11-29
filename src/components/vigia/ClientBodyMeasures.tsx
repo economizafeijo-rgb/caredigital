@@ -483,7 +483,7 @@ export function ClientBodyMeasures({
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-semibold">
               Data
-              <input
+              <input autoComplete="off"
                 type="date"
                 max={today()}
                 value={extra.date}
@@ -493,7 +493,7 @@ export function ClientBodyMeasures({
             </label>
             <label className="text-xs font-semibold">
               Objetivo (opcional)
-              <input
+              <input autoComplete="off"
                 value={extra.goal}
                 maxLength={60}
                 onChange={(e) => setExtra({ ...extra, goal: e.target.value })}
@@ -503,7 +503,7 @@ export function ClientBodyMeasures({
             </label>
             <label className="text-xs font-semibold">
               % de gordura (se souber)
-              <input
+              <input autoComplete="off"
                 inputMode="decimal"
                 value={extra.fat}
                 onChange={(e) => setExtra({ ...extra, fat: e.target.value })}
@@ -524,7 +524,7 @@ export function ClientBodyMeasures({
                   >
                     {m.label}
                     <span className="relative mt-1 block">
-                      <input
+                      <input autoComplete="off"
                         inputMode="decimal"
                         value={form[m.key]}
                         onChange={(e) => setForm({ ...form, [m.key]: e.target.value })}
@@ -542,7 +542,7 @@ export function ClientBodyMeasures({
           ))}
           <label className="mt-3 block text-xs font-semibold">
             Observação
-            <input
+            <input autoComplete="off"
               value={extra.notes}
               maxLength={280}
               onChange={(e) => setExtra({ ...extra, notes: e.target.value })}

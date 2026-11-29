@@ -318,7 +318,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-[13px] font-semibold">
                 Código
-                <input
+                <input autoComplete="off"
                   className={`${field} uppercase`}
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: normalizeCode(e.target.value) })}
@@ -340,7 +340,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 {form.kind === "percent" ? "Percentual" : "Valor (R$)"}
-                <input
+                <input autoComplete="off"
                   className={field}
                   inputMode="decimal"
                   value={form.value}
@@ -349,7 +349,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 Pedido mínimo (R$)
-                <input
+                <input autoComplete="off"
                   className={field}
                   inputMode="decimal"
                   value={form.minOrder}
@@ -359,7 +359,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 Início
-                <input
+                <input autoComplete="off"
                   type="date"
                   className={field}
                   value={form.startDate}
@@ -368,7 +368,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 Fim
-                <input
+                <input autoComplete="off"
                   type="date"
                   className={field}
                   value={form.endDate}
@@ -377,7 +377,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 Limite de usos total
-                <input
+                <input autoComplete="off"
                   className={field}
                   inputMode="numeric"
                   value={form.maxUses}
@@ -387,7 +387,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 Usos por cliente
-                <input
+                <input autoComplete="off"
                   className={field}
                   inputMode="numeric"
                   value={form.perCustomer}
@@ -398,7 +398,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
             <fieldset className="grid gap-2 text-[13px] font-semibold">
               <legend className="mb-1">Vale para</legend>
               <label className="flex items-center gap-2 font-normal">
-                <input
+                <input autoComplete="off"
                   type="radio"
                   checked={form.scope === "loja"}
                   onChange={() => setForm({ ...form, scope: "loja", productIds: [] })}
@@ -406,7 +406,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
                 Toda a loja
               </label>
               <label className="flex items-center gap-2 font-normal">
-                <input
+                <input autoComplete="off"
                   type="radio"
                   checked={form.scope === "produtos"}
                   onChange={() => setForm({ ...form, scope: "produtos" })}
@@ -502,7 +502,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-[13px] font-semibold">
                 Nome
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={promoName}
                   onChange={(e) => setPromoName(e.target.value)}
@@ -525,7 +525,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               </label>
               <label className="text-[13px] font-semibold">
                 Percentual (%)
-                <input
+                <input autoComplete="off"
                   className={field}
                   inputMode="numeric"
                   value={promoPercent}
@@ -535,7 +535,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-[13px] font-semibold">
                   Início
-                  <input
+                  <input autoComplete="off"
                     type="date"
                     className={field}
                     value={promoStart}
@@ -544,7 +544,7 @@ export function SellerPromotions({ vendor }: { vendor: Vendor }) {
                 </label>
                 <label className="text-[13px] font-semibold">
                   Fim
-                  <input
+                  <input autoComplete="off"
                     type="date"
                     className={field}
                     value={promoEnd}
@@ -666,7 +666,7 @@ function ProductPicker({
       {products.map((p) => (
         <li key={p.id}>
           <label className="flex items-center gap-2 rounded-md px-2 py-1 text-sm font-normal hover:bg-muted">
-            <input
+            <input autoComplete="off"
               type="checkbox"
               checked={selected.includes(p.id)}
               onChange={(e) =>

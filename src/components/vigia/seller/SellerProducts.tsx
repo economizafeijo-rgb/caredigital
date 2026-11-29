@@ -304,7 +304,7 @@ export function SellerProducts({
             size={15}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
-          <input
+          <input autoComplete="off"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar produto ou código"
@@ -586,7 +586,7 @@ export function SellerProducts({
                 <div className="grid gap-1.5 text-xs">
                   <label className={`${btn.ghost} cursor-pointer`}>
                     <ImagePlus size={14} /> Enviar foto
-                    <input
+                    <input autoComplete="off"
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       className="sr-only"
@@ -600,7 +600,7 @@ export function SellerProducts({
               </div>
               <label className="text-[13px] font-semibold sm:col-span-2">
                 Nome
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -623,7 +623,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Código (SKU)
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   value={draft.sku}
                   onChange={(e) => setDraft({ ...draft, sku: e.target.value })}
@@ -633,7 +633,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Preço de venda
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   inputMode="decimal"
                   value={draft.price}
@@ -643,7 +643,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Preço antigo
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   inputMode="decimal"
                   value={draft.old}
@@ -653,7 +653,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Custo
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   inputMode="decimal"
                   value={draft.cost}
@@ -695,7 +695,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Estoque
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   inputMode="numeric"
                   value={draft.stock}
@@ -704,7 +704,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Avisar quando chegar a
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   inputMode="numeric"
                   value={draft.min}
@@ -713,7 +713,7 @@ export function SellerProducts({
               </label>
               <label className="text-[13px] font-semibold">
                 Limite no site (por pedido)
-                <input
+                <input autoComplete="off"
                   className={inputCls}
                   inputMode="numeric"
                   value={draft.limit}
@@ -739,7 +739,7 @@ export function SellerProducts({
                 <legend className="text-[13px] font-semibold">Cores</legend>
                 {draft.colors.map((c, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <input
+                    <input autoComplete="off"
                       type="color"
                       aria-label="Cor"
                       value={c.hex}
@@ -753,7 +753,7 @@ export function SellerProducts({
                       }
                       className="h-9 w-10 shrink-0 border border-border bg-transparent"
                     />
-                    <input
+                    <input autoComplete="off"
                       className={inputCls}
                       aria-label="Nome da cor"
                       placeholder="Nome (ex.: Preto)"
@@ -768,7 +768,7 @@ export function SellerProducts({
                         })
                       }
                     />
-                    <input
+                    <input autoComplete="off"
                       className={`${inputCls} !w-20 shrink-0`}
                       aria-label="Quantidade desta cor"
                       inputMode="numeric"
@@ -822,7 +822,7 @@ export function SellerProducts({
                 />
               </label>
               <label className="flex items-center gap-2 text-[13px] font-semibold sm:col-span-2">
-                <input
+                <input autoComplete="off"
                   type="checkbox"
                   checked={draft.active}
                   onChange={(e) => setDraft({ ...draft, active: e.target.checked })}
@@ -831,7 +831,7 @@ export function SellerProducts({
                 Mostrar na loja pública
               </label>
               <label className="flex items-center gap-2 text-[13px] font-semibold sm:col-span-2">
-                <input
+                <input autoComplete="off"
                   type="checkbox"
                   checked={draft.featured}
                   onChange={(e) => setDraft({ ...draft, featured: e.target.checked })}

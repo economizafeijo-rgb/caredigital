@@ -831,7 +831,7 @@ export function ClientHydrationTab({
             </label>
             <label className="text-[11px]">
               Idade (anos)
-              <input
+              <input autoComplete="off"
                 className="field mt-1"
                 type="number"
                 min="18"
@@ -845,7 +845,7 @@ export function ClientHydrationTab({
             </label>
             <label className="text-[11px]">
               Peso (kg)
-              <input
+              <input autoComplete="off"
                 className="field mt-1"
                 type="number"
                 min="30"
@@ -874,7 +874,7 @@ export function ClientHydrationTab({
             </label>
             <label className="text-[11px]">
               Treino habitual (min)
-              <input
+              <input autoComplete="off"
                 className="field mt-1"
                 type="number"
                 min="0"
@@ -898,7 +898,7 @@ export function ClientHydrationTab({
               />
             </label>
             <label className="col-span-2 flex gap-2 rounded-lg border border-border p-2 text-xs">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 checked={profile.fluid_restriction}
                 onChange={(e) => update({ fluid_restriction: e.target.checked })}
@@ -1133,7 +1133,7 @@ export function ClientHydrationTab({
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-9">
                         <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <span>Volume</span>
-                          <input
+                          <input autoComplete="off"
                             aria-label={`Volume de água às ${time(task.scheduled_at)} em ml`}
                             type="number"
                             min={10}

@@ -264,7 +264,7 @@ export function PartnerSignup({
           </fieldset>
           <label className={`${label} sm:col-span-2`}>
             {businessLabel}
-            <input
+            <input autoComplete="off"
               className={input}
               value={business}
               onChange={(e) => setBusiness(e.target.value)}
@@ -292,7 +292,7 @@ export function PartnerSignup({
           {type === "profissional" && (
             <label className={label}>
               Registro (CRN, CREFITO…)
-              <input
+              <input autoComplete="off"
                 className={input}
                 value={registry}
                 onChange={(e) => setRegistry(e.target.value)}
@@ -394,7 +394,7 @@ export function PartnerSignup({
             </span>
           </label>
           <label className="flex items-start gap-2 text-xs text-muted-foreground sm:col-span-2">
-            <input
+            <input autoComplete="off"
               type="checkbox"
               checked={terms}
               onChange={(e) => setTerms(e.target.checked)}

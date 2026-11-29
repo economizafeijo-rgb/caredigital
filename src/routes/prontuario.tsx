@@ -251,7 +251,7 @@ function Prontuario() {
     {confirmTask && <div className="mb-4 rounded-2xl border border-primary/30 bg-background p-4 shadow-sm" role="dialog" aria-modal="true" aria-label="Confirmar cuidado realizado">
       <div className="flex items-start gap-3"><CheckCircle2 size={22} className="shrink-0 text-primary" /><div><h2 className="font-semibold">Confirmar cuidado realizado</h2><p className="mt-1 text-sm">{confirmTask.title} · {fmt(confirmTask.scheduled_at)}</p></div></div>
       <p className="mt-3 text-sm text-muted-foreground">{confirmTask.category === "medicacao" ? "Registre como concluída somente se a medicação foi realmente administrada conforme a prescrição confirmada. Não tome dose extra para compensar um registro ausente." : "Marque concluída apenas se houve consumo de água. Para informar a quantidade, utilize a aba Água."}</p>
-      {confirmTask.category === "hidratacao" && <label className="mt-3 block text-xs">Volume consumido em ml<input className="field mt-1 w-40" type="number" min={10} max={1500} step={10} value={confirmedWaterMl} onChange={e => setConfirmedWaterMl(e.target.value)} /></label>}
+      {confirmTask.category === "hidratacao" && <label className="mt-3 block text-xs">Volume consumido em ml<input autoComplete="off" className="field mt-1 w-40" type="number" min={10} max={1500} step={10} value={confirmedWaterMl} onChange={e => setConfirmedWaterMl(e.target.value)} /></label>}
       <div className="mt-4 flex flex-wrap gap-2"><Btn type="button" disabled={savingTask} onClick={() => void confirmTaskCompletion()}>{savingTask ? "Salvando…" : "Confirmar realização"}</Btn><button type="button" disabled={savingTask} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold" onClick={() => setConfirmTask(null)}>Cancelar</button></div>
     </div>}
     {message && <div role="status" className="mb-4 rounded-xl bg-primary/10 p-3 text-sm">{message}</div>}
@@ -267,8 +267,8 @@ function Prontuario() {
             <button type="button" className="mt-4 w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold" onClick={() => setShowNewClient(!showNewClient)} aria-expanded={showNewClient}>{showNewClient ? "Fechar cadastro" : "Cadastrar outro cliente"}</button>
             {showNewClient && <form className="mt-5 space-y-3" onSubmit={(e) => void createClient(e)}>
               <h3 className="text-sm font-semibold">Novo cliente</h3>
-              <label className="block text-xs">Nome completo<input className="field mt-1" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
-              <label className="block text-xs">Data de nascimento<input className="field mt-1" type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
+              <label className="block text-xs">Nome completo<input autoComplete="off" className="field mt-1" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label>
+              <label className="block text-xs">Data de nascimento<input autoComplete="off" className="field mt-1" type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
               <label className="block text-xs">Contexto clínico (opcional)<textarea className="field mt-1" rows={3} value={condition} onChange={(e) => setCondition(e.target.value)} /></label>
               <Btn type="submit" size="lg" className="w-full"><Plus size={16} /> Salvar cliente</Btn>
             </form>}
@@ -316,18 +316,18 @@ function Prontuario() {
               {tasks.length === 0 && <div className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-3">
                 <strong className="text-sm">Calendário solicitado · 31/10 a 13/11/2026</strong>
                 <p className="mt-1 text-xs text-muted-foreground">Inclui horários de tratamento informados, seis momentos de alimentação e verificações de hidratação das 08h às 20h. Não envia notificações; não define volume de água. A etapa de continuidade de lansoprazol depende de confirmação da prescrição.</p>
-                <label className="mt-3 flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={prescriptionChecked} onChange={e => setPrescriptionChecked(e.target.checked)} /><span>Conferi a prescrição com o profissional responsável, incluindo os horários e a fase de continuidade, e autorizo registrar esta agenda.</span></label>
+                <label className="mt-3 flex items-start gap-2 text-xs"><input autoComplete="off" type="checkbox" className="mt-0.5" checked={prescriptionChecked} onChange={e => setPrescriptionChecked(e.target.checked)} /><span>Conferi a prescrição com o profissional responsável, incluindo os horários e a fase de continuidade, e autorizo registrar esta agenda.</span></label>
                 <Btn type="button" className="mt-3" disabled={!prescriptionChecked || generating} onClick={() => void generateRequestedSchedule()}>{generating ? "Criando agenda…" : "Criar agenda de 14 dias"}</Btn>
               </div>}
               <button type="button" className="mb-3 w-full rounded-lg border border-border px-3 py-2 text-sm font-semibold" onClick={() => setShowNewTask(!showNewTask)} aria-expanded={showNewTask}>{showNewTask ? "Fechar formulário" : "Adicionar atividade avulsa"}</button>
               {showNewTask && <form onSubmit={(e) => void createTask(e)} className="mb-4 grid gap-3 rounded-xl bg-foreground/5 p-3 sm:grid-cols-2">
-                <label className="text-xs">Atividade<input className="field mt-1" required value={taskTitle} maxLength={140} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Ex.: Refeição ou cuidado prescrito" /></label>
-                <label className="text-xs">Data e hora<input className="field mt-1" type="datetime-local" required value={taskDate} onChange={(e) => setTaskDate(e.target.value)} /></label>
+                <label className="text-xs">Atividade<input autoComplete="off" className="field mt-1" required value={taskTitle} maxLength={140} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Ex.: Refeição ou cuidado prescrito" /></label>
+                <label className="text-xs">Data e hora<input autoComplete="off" className="field mt-1" type="datetime-local" required value={taskDate} onChange={(e) => setTaskDate(e.target.value)} /></label>
                 <label className="text-xs">Categoria<select className="field mt-1" value={taskCategory} onChange={(e) => setTaskCategory(e.target.value)}>{[["medicacao","Medicação"],["refeicao","Refeição"],["hidratacao","Hidratação"],["peso","Peso"],["outro","Outro"]].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
                 <Btn type="submit" className="self-end">Adicionar à agenda</Btn>
               </form>}
               <div className="mb-3 grid gap-3 sm:grid-cols-2">
-                <label className="text-xs">Dia da agenda<input type="date" className="field mt-1" value={agendaDay} onChange={e => setAgendaDay(e.target.value)} /></label>
+                <label className="text-xs">Dia da agenda<input autoComplete="off" type="date" className="field mt-1" value={agendaDay} onChange={e => setAgendaDay(e.target.value)} /></label>
                 <label className="text-xs">Exibir<select className="field mt-1" value={agendaFilter} onChange={e => setAgendaFilter(e.target.value)}><option value="todos">Todas as atividades</option><option value="medicacao">Medicação</option><option value="refeicao">Alimentação</option><option value="hidratacao">Hidratação</option><option value="peso">Peso</option><option value="outro">Outros</option></select></label>
               </div>
               <div className="mb-3 flex flex-wrap gap-2" aria-label="Filtrar situação dos cuidados">
@@ -341,7 +341,7 @@ function Prontuario() {
               <div className="flex items-baseline gap-2"><strong className="text-3xl">{consumedToday.toLocaleString("pt-BR")}</strong><span className="text-sm text-muted-foreground">ml registrados hoje</span></div>
               <p className="mt-2 text-xs text-muted-foreground">Total efetivamente informado, não uma meta ou prescrição. Os volumes devem refletir apenas o que foi consumido.</p>
               <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={e => void recordWater(e)}>
-                <label className="text-xs">Quantidade consumida (ml)<input type="number" min={10} max={1500} step={10} required className="field mt-1 w-36" value={waterMl} onChange={e => setWaterMl(e.target.value)} /></label>
+                <label className="text-xs">Quantidade consumida (ml)<input autoComplete="off" type="number" min={10} max={1500} step={10} required className="field mt-1 w-36" value={waterMl} onChange={e => setWaterMl(e.target.value)} /></label>
                 <Btn type="submit" disabled={waterBusy}>{waterBusy ? "Salvando…" : "Registrar água bebida"}</Btn>
               </form>
               <div className="mt-4 max-h-40 space-y-1 overflow-y-auto">{water.slice(0,15).map(w => <div key={w.id} className="flex justify-between border-b border-border/60 py-2 text-xs"><span>{fmt(w.recorded_at)}</span><strong>{w.amount_ml} ml</strong></div>)}</div>
@@ -356,7 +356,7 @@ function Prontuario() {
                     <option value="alimentacao">Alimentação / tolerância</option><option value="sinais_vitais">Sinais vitais</option><option value="outro">Outra observação</option>
                   </select>
                 </label>
-                {observationType === "peso" && <label className="text-xs">Peso medido (kg)<input type="number" className="field mt-1" min={20} max={400} step={0.1} value={observationValue} onChange={event => setObservationValue(event.target.value)} required /></label>}
+                {observationType === "peso" && <label className="text-xs">Peso medido (kg)<input autoComplete="off" type="number" className="field mt-1" min={20} max={400} step={0.1} value={observationValue} onChange={event => setObservationValue(event.target.value)} required /></label>}
                 <label className="text-xs sm:col-span-2">Anotações do acompanhamento
                   <textarea className="field mt-1" rows={2} maxLength={1000} placeholder="Descreva somente informações observadas ou relatadas." value={observationNotes} onChange={event => setObservationNotes(event.target.value)} />
                 </label>

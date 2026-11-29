@@ -160,7 +160,7 @@ export function ProtocolAdminManager({ ownerId }: { ownerId: string }) {
             >
               <label className="text-xs font-semibold text-foreground">
                 Nome
-                <input
+                <input autoComplete="off"
                   className="field mt-1"
                   required
                   maxLength={80}
@@ -183,7 +183,7 @@ export function ProtocolAdminManager({ ownerId }: { ownerId: string }) {
               </label>
               <label className="text-xs font-semibold text-foreground sm:col-span-2">
                 Descrição
-                <input
+                <input autoComplete="off"
                   className="field mt-1"
                   maxLength={240}
                   value={form.description}

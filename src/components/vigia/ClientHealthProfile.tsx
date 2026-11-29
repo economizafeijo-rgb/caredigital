@@ -288,7 +288,7 @@ export function ClientHealthProfile({ patientId, ownerId, initial, onSaved, onCl
   const input = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
     <label className="min-w-0 text-xs font-semibold text-foreground">
       {label}
-      <input
+      <input autoComplete="off"
         inputMode="decimal"
         value={value}
         onChange={(e) => {

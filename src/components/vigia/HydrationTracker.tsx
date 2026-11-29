@@ -401,7 +401,7 @@ export function HydrationDashboard() {
           ))}
           <label className="text-xs font-semibold">
             Outra quantidade
-            <input
+            <input autoComplete="off"
               aria-label="Quantidade de água em ml"
               type="number"
               inputMode="numeric"
@@ -491,7 +491,7 @@ export function HydrationDashboard() {
             <span className="label-mono mb-1.5 block text-[11px] text-muted-foreground">
               Meta diária pessoal (ml) · definida com sua equipe
             </span>
-            <input
+            <input autoComplete="off"
               type="number"
               min="250"
               max="6000"
@@ -510,7 +510,7 @@ export function HydrationDashboard() {
               <span className="label-mono mb-1.5 block text-[11px] text-muted-foreground">
                 Acordar
               </span>
-              <input
+              <input autoComplete="off"
                 type="time"
                 value={data.wakeTime}
                 onChange={(e) => setSettings({ wakeTime: e.target.value })}
@@ -521,7 +521,7 @@ export function HydrationDashboard() {
               <span className="label-mono mb-1.5 block text-[11px] text-muted-foreground">
                 Encerrar
               </span>
-              <input
+              <input autoComplete="off"
                 type="time"
                 value={data.sleepTime}
                 onChange={(e) => setSettings({ sleepTime: e.target.value })}
@@ -607,7 +607,7 @@ export function HydrationDashboard() {
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <label className="text-xs font-semibold">
                 Outra quantidade (ml)
-                <input
+                <input autoComplete="off"
                   type="number"
                   inputMode="numeric"
                   min="10"
@@ -824,7 +824,7 @@ export function HydrationDashboard() {
               >
                 <p className="font-semibold">Quanto você bebeu neste horário?</p>
                 <label className="mt-2 flex items-center gap-2 text-xs">
-                  <input
+                  <input autoComplete="off"
                     type="number"
                     inputMode="numeric"
                     min="10"

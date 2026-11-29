@@ -612,7 +612,7 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
                 </label>
                 <label className="block text-xs font-semibold">
                   Horário real da refeição · Acre
-                  <input
+                  <input autoComplete="off"
                     required
                     type="time"
                     value={mealTime}
@@ -664,7 +664,7 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
               </label>
               <label className="block text-xs font-semibold">
                 Horário real do consumo · Acre
-                <input
+                <input autoComplete="off"
                   required
                   type="time"
                   value={mealTime}
@@ -725,7 +725,7 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
             >
               <label className="block text-xs font-bold">
                 Quantidade correta (ml)
-                <input
+                <input autoComplete="off"
                   type="number"
                   inputMode="numeric"
                   min={10}

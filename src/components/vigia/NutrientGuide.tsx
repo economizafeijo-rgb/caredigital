@@ -198,7 +198,7 @@ export function NutrientGuide() {
           <div className="flex gap-2">
             <label className="text-[11px] font-semibold">
               Peso (kg)
-              <input
+              <input autoComplete="off"
                 inputMode="decimal"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
@@ -208,7 +208,7 @@ export function NutrientGuide() {
             </label>
             <label className="text-[11px] font-semibold">
               Calorias/dia
-              <input
+              <input autoComplete="off"
                 inputMode="numeric"
                 value={kcal}
                 onChange={(e) => setKcal(e.target.value)}

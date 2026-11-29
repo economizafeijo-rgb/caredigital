@@ -293,7 +293,7 @@ export function DrinkBoard({
                 size={14}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <input autoComplete="off"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -407,7 +407,7 @@ export function DrinkBoard({
         {!isWater && (
           <label className="block text-xs font-semibold">
             <span className="block">Nome da bebida</span>
-            <input
+            <input autoComplete="off"
               type="text"
               required
               maxLength={100}
@@ -432,7 +432,7 @@ export function DrinkBoard({
             </button>
             <label className="flex items-baseline gap-1">
               <span className="sr-only">Quantidade consumida em ml</span>
-              <input
+              <input autoComplete="off"
                 type="number"
                 min={10}
                 max={1500}

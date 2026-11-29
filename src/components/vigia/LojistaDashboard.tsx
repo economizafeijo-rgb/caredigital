@@ -466,7 +466,7 @@ function ProductsTab({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold sm:col-span-2">
               Nome
-              <input
+              <input autoComplete="off"
                 className={field}
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -485,7 +485,7 @@ function ProductsTab({
             </div>
             <label className="text-sm font-semibold">
               Estoque (unidades)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="numeric"
                 value={draft.stock}
@@ -494,7 +494,7 @@ function ProductsTab({
             </label>
             <label className="text-sm font-semibold">
               Preço (R$)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="decimal"
                 value={draft.price}
@@ -504,7 +504,7 @@ function ProductsTab({
             </label>
             <label className="text-sm font-semibold">
               Preço antigo (R$, opcional)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="decimal"
                 value={draft.old}
@@ -514,7 +514,7 @@ function ProductsTab({
             </label>
             <label className="text-sm font-semibold sm:col-span-2">
               Link da foto (https://, opcional)
-              <input
+              <input autoComplete="off"
                 className={field}
                 value={draft.image}
                 onChange={(e) => setDraft({ ...draft, image: e.target.value })}
@@ -531,7 +531,7 @@ function ProductsTab({
               />
             </label>
             <label className="flex items-center gap-2 text-sm font-semibold">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 checked={draft.active}
                 onChange={(e) => setDraft({ ...draft, active: e.target.checked })}
@@ -804,7 +804,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold">
           Nome da loja
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.name}
             onChange={(e) => setF({ ...f, name: e.target.value })}
@@ -813,7 +813,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
         </label>
         <label className="text-sm font-semibold">
           WhatsApp
-          <input
+          <input autoComplete="off"
             className={field}
             inputMode="tel"
             value={f.phone}
@@ -822,7 +822,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
         </label>
         <label className="text-sm font-semibold">
           Cidade
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.city}
             onChange={(e) => setF({ ...f, city: e.target.value })}
@@ -830,7 +830,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
         </label>
         <label className="text-sm font-semibold">
           Endereço
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.address}
             onChange={(e) => setF({ ...f, address: e.target.value })}
@@ -839,7 +839,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
         </label>
         <label className="text-sm font-semibold sm:col-span-2">
           Link do logo (https://, opcional)
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.logo}
             onChange={(e) => setF({ ...f, logo: e.target.value })}
@@ -858,7 +858,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
       <fieldset className="grid gap-3 rounded-2xl bg-muted/50 p-4">
         <legend className="px-1 text-sm font-bold">Como o cliente recebe</legend>
         <label className="flex items-center gap-2 text-sm font-semibold">
-          <input
+          <input autoComplete="off"
             type="checkbox"
             checked={f.pickup}
             onChange={(e) => setF({ ...f, pickup: e.target.checked })}
@@ -867,7 +867,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
           Retirada na loja
         </label>
         <label className="flex items-center gap-2 text-sm font-semibold">
-          <input
+          <input autoComplete="off"
             type="checkbox"
             checked={f.delivery}
             onChange={(e) => setF({ ...f, delivery: e.target.checked })}
@@ -879,7 +879,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-semibold">
               Taxa de entrega (R$)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="decimal"
                 value={f.fee}
@@ -888,7 +888,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
             </label>
             <label className="text-xs font-semibold">
               Frete grátis a partir de (R$)
-              <input
+              <input autoComplete="off"
                 className={field}
                 inputMode="decimal"
                 value={f.free}
@@ -897,7 +897,7 @@ function ShopTab({ vendor, onChanged }: { vendor: Vendor; onChanged: () => void 
             </label>
             <label className="text-xs font-semibold">
               Área atendida
-              <input
+              <input autoComplete="off"
                 className={field}
                 value={f.area}
                 onChange={(e) => setF({ ...f, area: e.target.value })}

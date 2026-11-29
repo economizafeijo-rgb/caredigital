@@ -469,7 +469,7 @@ export function PartnersPage() {
           </label>
           <label className={label}>
             Loja ou negócio <span className="font-normal text-muted-foreground">(opcional)</span>
-            <input
+            <input autoComplete="off"
               className={field}
               value={shop}
               onChange={(e) => setShop(e.target.value)}
@@ -488,7 +488,7 @@ export function PartnersPage() {
           </div>
           <label className={label}>
             Produtos <span className="font-normal text-muted-foreground">(opcional)</span>
-            <input
+            <input autoComplete="off"
               className={field}
               value={sells}
               onChange={(e) => setSells(e.target.value)}
@@ -498,7 +498,7 @@ export function PartnersPage() {
           </label>
           <label className={label}>
             Cidade
-            <input
+            <input autoComplete="off"
               className={field}
               value={city}
               onChange={(e) => setCity(e.target.value)}

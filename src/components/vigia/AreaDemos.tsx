@@ -359,7 +359,7 @@ function WeightDemo() {
         >
           <Minus size={14} />
         </button>
-        <input
+        <input autoComplete="off"
           type="range"
           min={70}
           max={95}
@@ -452,7 +452,7 @@ function SleepDemo() {
           <span className="flex items-center gap-1 text-slate-500">
             <Moon size={12} /> Dormir {fmt(bed)}
           </span>
-          <input
+          <input autoComplete="off"
             type="range"
             min={20}
             max={26}
@@ -466,7 +466,7 @@ function SleepDemo() {
           <span className="flex items-center gap-1 text-slate-500">
             <Sun size={12} /> Acordar {fmt(wake)}
           </span>
-          <input
+          <input autoComplete="off"
             type="range"
             min={4}
             max={10}

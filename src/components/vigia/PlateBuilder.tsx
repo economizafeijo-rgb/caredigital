@@ -137,7 +137,7 @@ export function PlateBuilder({
                   size={14}
                   className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                 />
-                <input
+                <input autoComplete="off"
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -225,7 +225,7 @@ export function PlateBuilder({
                     >
                       <Minus size={13} />
                     </button>
-                    <input
+                    <input autoComplete="off"
                       inputMode="decimal"
                       value={qty}
                       onChange={(e) => setQty(e.target.value)}
@@ -294,7 +294,7 @@ function GramsInput({
     if (!focused.current) setText(String(Math.round(grams)));
   }, [grams]);
   return (
-    <input
+    <input autoComplete="off"
       inputMode="decimal"
       value={text}
       aria-label={label}

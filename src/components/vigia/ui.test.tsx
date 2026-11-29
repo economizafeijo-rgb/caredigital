@@ -30,7 +30,7 @@ describe("shared NextVita UI primitives", () => {
       <>
         <PageHeader eyebrow="PAINEL" title="Meu acompanhamento" />
         <Field label="Peso atual">
-          <input aria-label="Peso atual" />
+          <input autoComplete="off" aria-label="Peso atual" />
         </Field>
       </>,
     );

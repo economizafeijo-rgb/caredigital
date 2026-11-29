@@ -102,7 +102,7 @@ function TimeControl({
         >
           −
         </button>
-        <input
+        <input autoComplete="off"
           type="time"
           aria-label={label}
           value={value}
@@ -1174,7 +1174,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                         {name}
                       </button>
                     ))}
-                    <input
+                    <input autoComplete="off"
                       type="date"
                       aria-label="Outro dia"
                       className="h-10 min-w-0 flex-[1.4] border border-border bg-surface px-2 text-xs text-foreground"
@@ -1286,7 +1286,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   </div>
                 </div>
 
-                <input
+                <input autoComplete="off"
                   aria-label="Observações (opcional)"
                   className={field + " -mt-1"}
                   maxLength={240}

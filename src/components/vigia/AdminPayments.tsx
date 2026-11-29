@@ -207,7 +207,7 @@ export function AdminPayments() {
                   key={key}
                   className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${s[key] ? "border-primary/50 bg-primary/[.06]" : "border-border hover:bg-muted/50"}`}
                 >
-                  <input
+                  <input autoComplete="off"
                     type="checkbox"
                     checked={Boolean(s[key])}
                     onChange={(e) => set({ [key]: e.target.checked } as Partial<Settings>)}
@@ -218,7 +218,7 @@ export function AdminPayments() {
             </div>
             <label className="text-xs font-semibold">
               Chave PIX
-              <input
+              <input autoComplete="off"
                 value={s.pix_key ?? ""}
                 maxLength={120}
                 onChange={(e) => set({ pix_key: e.target.value })}
@@ -229,7 +229,7 @@ export function AdminPayments() {
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs font-semibold">
                 Titular
-                <input
+                <input autoComplete="off"
                   value={s.pix_holder ?? ""}
                   maxLength={80}
                   onChange={(e) => set({ pix_holder: e.target.value })}
@@ -238,7 +238,7 @@ export function AdminPayments() {
               </label>
               <label className="text-xs font-semibold">
                 Cidade
-                <input
+                <input autoComplete="off"
                   value={s.pix_city ?? ""}
                   maxLength={60}
                   onChange={(e) => set({ pix_city: e.target.value })}
@@ -265,7 +265,7 @@ export function AdminPayments() {
               ).map(([k, l]) => (
                 <label key={k} className="text-xs font-semibold">
                   {l} (R$/mês)
-                  <input
+                  <input autoComplete="off"
                     inputMode="decimal"
                     value={fees[k]}
                     onChange={(e) => setFees((f) => ({ ...f, [k]: e.target.value }))}
@@ -277,7 +277,7 @@ export function AdminPayments() {
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs font-semibold">
                 Comissão padrão (%)
-                <input
+                <input autoComplete="off"
                   inputMode="decimal"
                   value={fees.commission}
                   onChange={(e) => setFees((f) => ({ ...f, commission: e.target.value }))}
@@ -286,7 +286,7 @@ export function AdminPayments() {
               </label>
               <label className="text-xs font-semibold">
                 Dia de vencimento
-                <input
+                <input autoComplete="off"
                   type="number"
                   min={1}
                   max={28}

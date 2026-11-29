@@ -315,7 +315,7 @@ export function LojistaLanding({ onStart }: { onStart: () => void; fit?: boolean
           <strong className="text-2xl font-extrabold text-[#3fe0c8] tabular-nums">
             {money(sales * 100)}
           </strong>
-          <input
+          <input autoComplete="off"
             type="range"
             min={500}
             max={20000}

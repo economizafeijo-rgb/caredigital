@@ -213,7 +213,7 @@ export function HydrationEntries({
                     </label>
                     <label className="text-[11px] font-semibold">
                       Nome / descrição
-                      <input
+                      <input autoComplete="off"
                         value={name}
                         onChange={(ev) => setName(ev.target.value)}
                         maxLength={100}
@@ -227,7 +227,7 @@ export function HydrationEntries({
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="text-[11px] font-semibold">
                     Volume (ml)
-                    <input
+                    <input autoComplete="off"
                       inputMode="numeric"
                       value={amount}
                       onChange={(ev) => setAmount(ev.target.value)}
@@ -236,7 +236,7 @@ export function HydrationEntries({
                   </label>
                   <label className="text-[11px] font-semibold">
                     Horário
-                    <input
+                    <input autoComplete="off"
                       type="time"
                       value={when}
                       onChange={(ev) => setWhen(ev.target.value)}

@@ -1069,7 +1069,7 @@ export function ClientActivityPage({
           <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="text-xs font-semibold">
               Duração (min)
-              <input
+              <input autoComplete="off"
                 type="number"
                 min="1"
                 max="1440"
@@ -1081,7 +1081,7 @@ export function ClientActivityPage({
             </label>
             <label className="text-xs font-semibold">
               Distância (km)
-              <input
+              <input autoComplete="off"
                 type="text"
                 inputMode="decimal"
                 value={distance}

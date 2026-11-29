@@ -285,7 +285,7 @@ export function ClientMealsPage({
                 size={14}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <input autoComplete="off"
                 type="search"
                 aria-label="Buscar refeição ou alimento"
                 className="h-10 w-full  border border-border bg-card pl-8 pr-3 text-xs text-foreground"

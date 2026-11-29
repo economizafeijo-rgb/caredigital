@@ -153,7 +153,7 @@ export function NewStoreModal({
               </legend>
               <label className="text-[13px] font-semibold sm:col-span-2">
                 Nome da loja
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={f.name}
                   onChange={(e) => setF({ ...f, name: e.target.value })}
@@ -166,7 +166,7 @@ export function NewStoreModal({
                 Endereço no site
                 <span className="mt-1 flex items-center rounded-xl border border-border bg-surface pl-3 text-sm">
                   <span className="text-muted-foreground">nextvita.life/</span>
-                  <input
+                  <input autoComplete="off"
                     className="h-10 min-w-0 flex-1 bg-transparent pr-3 font-mono outline-none"
                     value={f.slug}
                     onChange={(e) => {
@@ -190,7 +190,7 @@ export function NewStoreModal({
               </div>
               <label className="text-[13px] font-semibold">
                 WhatsApp (com DDD)
-                <input
+                <input autoComplete="off"
                   className={field}
                   inputMode="tel"
                   value={f.phone}
@@ -201,7 +201,7 @@ export function NewStoreModal({
               </label>
               <label className="text-[13px] font-semibold">
                 Cidade
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={f.city}
                   onChange={(e) => setF({ ...f, city: e.target.value })}
@@ -210,7 +210,7 @@ export function NewStoreModal({
               </label>
               <label className="text-[13px] font-semibold sm:col-span-2">
                 Endereço (rua, bairro)
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={f.address}
                   onChange={(e) => setF({ ...f, address: e.target.value })}
@@ -258,7 +258,7 @@ export function NewStoreModal({
               </legend>
               <label className="text-[13px] font-semibold">
                 Nome do responsável
-                <input
+                <input autoComplete="off"
                   className={field}
                   value={f.ownerName}
                   onChange={(e) => setF({ ...f, ownerName: e.target.value })}

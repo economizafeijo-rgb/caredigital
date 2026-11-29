@@ -330,7 +330,7 @@ export function AdminMarketplace() {
                     size={15}
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
-                  <input
+                  <input autoComplete="off"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="Buscar por nome, endereço, cidade ou telefone"
@@ -477,7 +477,7 @@ export function AdminMarketplace() {
                 <div className="flex items-end gap-2">
                   <label className="text-[11px] font-semibold">
                     Mês
-                    <input
+                    <input autoComplete="off"
                       type="month"
                       value={period}
                       onChange={(e) => setPeriod(e.target.value)}

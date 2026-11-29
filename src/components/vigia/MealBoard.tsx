@@ -342,7 +342,7 @@ export function MealBoard({
                 size={14}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <input autoComplete="off"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -538,7 +538,7 @@ export function MealBoard({
         {foods.length === 0 && (
           <label className="block text-xs font-semibold">
             <span className="block">Quantidade ou porção (opcional)</span>
-            <input
+            <input autoComplete="off"
               type="text"
               className="field mt-1 block min-h-[36px] w-full text-sm"
               maxLength={100}

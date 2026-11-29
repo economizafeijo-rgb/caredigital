@@ -171,7 +171,7 @@ export function SellerRegistry({ vendor }: { vendor: Vendor }) {
             size={15}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
-          <input
+          <input autoComplete="off"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar por nome, telefone ou documento"
@@ -293,7 +293,7 @@ export function SellerRegistry({ vendor }: { vendor: Vendor }) {
               ).map(([k, l, ph]) => (
                 <label key={k} className="text-[13px] font-semibold">
                   {l}
-                  <input
+                  <input autoComplete="off"
                     className={inputCls}
                     value={draft[k] as string}
                     placeholder={ph}
@@ -307,7 +307,7 @@ export function SellerRegistry({ vendor }: { vendor: Vendor }) {
                   <div className="grid grid-cols-3 gap-2">
                     <label className="text-[13px] font-semibold">
                       Quantidade
-                      <input
+                      <input autoComplete="off"
                         className={inputCls}
                         inputMode="decimal"
                         value={draft.quantity}
@@ -316,7 +316,7 @@ export function SellerRegistry({ vendor }: { vendor: Vendor }) {
                     </label>
                     <label className="text-[13px] font-semibold">
                       Unidade
-                      <input
+                      <input autoComplete="off"
                         className={inputCls}
                         value={draft.unit}
                         maxLength={10}
@@ -325,7 +325,7 @@ export function SellerRegistry({ vendor }: { vendor: Vendor }) {
                     </label>
                     <label className="text-[13px] font-semibold">
                       Custo unit.
-                      <input
+                      <input autoComplete="off"
                         className={inputCls}
                         inputMode="decimal"
                         value={draft.cost}

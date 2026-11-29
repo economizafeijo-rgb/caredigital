@@ -466,7 +466,7 @@ function BibliotecaAlimentar() {
                   {filtered.length} itens
                 </span>
               </div>
-              <input
+              <input autoComplete="off"
                 aria-label="Pesquisar alimento"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

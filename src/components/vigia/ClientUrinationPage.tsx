@@ -252,7 +252,7 @@ export function ClientUrinationPage({
             </div>
             <label className="grid gap-1 text-sm font-semibold">
               Horário
-              <input
+              <input autoComplete="off"
                 type="datetime-local"
                 value={when}
                 onChange={(e) => setWhen(e.target.value)}
@@ -290,7 +290,7 @@ export function ClientUrinationPage({
             ) : null}
             <div className="grid gap-1.5 text-sm font-semibold">
               <label htmlFor="urina-ml">Volume em ml (opcional)</label>
-              <input
+              <input autoComplete="off"
                 id="urina-ml"
                 inputMode="numeric"
                 value={ml}
@@ -313,7 +313,7 @@ export function ClientUrinationPage({
             </div>
             <label className="grid gap-1 text-sm font-semibold">
               Observações (cor, aspecto…)
-              <input
+              <input autoComplete="off"
                 maxLength={300}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

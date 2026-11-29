@@ -203,7 +203,7 @@ export function SellerReports({ vendor }: { vendor: Vendor }) {
           ))}
         </div>
         {period === "dia" && (
-          <input
+          <input autoComplete="off"
             type="date"
             value={day}
             max={today()}
@@ -213,7 +213,7 @@ export function SellerReports({ vendor }: { vendor: Vendor }) {
           />
         )}
         {period === "mes" && (
-          <input
+          <input autoComplete="off"
             type="month"
             value={month}
             onChange={(e) => e.target.value && setMonth(e.target.value)}
@@ -405,7 +405,7 @@ export function SellerReports({ vendor }: { vendor: Vendor }) {
               >
                 <label className="text-[13px] font-semibold">
                   Valor contado
-                  <input
+                  <input autoComplete="off"
                     className={inputCls}
                     inputMode="decimal"
                     value={counted}
@@ -415,7 +415,7 @@ export function SellerReports({ vendor }: { vendor: Vendor }) {
                 </label>
                 <label className="text-[13px] font-semibold">
                   Observação
-                  <input
+                  <input autoComplete="off"
                     className={inputCls}
                     value={notes}
                     maxLength={300}

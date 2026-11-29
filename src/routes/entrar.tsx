@@ -465,7 +465,7 @@ function Entrar() {
   const iconField = (Icon: LucideIcon, props: InputHTMLAttributes<HTMLInputElement>) => (
     <span className="relative block">
       <Icon size={17} className="pointer-events-none absolute left-3 top-3 text-muted-foreground" />
-      <input {...props} className={`${field} !pl-10 lg:min-h-9 lg:py-1`} />
+      <input autoComplete="off" {...props} className={`${field} !pl-10 lg:min-h-9 lg:py-1`} />
     </span>
   );
 

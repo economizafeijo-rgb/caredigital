@@ -127,7 +127,7 @@ export function SellerStaff({ vendor }: { vendor: Vendor }) {
         >
           <label className="grid gap-1.5 text-[13px] font-semibold">
             Nome completo
-            <input
+            <input autoComplete="off"
               className={inputCls}
               value={name}
               maxLength={80}

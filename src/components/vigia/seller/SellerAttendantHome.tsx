@@ -332,7 +332,7 @@ export function SellerAttendantHome({
               size={15}
               className="pointer-events-none absolute left-7 top-1/2 mt-1.5 -translate-y-1/2 text-muted-foreground"
             />
-            <input
+            <input autoComplete="off"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Nome ou código do produto"

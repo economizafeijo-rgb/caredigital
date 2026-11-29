@@ -311,7 +311,7 @@ export function AdminUsers() {
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <input
+            <input autoComplete="off"
               className={`${field} mt-0 pl-9`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -563,7 +563,7 @@ export function AdminUsers() {
                       >
                         <label className="text-[13px] font-semibold">
                           Nome
-                          <input
+                          <input autoComplete="off"
                             className={field}
                             value={edit.name}
                             onChange={(e) => setEdit({ ...edit, name: e.target.value })}
@@ -583,7 +583,7 @@ export function AdminUsers() {
                         </label>
                         <label className="text-[13px] font-semibold">
                           Telefone
-                          <input
+                          <input autoComplete="off"
                             className={field}
                             value={edit.phone}
                             onChange={(e) => setEdit({ ...edit, phone: e.target.value })}
@@ -643,7 +643,7 @@ export function AdminUsers() {
                         Apaga a conta de forma definitiva. Só funciona sem loja e sem dados
                         vinculados. Para digitar o e-mail de confirmação:
                       </p>
-                      <input
+                      <input autoComplete="off"
                         className={field}
                         value={confirmEmail}
                         onChange={(e) => setConfirmEmail(e.target.value)}

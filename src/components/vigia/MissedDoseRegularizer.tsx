@@ -76,7 +76,7 @@ export function MissedDoseRegularizer({
         </div>
         <label className="text-sm font-semibold">
           A partir de (opcional)
-          <input
+          <input autoComplete="off"
             type="date"
             value={since}
             onChange={(event) => setSince(event.target.value)}

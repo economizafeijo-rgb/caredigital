@@ -256,7 +256,7 @@ export function MealEditDialog({
                       >
                         <Minus size={13} />
                       </button>
-                      <input
+                      <input autoComplete="off"
                         inputMode="decimal"
                         value={it.qty}
                         onChange={(e) =>
@@ -298,7 +298,7 @@ export function MealEditDialog({
                     size={14}
                     className="pointer-events-none absolute left-2.5 top-3 text-muted-foreground"
                   />
-                  <input
+                  <input autoComplete="off"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Inserir alimento: pizza, arroz, banana…"
@@ -341,7 +341,7 @@ export function MealEditDialog({
           )}
           <label>
             Data e horário (Acre)
-            <input
+            <input autoComplete="off"
               type="datetime-local"
               value={when}
               min={acreLocal(new Date(Date.now() - 7 * 86_400_000).toISOString())}

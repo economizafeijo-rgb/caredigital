@@ -77,7 +77,7 @@ export function GainPlanner({
             <span className="flex justify-between">
               Meta de ganho <b className="tabular-nums">{num(gain, 1)} kg</b>
             </span>
-            <input
+            <input autoComplete="off"
               type="range"
               min={0.5}
               max={15}
@@ -91,7 +91,7 @@ export function GainPlanner({
             <span className="flex justify-between">
               Prazo <b className="tabular-nums">{weeks} semanas</b>
             </span>
-            <input
+            <input autoComplete="off"
               type="range"
               min={4}
               max={52}

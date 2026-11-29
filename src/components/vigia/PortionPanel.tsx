@@ -190,7 +190,7 @@ export function PortionPanel({
               >
                 <Minus size={14} />
               </button>
-              <input
+              <input autoComplete="off"
                 inputMode="decimal"
                 value={draft ?? fmt(qty, 1)}
                 onChange={(e) => {
@@ -221,7 +221,7 @@ export function PortionPanel({
         >
           {valid ? `Equivale a ${fmt(amount, 0)} ${base}` : `Informe entre 1 e ${MAX} ${base}.`}
         </p>
-        <input
+        <input autoComplete="off"
           type="range"
           min={0}
           max={600}
@@ -309,7 +309,7 @@ export function PortionPanel({
               >
                 <Minus size={14} />
               </button>
-              <input
+              <input autoComplete="off"
                 inputMode="decimal"
                 aria-label={`Meta de ${nut.label.toLowerCase()} em ${nut.unit}`}
                 value={target}

@@ -88,7 +88,7 @@ export function WeightGoalEditor({
       >
         <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
           Peso desejado (kg)
-          <input
+          <input autoComplete="off"
             inputMode="decimal"
             value={value}
             onChange={(event) => {

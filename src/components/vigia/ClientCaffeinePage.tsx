@@ -280,14 +280,14 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
         icon={<Coffee size={16} className="text-muted-foreground" />}
       >
         <div className="grid gap-2 sm:grid-cols-[1fr_6rem_6rem_auto]">
-          <input
+          <input autoComplete="off"
             aria-label="Nome da fonte"
             placeholder="Fonte"
             value={custom.source}
             onChange={(e) => setCustom({ ...custom, source: e.target.value })}
             className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
           />
-          <input
+          <input autoComplete="off"
             aria-label="Cafeína em mg"
             inputMode="numeric"
             placeholder="mg"
@@ -295,7 +295,7 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
             onChange={(e) => setCustom({ ...custom, mg: e.target.value.replace(/\D/g, "") })}
             className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
           />
-          <input
+          <input autoComplete="off"
             aria-label="Volume em ml"
             inputMode="numeric"
             placeholder="ml"

@@ -733,7 +733,7 @@ export function ClientFoodMacroLibrary({
           <div className="mt-2 flex flex-wrap gap-1.5">
             <label className="relative flex min-w-[150px] flex-1">
               <Search size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" />
-              <input
+              <input autoComplete="off"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -896,7 +896,7 @@ export function ClientFoodMacroLibrary({
                 </label>
                 <label className="text-[11px] font-bold">
                   Quantidade da porção (g)
-                  <input
+                  <input autoComplete="off"
                     type="number"
                     min={1}
                     max={2000}
@@ -919,7 +919,7 @@ export function ClientFoodMacroLibrary({
                 </p>
               )}
               <div className="mt-3 flex items-center gap-2">
-                <input
+                <input autoComplete="off"
                   id="macro-target-remaining"
                   type="checkbox"
                   checked={useRemaining}
@@ -938,7 +938,7 @@ export function ClientFoodMacroLibrary({
               {!useRemaining && (
                 <label className="mt-2 block text-[11px] font-bold">
                   Quantidade adicional desejada ({macro === "kcal" ? "kcal" : "g"})
-                  <input
+                  <input autoComplete="off"
                     type="number"
                     min=".1"
                     max="10000"
@@ -1017,7 +1017,7 @@ export function ClientFoodMacroLibrary({
             {MACROS.map((key) => (
               <label key={key} className="text-[11px] font-bold">
                 {foodMacroLabels[key]} ({key === "kcal" ? "kcal" : "g"})
-                <input
+                <input autoComplete="off"
                   type="number"
                   step=".1"
                   min={1}

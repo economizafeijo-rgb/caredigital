@@ -163,7 +163,7 @@ export function StoreBoards() {
               className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <input
+            <input autoComplete="off"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar loja ou cidade"

@@ -123,7 +123,7 @@ export function LicenseGate({ children }: { children: ReactNode }) {
   const state = licenseState(license);
   const redeemForm = (
     <div className="flex flex-wrap gap-2">
-      <input
+      <input autoComplete="off"
         value={code}
         onChange={(e) => setCode(formatLicenseCode(e.target.value))}
         placeholder="CARE-XXXX-XXXX-XXXX"

@@ -566,7 +566,7 @@ export function SellerChat({
                 onSend={(body) => void send(undefined, body)}
               />
               <form onSubmit={send} className="flex gap-2 p-3">
-                <input
+                <input autoComplete="off"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);

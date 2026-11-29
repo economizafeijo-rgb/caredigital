@@ -137,7 +137,7 @@ export function AdminFinance() {
         </div>
         <label className="text-[11px] font-semibold">
           Mês
-          <input
+          <input autoComplete="off"
             type="month"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
@@ -233,7 +233,7 @@ export function AdminFinance() {
           </div>
           <label className="text-[12.5px] font-semibold">
             Valor
-            <input
+            <input autoComplete="off"
               className={inputCls}
               inputMode="decimal"
               value={amount}
@@ -255,7 +255,7 @@ export function AdminFinance() {
           </label>
           <label className="text-[12.5px] font-semibold">
             Data
-            <input
+            <input autoComplete="off"
               type="date"
               className={inputCls}
               value={date}
@@ -264,7 +264,7 @@ export function AdminFinance() {
           </label>
           <label className="text-[12.5px] font-semibold">
             Descrição
-            <input
+            <input autoComplete="off"
               className={inputCls}
               value={desc}
               onChange={(e) => setDesc(e.target.value)}

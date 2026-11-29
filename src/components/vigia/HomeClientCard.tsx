@@ -1651,7 +1651,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                   {pending.category === "hidratacao" && (
                     <label className="block text-xs font-bold text-foreground">
                       Volume de água realmente consumido (ml)
-                      <input
+                      <input autoComplete="off"
                         className="field mt-1.5 w-full"
                         type="number"
                         min={10}

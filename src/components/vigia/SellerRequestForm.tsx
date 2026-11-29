@@ -69,7 +69,7 @@ export function SellerRequestForm() {
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
         <label className="text-[13px] font-semibold">
           Nome da loja ou do negócio
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.businessName}
             onChange={(e) => setF({ ...f, businessName: e.target.value })}
@@ -79,7 +79,7 @@ export function SellerRequestForm() {
         </label>
         <label className="text-[13px] font-semibold">
           Seu nome
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.ownerName}
             onChange={(e) => setF({ ...f, ownerName: e.target.value })}
@@ -99,7 +99,7 @@ export function SellerRequestForm() {
         </label>
         <label className="text-[13px] font-semibold">
           WhatsApp (com DDD)
-          <input
+          <input autoComplete="off"
             inputMode="tel"
             className={field}
             value={f.phone}
@@ -120,7 +120,7 @@ export function SellerRequestForm() {
         </div>
         <label className="text-[13px] font-semibold">
           Cidade
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.city}
             onChange={(e) => setF({ ...f, city: e.target.value })}
@@ -129,7 +129,7 @@ export function SellerRequestForm() {
         </label>
         <label className="text-[13px] font-semibold sm:col-span-2">
           Endereço da loja (opcional)
-          <input
+          <input autoComplete="off"
             className={field}
             value={f.address}
             onChange={(e) => setF({ ...f, address: e.target.value })}

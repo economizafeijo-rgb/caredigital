@@ -784,7 +784,7 @@ export function CareRecentHistory({
               {editing.kind === "beverage" && (
                 <label>
                   Bebida
-                  <input
+                  <input autoComplete="off"
                     value={fName}
                     onChange={(e) => setFName(e.target.value)}
                     maxLength={100}
@@ -827,7 +827,7 @@ export function CareRecentHistory({
                           >
                             <Minus size={13} />
                           </button>
-                          <input
+                          <input autoComplete="off"
                             inputMode="decimal"
                             value={fQty[i] ?? ""}
                             onChange={(e) =>
@@ -893,7 +893,7 @@ export function CareRecentHistory({
                     >
                       <Minus size={14} />
                     </button>
-                    <input
+                    <input autoComplete="off"
                       id="edit-ml"
                       inputMode="numeric"
                       value={fAmount}
@@ -930,7 +930,7 @@ export function CareRecentHistory({
               )}
               <label>
                 Horário (Acre)
-                <input
+                <input autoComplete="off"
                   type="datetime-local"
                   value={fWhen}
                   max={acreLocal(new Date().toISOString())}

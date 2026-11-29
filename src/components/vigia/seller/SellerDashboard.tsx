@@ -320,7 +320,7 @@ export function SellerDashboard({
           >
             <label className="flex items-center gap-2 border-b border-border px-4">
               <Search size={15} className="text-muted-foreground" aria-hidden />
-              <input
+              <input autoComplete="off"
                 autoFocus
                 value={q}
                 onChange={(e) => setQ(e.target.value)}

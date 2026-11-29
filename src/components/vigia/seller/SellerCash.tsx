@@ -210,7 +210,7 @@ export function SellerCash({
             </div>
             <label className="text-[13px] font-semibold">
               Valor
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 inputMode="decimal"
                 value={amount}
@@ -234,7 +234,7 @@ export function SellerCash({
             </label>
             <label className="text-[13px] font-semibold">
               Descrição
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}

@@ -167,7 +167,7 @@ export function ReadyDigestiveDietPlans() {
                       <label
                         className={`flex cursor-pointer items-start gap-4 p-4 transition-colors ${isChecked ? "bg-success/5" : "hover:bg-foreground/5"}`}
                       >
-                        <input
+                        <input autoComplete="off"
                           type="checkbox"
                           className="mt-1 size-4 shrink-0 accent-primary"
                           checked={isChecked}

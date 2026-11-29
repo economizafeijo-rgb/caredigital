@@ -612,7 +612,7 @@ export function CustomerChat({
               <div
                 className={`mx-auto flex items-center gap-2 rounded-2xl border border-border bg-surface p-1.5 pl-4 focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--v,#888)_40%,transparent)] ${max ? "max-w-3xl" : ""}`}
               >
-                <input
+                <input autoComplete="off"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);

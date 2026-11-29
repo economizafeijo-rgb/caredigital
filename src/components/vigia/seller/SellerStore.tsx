@@ -212,7 +212,7 @@ export function SellerStore({
           <div className="grid gap-3 p-4 sm:grid-cols-2">
             <label className="text-[13px] font-semibold">
               WhatsApp com DDD
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 inputMode="tel"
                 value={f.phone}
@@ -221,7 +221,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold">
               Cidade
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 value={f.city}
                 onChange={(e) => setF({ ...f, city: e.target.value })}
@@ -230,7 +230,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold sm:col-span-2">
               Endereço
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 value={f.address}
                 onChange={(e) => setF({ ...f, address: e.target.value })}
@@ -240,7 +240,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold sm:col-span-2">
               Horário de atendimento
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 value={f.hours}
                 onChange={(e) => setF({ ...f, hours: e.target.value })}
@@ -253,7 +253,7 @@ export function SellerStore({
         <Panel title="Entrega, retirada e prazos">
           <div className="grid gap-3 p-4 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-[13px] font-semibold">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 checked={f.pickup}
                 onChange={(e) => setF({ ...f, pickup: e.target.checked })}
@@ -262,7 +262,7 @@ export function SellerStore({
               Retirada na loja
             </label>
             <label className="flex items-center gap-2 text-[13px] font-semibold">
-              <input
+              <input autoComplete="off"
                 type="checkbox"
                 checked={f.delivery}
                 onChange={(e) => setF({ ...f, delivery: e.target.checked })}
@@ -272,7 +272,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold">
               Tempo de preparo (min)
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 inputMode="numeric"
                 value={f.prep}
@@ -281,7 +281,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold">
               Prazo de entrega (min)
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 inputMode="numeric"
                 value={f.deliv}
@@ -291,7 +291,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold">
               Taxa de entrega
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 inputMode="decimal"
                 value={f.fee}
@@ -305,7 +305,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold">
               Entrega grátis a partir de
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 inputMode="decimal"
                 value={f.free}
@@ -316,7 +316,7 @@ export function SellerStore({
             </label>
             <label className="text-[13px] font-semibold sm:col-span-2">
               Área de entrega
-              <input
+              <input autoComplete="off"
                 className={inputCls}
                 value={f.area}
                 onChange={(e) => setF({ ...f, area: e.target.value })}
@@ -339,7 +339,7 @@ export function SellerStore({
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1 text-sm font-semibold">
               Aviso ao cliente
-              <input
+              <input autoComplete="off"
                 type="number"
                 min={1}
                 max={60}
@@ -351,7 +351,7 @@ export function SellerStore({
             </label>
             <label className="grid gap-1 text-sm font-semibold">
               Tolerância depois do aviso
-              <input
+              <input autoComplete="off"
                 type="number"
                 min={1}
                 max={60}
@@ -363,7 +363,7 @@ export function SellerStore({
             </label>
             <label className="grid gap-1 text-sm font-semibold">
               Encerrar depois do segundo aviso
-              <input
+              <input autoComplete="off"
                 type="number"
                 min={1}
                 max={60}

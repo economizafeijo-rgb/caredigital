@@ -18,7 +18,7 @@ export function DayLookup({
     <label className="flex flex-wrap items-center gap-2 border border-border bg-card px-2.5 py-1.5 text-xs font-semibold">
       <CalendarSearch size={15} className="shrink-0 text-primary" aria-hidden="true" />
       <span>{label}</span>
-      <input
+      <input autoComplete="off"
         type="date"
         value={value ?? ""}
         min={min ?? undefined}

@@ -192,7 +192,7 @@ export function ProductLookup({
       </div>
 
       <form onSubmit={search} className="flex gap-2">
-        <input
+        <input autoComplete="off"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           maxLength={80}

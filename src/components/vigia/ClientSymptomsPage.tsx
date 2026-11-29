@@ -303,7 +303,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
                 <Clock size={12} aria-hidden="true" /> Quando começou
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
-                <input
+                <input autoComplete="off"
                   id="sint-when"
                   type="datetime-local"
                   value={when}
@@ -328,7 +328,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
           <div className="grid grid-cols-3 gap-2">
             <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
               Pressão máx.
-              <input
+              <input autoComplete="off"
                 inputMode="numeric"
                 value={sys}
                 onChange={(e) => setSys(e.target.value.replace(/\D/g, "").slice(0, 3))}
@@ -338,7 +338,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
             </label>
             <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
               Pressão mín.
-              <input
+              <input autoComplete="off"
                 inputMode="numeric"
                 value={dia}
                 onChange={(e) => setDia(e.target.value.replace(/\D/g, "").slice(0, 3))}
@@ -348,7 +348,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
             </label>
             <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
               Temperatura °C
-              <input
+              <input autoComplete="off"
                 inputMode="decimal"
                 value={temp}
                 onChange={(e) => setTemp(e.target.value.replace(/[^0-9.,]/g, "").slice(0, 4))}
@@ -365,7 +365,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
 
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
             Observação (opcional)
-            <input
+            <input autoComplete="off"
               value={notes}
               maxLength={300}
               onChange={(e) => setNotes(e.target.value)}
