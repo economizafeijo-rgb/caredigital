@@ -179,7 +179,7 @@ export function ClientHydrationTab({
         .limit(500),
       db
         .from("care_client_beverages")
-        .select("name,amount_ml,consumed_at")
+        .select("name,kind,amount_ml,consumed_at")
         .eq("patient_id", patientId)
         .gte("consumed_at", from)
         .lt("consumed_at", to)
@@ -196,6 +196,7 @@ export function ClientHydrationTab({
           amount_ml: Number(r.amount_ml) || 0,
           recorded_at: r.consumed_at,
           name: r.name,
+          kind: r.kind,
           source: "beverage" as const,
         })),
       ]);

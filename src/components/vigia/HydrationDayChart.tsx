@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Info, X } from "lucide-react";
+import { DRINK_TYPES, drinkType } from "@/lib/drink-type";
 
 type Entry = {
   amount_ml: number;
   recorded_at: string;
   name?: string;
+  kind?: string;
   source?: "water" | "beverage";
 };
 const tz = "America/Rio_Branco";
@@ -28,7 +30,6 @@ const fmt = (ml: number) =>
 const hm = (h: number) =>
   `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60) % 60).padStart(2, "0")}`;
 const WATER = "#0ea5e9",
-  DRINK = "#8b5cf6",
   IDEAL = "#10b981",
   H0 = 6,
   H1 = 23;
@@ -73,7 +74,12 @@ export function HydrationDayChart({
   const sorted = useMemo(
     () =>
       entries
-        .map((e) => ({ ...e, h: hourOf(e.recorded_at), ml: Number(e.amount_ml || 0) }))
+        .map((e) => ({
+          ...e,
+          h: hourOf(e.recorded_at),
+          ml: Number(e.amount_ml || 0),
+          type: drinkType(e),
+        }))
         .sort((a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at)),
     [entries],
   );
@@ -86,16 +92,20 @@ export function HydrationDayChart({
     goal > 0 ? goal * Math.min(1, Math.max(0, (h - 7) / (lastHour - 7))) : 0;
   const diff = total - idealAt(nowH);
   const nameOf = (e: (typeof sorted)[number]) =>
-    e.source === "beverage" ? e.name || "Bebida" : "Água";
+    e.source === "beverage" ? e.name || e.type.label : "Água";
 
   const hours = Array.from({ length: H1 - H0 }, (_, i) => H0 + i);
   const perHour = useMemo(() => {
-    const m = new Map<number, { w: number; d: number; items: number[] }>();
+    const m = new Map<
+      number,
+      { w: number; d: number; items: number[]; by: Record<string, number> }
+    >();
     sorted.forEach((e, i) => {
       const k = Math.floor(e.h);
-      const c = m.get(k) ?? { w: 0, d: 0, items: [] };
+      const c = m.get(k) ?? { w: 0, d: 0, items: [], by: {} };
       if (e.source === "beverage") c.d += e.ml;
       else c.w += e.ml;
+      c.by[e.type.key] = (c.by[e.type.key] ?? 0) + e.ml;
       c.items.push(i);
       m.set(k, c);
     });
@@ -128,6 +138,10 @@ export function HydrationDayChart({
     return () => window.removeEventListener("keydown", k);
   }, [open]);
   const openData = open !== null ? perHour.get(open) : undefined;
+  // Tipos presentes no dia, na ordem fixa da legenda (água embaixo).
+  const present = DRINK_TYPES.filter((t) => sorted.some((e) => e.type.key === t.key));
+  const fmtBy = (by: Record<string, number>) =>
+    DRINK_TYPES.filter((t) => by[t.key]).map((t) => ({ t, ml: by[t.key] }));
 
   return (
     <figure className="min-w-0 rounded-xl border border-border bg-card p-3">
@@ -171,16 +185,6 @@ export function HydrationDayChart({
           aria-label={`Consumo por hora, total ${fmt(total)}`}
           className="block select-none text-muted-foreground"
         >
-          <defs>
-            <linearGradient id="hdc-bar-w" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#38bdf8" />
-              <stop offset="1" stopColor="#0284c7" />
-            </linearGradient>
-            <linearGradient id="hdc-bar-d" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#a78bfa" />
-              <stop offset="1" stopColor="#7c3aed" />
-            </linearGradient>
-          </defs>
           {yTicks.map((v, i) => (
             <g key={i}>
               <line
@@ -250,28 +254,26 @@ export function HydrationDayChart({
                   fill="currentColor"
                   fillOpacity=".05"
                 />
-                {w > 0 && (
-                  <rect
-                    x={cx(h) - bw / 2}
-                    y={y(w)}
-                    width={bw}
-                    height={padT + plotH - y(w)}
-                    rx="3"
-                    fill="url(#hdc-bar-w)"
-                    className="nv-bar-in"
-                  />
-                )}
-                {d > 0 && (
-                  <rect
-                    x={cx(h) - bw / 2}
-                    y={y(w + d)}
-                    width={bw}
-                    height={y(w) - y(w + d) - (w > 0 ? 1.5 : 0)}
-                    rx="3"
-                    fill="url(#hdc-bar-d)"
-                    className="nv-bar-in"
-                  />
-                )}
+                {(() => {
+                  let base = 0;
+                  return fmtBy(v?.by ?? {}).map(({ t, ml }, k, arr) => {
+                    const y0 = y(base),
+                      y1 = y(base + ml);
+                    base += ml;
+                    return (
+                      <rect
+                        key={t.key}
+                        x={cx(h) - bw / 2}
+                        y={y1}
+                        width={bw}
+                        height={Math.max(1.5, y0 - y1 - (k < arr.length - 1 ? 1.5 : 0))}
+                        rx={k === arr.length - 1 ? 3 : 1}
+                        fill={t.color}
+                        className="nv-bar-in"
+                      />
+                    );
+                  });
+                })()}
                 {(h - H0) % 3 === 0 && (
                   <text x={cx(h)} y={H - 6} textAnchor="middle" fontSize="10" fill="currentColor">
                     {String(h).padStart(2, "0")}h
@@ -304,20 +306,22 @@ export function HydrationDayChart({
               </span>
               <span className="tabular-nums">{fmt(hv.w + hv.d)}</span>
             </p>
-            <p className="text-muted-foreground">
-              Água {fmt(hv.w)}
-              {hv.d > 0 && ` · Outras ${fmt(hv.d)}`}
-            </p>
+            {fmtBy(hv.by).map(({ t, ml }) => (
+              <p key={t.key} className="flex items-center gap-1.5 text-muted-foreground">
+                <i className="size-2 shrink-0 rounded-[2px]" style={{ background: t.color }} />
+                <span className="flex-1">{t.label}</span>
+                <span className="tabular-nums text-popover-foreground">{fmt(ml)}</span>
+              </p>
+            ))}
             <p className="mt-0.5 text-[10px] text-muted-foreground">Clique para ver os registros</p>
           </div>
         )}
         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <i className="size-2 rounded-[2px]" style={{ background: WATER }} /> Água
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <i className="size-2 rounded-[2px]" style={{ background: DRINK }} /> Outras bebidas
-          </span>
+          {(present.length ? present : DRINK_TYPES.slice(0, 1)).map((t) => (
+            <span key={t.key} className="inline-flex items-center gap-1.5">
+              <i className="size-2 rounded-[2px]" style={{ background: t.color }} /> {t.label}
+            </span>
+          ))}
           {ideal > 0 && (
             <span className="inline-flex items-center gap-1.5">
               <i className="h-0 w-3.5 border-t-2 border-dashed" style={{ borderColor: IDEAL }} />{" "}
@@ -381,13 +385,12 @@ export function HydrationDayChart({
                 </button>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                <b style={{ color: WATER }}>{fmt(openData.w)}</b> água
-                {openData.d > 0 && (
-                  <>
-                    {" · "}
-                    <b style={{ color: DRINK }}>{fmt(openData.d)}</b> outras bebidas
-                  </>
-                )}
+                {fmtBy(openData.by).map(({ t, ml }, k) => (
+                  <span key={t.key}>
+                    {k > 0 && " · "}
+                    <b className="text-foreground">{fmt(ml)}</b> {t.label.toLowerCase()}
+                  </span>
+                ))}
                 {goal > 0 &&
                   ` · acumulado ${fmt(cumTo(open))} (${Math.round((cumTo(open) / goal) * 100)}% da meta)`}
               </p>
@@ -401,10 +404,13 @@ export function HydrationDayChart({
                     >
                       <i
                         className="h-7 w-1 shrink-0 rounded-full"
-                        style={{ background: e.source === "beverage" ? DRINK : WATER }}
+                        style={{ background: e.type.color }}
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{nameOf(e)}</span>
+                        <span className="block text-[10.5px] text-muted-foreground">
+                          {e.type.label}
+                        </span>
                         <span className="block font-mono text-[11px] text-muted-foreground">
                           {hm(e.h)} · acumulado {fmt(cum[i])}
                         </span>

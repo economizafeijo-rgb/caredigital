@@ -1,3 +1,4 @@
+import { drinkType } from "@/lib/drink-type";
 import { TempChip } from "./TempChip";
 import { useHourlyTemps } from "@/lib/weather";
 import { useMemo, useState } from "react";
@@ -213,7 +214,8 @@ export function HydrationEntries({
                     </label>
                     <label className="text-[11px] font-semibold">
                       Nome / descrição
-                      <input autoComplete="off"
+                      <input
+                        autoComplete="off"
                         value={name}
                         onChange={(ev) => setName(ev.target.value)}
                         maxLength={100}
@@ -227,7 +229,8 @@ export function HydrationEntries({
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="text-[11px] font-semibold">
                     Volume (ml)
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       inputMode="numeric"
                       value={amount}
                       onChange={(ev) => setAmount(ev.target.value)}
@@ -236,7 +239,8 @@ export function HydrationEntries({
                   </label>
                   <label className="text-[11px] font-semibold">
                     Horário
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       type="time"
                       value={when}
                       onChange={(ev) => setWhen(ev.target.value)}
@@ -268,7 +272,11 @@ export function HydrationEntries({
                   className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                 >
                   <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-lg ${e.source === "water" ? "bg-sky-500/12 text-sky-600 dark:text-sky-300" : "bg-violet-500/12 text-violet-600 dark:text-violet-300"}`}
+                    className="grid size-8 shrink-0 place-items-center rounded-lg"
+                    style={{
+                      color: drinkType(e).color,
+                      background: `color-mix(in oklab, ${drinkType(e).color} 14%, transparent)`,
+                    }}
                   >
                     <Droplets size={15} />
                   </span>
@@ -281,8 +289,7 @@ export function HydrationEntries({
                       {hhmm(e.recorded_at)} ·{" "}
                       {e.source === "water"
                         ? "Água"
-                        : (e.name ? `${e.name} · ` : "") +
-                          (beverageCategory(e.kind ?? "outra")?.label ?? "Bebida")}
+                        : (e.name ? `${e.name} · ` : "") + drinkType(e).label}
                       {e.source === "beverage" && isBeverageKind(e.kind ?? "")
                         ? ` · ~${beverageNutrients(e.kind as any, Number(e.amount_ml)).kcal} kcal`
                         : ""}
@@ -317,7 +324,7 @@ export function HydrationEntries({
                       }
                       at={e.recorded_at}
                       category={e.source === "water" ? "Hidratação" : "Bebida"}
-                      color={e.source === "water" ? "#0ea5e9" : "#8b5cf6"}
+                      color={drinkType(e).color}
                       rows={[
                         {
                           label: "Consumido",
