@@ -285,7 +285,8 @@ export function ClientMealsPage({
                 size={14}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="search"
                 aria-label="Buscar refeição ou alimento"
                 className="h-10 w-full  border border-border bg-card pl-8 pr-3 text-xs text-foreground"
@@ -537,6 +538,7 @@ const MACRO_ROWS = [
 function MealsDoneToday({ data }: { data: DailyNutrition }) {
   const [open, setOpen] = useState<MealEntry | null>(null);
   const [editing, setEditing] = useState<MealEntry | null>(null);
+  const [all, setAll] = useState(false);
   const actions = useMealActions(data.patientId, data.refresh);
   const meals = useMemo(
     () =>
@@ -568,17 +570,18 @@ function MealsDoneToday({ data }: { data: DailyNutrition }) {
         </span>
       </h3>
       <ul className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
-        {meals.map((e) => {
+        {(all ? meals : meals.slice(0, 6)).map((e) => {
           const n = mealNutrients(e);
           const Icon = foodIcon(e.text || e.source);
           const names = e.foods.map((f) => f.name.split(",")[0]).join(", ") || e.text || e.source;
+          const shown = e.foods.slice(0, 3);
           return (
             <li key={e.entryId ?? e.at + e.text} className="group relative min-w-0">
               <button
                 type="button"
                 onClick={() => setOpen(e)}
                 aria-haspopup="dialog"
-                className="flex w-full min-w-0 items-center gap-2.5 border border-emerald-500/30 bg-emerald-500/[.07] px-2.5 py-2 text-left transition hover:border-emerald-400/60 hover:bg-emerald-500/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                className="flex w-full min-w-0 items-start gap-2.5 border border-emerald-500/30 bg-emerald-500/[.07] px-2.5 py-2 text-left transition hover:border-emerald-400/60 hover:bg-emerald-500/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
                 <span className="grid size-8 shrink-0 place-items-center bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                   <Icon size={16} />
@@ -587,9 +590,29 @@ function MealsDoneToday({ data }: { data: DailyNutrition }) {
                   <span className="block text-[11px] font-semibold text-muted-foreground">
                     {reminderClock(e.at)} · {e.source}
                   </span>
-                  <span className="line-clamp-1 break-words text-[13px] font-bold text-foreground">
-                    {names}
-                  </span>
+                  {e.foods.length ? (
+                    <span className="mt-0.5 grid gap-px">
+                      {shown.map((f, i) => (
+                        <span key={i} className="flex min-w-0 items-baseline gap-1.5 text-[12.5px]">
+                          <span className="min-w-0 flex-1 truncate font-bold text-foreground">
+                            {f.name.split(",")[0]}
+                          </span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                            {Math.round(f.grams)} {measureUnit(f.id)}
+                          </span>
+                        </span>
+                      ))}
+                      {e.foods.length > shown.length && (
+                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          +{e.foods.length - shown.length} itens · toque para ver todos
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="line-clamp-2 break-words text-[13px] font-bold text-foreground">
+                      {names}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
                   {Math.round(n.kcal)} <span className="text-[10px] font-semibold">kcal</span>
@@ -637,6 +660,15 @@ function MealsDoneToday({ data }: { data: DailyNutrition }) {
           );
         })}
       </ul>
+      {meals.length > 6 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="h-9 border border-border text-xs font-bold hover:bg-muted"
+        >
+          {all ? "Mostrar menos" : `Ver lista completa (${meals.length} refeições)`}
+        </button>
+      )}
       {open && (
         <MealDetailCard
           entry={open}
@@ -689,15 +721,20 @@ function MealDetailCard({
   ] as const;
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] grid place-items-center bg-black/60 p-3 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[160] grid items-end justify-items-center bg-black/60 backdrop-blur-[2px] sm:place-items-center sm:p-3"
+      onClick={(ev) => ev.target === ev.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Detalhes da refeição"
-        style={{ maxWidth: 440, width: "100%" }}
-        className="flex max-h-[88vh] min-w-0 flex-col overflow-hidden border border-border bg-card text-card-foreground shadow-2xl"
+        style={{ maxWidth: 460, width: "100%" }}
+        className="flex max-h-[88dvh] min-w-0 flex-col overflow-hidden rounded-t-2xl border border-border bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl sm:rounded-none"
       >
+        <span
+          aria-hidden="true"
+          className="mx-auto mt-1.5 h-1 w-10 rounded-full bg-white/30 sm:hidden"
+        />
         <header className="flex items-center gap-2.5 bg-gradient-to-br from-[#052e1f] to-[#0a4a33] p-3 text-white">
           <span className="grid size-9 shrink-0 place-items-center bg-white/10">
             <Icon size={18} />
@@ -766,15 +803,27 @@ function MealDetailCard({
             {entry.foods.length ? (
               <ul className="divide-y divide-border/60 border border-border text-xs">
                 {entry.foods.map((f, i) => (
-                  <li key={i} className="flex items-center gap-2 px-2 py-1.5">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{f.name.split(",")[0]}</span>
+                  <li key={i} className="relative flex items-center gap-2 px-2 py-1.5">
+                    <i
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 bg-emerald-500/10"
+                      style={{
+                        width: `${Math.min(100, (f.nutrients.kcal / (n.kcal || 1)) * 100)}%`,
+                      }}
+                    />
+                    <span className="relative min-w-0 flex-1">
+                      <span className="block font-semibold leading-snug">{f.name}</span>
                       <span className="text-[11px] text-muted-foreground">
                         {Math.round(f.grams)} {measureUnit(f.id)} · P {g1(f.nutrients.protein)} · C{" "}
                         {g1(f.nutrients.carbs)} · G {g1(f.nutrients.fat)}
                       </span>
                     </span>
-                    <b className="shrink-0 tabular-nums">{Math.round(f.nutrients.kcal)} kcal</b>
+                    <b className="relative shrink-0 text-right tabular-nums">
+                      {Math.round(f.nutrients.kcal)} kcal
+                      <span className="block text-[10px] font-semibold text-muted-foreground">
+                        {Math.round((f.nutrients.kcal / (n.kcal || 1)) * 100)}% da refeição
+                      </span>
+                    </b>
                   </li>
                 ))}
               </ul>
