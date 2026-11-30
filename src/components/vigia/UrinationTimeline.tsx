@@ -83,11 +83,29 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
   const labelW = days === 1 ? 0 : w < 420 ? 62 : 74;
   // Coluna da direita: total do dia (ml e número de idas).
   const totalW = w < 420 ? 52 : 64;
-  const laneH = days === 1 ? 64 : 40;
+  // Um dia: faixa alta, com espaço para afastar idas próximas umas das outras.
+  const laneH = days === 1 ? 118 : 44;
   const axisH = 20;
   const H = dayStarts.length * laneH + axisH;
   const iw = Math.max(120, w - labelW - totalW - 10);
-  const xh = (t: number, d0: number) => labelW + ((t - d0) / 86_400_000) * iw;
+  // Um dia só: o eixo "aproxima" das horas com idas (1 h de folga), para separar idas próximas.
+  const H1 = 3_600_000;
+  const zoom = (() => {
+    if (days !== 1 || !trips.length) return { a: 0, b: 24 };
+    const d0 = dayStarts[0];
+    const hs = trips.map((t) => (t.t - d0) / H1);
+    let a = Math.max(0, Math.floor(Math.min(...hs)) - 1);
+    let b = Math.min(24, Math.ceil(Math.max(...hs, (Date.now() - d0) / H1)) + 1);
+    if (b - a < 6) {
+      const mid = (a + b) / 2;
+      a = Math.max(0, Math.floor(mid - 3));
+      b = Math.min(24, a + 6);
+    }
+    return { a, b };
+  })();
+  const span = zoom.b - zoom.a;
+  const xh = (t: number, d0: number) => labelW + (((t - d0) / H1 - zoom.a) / span) * iw;
+  const xHour = (h: number) => labelW + ((h - zoom.a) / span) * iw;
   const totalX = labelW + iw + 10;
   const maxMl = Math.max(300, ...trips.map((t) => t.ml ?? 0));
   const radius = (ml: number | null) =>
@@ -168,6 +186,25 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
             const y0 = row * laneH;
             const cy = y0 + laneH / 2;
             const lane = trips.filter((tp) => tp.t >= d0 && tp.t < d0 + 86_400_000);
+            // Afasta as bolhas que se encostariam: sobe/desce até não sobrepor (sem esconder nenhuma ida).
+            const placed: { i: number; x: number; y: number; r: number }[] = [];
+            const room = laneH / 2 - 4;
+            for (const tp of lane) {
+              const r = radius(tp.ml);
+              const x = Math.min(labelW + iw - r - 2, Math.max(labelW + r + 2, xh(tp.t, d0)));
+              const step = r * 1.15;
+              let y = 0;
+              for (const k of [0, -1, 1, -2, 2, -3, 3]) {
+                const cand = Math.max(-(room - r), Math.min(room - r, k * step));
+                if (placed.every((p) => Math.hypot(p.x - x, p.y - cand) >= p.r + r + 2)) {
+                  y = cand;
+                  break;
+                }
+                y = cand;
+              }
+              placed.push({ i: tp.i, x, y, r });
+            }
+            const posOf = (i: number) => placed.find((p) => p.i === i)!;
             return (
               <g key={d0}>
                 <rect
@@ -182,16 +219,16 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                 />
                 {/* noite: 0h-6h e 22h-24h */}
                 <rect
-                  x={xh(d0, d0)}
+                  x={xHour(Math.max(0, zoom.a))}
                   y={y0 + 3}
-                  width={(6 / 24) * iw}
+                  width={Math.max(0, xHour(Math.min(6, zoom.b)) - xHour(Math.max(0, zoom.a)))}
                   height={laneH - 6}
                   fill={NIGHT}
                 />
                 <rect
-                  x={xh(d0 + 22 * 3_600_000, d0)}
+                  x={xHour(Math.max(22, zoom.a))}
                   y={y0 + 3}
-                  width={(2 / 24) * iw}
+                  width={Math.max(0, xHour(Math.min(24, zoom.b)) - xHour(Math.max(22, zoom.a)))}
                   height={laneH - 6}
                   fill={NIGHT}
                 />
@@ -245,8 +282,10 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                   </text>
                 )}
                 {lane.map((tp) => {
-                  const r = radius(tp.ml);
-                  const cx = Math.min(labelW + iw - r - 2, Math.max(labelW + r + 2, xh(tp.t, d0)));
+                  const pos = posOf(tp.i);
+                  const r = pos.r;
+                  const cx = pos.x;
+                  const by = cy + pos.y;
                   const on = focus?.i === tp.i;
                   const dim = sel !== null && !on;
                   const fill = night(tp.t) ? "#818cf8" : COLOR;
@@ -261,9 +300,22 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                         transition: "opacity 150ms",
                       }}
                     >
+                      {/* haste até o horário exato no eixo do dia */}
+                      {pos.y !== 0 && (
+                        <line
+                          x1={xh(tp.t, d0)}
+                          x2={cx}
+                          y1={cy}
+                          y2={by}
+                          stroke={fill}
+                          strokeWidth="1.5"
+                          opacity=".6"
+                        />
+                      )}
+                      <circle cx={xh(tp.t, d0)} cy={cy} r="2" fill={fill} />
                       <circle
                         cx={cx}
-                        cy={cy}
+                        cy={by}
                         r={r + (on ? 3 : 0)}
                         fill={tp.ml !== null ? fill : "transparent"}
                         fillOpacity={tp.ml !== null ? 0.9 : 1}
@@ -274,7 +326,7 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                       {tp.ml !== null && r >= 11 && (
                         <text
                           x={cx}
-                          y={cy + 3.5}
+                          y={by + 3.5}
                           textAnchor="middle"
                           fontSize={r >= 15 ? 11 : 9.5}
                           fontWeight="800"
@@ -284,37 +336,57 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                           {tp.ml}
                         </text>
                       )}
+                      {days === 1 && on && (
+                        <text
+                          x={cx}
+                          y={pos.y > 0 ? by - r - 4 : by + r + 11}
+                          textAnchor="middle"
+                          fontSize="10"
+                          fontWeight={on ? 800 : 600}
+                          className={on ? "fill-foreground" : "fill-muted-foreground"}
+                          pointerEvents="none"
+                        >
+                          {hhmm(tp.t)}
+                        </text>
+                      )}
                     </g>
                   );
                 })}
               </g>
             );
           })}
-          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
-            <g key={h}>
-              <line
-                x1={labelW + (h / 24) * iw}
-                x2={labelW + (h / 24) * iw}
-                y1={0}
-                y2={dayStarts.length * laneH}
-                stroke="currentColor"
-                className="text-border"
-                strokeDasharray="2 5"
-                opacity={h % 6 === 0 ? 0.9 : 0.4}
-              />
-              {(days === 1 || h % 6 === 0) && (
-                <text
-                  x={labelW + (h / 24) * iw}
-                  y={H - 6}
-                  textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}
-                  fontSize="10"
-                  className="fill-muted-foreground"
-                >
-                  {String(h).padStart(2, "0")}h
-                </text>
-              )}
-            </g>
-          ))}
+          {Array.from({ length: 25 }, (_, h) => h)
+            .filter(
+              (h) =>
+                h >= zoom.a &&
+                h <= zoom.b &&
+                (span <= 8 ? true : span <= 14 ? h % 2 === 0 : h % 3 === 0),
+            )
+            .map((h) => (
+              <g key={h}>
+                <line
+                  x1={xHour(h)}
+                  x2={xHour(h)}
+                  y1={0}
+                  y2={dayStarts.length * laneH}
+                  stroke="currentColor"
+                  className="text-border"
+                  strokeDasharray="2 5"
+                  opacity={h % 6 === 0 ? 0.9 : 0.4}
+                />
+                {(days === 1 || h % 6 === 0) && (
+                  <text
+                    x={xHour(h)}
+                    y={H - 6}
+                    textAnchor={h === zoom.a ? "start" : h === zoom.b ? "end" : "middle"}
+                    fontSize="10"
+                    className="fill-muted-foreground"
+                  >
+                    {String(h).padStart(2, "0")}h
+                  </text>
+                )}
+              </g>
+            ))}
           <text
             x={totalX + totalW}
             y={H - 6}
@@ -347,7 +419,7 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
       </p>
 
       {trips.length > 0 && (
-        <details className="border-t border-border pt-2">
+        <details open={days === 1} className="border-t border-border pt-2">
           <summary className="cursor-pointer text-xs font-semibold">
             Ver cada ida ({trips.length})
           </summary>
