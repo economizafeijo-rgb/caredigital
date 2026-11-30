@@ -80,15 +80,18 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
   // Uma faixa por dia (mais recente em cima); cada ida é uma bolha no horário exato,
   // do tamanho do volume, com os ml escritos dentro.
   const dayStarts = Array.from({ length: days }, (_, i) => start + (days - 1 - i) * 86_400_000);
-  const labelW = days === 1 ? 0 : 74;
+  const labelW = days === 1 ? 0 : w < 420 ? 62 : 74;
+  // Coluna da direita: total do dia (ml e número de idas).
+  const totalW = w < 420 ? 52 : 64;
   const laneH = days === 1 ? 64 : 40;
   const axisH = 20;
   const H = dayStarts.length * laneH + axisH;
-  const iw = Math.max(120, w - labelW - 8);
+  const iw = Math.max(120, w - labelW - totalW - 10);
   const xh = (t: number, d0: number) => labelW + ((t - d0) / 86_400_000) * iw;
+  const totalX = labelW + iw + 10;
   const maxMl = Math.max(300, ...trips.map((t) => t.ml ?? 0));
   const radius = (ml: number | null) =>
-    ml === null ? 7 : Math.round(8 + Math.sqrt(ml / maxMl) * (days === 1 ? 14 : 9));
+    ml === null ? 6 : Math.round(7 + Math.sqrt(ml / maxMl) * (days === 1 ? 14 : w < 420 ? 6 : 9));
   const night = (t: number) => {
     const h = Number(
       new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).format(
@@ -99,6 +102,7 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
   };
   const focus = sel !== null ? trips[sel] : (trips[trips.length - 1] ?? null);
   const withMl = trips.filter((t) => t.ml !== null);
+  const totalMl = withMl.reduce((a, t) => a + (t.ml ?? 0), 0);
   const gaps = trips.slice(1).map((t, i) => t.t - trips[i].t);
   const gapOf = (i: number) => (i > 0 ? trips[i].t - trips[i - 1].t : null);
   const fmtGap = (ms: number) => {
@@ -129,9 +133,11 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
           )}
         </div>
         <dl className="flex flex-wrap gap-1.5 text-[11px]">
-          <div className="border border-border px-2 py-1">
-            <dt className="text-muted-foreground">Idas</dt>
-            <dd className="font-bold tabular-nums">{trips.length}</dd>
+          <div className="border border-sky-500/40 bg-sky-500/10 px-2 py-1">
+            <dt className="text-muted-foreground">Total do período</dt>
+            <dd className="font-bold tabular-nums">
+              {totalMl ? `${totalMl.toLocaleString("pt-BR")} ml` : "—"} · {trips.length} idas
+            </dd>
           </div>
           <div className="border border-border px-2 py-1">
             <dt className="text-muted-foreground">Volume médio</dt>
@@ -200,6 +206,32 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                     {dayLabel(d0 + 12 * 3_600_000)}
                   </text>
                 )}
+                {lane.length > 0 && (
+                  <g>
+                    <text
+                      x={totalX + totalW}
+                      y={cy + (days === 1 ? -2 : 0)}
+                      textAnchor="end"
+                      fontSize={w < 420 ? 11 : 12}
+                      fontWeight="800"
+                      className="fill-foreground tabular-nums"
+                    >
+                      {(() => {
+                        const ml = lane.reduce((a, t) => a + (t.ml ?? 0), 0);
+                        return ml ? `${ml.toLocaleString("pt-BR")} ml` : "—";
+                      })()}
+                    </text>
+                    <text
+                      x={totalX + totalW}
+                      y={cy + 11}
+                      textAnchor="end"
+                      fontSize="9.5"
+                      className="fill-muted-foreground"
+                    >
+                      {lane.length} {lane.length === 1 ? "ida" : "idas"}
+                    </text>
+                  </g>
+                )}
                 {lane.length === 0 && (
                   <text
                     x={labelW + iw / 2}
@@ -213,8 +245,8 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                   </text>
                 )}
                 {lane.map((tp) => {
-                  const cx = xh(tp.t, d0);
                   const r = radius(tp.ml);
+                  const cx = Math.min(labelW + iw - r - 2, Math.max(labelW + r + 2, xh(tp.t, d0)));
                   const on = focus?.i === tp.i;
                   const dim = sel !== null && !on;
                   const fill = night(tp.t) ? "#818cf8" : COLOR;
@@ -283,6 +315,16 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
               )}
             </g>
           ))}
+          <text
+            x={totalX + totalW}
+            y={H - 6}
+            textAnchor="end"
+            fontSize="10"
+            fontWeight="700"
+            className="fill-muted-foreground"
+          >
+            total do dia
+          </text>
         </svg>
       </div>
 
