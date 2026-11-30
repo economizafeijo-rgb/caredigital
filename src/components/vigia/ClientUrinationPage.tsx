@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Droplets, Trash2, Info, Lock, Pencil, Thermometer, X } from "lucide-react";
+import { Clock, Droplets, Trash2, Info, Lock, Pencil, Thermometer, X } from "lucide-react";
 import { feel, useHourlyTemps } from "@/lib/weather";
 import { useDialog } from "@/lib/dialog";
 import { useRecordLock } from "./useRecordLock";
@@ -115,6 +115,7 @@ export function ClientUrinationPage({
 
   async function save() {
     if (saving) return;
+    if (new Date(when + ":00-05:00").getTime() > Date.now() + 60_000) return;
     setSaving(true);
     const mlNum = ml ? Number(ml) : null;
     const row = {
@@ -181,9 +182,20 @@ export function ClientUrinationPage({
               setWhen(acreDateTimeInput());
               setOpen(true);
             }}
-            className="inline-flex h-full min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.97] hover:bg-sky-500"
+            className="inline-flex min-h-12 w-full flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.97] hover:bg-sky-500"
           >
             <Droplets size={19} aria-hidden="true" /> Registrar xixi agora
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditId(null);
+              setWhen(acreDateTimeInput(Date.now() - 30 * 60_000));
+              setOpen(true);
+            }}
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 text-xs font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
+          >
+            <Clock size={14} aria-hidden="true" /> Registrar em outro dia ou horário
           </button>
           {!remote && loaded && (
             <span className="text-xs text-muted-foreground">
@@ -250,15 +262,69 @@ export function ClientUrinationPage({
                 <X size={18} />
               </button>
             </div>
-            <label className="grid gap-1 text-sm font-semibold">
-              Horário
-              <input autoComplete="off"
-                type="datetime-local"
-                value={when}
-                onChange={(e) => setWhen(e.target.value)}
-                className="h-12 rounded-xl border border-border bg-background px-3 text-base font-normal"
-              />
-            </label>
+            <fieldset className="grid gap-1.5 text-sm font-semibold">
+              <legend className="mb-1 flex w-full items-baseline justify-between">
+                Quando foi
+                <span className="text-xs font-normal text-muted-foreground">horário do Acre</span>
+              </legend>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["Agora", 0],
+                    ["15 min atrás", 15],
+                    ["30 min atrás", 30],
+                    ["1 h atrás", 60],
+                    ["2 h atrás", 120],
+                  ] as const
+                ).map(([label, min]) => {
+                  const v = acreDateTimeInput(Date.now() - min * 60_000);
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={when === v}
+                      onClick={() => setWhen(v)}
+                      className={`h-8 rounded-lg border px-2.5 text-xs transition active:scale-95 ${when === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              {/* Data e hora separadas: no celular (iOS) o campo único de data-hora às vezes não aparece. */}
+              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
+                <label className="grid gap-0.5 text-[11px] font-semibold text-muted-foreground">
+                  Data
+                  <input
+                    autoComplete="off"
+                    type="date"
+                    value={when.slice(0, 10)}
+                    max={acreDateTimeInput().slice(0, 10)}
+                    onChange={(e) =>
+                      e.target.value && setWhen(`${e.target.value}T${when.slice(11, 16)}`)
+                    }
+                    className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-2 text-base font-normal text-foreground"
+                  />
+                </label>
+                <label className="grid gap-0.5 text-[11px] font-semibold text-muted-foreground">
+                  Hora
+                  <input
+                    autoComplete="off"
+                    type="time"
+                    value={when.slice(11, 16)}
+                    onChange={(e) =>
+                      e.target.value && setWhen(`${when.slice(0, 10)}T${e.target.value}`)
+                    }
+                    className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-2 text-base font-normal text-foreground"
+                  />
+                </label>
+              </div>
+              {new Date(when + ":00-05:00").getTime() > Date.now() + 60_000 && (
+                <span className="text-xs font-semibold text-destructive">
+                  Esse horário ainda não chegou. Escolha agora ou um horário passado.
+                </span>
+              )}
+            </fieldset>
             <fieldset className="grid gap-1.5 text-sm font-semibold">
               <legend className="mb-1">Quantidade</legend>
               <div className="flex gap-2">
@@ -290,7 +356,8 @@ export function ClientUrinationPage({
             ) : null}
             <div className="grid gap-1.5 text-sm font-semibold">
               <label htmlFor="urina-ml">Volume em ml (opcional)</label>
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 id="urina-ml"
                 inputMode="numeric"
                 value={ml}
@@ -313,7 +380,8 @@ export function ClientUrinationPage({
             </div>
             <label className="grid gap-1 text-sm font-semibold">
               Observações (cor, aspecto…)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 maxLength={300}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
