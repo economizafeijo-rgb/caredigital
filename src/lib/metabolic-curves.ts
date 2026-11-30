@@ -16,7 +16,15 @@ const MIN = 60_000;
 
 /* -------------------------------- álcool -------------------------------- */
 
-export type AlcoholDose = { t: number; g: number };
+/** withFood: bebida tomada com refeição (de 2 h antes até 30 min depois). */
+export type AlcoholDose = { t: number; g: number; withFood?: boolean };
+/**
+ * Com comida no estômago o álcool passa mais devagar e parte é metabolizada antes do sangue:
+ * pico de BAC cerca de metade do jejum (Jones et al., Br J Clin Pharmacol 1997: 13–18 vs 31 mg/dl)
+ * e eliminação 1–2 h mais cedo. Modelo: absorção 2,5× mais lenta e 60% do etanol chegando ao sangue.
+ */
+const FED_KA = 1.0;
+const FED_BIOAVAILABILITY = 0.6;
 export const WIDMARK_R = { m: 0.68, f: 0.55, x: 0.6 } as const;
 export const ELIMINATION_G_L_H = 0.15;
 const ABSORPTION_KA = 2.5; // 1/h → pico entre 30 e 60 minutos em jejum
@@ -46,14 +54,22 @@ export function bacSeries(
   const dt = 1 / 60; // h
   const take = 1 - Math.exp(-ABSORPTION_KA * dt);
   let gut = 0;
+  let gutFed = 0;
+  const takeFed = 1 - Math.exp(-FED_KA * dt);
   let conc = 0;
   let next = 0;
   const total = Math.ceil((to - startT) / MIN);
   for (let i = 0; i <= total; i++) {
     const t = startT + i * MIN;
-    while (next < sorted.length && sorted[next].t <= t) gut += sorted[next++].g;
-    const moved = gut * take;
-    gut -= moved;
+    while (next < sorted.length && sorted[next].t <= t) {
+      const d = sorted[next++];
+      if (d.withFood) gutFed += d.g * FED_BIOAVAILABILITY;
+      else gut += d.g;
+    }
+    const movedFed = gutFed * takeFed;
+    gutFed -= movedFed;
+    const moved = gut * take + movedFed;
+    gut -= gut * take;
     conc = Math.max(0, conc + moved / vol - beta * dt);
     if (t >= from && (t - from) % (stepMin * MIN) === 0) out.push({ t, v: conc });
   }

@@ -19,6 +19,8 @@ export type Limits = {
   /** Horas antes de dormir sem cafeína. */
   caffeineCutoffH: number;
   caffeineReasons: string[];
+  caffeineHalfLifeH: number;
+  caffeineHalfLifeNote: string;
   lactoseIntolerant: boolean;
   lactoseDayG: number | null;
   lactoseMealG: number | null;
@@ -38,6 +40,44 @@ export const ageFromBirth = (iso: string | null): number | null => {
     a--;
   return a >= 0 && a < 120 ? a : null;
 };
+
+/**
+ * Meia-vida da cafeína pelo perfil. Adulto saudável: ~5 h (varia de 1,5 a 9,5 h; NCBI/IOM).
+ * Fumar acelera a eliminação (CYP1A2 induzido): ~30% mais rápida. Anticoncepcional com estrogênio:
+ * 7,9 h contra 5,4 h (Abernethy, Eur J Clin Pharmacol 1985), ~1,5×. Gestação: a eliminação fica bem
+ * mais lenta, sobretudo no fim (usamos 10 h; na amamentação volta ao normal). Doença no fígado:
+ * eliminação muito lenta (usamos 12 h). Acima de 65 anos: um pouco mais lenta (~1,2×).
+ */
+export function caffeineHalfLife(has: Set<string>, age: number | null) {
+  let h = 5;
+  const why: string[] = [];
+  if (has.has("Doença no fígado")) {
+    h = 12;
+    why.push("doença no fígado");
+  } else if (has.has("Gestante ou amamentando")) {
+    h = 10;
+    why.push("gestação (na amamentação a eliminação volta ao normal)");
+  }
+  if (has.has("Anticoncepcional hormonal")) {
+    h *= 1.5;
+    why.push("anticoncepcional hormonal");
+  }
+  if (has.has("Fumante")) {
+    h *= 0.7;
+    why.push("fumante");
+  }
+  if (age !== null && age >= 65) {
+    h *= 1.2;
+    why.push("acima de 65 anos");
+  }
+  h = Math.round(Math.min(18, Math.max(2.5, h)) * 10) / 10;
+  return {
+    h,
+    note: why.length
+      ? `Meia-vida estimada de ${h.toLocaleString("pt-BR")} h pelo seu perfil (${why.join(", ")}).`
+      : "Meia-vida média de 5 h (adulto saudável). Fumo, anticoncepcional, gestação e fígado mudam esse tempo: marque em Meu perfil.",
+  };
+}
 
 export function computeLimits(p: LimitProfile | null): Limits {
   const age = ageFromBirth(p?.birth_date ?? null);
@@ -79,6 +119,7 @@ export function computeLimits(p: LimitProfile | null): Limits {
   if (age !== null && age >= 65)
     why.push("Acima de 65 anos a eliminação é mais lenta: prefira doses menores à tarde.");
   const dose = Math.max(0, Math.min(200, Math.round(day / 2)));
+  const hl = caffeineHalfLife(has, age);
   const intolerant = has.has(LACTOSE_CONDITION);
   return {
     complete,
@@ -87,6 +128,8 @@ export function computeLimits(p: LimitProfile | null): Limits {
     caffeineDoseMg: dose,
     caffeineCutoffH: has.has("Gestante ou amamentando") || day <= 200 ? 8 : 6,
     caffeineReasons: why,
+    caffeineHalfLifeH: hl.h,
+    caffeineHalfLifeNote: hl.note,
     lactoseIntolerant: intolerant,
     lactoseDayG: intolerant ? 18 : null,
     lactoseMealG: intolerant ? 12 : null,

@@ -1,3 +1,4 @@
+import { setCaffeineHalfLife } from "@/lib/body-engine";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,5 +29,13 @@ export function useHealthLimits(patientId: string) {
     };
   }, [patientId]);
   const limits = useMemo(() => computeLimits(profile), [profile]);
+  // Todo cálculo de cafeína (gráficos, "agora no corpo", horários) passa a usar a meia-vida do perfil.
+  setCaffeineHalfLife(limits.caffeineHalfLifeH);
   return { limits, profile, loaded };
+}
+
+/** Aplica a meia-vida pessoal da cafeína assim que o app abre (não desenha nada). */
+export function CaffeineProfileKeeper({ patientId }: { patientId: string }) {
+  useHealthLimits(patientId);
+  return null;
 }

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { caffeineAt, HOUR, series, type Activity, type Profile } from "@/lib/body-engine";
+import { getCaffeineHalfLife } from "@/lib/body-engine";
 import { isLiquid, sumNutrients, type Nutrients } from "@/lib/food-parser";
 import {
   FAT_KINETICS,
@@ -318,7 +319,18 @@ export function BodyCurves({
       v: p.v,
     }));
 
-    const alcDoses = alcohol.map((a) => ({ t: Date.parse(a.at), g: a.g }));
+    // Bebida com comida: refeição sólida de 2 h antes até 30 min depois do drink.
+    const solidMeals = todays.filter(
+      ({ e, n }) => e.entryType !== "beverage" && (n.kcal || 0) >= 150,
+    );
+    const alcDoses = alcohol.map((a) => {
+      const t = Date.parse(a.at);
+      return {
+        t,
+        g: a.g,
+        withFood: solidMeals.some((m) => m.t >= t - 2 * HOUR && m.t <= t + 30 * 60_000),
+      };
+    });
     const bac = bacSeries(alcDoses, { weightKg: weight, sex: profile.sex }, start, end, 10);
 
     const gMin = (weight ?? 70) * PROTEIN_PER_MEAL_G_KG[0];
@@ -405,7 +417,7 @@ export function BodyCurves({
         low: 0.02,
         lowText: "sem álcool no sangue às",
         floor: 0.7,
-        note: `Fórmula de Widmark: dose ÷ (peso × ${profile.sex && /^f/i.test(profile.sex) ? "0,55" : /^m/i.test(profile.sex ?? "") ? "0,68" : "0,60"}) menos 0,15 g/L por hora. Varia muito com comida no estômago, genética e remédios, e NÃO serve para decidir se pode dirigir: pela Lei Seca, qualquer álcool já é infração. Mesmo pouco álcool não hidrata e atrapalha o sono.`,
+        note: `${alcDoses.some((d) => d.withFood) ? "Drinks com refeição: absorção mais lenta e pico cerca de metade do jejum. " : alcDoses.length ? "Em jejum: absorção rápida e pico maior; comer antes reduz o pico. " : ""}Fórmula de Widmark: dose ÷ (peso × ${profile.sex && /^f/i.test(profile.sex) ? "0,55" : /^m/i.test(profile.sex ?? "") ? "0,68" : "0,60"}) menos 0,15 g/L por hora. Varia muito com comida no estômago, genética e remédios, e NÃO serve para decidir se pode dirigir: pela Lei Seca, qualquer álcool já é infração. Mesmo pouco álcool não hidrata e atrapalha o sono.`,
         empty: "Nenhuma bebida alcoólica registrada hoje.",
       },
       {
@@ -422,7 +434,7 @@ export function BodyCurves({
         low: 50,
         lowText: "cai abaixo de 50 mg às",
         floor: 120,
-        note: "Absorção em ~45 min e meia-vida de ~5 h (varia de 2 a 10 h). Limite diário para adultos: 400 mg; gestantes, 200 mg (EFSA/FDA).",
+        note: `Absorção em ~45 min e meia-vida de ${getCaffeineHalfLife().toLocaleString("pt-BR")} h pelo seu perfil (fumo, anticoncepcional, gestação e fígado mudam esse tempo). Doses anteriores continuam somando. Limite diário para adultos: 400 mg; gestantes, 200 mg (EFSA/FDA).`,
         empty: "Nenhuma cafeína registrada hoje.",
       },
       {

@@ -88,3 +88,16 @@ describe("proteína, gordura e lactose", () => {
     expect(proteinKind("bife acebolado")).toBe("mista");
   });
 });
+
+describe("álcool com comida", () => {
+  it("pico menor e mais tardio com refeição", () => {
+    const t0 = Date.parse("2026-11-30T20:00:00Z");
+    const peak = (withFood: boolean) =>
+      Math.max(
+        ...bacSeries([{ t: t0, g: 28, withFood }], { weightKg: 70, sex: "m" }, t0, t0 + 6 * 3_600_000).map(
+          (p) => p.v,
+        ),
+      );
+    expect(peak(true)).toBeLessThan(peak(false) * 0.7);
+  });
+});

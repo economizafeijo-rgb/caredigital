@@ -130,6 +130,9 @@ const conditions = [
   "Doença renal",
   "Tireoide",
   "Gestante ou amamentando",
+  "Fumante",
+  "Anticoncepcional hormonal",
+  "Doença no fígado",
   "Alergia alimentar",
   "Intolerância à lactose",
 ];
@@ -443,7 +446,8 @@ function Ruler({
           <Minus size={16} />
         </button>
         <p className="flex items-baseline justify-center leading-none">
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             aria-label={`${label} em ${unit}`}
             inputMode="decimal"
             value={text ?? fmt(value, decimals)}
@@ -766,7 +770,8 @@ function OnboardingStudio({
         <label className="block text-sm font-semibold text-white/80">
           Data de nascimento
           <span className="relative block">
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               type="date"
               className={input}
               value={birth}
@@ -1090,7 +1095,8 @@ function OnboardingStudio({
         </label>
         <label className="text-sm font-semibold text-white/80 sm:col-span-2">
           Número
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             inputMode="numeric"
             className={input}
             value={number}

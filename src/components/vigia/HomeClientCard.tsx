@@ -65,6 +65,7 @@ import { Retractable, RetractAllBar } from "./Retractable";
 import { NutritionGuardWatcher } from "./NutritionGuard";
 import { GoalFxProvider } from "./GoalFx";
 import { WeatherKeeper } from "@/lib/weather";
+import { CaffeineProfileKeeper } from "./useHealthLimits";
 import { GoalWatcher } from "./GoalWatcher";
 import { EvolutionHub } from "./EvolutionHub";
 import { ClientWeightPage } from "./ClientWeightPage";
@@ -819,6 +820,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
   return (
     <GoalFxProvider onOpenHistory={() => openSection("indicadores")}>
       {client && <WeatherKeeper patientId={client.id} ownerId={client.owner_id} />}
+      {client && <CaffeineProfileKeeper patientId={client.id} />}
       {owner && client && (
         <GoalWatcher
           patientId={client.id}
@@ -1653,7 +1655,8 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                   {pending.category === "hidratacao" && (
                     <label className="block text-xs font-bold text-foreground">
                       Volume de água realmente consumido (ml)
-                      <input autoComplete="off"
+                      <input
+                        autoComplete="off"
                         className="field mt-1.5 w-full"
                         type="number"
                         min={10}

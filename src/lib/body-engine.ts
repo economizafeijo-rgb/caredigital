@@ -11,6 +11,12 @@
 
 export const HOUR = 3_600_000;
 export const CAFFEINE_HALF_LIFE_H = 5;
+/** Meia-vida pessoal (h), ajustada pelo perfil em useHealthLimits. Padrão: 5 h (adulto saudável). */
+let personalHalfLife = CAFFEINE_HALF_LIFE_H;
+export const setCaffeineHalfLife = (h: number) => {
+  if (Number.isFinite(h) && h > 0.5 && h < 30) personalHalfLife = h;
+};
+export const getCaffeineHalfLife = () => personalHalfLife;
 const ABSORB_MIN = 45;
 
 export type Dose = { t: number; mg: number };
@@ -28,7 +34,7 @@ export type Profile = {
 /* ------------------------------- cafeína ------------------------------- */
 
 /** mg de cafeína ainda no corpo no instante `at`. */
-export function caffeineAt(doses: Dose[], at: number, halfLifeH = CAFFEINE_HALF_LIFE_H): number {
+export function caffeineAt(doses: Dose[], at: number, halfLifeH = personalHalfLife): number {
   let total = 0;
   for (const d of doses) {
     const min = (at - d.t) / 60_000;
@@ -42,7 +48,7 @@ export function caffeineAt(doses: Dose[], at: number, halfLifeH = CAFFEINE_HALF_
 
 /** Primeiro horário a partir de `after` em que a cafeína fica abaixo de `limit` mg (em até 24 h). */
 export function caffeineBelowAt(doses: Dose[], limit: number, after: number): number | null {
-  for (let t = after; t <= after + 24 * HOUR; t += 10 * 60_000)
+  for (let t = after; t <= after + 72 * HOUR; t += 10 * 60_000)
     if (caffeineAt(doses, t) < limit) return t;
   return null;
 }

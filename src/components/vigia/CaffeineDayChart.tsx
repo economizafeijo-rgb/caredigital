@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { acreDateKey } from "@/lib/acre-time";
-import { HOUR, caffeineAt, caffeineBelowAt } from "@/lib/body-engine";
+import { HOUR, caffeineAt, caffeineBelowAt, getCaffeineHalfLife } from "@/lib/body-engine";
 
 const tz = "America/Rio_Branco";
 const hhmm = (ms: number) =>
@@ -51,7 +51,7 @@ export function CaffeineDayChart({
           (d) =>
             Number.isFinite(d.t) &&
             d.mg > 0 &&
-            d.t >= start - 24 * HOUR &&
+            d.t >= start - 48 * HOUR &&
             d.t <= start + 48 * HOUR,
         ),
     [doses, start],
@@ -405,9 +405,10 @@ export function CaffeineDayChart({
         </p>
       )}
       <p className="text-[11px] text-muted-foreground">
-        Linha cheia = até agora; tracejada = projeção (absorção em ~45 min, meia-vida de ~5 h). O
-        gráfico se estende até a cafeína sair do corpo, mesmo depois da meia-noite. Inclui o que
-        você tomou ontem e ainda está no corpo.
+        Linha cheia = até agora; tracejada = projeção (absorção em ~45 min, meia-vida de ~
+        {getCaffeineHalfLife().toLocaleString("pt-BR")} h pelo seu perfil). O gráfico se estende até
+        a cafeína sair do corpo, mesmo depois da meia-noite. Inclui o que você tomou ontem e ainda
+        está no corpo.
       </p>
     </div>
   );
