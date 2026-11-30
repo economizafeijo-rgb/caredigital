@@ -12,6 +12,7 @@ import {
   type RangeId,
 } from "@/lib/health-ranges";
 import { FocusDayBar } from "./FocusDayBar";
+import { DayCompare, sumDay } from "./DayCompare";
 import { DRINK_TYPES, drinkType } from "@/lib/drink-type";
 import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
@@ -82,9 +83,15 @@ export function ClientHealthHub({
   );
   const todayKey = acreDateKey();
   const windowStart = acreAddDays(todayKey, -(rangeDays(range) - 1));
-  const chooseDay = (key: string) => {
+  const [cmpDay, setCmpDay] = useState<string | null>(null);
+  const prevKey = (k: string) =>
+    new Date(Date.parse(k + "T12:00:00Z") - 86_400_000).toISOString().slice(0, 10);
+  const chooseDay = (key: string, cmp?: string) => {
     if (!key || key > todayKey) return;
-    const diff = Math.round((Date.parse(todayKey) - Date.parse(key)) / 86_400_000) + 1;
+    const other = cmp ?? cmpDay ?? prevKey(key);
+    // Carrega o período que cobre o dia escolhido e o dia de comparação.
+    const oldest = other < key ? other : key;
+    const diff = Math.round((Date.parse(todayKey) - Date.parse(oldest)) / 86_400_000) + 1;
     if (range === "hoje" || diff > rangeDays(range))
       setRange(
         diff <= 7 ? "7d" : diff <= 14 ? "14d" : diff <= 30 ? "30d" : diff <= 182 ? "6m" : "1a",
@@ -483,8 +490,15 @@ export function ClientHealthHub({
       </h2>
       <RangeTabs
         value={range}
+        day={focusDay}
+        maxDay={todayKey}
+        onDay={(k) => {
+          setCmpDay(null);
+          chooseDay(k, prevKey(k));
+        }}
         onChange={(r) => {
           setFocusDay(null);
+          setCmpDay(null);
           setRange(r);
         }}
       />
@@ -493,8 +507,60 @@ export function ClientHealthHub({
           day={focusDay}
           max={todayKey}
           detail={`Todos os números e gráficos abaixo são deste dia, hora a hora${!d.loaded ? " · carregando…" : ""}`}
-          onChange={chooseDay}
-          onClose={() => setFocusDay(null)}
+          onChange={(k) => {
+            setCmpDay(null);
+            chooseDay(k, prevKey(k));
+          }}
+          onClose={() => {
+            setFocusDay(null);
+            setCmpDay(null);
+          }}
+        />
+      ) : null}
+      {focusDay ? (
+        <DayCompare
+          a={focusDay}
+          b={cmpDay ?? prevKey(focusDay)}
+          max={todayKey}
+          onPickB={(k) => {
+            setCmpDay(k);
+            chooseDay(focusDay, k);
+          }}
+          rows={[
+            {
+              label: "Líquidos",
+              unit: "ml",
+              color: "#0ea5e9",
+              get: (k) => sumDay(d.liquids, k, (x) => x.v),
+              more: "good",
+            },
+            {
+              label: "Idas ao banheiro",
+              unit: "",
+              color: "#f59e0b",
+              get: (k) => sumDay(d.urine, k, () => 1),
+            },
+            {
+              label: "Volume urinado",
+              unit: "ml",
+              color: "#f59e0b",
+              get: (k) => sumDay(d.urine, k, (x) => x.ml ?? 0),
+            },
+            {
+              label: "Cafeína",
+              unit: "mg",
+              color: "#d97706",
+              get: (k) => sumDay(d.caffeine, k, (x) => x.mg),
+              more: "bad",
+            },
+            {
+              label: "Lactose",
+              unit: "g",
+              color: "#10b981",
+              get: (k) => sumDay(d.lactose, k, (x) => x.g),
+              digits: 1,
+            },
+          ]}
         />
       ) : (
         <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">

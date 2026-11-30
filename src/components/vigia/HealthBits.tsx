@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { ChevronDown, Coffee, Lock, Milk, UserRound } from "lucide-react";
+import { Fragment, useState, type ReactNode } from "react";
+import { CalendarDays, ChevronDown, Coffee, Lock, Milk, UserRound } from "lucide-react";
 import { RANGES, type RangeId } from "@/lib/health-ranges";
 import type { Limits } from "@/lib/health-limits";
 
@@ -8,29 +8,73 @@ export function RangeTabs({
   value,
   onChange,
   accent = "bg-emerald-500 text-slate-950",
+  day,
+  maxDay,
+  onDay,
 }: {
   value: RangeId;
   onChange: (id: RangeId) => void;
   accent?: string;
+  /** Dia específico em análise (yyyy-mm-dd), quando houver. */
+  day?: string | null;
+  maxDay?: string;
+  /** Com isto, aparecem "Ontem" e o calendário para escolher uma data. */
+  onDay?: (day: string) => void;
 }) {
+  const today = maxDay ?? new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+  const yesterday = new Date(Date.parse(today + "T12:00:00Z") - 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const btn = (on: boolean) =>
+    `h-9 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-[12px] font-bold transition active:scale-95 ${on ? `${accent} shadow` : "text-muted-foreground hover:bg-muted"}`;
+  const pickedOther = !!day && day !== yesterday;
   return (
     <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
       <div
-        className="grid min-w-[21rem] grid-cols-6 gap-1 rounded-2xl bg-muted/60 p-1"
+        className="flex min-w-max gap-1 rounded-2xl bg-muted/60 p-1 sm:min-w-0 [&>*]:flex-1"
         role="group"
         aria-label="Período"
       >
-        {RANGES.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            aria-pressed={value === r.id}
-            onClick={() => onChange(r.id)}
-            className={`h-9 rounded-xl px-1 text-[12px] font-bold transition active:scale-95 ${value === r.id ? `${accent} shadow` : "text-muted-foreground hover:bg-muted"}`}
-          >
-            {r.label}
-          </button>
+        {RANGES.map((r, i) => (
+          <Fragment key={r.id}>
+            <button
+              type="button"
+              aria-pressed={!day && value === r.id}
+              onClick={() => onChange(r.id)}
+              className={btn(!day && value === r.id)}
+            >
+              {r.label}
+            </button>
+            {i === 0 && onDay && (
+              <button
+                type="button"
+                aria-pressed={day === yesterday}
+                onClick={() => onDay(yesterday)}
+                className={btn(day === yesterday)}
+              >
+                Ontem
+              </button>
+            )}
+          </Fragment>
         ))}
+        {onDay && (
+          <label
+            className={`relative inline-flex cursor-pointer items-center justify-center gap-1 ${btn(pickedOther)}`}
+            title="Escolher uma data"
+          >
+            <CalendarDays size={14} aria-hidden="true" />
+            {pickedOther ? `${day!.slice(8, 10)}/${day!.slice(5, 7)}` : "Data"}
+            <input
+              autoComplete="off"
+              type="date"
+              aria-label="Escolher uma data"
+              value={day ?? ""}
+              max={today}
+              onChange={(e) => e.target.value && onDay(e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+        )}
       </div>
     </div>
   );
@@ -159,18 +203,17 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div data-retract={open ? "open" : "closed"} className="overflow-hidden border border-border bg-card">
+    <div
+      data-retract={open ? "open" : "closed"}
+      className="overflow-hidden border border-border bg-card"
+    >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition active:bg-muted/60"
       >
-        {icon && (
-          <span className="grid size-7 shrink-0 place-items-center bg-muted">
-            {icon}
-          </span>
-        )}
+        {icon && <span className="grid size-7 shrink-0 place-items-center bg-muted">{icon}</span>}
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold">{title}</span>
           {summary && (
