@@ -693,23 +693,36 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               : regularity !== null && regularity > 60
                 ? "Seus horários de dormir variam bastante. Um horário fixo melhora a qualidade do sono."
                 : "Bom padrão de sono. Mantenha o horário regular e a rotina de desaceleração.";
-  // Horário de dormir: média das últimas noites (ou 22h30); o lembrete toca 30 min antes, para desacelerar.
-  const bedTarget = (() => {
+  // Horário de dormir recomendado: parte do horário habitual de ACORDAR (mediana das últimas noites),
+  // volta a meta de horas + 15 min para pegar no sono e fica dentro da janela 21h–23h30.
+  // Se a pessoa já costuma deitar mais cedo que isso, mantém o hábito. O lembrete toca 30 min antes.
+  const sleepPlan = (() => {
     const recent = logs.slice(-7);
-    const mins = recent.map((l) => {
-      const d = new Date(Date.parse(l.bed_at) - 5 * 3_600_000);
-      let m = d.getUTCHours() * 60 + d.getUTCMinutes();
-      if (m < 12 * 60) m += 24 * 60;
-      return m;
-    });
-    const avg = mins.length
-      ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length)
-      : 22 * 60 + 30;
+    const minsOf = (iso: string) => {
+      const d = new Date(Date.parse(iso) - 5 * 3_600_000);
+      return d.getUTCHours() * 60 + d.getUTCMinutes();
+    };
+    const median = (v: number[]) => {
+      const x = v.slice().sort((p, q) => p - q);
+      return x.length ? x[Math.floor(x.length / 2)] : null;
+    };
+    const wake = median(recent.map((l) => minsOf(l.wake_at))) ?? 6 * 60 + 30;
+    // Minutos desde o meio-dia da véspera, para comparar horários que passam da meia-noite.
+    const fromNoon = (m: number) => (m < 12 * 60 ? m + 24 * 60 : m);
+    let need = fromNoon(wake) + 24 * 60 - GOAL_HOURS * 60 - 15;
+    while (need >= 36 * 60) need -= 24 * 60;
+    const habit = median(recent.map((l) => fromNoon(minsOf(l.bed_at))));
+    let bed = habit !== null && habit < need ? habit : need;
+    bed = Math.min(Math.max(bed, 21 * 60), 23 * 60 + 30);
+    return { bed, wake };
+  })();
+  const bedTarget = (() => {
     const base = Date.parse(acreDateKey() + "T00:00:00-05:00");
-    let at = base + avg * 60_000;
+    let at = base + sleepPlan.bed * 60_000;
     if (Date.now() > at + 3 * 3_600_000) at += 86_400_000;
     return at;
   })();
+  const wakeLabel = `${String(Math.floor(sleepPlan.wake / 60)).padStart(2, "0")}:${String(sleepPlan.wake % 60).padStart(2, "0")}`;
   const field = "mt-1 block h-9 w-full border border-border bg-surface px-2.5 text-xs";
 
   return (
@@ -910,7 +923,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 color="#c4b5fd"
                 target={bedTarget - 30 * 60_000}
                 from={bedTarget - 4 * 3_600_000}
-                detail={`dormir às ${clock(new Date(bedTarget).toISOString())}`}
+                detail={`dormir às ${clock(new Date(bedTarget).toISOString())} · ${GOAL_HOURS} h até acordar às ${wakeLabel}`}
                 actionLabel="Vou dormir"
                 onAction={deviceName ? startNight : undefined}
               />

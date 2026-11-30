@@ -43,13 +43,36 @@ export function CaffeineDayChart({
   }, []);
 
   const start = Date.parse(acreDateKey() + "T00:00:00-05:00");
-  const end = start + 24 * HOUR;
   const pts = useMemo(
     () =>
       doses
         .map((d) => ({ t: Date.parse(d.at), mg: d.mg, label: d.label }))
-        .filter((d) => Number.isFinite(d.t) && d.mg > 0 && d.t >= start - 24 * HOUR && d.t <= end),
-    [doses, start, end],
+        .filter(
+          (d) =>
+            Number.isFinite(d.t) &&
+            d.mg > 0 &&
+            d.t >= start - 24 * HOUR &&
+            d.t <= start + 48 * HOUR,
+        ),
+    [doses, start],
+  );
+  // Projeção: depois da última dose, quando chega ao pico e quando praticamente sai do corpo (< 5 mg).
+  const CLEAR_MG = 5;
+  const lastDose = pts.length ? Math.max(...pts.map((p) => p.t)) : null;
+  const peakInfo = useMemo(() => {
+    if (lastDose === null) return null;
+    let best = { t: lastDose, v: caffeineAt(pts, lastDose) };
+    for (let t = lastDose; t <= lastDose + 3 * HOUR; t += 5 * 60_000) {
+      const v = caffeineAt(pts, t);
+      if (v > best.v) best = { t, v };
+    }
+    return best;
+  }, [pts, lastDose]);
+  const clearAt = peakInfo ? caffeineBelowAt(pts, CLEAR_MG, peakInfo.t) : null;
+  // Eixo: o dia de hoje inteiro e, se a cafeína passar da meia-noite, segue até ela sair do corpo.
+  const end = Math.max(
+    start + 24 * HOUR,
+    clearAt && clearAt > start + 24 * HOUR ? Math.min(clearAt + HOUR, start + 42 * HOUR) : 0,
   );
   const curve = useMemo(() => {
     const out: { t: number; v: number }[] = [];
@@ -73,6 +96,9 @@ export function CaffeineDayChart({
   const readAt = hover ?? now;
   const readMg = caffeineAt(pts, readAt);
   const below = nowMg >= sleepLimit ? caffeineBelowAt(pts, sleepLimit, now) : null;
+  const belowAfterPeak =
+    peakInfo && peakInfo.v >= sleepLimit ? caffeineBelowAt(pts, sleepLimit, peakInfo.t) : null;
+  const dayTag = (ms: number) => (ms >= start + 24 * HOUR ? " (amanhã)" : "");
 
   const onMove = (clientX: number) => {
     const r = box.current?.getBoundingClientRect();
@@ -104,12 +130,36 @@ export function CaffeineDayChart({
               {today.length} · {Math.round(today.reduce((a, p) => a + p.mg, 0))} mg
             </dd>
           </div>
+          {peakInfo && peakInfo.v >= 1 && (
+            <div className="border border-amber-500/40 bg-amber-500/10 px-2 py-1">
+              <dt className="text-muted-foreground">
+                {peakInfo.t > now ? "Pico previsto" : "Pico"}
+              </dt>
+              <dd className="font-bold tabular-nums">
+                {hhmm(peakInfo.t)} · {Math.round(peakInfo.v)} mg
+              </dd>
+            </div>
+          )}
           <div className="border border-border px-2 py-1">
             <dt className="text-muted-foreground">Abaixo de {sleepLimit} mg</dt>
             <dd className="font-bold tabular-nums">
-              {nowMg < sleepLimit ? "já está" : below ? `às ${hhmm(below)}` : "—"}
+              {nowMg < sleepLimit
+                ? belowAfterPeak && belowAfterPeak > now
+                  ? `às ${hhmm(belowAfterPeak)}${dayTag(belowAfterPeak)}`
+                  : "já está"
+                : below
+                  ? `às ${hhmm(below)}${dayTag(below)}`
+                  : "—"}
             </dd>
           </div>
+          {clearAt && (
+            <div className="border border-emerald-500/40 bg-emerald-500/10 px-2 py-1">
+              <dt className="text-muted-foreground">Sai do corpo (&lt; {CLEAR_MG} mg)</dt>
+              <dd className="font-bold tabular-nums">
+                {clearAt <= now ? "já saiu" : `às ${hhmm(clearAt)}${dayTag(clearAt)}`}
+              </dd>
+            </div>
+          )}
         </dl>
       </div>
 
@@ -217,6 +267,70 @@ export function CaffeineDayChart({
               </circle>
             </g>
           ))}
+          {end > start + 24 * HOUR && (
+            <g>
+              <line
+                x1={x(start + 24 * HOUR)}
+                x2={x(start + 24 * HOUR)}
+                y1={pad.t}
+                y2={y(0)}
+                stroke="currentColor"
+                className="text-border"
+              />
+              <text
+                x={x(start + 24 * HOUR) + 3}
+                y={pad.t + 9}
+                fontSize="9.5"
+                className="fill-muted-foreground"
+              >
+                amanhã
+              </text>
+            </g>
+          )}
+          {peakInfo && peakInfo.v >= 1 && (
+            <g>
+              <circle
+                cx={x(peakInfo.t)}
+                cy={y(peakInfo.v)}
+                r="5"
+                fill="none"
+                stroke={COLOR}
+                strokeWidth="2"
+              />
+              <text
+                x={x(peakInfo.t)}
+                y={Math.max(pad.t + 9, y(peakInfo.v) - 9)}
+                textAnchor={x(peakInfo.t) > w - 70 ? "end" : "middle"}
+                fontSize="10"
+                fontWeight="800"
+                fill={COLOR}
+              >
+                pico {hhmm(peakInfo.t)}
+              </text>
+            </g>
+          )}
+          {clearAt && clearAt <= end && (
+            <g>
+              <line
+                x1={x(clearAt)}
+                x2={x(clearAt)}
+                y1={y(top * 0.35)}
+                y2={y(0)}
+                stroke="#10b981"
+                strokeDasharray="3 3"
+              />
+              <text
+                x={x(clearAt)}
+                y={y(top * 0.35) - 4}
+                textAnchor={x(clearAt) > w - 60 ? "end" : "middle"}
+                fontSize="10"
+                fontWeight="800"
+                fill="#10b981"
+              >
+                sai {hhmm(clearAt)}
+              </text>
+            </g>
+          )}
           <line
             x1={x(now)}
             x2={x(now)}
@@ -246,18 +360,26 @@ export function CaffeineDayChart({
               />
             </g>
           )}
-          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => (
-            <text
-              key={h}
-              x={x(start + h * HOUR)}
-              y={H - 6}
-              textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}
-              fontSize="10"
-              className="fill-muted-foreground"
-            >
-              {String(h).padStart(2, "0")}h
-            </text>
-          ))}
+          {(() => {
+            const span = Math.round((end - start) / HOUR);
+            const step = span > 26 ? 6 : 3;
+            const hs: number[] = [];
+            for (let h = 0; h <= span; h += step) hs.push(h);
+            return hs.map((h, k) => (
+              <text
+                key={h}
+                x={x(start + h * HOUR)}
+                y={H - 6}
+                textAnchor={
+                  k === 0 ? "start" : k === hs.length - 1 && h === span ? "end" : "middle"
+                }
+                fontSize="10"
+                className="fill-muted-foreground"
+              >
+                {String(h % 24).padStart(2, "0")}h
+              </text>
+            ));
+          })()}
         </svg>
       </div>
 
@@ -283,8 +405,9 @@ export function CaffeineDayChart({
         </p>
       )}
       <p className="text-[11px] text-muted-foreground">
-        Linha cheia = até agora; tracejada = projeção. Inclui o que você tomou ontem à noite que
-        ainda está no corpo.
+        Linha cheia = até agora; tracejada = projeção (absorção em ~45 min, meia-vida de ~5 h). O
+        gráfico se estende até a cafeína sair do corpo, mesmo depois da meia-noite. Inclui o que
+        você tomou ontem e ainda está no corpo.
       </p>
     </div>
   );

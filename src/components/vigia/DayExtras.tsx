@@ -66,13 +66,30 @@ export function useExtrasWeek(patientId: string, ownerId: string, revision: numb
         .gte("consumed_at", from)
         .limit(2000),
       own("care_lactose_logs", "at", "at"),
+      // Volta a dormir soma na noite (tabela opcional: sem ela, conta só a noite principal).
+      db
+        .from("care_sleep_segments")
+        .select("sleep_date,kind,start_at,end_at")
+        .eq("patient_id", patientId)
+        .eq("owner_id", ownerId)
+        .gte("sleep_date", keys[0])
+        .limit(200),
     ]).then(
-      ([u, sl, cf, bv, lc]: any[]) => {
+      ([u, sl, cf, bv, lc, sg]: any[]) => {
         if (!active) return;
+        const segs = sg?.error ? [] : (sg?.data ?? []);
         const sleep = keys.map((k) => {
           const l = (sl?.data ?? []).find((x: any) => x.sleep_date === k);
-          const h = l ? (Date.parse(l.wake_at) - Date.parse(l.bed_at)) / 3_600_000 : 0;
-          return h > 0 && h <= 16 ? h : 0;
+          const main = l ? (Date.parse(l.wake_at) - Date.parse(l.bed_at)) / 3_600_000 : 0;
+          if (!(main > 0 && main <= 16)) return 0;
+          const back = segs
+            .filter((x: any) => x.sleep_date === k && x.kind === "back")
+            .reduce(
+              (t: number, x: any) =>
+                t + (Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000,
+              0,
+            );
+          return main + back;
         });
         setData({
           keys,
@@ -196,10 +213,18 @@ export function SleepCell({
                 key={keys[j] ?? j}
                 title={`${weekday(keys[j] ?? "")}: ${v ? hm(v) : "sem registro"}`}
                 className="flex-1 rounded-t-[4px]"
-                style={{
-                  height: `${Math.max(8, (v / peak) * 100)}%`,
-                  background: j === 6 ? color : `color-mix(in srgb, ${color} 32%, transparent)`,
-                }}
+                style={
+                  v
+                    ? {
+                        height: `${Math.max(8, (v / peak) * 100)}%`,
+                        background:
+                          j === (days[6] ? 6 : 5)
+                            ? color
+                            : `color-mix(in srgb, ${color} 40%, transparent)`,
+                      }
+                    : // Dia sem registro: só um traço, para não parecer uma noite curta.
+                      { height: "3px", background: "rgba(255,255,255,.12)" }
+                }
               />
             ))}
           </span>
