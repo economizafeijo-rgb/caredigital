@@ -212,11 +212,31 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
                   y={y0 + 3}
                   width={iw}
                   height={laneH - 6}
-                  rx={laneH / 2 - 3}
+                  rx={8}
                   fill="currentColor"
                   className="text-muted-foreground"
                   opacity={0.08}
                 />
+                {Array.from({ length: 25 }, (_, h) => h)
+                  .filter(
+                    (h) =>
+                      h > zoom.a &&
+                      h < zoom.b &&
+                      (span <= 8 ? true : span <= 14 ? h % 2 === 0 : h % 3 === 0),
+                  )
+                  .map((h) => (
+                    <line
+                      key={h}
+                      x1={xHour(h)}
+                      x2={xHour(h)}
+                      y1={y0 + 6}
+                      y2={y0 + laneH - 6}
+                      stroke="currentColor"
+                      className="text-border"
+                      strokeDasharray="2 5"
+                      opacity={0.45}
+                    />
+                  ))}
                 {/* noite: 0h-6h e 22h-24h */}
                 <rect
                   x={xHour(Math.max(0, zoom.a))}
@@ -364,16 +384,6 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
             )
             .map((h) => (
               <g key={h}>
-                <line
-                  x1={xHour(h)}
-                  x2={xHour(h)}
-                  y1={0}
-                  y2={dayStarts.length * laneH}
-                  stroke="currentColor"
-                  className="text-border"
-                  strokeDasharray="2 5"
-                  opacity={h % 6 === 0 ? 0.9 : 0.4}
-                />
                 {(days === 1 || h % 6 === 0) && (
                   <text
                     x={xHour(h)}
