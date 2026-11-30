@@ -26,12 +26,12 @@ export function RangeTabs({
     .toISOString()
     .slice(0, 10);
   const btn = (on: boolean) =>
-    `h-9 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-[12px] font-bold transition active:scale-95 ${on ? `${accent} shadow` : "text-muted-foreground hover:bg-muted"}`;
+    `inline-flex h-9 min-w-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-xl px-1.5 text-[12px] font-bold transition active:scale-95 ${on ? `${accent} shadow` : "text-muted-foreground hover:bg-muted"}`;
   const pickedOther = !!day && day !== yesterday;
   return (
-    <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+    <div>
       <div
-        className="flex min-w-max gap-1 rounded-2xl bg-muted/60 p-1 sm:min-w-0 [&>*]:flex-1"
+        className={`grid gap-1 rounded-2xl bg-muted/60 p-1 sm:flex sm:[&>*]:flex-1 ${onDay ? "grid-cols-4" : "grid-cols-3"}`}
         role="group"
         aria-label="Período"
       >
