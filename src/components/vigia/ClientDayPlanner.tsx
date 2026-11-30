@@ -1183,7 +1183,7 @@ export function ClientDayPlanner({
       </header>
 
       <div
-        className="flex flex-wrap items-center gap-1.5"
+        className="-mx-1 flex snap-x items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&>*]:shrink-0 [&>*]:snap-start"
         role="group"
         aria-label="Filtrar por tipo"
       >
@@ -1343,7 +1343,7 @@ function FilterChip({
           ? `Mostrar só ${label}`
           : `Nenhum registro hoje. Toque para registrar ${label.toLowerCase()}`
       }
-      className={`inline-flex h-8 items-center gap-1.5 border px-3 text-xs font-semibold transition active:scale-95 ${on ? "border-transparent text-white shadow-sm" : count > 0 ? "border-border bg-card text-foreground hover:bg-muted" : "border-dashed border-border bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+      className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap border px-2.5 text-xs font-semibold transition active:scale-95 ${on ? "border-transparent text-white shadow-sm" : count > 0 ? "border-border bg-card text-foreground hover:bg-muted" : "border-dashed border-border bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}
       style={on ? { background: color } : undefined}
     >
       {Icon ? (
@@ -1506,16 +1506,16 @@ function Row({
     : null;
   return (
     <div
-      className={`group relative grid min-w-0 grid-cols-[2.6rem_1.9rem_minmax(0,1fr)_auto] items-center gap-x-2 border-l-2 px-1.5 py-1.5 transition-colors ${item.status === "now" ? "border-l-amber-400 bg-amber-400/10" : item.status === "late" ? "border-l-rose-500 bg-rose-500/[.06]" : done ? "border-l-emerald-500/60" : "border-l-transparent hover:bg-muted/50"}`}
+      className={`group relative grid min-w-0 grid-cols-[minmax(5.2ch,auto)_1.75rem_minmax(0,1fr)_auto] items-center gap-x-2 border-l-2 px-1.5 py-1 transition-colors ${item.status === "now" ? "border-l-amber-400 bg-amber-400/10" : item.status === "late" ? "border-l-rose-500 bg-rose-500/[.06]" : done ? "border-l-emerald-500/60" : "border-l-transparent hover:bg-muted/50"}`}
     >
       <span
-        className="font-mono text-xs font-bold tabular-nums"
+        className="whitespace-nowrap font-mono text-[11.5px] font-bold tabular-nums"
         style={{ color: done ? undefined : k.color }}
       >
         <span className={done ? "text-muted-foreground" : ""}>{hm(item.at)}</span>
       </span>
       <span
-        className={`grid size-[1.9rem] place-items-center ${done ? "bg-emerald-700 text-white" : k.soft}`}
+        className={`grid size-7 place-items-center ${done ? "bg-emerald-700 text-white" : k.soft}`}
       >
         {done ? <Check size={15} className="nv-check" /> : <Icon size={15} />}
       </span>
@@ -1551,7 +1551,7 @@ function Row({
           category={k.label}
           color={k.color}
           description={item.detail || undefined}
-          className="!size-6 !rounded-none"
+          className="!size-6 !rounded-none max-sm:!hidden"
           rows={[
             { label: "Situação", value: statusText },
             ...(done && item.doneAt && Math.abs(item.doneAt - item.at) > 60_000
@@ -1777,7 +1777,8 @@ function ResolveSheet({
               </div>
               <label className="mt-2 block text-xs font-semibold text-muted-foreground">
                 Observação (opcional)
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   value={note}
                   onChange={(e) => setNote(e.target.value.slice(0, 280))}
                   maxLength={280}

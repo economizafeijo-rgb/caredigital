@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { AlarmClock, BedDouble, Coffee, Lightbulb, Scale, UtensilsCrossed } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useExposures } from "./useExposures";
+import { useIntakeRecords } from "./useIntakeRecords";
+import { acreDateKey } from "@/lib/acre-time";
 import { Retractable } from "./Retractable";
 import {
   compareHabits,
@@ -30,6 +32,31 @@ export function SleepInsightsPanel({
   const [age, setAge] = useState<number | null>(null);
   const [activities, setActivities] = useState<ActivityMark[]>([]);
   const { items: exposures } = useExposures(patientId, ownerId, 45);
+  const intake = useIntakeRecords(patientId, ownerId, 2);
+  // O que aconteceu HOJE, para comparar com o horário ideal.
+  const today = acreDateKey();
+  const clockOf = (ms: number) =>
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Rio_Branco",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(ms));
+  const lastCaf = intake.caffeine
+    .map((c) => Date.parse(c.at))
+    .filter((t) => acreDateKey(new Date(t)) === today)
+    .sort((a, b) => b - a)[0];
+  const lastMeal = exposures
+    .filter((e) => e.kind === "alimento" && acreDateKey(new Date(e.at)) === today)
+    .map((e) => e.at)
+    .sort((a, b) => b - a)[0];
+  const minsOfDay = (ms: number) => {
+    const d = new Date(ms - 5 * 3_600_000);
+    return d.getUTCHours() * 60 + d.getUTCMinutes();
+  };
+  const toMin = (hhmm: string) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    return h * 60 + m;
+  };
 
   useEffect(() => {
     let active = true;
@@ -150,10 +177,19 @@ export function SleepInsightsPanel({
                 m.idealBedtime,
                 `para acordar ~${m.wakeTime} com ${nf(m.target)} h`,
               ],
-              [Coffee, "Última cafeína", m.caffeineCutoff, "6 h antes de deitar"],
-              [UtensilsCrossed, "Última refeição", m.lastMealCutoff, "3 h antes de deitar"],
-            ].map(([Icon, label, time, note]) => {
+              [Coffee, "Última cafeína", m.caffeineCutoff, "6 h antes de deitar", lastCaf],
+              [
+                UtensilsCrossed,
+                "Última refeição",
+                m.lastMealCutoff,
+                "3 h antes de deitar",
+                lastMeal,
+              ],
+            ].map(([Icon, label, time, note, actual]) => {
               const I = Icon as typeof BedDouble;
+              const act = typeof actual === "number" ? actual : null;
+              const late =
+                act !== null && minsOfDay(act) > toMin(time as string) && minsOfDay(act) > 12 * 60;
               return (
                 <li
                   key={label as string}
@@ -161,9 +197,17 @@ export function SleepInsightsPanel({
                 >
                   <I size={14} className="shrink-0 text-indigo-300" />
                   <span className="font-semibold">{label as string}</span>
-                  <span className="ml-auto font-display font-extrabold tabular-nums">
-                    {time as string}
-                  </span>
+                  {act !== null && (
+                    <span
+                      className={`text-[11px] font-semibold tabular-nums ${late ? "text-amber-400" : "text-emerald-400"}`}
+                      title={late ? "Depois do horário ideal" : "Dentro do horário ideal"}
+                    >
+                      hoje {clockOf(act)}
+                      {late ? " · tarde" : " ✓"}
+                    </span>
+                  )}
+                  <span className="ml-auto text-[10px] text-muted-foreground">ideal</span>
+                  <span className="font-display font-extrabold tabular-nums">{time as string}</span>
                   <span className="hidden w-40 truncate text-right text-[10px] text-muted-foreground sm:inline">
                     {note as string}
                   </span>

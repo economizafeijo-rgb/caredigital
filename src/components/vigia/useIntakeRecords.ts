@@ -54,8 +54,14 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
 
   useEffect(() => {
     const bump = () => setReload((n) => n + 1);
+    // Também recarrega ao voltar para o app (celular): registros feitos em outra tela entram na hora.
+    const onVis = () => document.visibilityState === "visible" && bump();
     window.addEventListener("nv-intake-changed", bump);
-    return () => window.removeEventListener("nv-intake-changed", bump);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("nv-intake-changed", bump);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
 
   useEffect(() => {

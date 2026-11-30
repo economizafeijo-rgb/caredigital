@@ -158,9 +158,9 @@ export function sleepMetrics(logs: SleepNight[], age: number | null): SleepMetri
     weekend.length && weekday.length
       ? Math.round(Math.abs(mean(weekend.map(mid)) - mean(weekday.map(mid))))
       : null;
-  const wakeAvg = mean(wakes);
-  // Hora ideal de deitar: acordar no horário habitual dormindo a meta da faixa, com ~15 min para pegar no sono.
-  const ideal = wakeAvg - target * 60 - 15 + 1440;
+  const plan = planBedtime(valid, target);
+  const wakeAvg = fromNoon(plan.wake);
+  const ideal = fromNoon(plan.bed);
   return {
     nights: valid.length,
     avgHours: mean(hours),
@@ -290,4 +290,31 @@ export function sleepTips(m: SleepMetrics, cmp: Comparison[], age: number | null
     "Pegue luz natural por 10–30 min logo cedo e diminua telas e luz forte 1 h antes de deitar.",
   );
   return tips.slice(0, 6);
+}
+
+/**
+ * Horário recomendado para deitar (minutos desde 0h): parte da MEDIANA do horário de acordar das
+ * últimas 7 noites, volta a meta de horas + 15 min para pegar no sono e fica entre 21h e 23h30.
+ * Se a pessoa costuma deitar ainda mais cedo, mantém o hábito. Mesma regra na página de Sono e na análise.
+ */
+export function planBedtime(
+  logs: { bed_at: string; wake_at: string; sleep_date: string }[],
+  targetHours: number,
+) {
+  const recent = [...logs].sort((a, b) => b.sleep_date.localeCompare(a.sleep_date)).slice(0, 7);
+  const median = (v: number[]) => {
+    const x = v.slice().sort((p, q) => p - q);
+    if (!x.length) return null;
+    const k = Math.floor(x.length / 2);
+    return x.length % 2 ? x[k] : Math.round((x[k - 1] + x[k]) / 2);
+  };
+  const wake = median(recent.map((l) => acreMinutes(l.wake_at))) ?? 6 * 60 + 30;
+  // Minutos desde o meio-dia da véspera (0 = 12h), para comparar horários que passam da meia-noite.
+  const sinceNoon = (m: number) => (m < 12 * 60 ? m + 12 * 60 : m - 12 * 60);
+  const need = (sinceNoon(wake) - Math.round(targetHours * 60) - 15 + 1440) % 1440;
+  const habit = median(recent.map((l) => sinceNoon(acreMinutes(l.bed_at))));
+  let b = habit !== null && habit < need ? habit : need;
+  b = Math.min(Math.max(b, 9 * 60), 11 * 60 + 30); // 21h–23h30
+  const bed = (b + 12 * 60) % 1440;
+  return { bed, wake };
 }

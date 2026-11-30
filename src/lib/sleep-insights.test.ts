@@ -11,8 +11,8 @@ test("métricas", () => {
   expect(m.avgHours).toBe(6);
   expect(m.bedtime).toBe("23:00");
   expect(m.wakeTime).toBe("05:00");
-  expect(m.idealBedtime).toBe("20:45");
-  expect(m.caffeineCutoff).toBe("14:45");
+  expect(m.idealBedtime).toBe("21:00");
+  expect(m.caffeineCutoff).toBe("15:00");
   expect(recommendedRange(70).max).toBe(8);
 });
 
