@@ -15,6 +15,7 @@ import { FocusDayBar } from "./FocusDayBar";
 import { DayCompare, sumDay } from "./DayCompare";
 import { DRINK_TYPES, drinkType } from "@/lib/drink-type";
 import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
+import { FlowChart } from "./FlowChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
 import { UrinationTimeline } from "./UrinationTimeline";
 import { BodyNowPanel } from "./BodyNowPanel";
@@ -718,7 +719,15 @@ export function ClientHealthHub({
         </div>
       )}
       <div className="grid gap-3">
-        {(only === "miccao" || (!only && chartTab === "liq")) && (
+        {only === "miccao" && (
+          <FlowChart
+            key={`flow-${range}-${focusDay ?? ""}`}
+            buckets={buckets}
+            liquids={d.liquids}
+            urine={d.urine}
+          />
+        )}
+        {!only && chartTab === "liq" && (
           <HealthChart
             key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
             title={only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"}
