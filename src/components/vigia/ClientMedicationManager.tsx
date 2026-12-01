@@ -312,7 +312,7 @@ function AdherenceRing({ done, total }: { done: number; total: number }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <div
-      className="relative size-16 shrink-0"
+      className="relative size-12 shrink-0"
       role="img"
       aria-label={`${done} de ${total} doses tomadas`}
     >
@@ -343,8 +343,7 @@ function AdherenceRing({ done, total }: { done: number; total: number }) {
       </svg>
       <span className="absolute inset-0 grid place-items-center text-center leading-none">
         <span>
-          <strong className="block text-base font-extrabold tabular-nums">{pct}%</strong>
-          <span className="text-[9px] text-white/70">adesão</span>
+          <strong className="block text-[13px] font-extrabold tabular-nums">{pct}%</strong>
         </span>
       </span>
     </div>
@@ -505,6 +504,15 @@ function MedicationEffect({
   const [hist, setHist] = useState<Intake[]>([]);
   const [tick, setTick] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
+  useEffect(() => {
+    const open = () => {
+      setErr("");
+      setWhen(acreDateTimeInput());
+      setLogOpen(true);
+    };
+    window.addEventListener("nv-med-oneoff", open);
+    return () => window.removeEventListener("nv-med-oneoff", open);
+  }, []);
   const [pickOpt, setPickOpt] = useState("");
   const [when, setWhen] = useState(() => acreDateTimeInput());
   const [saving, setSaving] = useState(false);
@@ -601,19 +609,17 @@ function MedicationEffect({
     const taken_on = acreDateKey(new Date(at));
     const slot = acreTimeLabel(at);
     if (remote) {
-      const r = await dbx
-        .from("care_client_medication_intakes")
-        .upsert(
-          {
-            medication_id: medId,
-            patient_id: patientId,
-            owner_id: ownerId,
-            taken_on,
-            slot,
-            taken_at,
-          },
-          { onConflict: "medication_id,taken_on,slot" },
-        );
+      const r = await dbx.from("care_client_medication_intakes").upsert(
+        {
+          medication_id: medId,
+          patient_id: patientId,
+          owner_id: ownerId,
+          taken_on,
+          slot,
+          taken_at,
+        },
+        { onConflict: "medication_id,taken_on,slot" },
+      );
       if (r.error) {
         setSaving(false);
         return setErr("Não foi possível salvar. Tente de novo.");
@@ -1107,7 +1113,7 @@ export function ClientMedicationManager({
   const cat = categoryOf(category)!;
   const field = "mt-1 block h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
   return (
-    <section className="flex flex-col gap-4" aria-label="Meus medicamentos">
+    <section className="flex flex-col gap-3" aria-label="Meus medicamentos">
       {!remote && loaded && (
         <p
           role="status"
@@ -1117,76 +1123,97 @@ export function ClientMedicationManager({
           aplicada.
         </p>
       )}
-      <header className="nv-dark nv-scan relative isolate overflow-hidden border border-rose-400/30 p-2.5 text-white shadow-card sm:px-3">
-        <div className="grid items-center gap-4 lg:grid-cols-[auto_minmax(0,1fr)_18rem]">
-          <AdherenceRing done={done} total={doses.length} />
-          <div className="min-w-0">
-            <p className="text-sm font-bold leading-tight">
-              <span className="text-lg font-extrabold tabular-nums">{done}</span> de {doses.length}{" "}
-              doses hoje
+      <header className="nv-dark nv-scan relative isolate overflow-hidden border border-rose-400/30 px-2.5 py-2 text-white shadow-card">
+        {!doses.length ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p className="min-w-0 flex-1 text-xs text-white/80">
+              <strong className="text-[13px] text-white">Nada programado hoje.</strong> Anote o que
+              tomou ou programe horários.
             </p>
-            <p className="text-xs text-white/70">
-              {!doses.length
-                ? "Cadastre seus medicamentos e o NextVita avisa a hora de cada dose."
-                : late
-                  ? `${late} ${late === 1 ? "dose atrasada" : "doses atrasadas"}. Registre só o que você realmente tomou.`
-                  : done === doses.length
-                    ? "Todas as doses de hoje foram registradas."
-                    : "Tudo em dia até agora."}
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {next && (
-                <button
-                  type="button"
-                  data-register-target="Registrar dose"
-                  onClick={() =>
-                    setPending({ kind: "take", med: next.med, slot: next.slot, taken: false })
-                  }
-                  className="nv-bump inline-flex h-8 items-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
-                >
-                  <CheckCircle2 size={14} /> Tomei {next.med.name}
-                </button>
-              )}
-              {!doses.length && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMessage(null);
-                    setDraft({ times: ["08:00"], category: "outros" });
-                  }}
-                  className="nv-bump inline-flex h-8 items-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
-                >
-                  <Plus size={14} /> Adicionar medicamento
-                </button>
-              )}
-              <ExportPlanButton
-                patientId={patientId}
-                ownerId={ownerId}
-                label="Exportar horários"
-                className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
-              />
-            </div>
+            <button
+              type="button"
+              data-register-target="Registrar dose"
+              onClick={() => window.dispatchEvent(new Event("nv-med-oneoff"))}
+              className="inline-flex h-8 items-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 transition hover:bg-white/90 active:scale-[.97]"
+            >
+              <Plus size={14} /> Registrar dose tomada
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMessage(null);
+                setDraft({ times: ["08:00"], category: "outros" });
+              }}
+              className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
+            >
+              Programar
+            </button>
+            <ExportPlanButton
+              patientId={patientId}
+              ownerId={ownerId}
+              label="Exportar"
+              className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
+            />
           </div>
-          <NextUpClock
-            compact
-            alertKey="medicacao"
-            title="Próxima dose"
-            color="#f9a8d4"
-            target={next ? next.at : null}
-            from={(() => {
-              const prev = doses.filter((d) => d.at < (next?.at ?? 0)).at(-1);
-              return prev ? prev.at : null;
-            })()}
-            detail={next ? `${next.med.name} · ${next.med.dose}` : undefined}
-            emptyText={doses.length ? "Nenhuma dose pendente hoje" : "Sem horários cadastrados"}
-            actionLabel="Tomei"
-            onAction={
-              next
-                ? () => setPending({ kind: "take", med: next.med, slot: next.slot, taken: false })
-                : undefined
-            }
-          />
-        </div>
+        ) : (
+          <div
+            className={`grid items-center gap-x-3 gap-y-2 ${next ? "lg:grid-cols-[auto_minmax(0,1fr)_16rem]" : "grid-cols-[auto_minmax(0,1fr)]"}`}
+          >
+            <AdherenceRing done={done} total={doses.length} />
+            <div className="min-w-0">
+              <p className="text-sm font-bold leading-tight">
+                <span className="text-base font-extrabold tabular-nums">{done}</span> de{" "}
+                {doses.length} {doses.length === 1 ? "dose" : "doses"} hoje
+                <span className="ml-1.5 text-xs font-normal text-white/70">
+                  {late
+                    ? `· ${late} ${late === 1 ? "atrasada" : "atrasadas"}`
+                    : done === doses.length
+                      ? "· tudo registrado"
+                      : "· em dia"}
+                </span>
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {next && (
+                  <button
+                    type="button"
+                    data-register-target="Registrar dose"
+                    onClick={() =>
+                      setPending({ kind: "take", med: next.med, slot: next.slot, taken: false })
+                    }
+                    className="nv-bump inline-flex h-8 items-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
+                  >
+                    <CheckCircle2 size={14} /> Tomei {next.med.name}
+                  </button>
+                )}
+                <ExportPlanButton
+                  patientId={patientId}
+                  ownerId={ownerId}
+                  label="Exportar"
+                  className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
+                />
+              </div>
+            </div>
+            {next && (
+              <NextUpClock
+                compact
+                alertKey="medicacao"
+                title="Próxima dose"
+                color="#f9a8d4"
+                target={next.at}
+                from={(() => {
+                  const prev = doses.filter((d) => d.at < next.at).at(-1);
+                  return prev ? prev.at : null;
+                })()}
+                detail={`${next.med.name} · ${next.med.dose}`}
+                emptyText=""
+                actionLabel="Tomei"
+                onAction={() =>
+                  setPending({ kind: "take", med: next.med, slot: next.slot, taken: false })
+                }
+              />
+            )}
+          </div>
+        )}
       </header>
 
       {message && !draft && (
