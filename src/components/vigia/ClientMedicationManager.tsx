@@ -584,7 +584,12 @@ function MedicationEffect({
           .single();
         if (r.error || !r.data) {
           setSaving(false);
-          return setErr("Não foi possível salvar. Tente de novo.");
+          const m = (r.error as { message?: string } | null)?.message ?? "";
+          return setErr(
+            /times_check|check constraint/i.test(m)
+              ? "O banco ainda não aceita medicamento sem horário. Rode o SQL de atualização e tente de novo."
+              : `Não foi possível salvar${m ? `: ${m}` : ". Tente de novo."}`,
+          );
         }
         medId = r.data.id;
       } else {
@@ -1366,6 +1371,11 @@ export function ClientMedicationManager({
                             <span className="font-semibold text-muted-foreground">{med.dose}</span>
                           </strong>
                           <span className="mt-0.5 flex flex-wrap gap-1">
+                            {!med.times.length && (
+                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground">
+                                Uso avulso
+                              </span>
+                            )}
                             {med.times.map((t) => (
                               <span
                                 key={t}
