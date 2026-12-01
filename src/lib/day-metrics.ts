@@ -111,6 +111,8 @@ export type PeriodRaw = {
   urine?: { at: string }[];
   caffeine?: { at: string; mg: number }[];
   lactose?: { at: string }[];
+  /** Lactose ingerida (g), detectada em bebidas, refeições e porções. */
+  lactoseG?: { at: string; g: number }[];
 };
 export const emptyRaw = (): PeriodRaw => ({
   water: [],
@@ -181,7 +183,7 @@ export type DayMetrics = {
   summary: DaySummary;
   reviews: GoalReview[];
   /** Micção (idas), cafeína (mg: anotada + detectada nas bebidas) e sintomas de lactose do dia. */
-  extras?: { urine: number; caffeineMg: number; lactose: number };
+  extras?: { urine: number; caffeineMg: number; lactose: number; lactoseG?: number };
 };
 
 /* --------------------------------- tempo --------------------------------- */
@@ -563,16 +565,20 @@ function buildOne(index: Map<string, Slot>, plans: PlanInfo[], day: string, ctx:
 
 export function buildDays(raw: PeriodRaw, from: string, to: string, ctx: Ctx): DayMetrics[] {
   const index = indexRaw(raw);
-  const extras = new Map<string, { urine: number; caffeineMg: number; lactose: number }>();
+  const extras = new Map<
+    string,
+    { urine: number; caffeineMg: number; lactose: number; lactoseG: number }
+  >();
   const slot = (at: string) => {
     const day = acreDayHour(at).day;
     let e = extras.get(day);
-    if (!e) extras.set(day, (e = { urine: 0, caffeineMg: 0, lactose: 0 }));
+    if (!e) extras.set(day, (e = { urine: 0, caffeineMg: 0, lactose: 0, lactoseG: 0 }));
     return e;
   };
   for (const u of raw.urine ?? []) slot(u.at).urine += 1;
   for (const c of raw.caffeine ?? []) slot(c.at).caffeineMg += c.mg;
   for (const l of raw.lactose ?? []) slot(l.at).lactose += 1;
+  for (const l of raw.lactoseG ?? []) slot(l.at).lactoseG += l.g;
   // Café, chá, refrigerante… registrados como bebida também contam cafeína, como no painel do dia.
   for (const w of raw.water) {
     const hit = detectCaffeine(w.name ?? "", w.ml);
@@ -585,8 +591,8 @@ export function buildDays(raw: PeriodRaw, from: string, to: string, ctx: Ctx): D
     const caffeineMg = Math.round(e.caffeineMg);
     return {
       ...d,
-      hasData: d.hasData || e.urine > 0 || caffeineMg > 0 || e.lactose > 0,
-      extras: { ...e, caffeineMg },
+      hasData: d.hasData || e.urine > 0 || caffeineMg > 0 || e.lactose > 0 || e.lactoseG > 0,
+      extras: { ...e, caffeineMg, lactoseG: Math.round(e.lactoseG * 10) / 10 },
     };
   });
 }
@@ -646,6 +652,7 @@ export type PeriodSummary = {
   weightLast: number | null;
   avgUrine: number | null;
   avgCaffeineMg: number | null;
+  avgLactoseG: number | null;
   lactoseTotal: number;
   activityDays: number;
 };
@@ -696,6 +703,10 @@ export function summarize(days: DayMetrics[]): PeriodSummary {
       return v === null ? null : Number(v.toFixed(1));
     })(),
     avgCaffeineMg: round(mean(days.map((d) => d.extras?.caffeineMg ?? 0).filter((n) => n > 0))),
+    avgLactoseG: (() => {
+      const v = mean(days.map((d) => d.extras?.lactoseG ?? 0).filter((n) => n > 0));
+      return v === null ? null : Number(v.toFixed(1));
+    })(),
     lactoseTotal: days.reduce((t, d) => t + (d.extras?.lactose ?? 0), 0),
     activityDays: days.filter((d) => d.activityMinutes > 0).length,
   };

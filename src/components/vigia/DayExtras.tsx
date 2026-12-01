@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity as ActivityIcon,
   Coffee,
@@ -10,7 +10,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { detectCaffeine } from "@/lib/intake-detect";
+import { LACTOSE_THRESHOLDS } from "@/lib/intake-detect";
+import { useIntakeRecords } from "./useIntakeRecords";
 import { DEFAULT_LIMIT_MG } from "@/lib/caffeine";
 
 const db = supabase as unknown as { from: (t: string) => any };
@@ -26,13 +27,24 @@ const weekday = (key: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "short" })
     .format(new Date(key + "T12:00:00Z"))
     .replace(".", "");
+const nfl = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const hm = (h: number) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
-type Week = { sleep: number[]; pee: number[]; caffeine: number[]; lactose: number[] };
+type Week = {
+  sleep: number[];
+  pee: number[];
+  caffeine: number[];
+  /** Lactose ingerida (g) por dia. */
+  lactose: number[];
+  /** Sintomas de lactose por dia. */
+  symptoms: number[];
+};
 
 /** Últimos 7 dias de sono, micção, cafeína e lactose (hoje é o último). */
 export function useExtrasWeek(patientId: string, ownerId: string, revision: number) {
-  const [data, setData] = useState<{ keys: string[]; week: Week } | null>(null);
+  const [base, setBase] = useState<{ keys: string[]; week: Week } | null>(null);
+  // Cafeína e lactose vêm da mesma leitura das páginas de cada área: bebidas, refeições, porções e anotações.
+  const intake = useIntakeRecords(patientId, ownerId, 8);
   useEffect(() => {
     let active = true;
     const keys = Array.from({ length: 7 }, (_, i) =>
@@ -91,29 +103,43 @@ export function useExtrasWeek(patientId: string, ownerId: string, revision: numb
             );
           return main + back;
         });
-        setData({
+        setBase({
           keys,
           week: {
             sleep,
             pee: bucket((u?.data ?? []).map((r: any) => ({ at: r.at, v: 1 }))),
-            caffeine: bucket([
-              ...(cf?.data ?? []).map((r: any) => ({ at: r.at, v: Number(r.mg) || 0 })),
-              ...(bv?.data ?? []).map((r: any) => ({
-                at: r.consumed_at,
-                v: detectCaffeine(r.name ?? "", Number(r.amount_ml) || 0, r.kind)?.mg ?? 0,
-              })),
-            ]).map(Math.round),
-            lactose: bucket((lc?.data ?? []).map((r: any) => ({ at: r.at, v: 1 }))),
+            caffeine: [],
+            lactose: [],
+            symptoms: bucket((lc?.data ?? []).map((r: any) => ({ at: r.at, v: 1 }))),
           },
         });
       },
-      () => active && setData({ keys, week: { sleep: [], pee: [], caffeine: [], lactose: [] } }),
+      () =>
+        active &&
+        setBase({
+          keys,
+          week: { sleep: [], pee: [], caffeine: [], lactose: [], symptoms: [] },
+        }),
     );
     return () => {
       active = false;
     };
   }, [patientId, ownerId, revision]);
-  return data;
+  return useMemo(() => {
+    if (!base) return null;
+    const sum = (rows: { at: string; v: number }[]) =>
+      base.keys.map((k) => rows.filter((r) => dayKey(r.at) === k).reduce((a, r) => a + r.v, 0));
+    return {
+      keys: base.keys,
+      week: {
+        ...base.week,
+        caffeine: sum(intake.caffeine.map((r) => ({ at: r.at, v: r.mg }))).map(Math.round),
+        lactose: sum(intake.lactose.map((r) => ({ at: r.at, v: r.g }))).map(
+          (v) => Math.round(v * 10) / 10,
+        ),
+      },
+    };
+  }, [base, intake.caffeine, intake.lactose]);
 }
 
 export type ExtrasData = ReturnType<typeof useExtrasWeek>;
@@ -280,6 +306,7 @@ export function DayExtras({
   const pee = w?.pee[6] ?? 0;
   const caf = w?.caffeine[6] ?? 0;
   const lac = w?.lactose[6] ?? 0;
+  const sym = w?.symptoms[6] ?? 0;
   const tiles: Tile[] = [
     {
       key: "miccao",
@@ -316,11 +343,12 @@ export function DayExtras({
       icon: Milk,
       color: "#f472b6",
       days: w?.lactose ?? [],
-      value: `${lac} ${lac === 1 ? "sintoma" : "sintomas"}`,
-      sub: lac ? "registrados hoje" : "nenhum sintoma hoje",
-      pct: null,
-      fmt: (v) => `${v} sintomas`,
-      empty: "Registrar sintoma",
+      value: `${nfl(lac)} g`,
+      sub: `hoje · referência ${LACTOSE_THRESHOLDS.dayOk} g${sym ? ` · ${sym} ${sym === 1 ? "sintoma" : "sintomas"}` : ""}`,
+      pct: Math.min(100, Math.round((lac / LACTOSE_THRESHOLDS.dayOk) * 100)),
+      alert: lac > LACTOSE_THRESHOLDS.dayHigh,
+      fmt: (v) => `${nfl(v)} g`,
+      empty: "Ver lactose",
       photo: "/images/card-lactose.webp",
       photoPos: "30% 70%",
     },

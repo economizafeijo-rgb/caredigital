@@ -18,6 +18,8 @@ import {
   type Targets,
 } from "./day-metrics";
 import { acreDayHour } from "./day-metrics";
+import { detectCaffeine, detectLactose } from "./intake-detect";
+import { ingredientById } from "./nutrition-catalog";
 import { goalTargets, parseFoodText, sumNutrients } from "./food-parser";
 import { ageFromBirth } from "./health-limits";
 import { planMacroTargets, type PlanTargets } from "./weight-plan";
@@ -309,6 +311,17 @@ export async function loadPeriodRaw(
     status: row.status,
   }));
 
+  // Lactose e cafeína detectadas nos nomes (igual às páginas de Lactose e Cafeína).
+  const lacList: { at: string; label: string; g: number }[] = [];
+  const cafList: { at: string; label: string; mg: number }[] = [];
+  const scan = (at: string, text: string, amount: number, withCaffeine: boolean) => {
+    const l = detectLactose(text, amount);
+    if (l) lacList.push({ at, label: l.label, g: l.g });
+    if (withCaffeine) {
+      const c = detectCaffeine(text, amount);
+      if (c && c.mg > 0) cafList.push({ at, label: c.label, mg: c.mg });
+    }
+  };
   const nutritionRequests = new Set(mealLogs.rows.map((row) => row.request_id).filter(Boolean));
   for (const row of meals.rows) {
     // Mesma regra da tela de Alimentação: versões antigas (editadas/excluídas) e registros da biblioteca
@@ -317,6 +330,7 @@ export async function loadPeriodRaw(
     const requestId = typeof row.details?.request_id === "string" ? row.details.request_id : null;
     if (requestId && nutritionRequests.has(requestId)) continue;
     const text = String(row.details?.description || row.details?.title || "");
+    parseFoodText(text).forEach((f) => scan(row.happened_at, f.name, f.grams, true));
     const total = sumNutrients(parseFoodText(text).map((food) => food.nutrients));
     raw.foods.push({
       at: row.happened_at,
@@ -331,6 +345,7 @@ export async function loadPeriodRaw(
   for (const row of mealLogs.rows) {
     const items = Array.isArray(row.items) ? row.items.join(", ") : String(row.items ?? "");
     const text = [row.meal_name, items].filter(Boolean).join(": ");
+    parseFoodText(text).forEach((f) => scan(row.recorded_at, f.name, f.grams, true));
     raw.foods.push({
       at: row.recorded_at,
       label: text || "Refeição",
@@ -345,6 +360,13 @@ export async function loadPeriodRaw(
   }
   for (const row of beverages.rows) {
     const text = String(row.name || row.kind || "Bebida");
+    scan(row.consumed_at, text, Number(row.amount_ml), false);
+    if (row.kind === "leite" && !detectLactose(text, Number(row.amount_ml)))
+      lacList.push({
+        at: row.consumed_at,
+        label: "Leite",
+        g: Math.round(Number(row.amount_ml) * 0.048 * 10) / 10,
+      });
     // Primeiro tenta reconhecer o alimento pelo nome; se não reconhecer, usa a estimativa do tipo de líquido.
     const named = parseFoodText(text, Number(row.amount_ml)).map((food) => food.nutrients);
     const byKind = isBeverageKind(String(row.kind))
@@ -364,6 +386,12 @@ export async function loadPeriodRaw(
     });
   }
   for (const row of portions.rows) {
+    scan(
+      row.recorded_at,
+      ingredientById.get(row.food_id)?.name ?? String(row.food_id).replace(/_/g, " "),
+      Number(row.grams),
+      true,
+    );
     raw.foods.push({
       at: row.recorded_at,
       label: `${String(row.food_id).replace(/_/g, " ")} · ${Number(row.grams)} g`,
@@ -374,6 +402,21 @@ export async function loadPeriodRaw(
       fat: Number(row.fat_g) || 0,
     });
   }
+  // A mesma refeição pode vir de mais de uma tabela: um registro por item e horário (±10 min).
+  const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) < 600_000;
+  const uniq = <T extends { at: string; label: string }>(list: T[]) => {
+    const out: T[] = [];
+    for (const x of list)
+      if (!out.some((o) => o.label === x.label && near(o.at, x.at))) out.push(x);
+    return out;
+  };
+  raw.lactoseG = uniq(lacList).map((x) => ({ at: x.at, g: x.g }));
+  raw.caffeine = [
+    ...(raw.caffeine ?? []),
+    ...uniq(cafList)
+      .filter((c) => !(raw.caffeine ?? []).some((m) => near(m.at, c.at)))
+      .map((c) => ({ at: c.at, mg: c.mg })),
+  ];
   raw.activities = activities.rows.map((row) => ({
     at: row.happened_at,
     type: String(row.details?.activity_type ?? "atividade"),

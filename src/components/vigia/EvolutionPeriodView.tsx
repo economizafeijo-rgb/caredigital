@@ -126,7 +126,7 @@ const SERIES: Record<Tab, Series> = {
   sono: { name: "Horas de sono", unit: "h", digits: 1, color: "#6366f1" },
   miccao: { name: "Idas ao banheiro", unit: "idas", digits: 1, color: "#38bdf8" },
   cafeina: { name: "Cafeína", unit: "mg", digits: 0, color: "#d97706" },
-  lactose: { name: "Sintomas de lactose", unit: "sintomas", digits: 0, color: "#ec4899" },
+  lactose: { name: "Lactose ingerida", unit: "g", digits: 1, color: "#ec4899" },
   atividade: { name: "Atividade física", unit: "min", digits: 0, color: "#10b981" },
   peso: { name: "Peso", unit: "kg", digits: 1, color: "#c026d3", line: true },
 };
@@ -186,7 +186,7 @@ function dayRows(days: DayMetrics[], tab: Tab, targets: Targets): Row[] {
         return { ...base, value: mg, target: 400, color: mg && mg > 400 ? "#ef4444" : base.color };
       }
       case "lactose":
-        return { ...base, value: d.extras?.lactose || null, target: null };
+        return { ...base, value: d.extras?.lactoseG || null, target: 18 };
       case "atividade":
         return { ...base, value: d.activityMinutes || null, target: 30 };
       case "peso":
@@ -225,7 +225,7 @@ function monthRows(days: DayMetrics[], tab: Tab, targets: Targets, year: number)
       case "cafeina":
         return { ...base, value: s.avgCaffeineMg, target: 400 };
       case "lactose":
-        return { ...base, value: s.lactoseTotal || null, target: null };
+        return { ...base, value: s.avgLactoseG, target: 18 };
       case "atividade":
         return { ...base, value: s.activityMinutes || null, target: null };
       case "peso":
@@ -506,7 +506,7 @@ const unitFor = (tab: Tab, yearly: boolean) => {
     miccao: "idas/dia",
     cafeina: "mg/dia",
     atividade: "min no mês",
-    lactose: "sintomas no mês",
+    lactose: "g/dia",
   };
   return map[tab] ?? SERIES[tab].unit;
 };
@@ -905,14 +905,14 @@ function Kpis({ days }: { days: DayMetrics[] }) {
         label="Cafeína por dia"
         tone="bg-amber-500/15 text-amber-600"
         value={s.avgCaffeineMg ? `${nf(s.avgCaffeineMg)} mg` : "—"}
-        note="anotada + café, chá e refri das bebidas"
+        note="anotada + bebidas e refeições"
       />
       <Kpi
         icon={Milk}
-        label="Sintomas de lactose"
+        label="Lactose por dia"
         tone="bg-pink-500/15 text-pink-600"
-        value={`${s.lactoseTotal}`}
-        note="registrados no período"
+        value={s.avgLactoseG ? `${nf(s.avgLactoseG)} g` : "—"}
+        note={`bebidas e refeições com leite · ${s.lactoseTotal} ${s.lactoseTotal === 1 ? "sintoma" : "sintomas"}`}
       />
       <Kpi
         icon={Activity}
