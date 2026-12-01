@@ -1,7 +1,6 @@
 import { HeartCell } from "./HeartCell";
 import { CellPhoto, DayExtras, SleepCell, useExtrasWeek } from "./DayExtras";
 import { useEffect, useMemo, useState } from "react";
-import { useGoalFx } from "./GoalFx";
 import { useCountUp } from "@/hooks/use-count-up";
 import {
   Activity,
@@ -216,46 +215,6 @@ function targetFor(k: MetricKey, waterGoal: number, scheduled: number) {
   return 1;
 }
 
-/** Comemora quando a meta de hoje é batida (uma vez por dia e por meta). */
-function useGoalCelebrations(
-  series: Series[],
-  waterGoal: number,
-  scheduled: Partial<Record<MetricKey, number>>,
-) {
-  const fx = useGoalFx();
-  useEffect(() => {
-    const today = dayKey(new Date());
-    for (const k of ["hidratacao", "medicacao"] as const) {
-      const s = series.find((x) => x.key === k);
-      const value = s?.days[s.days.length - 1] ?? 0;
-      const target = targetFor(k, waterGoal, scheduled[k] ?? 0);
-      if (!target || value < target) continue;
-      const key = `nv-goal-hit-${k}-${today}`;
-      try {
-        if (localStorage.getItem(key)) continue;
-        localStorage.setItem(key, "1");
-      } catch {
-        continue;
-      }
-      const water = k === "hidratacao";
-      fx.push({
-        kind: "hit",
-        metric: k,
-        day: today,
-        actual: value,
-        target,
-        pct: Math.round((value / target) * 100),
-        unit: water ? "ml" : "doses",
-        title: water ? "Meta de hidratação batida!" : "Todas as doses de hoje tomadas!",
-        subtitle: water
-          ? `${value.toLocaleString("pt-BR")} de ${target.toLocaleString("pt-BR")} ml`
-          : `${value} de ${target} doses`,
-        detail: "Excelente constância. Seu progresso foi guardado no histórico.",
-      });
-    }
-  }, [series, waterGoal, scheduled, fx]);
-}
-
 /**
  * Painel do dia: pontuação à esquerda e uma coluna por área (hoje, meta e últimos 7 dias).
  * Áreas ainda sem registro ocupam a mesma coluna com um atalho — nunca sobra espaço vazio.
@@ -281,7 +240,6 @@ function DayBoard({
   scheduled: Partial<Record<MetricKey, number>>;
   onOpen: (k: MetricKey) => void;
 }) {
-  useGoalCelebrations(series, waterGoal, scheduled);
   const extras = useExtrasWeek(patientId, ownerId, revision);
   const cells = order.map((k) => {
     const days = series.find((s) => s.key === k)?.days ?? [0, 0, 0, 0, 0, 0, 0];

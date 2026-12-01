@@ -61,6 +61,18 @@ const c = (
 
 export const DRUGS: Compound[] = [
   c(
+    "elemento_x",
+    "Elemento X",
+    /elemento\s*x/,
+    "Elemento X",
+    2,
+    17.5,
+    45,
+    36,
+    "plasma",
+    "Começa a agir em cerca de 30 a 60 minutos, pico no sangue em torno de 2 horas (pode variar de 30 minutos a 6 horas) e meia-vida de cerca de 17 horas: o efeito pode durar até 36 horas e a dose some do corpo em 3 a 4 dias. A comida quase não muda a absorção. Evite combinar com nitratos e consulte antes de usar com remédios de pressão.",
+  ),
+  c(
     "dipirona",
     "Dipirona",
     /dipirona|novalgina|metamizol|lisador|anador/,

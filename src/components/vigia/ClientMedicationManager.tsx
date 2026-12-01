@@ -197,6 +197,19 @@ export const medicationLibrary: Category[] = [
       },
     ],
   },
+  {
+    key: "elemento_x",
+    label: "Elemento X",
+    image: "/images/med-dor.webp",
+    gradient: "from-violet-600 to-indigo-500",
+    meds: ["5", "10", "20"].map((mg) => ({
+      name: "Elemento X",
+      dose: `${mg} mg`,
+      times: ["20:00"],
+      use: "Comprimido de uso sob demanda",
+      tip: "Tome só na dose da receita, no máximo uma vez ao dia, e registre o horário real.",
+    })),
+  },
 ];
 const categoryOf = (key: string) => medicationLibrary.find((c) => c.key === key);
 
@@ -1212,7 +1225,7 @@ export function ClientMedicationManager({
                     .filter(({ m }) => m.name.toLowerCase().includes(libQuery.trim().toLowerCase()))
                 : cat.meds.map((m) => ({ m, c: cat }))
               ).map(({ m, c }) => {
-                const open = openLib === m.name;
+                const open = openLib === m.name + m.dose;
                 return (
                   <li
                     key={c.key + m.name}
@@ -1220,7 +1233,7 @@ export function ClientMedicationManager({
                   >
                     <button
                       type="button"
-                      onClick={() => setOpenLib(open ? null : m.name)}
+                      onClick={() => setOpenLib(open ? null : m.name + m.dose)}
                       aria-expanded={open}
                       className="flex w-full items-center gap-2.5 p-2.5 text-left"
                     >

@@ -21,6 +21,7 @@ import { useCareLogs, useLiquids } from "./useCareLogs";
 import { ClientHealthHub } from "./ClientHealthHub";
 import { Collapsible } from "./HealthBits";
 import { EmptyState } from "./EmptyState";
+import { WaterUrineCompare } from "./WaterUrineCompare";
 
 const COLS = "id,at,volume,ml,notes";
 const toneDot = {
@@ -442,6 +443,8 @@ export function ClientUrinationPage({
 
       <div className="grid gap-3">
         <ClientHealthHub patientId={patientId} ownerId={ownerId} only="miccao" />
+
+        <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
 
         <Collapsible
           title={`Registros ${range === "dia" ? "de hoje" : "dos últimos 7 dias"}`}
