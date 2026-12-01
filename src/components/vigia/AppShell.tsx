@@ -841,7 +841,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
 
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <header className="nv-topbar z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface/90 px-2.5 backdrop-blur sm:px-4">
               {internalPage ? (
                 <>

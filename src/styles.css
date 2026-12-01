@@ -1935,7 +1935,7 @@ body:has(.care-shell #care-client-tab-panel) {
 /* ---------- Páginas em tela fixa (áreas do menu): sem rolagem no computador, paralaxe e microinterações ---------- */
 @media (min-width: 1024px) {
   body[data-fit-page] #care-content {
-    overflow: hidden;
+    overflow-y: auto;
     padding-bottom: 1rem !important;
   }
   body[data-fit-page] .nv-shell-credit {
@@ -4933,4 +4933,22 @@ main {
 }
 #care-content p.text-muted-foreground:is(.mt-2, .mt-3, .mt-4) {
   margin-top: 0.35rem;
+}
+
+/* Rolagem sempre disponível no computador: conteúdo principal e menu lateral. */
+.care-shell > div:has(> #care-content) {
+  min-height: 0;
+}
+.care-shell #care-content {
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.care-shell .nv-rail-nav {
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
