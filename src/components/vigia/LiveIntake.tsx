@@ -38,7 +38,7 @@ export function LiveIntake({
   ownerId: string;
   targets: { kcal: number; protein: number; carbs: number; fat: number };
 }) {
-  const [range, setRange] = useState<RangeId>("7d");
+  const [range, setRange] = useState<RangeId>("hoje");
   const n = rangeDays(range);
   const { limits } = useHealthLimits(patientId);
   const { byDay, loaded } = usePeriodNutrition(patientId, ownerId, n);

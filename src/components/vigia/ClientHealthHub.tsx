@@ -69,7 +69,7 @@ export function ClientHealthHub({
   /** Mostra só o gráfico e os limites de uma área (usado dentro das telas de micção, cafeína e lactose). */
   only?: "miccao" | "cafeina" | "lactose";
 }) {
-  const [range, setRange] = useState<RangeId>("7d");
+  const [range, setRange] = useState<RangeId>("hoje");
   const { limits } = useHealthLimits(patientId);
   const d = useHealthSeries(patientId, ownerId, range);
   const wx = useHourlyTemps(Math.min(92, rangeDays(range) + 1), { patientId, ownerId });
