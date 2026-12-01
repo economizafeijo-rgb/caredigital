@@ -46,7 +46,13 @@ function useAllRecords(patientId: string, ownerId: string) {
     const db = supabase as any;
     const q = (t: string, cols: string, col: string) =>
       fetchAll((a, b) =>
-        db.from(t).select(cols).eq("patient_id", patientId).eq("owner_id", ownerId).order(col).range(a, b),
+        db
+          .from(t)
+          .select(cols)
+          .eq("patient_id", patientId)
+          .eq("owner_id", ownerId)
+          .order(col)
+          .range(a, b),
       );
     void Promise.all([
       q("care_hydration", "amount_ml,recorded_at", "recorded_at"),
@@ -130,7 +136,13 @@ export function WaterUrineCompare({ patientId, ownerId }: { patientId: string; o
   const slot = W / cols.length;
   const bw = Math.max(2, Math.min(14, slot / 2 - 1.5));
 
-  const rows: { label: string; a: number; b: number; fmt?: (v: number) => string; bad?: boolean }[] = [
+  const rows: {
+    label: string;
+    a: number;
+    b: number;
+    fmt?: (v: number) => string;
+    bad?: boolean;
+  }[] = [
     { label: "Ingerido (ml)", a: t.inMl, b: p.inMl },
     { label: "Urinado (ml)", a: t.outMl, b: p.outMl },
     { label: "Idas ao banheiro", a: t.trips, b: p.trips },
@@ -159,7 +171,12 @@ export function WaterUrineCompare({ patientId, ownerId }: { patientId: string; o
       </header>
 
       <div className="flex items-center gap-1 border-b border-border px-3 py-1.5">
-        <button type="button" aria-label="Período anterior" onClick={() => go(-1)} className="p-1 text-muted-foreground">
+        <button
+          type="button"
+          aria-label="Período anterior"
+          onClick={() => go(-1)}
+          className="p-1 text-muted-foreground"
+        >
           <ChevronLeft size={16} />
         </button>
         <span className="min-w-0 flex-1 text-center text-[13px] font-semibold">
@@ -205,25 +222,63 @@ export function WaterUrineCompare({ patientId, ownerId }: { patientId: string; o
                 {nf(balance)} ml
               </div>
               <div className="text-[10px] text-muted-foreground">
-                {t.inMl && t.tripsMl ? `saiu ${Math.round((t.outMl / t.inMl) * 100)}% do que entrou` : "entrou − saiu"}
+                {t.inMl && t.tripsMl
+                  ? `saiu ${Math.round((t.outMl / t.inMl) * 100)}% do que entrou`
+                  : "entrou − saiu"}
               </div>
             </div>
           </div>
 
           <div>
-            <svg viewBox={`0 0 ${W} ${H + 16}`} className="w-full" role="img" aria-label="Ingerido e urinado">
+            <svg
+              viewBox={`0 0 ${W} ${H + 16}`}
+              className="w-full"
+              role="img"
+              aria-label="Ingerido e urinado"
+            >
               {cols.map((c, i) => {
                 const x = i * slot + slot / 2;
                 const hi = (c.inMl / max) * H;
                 const ho = (c.outMl / max) * H;
                 const on = pick === c.key;
                 return (
-                  <g key={c.key} onClick={() => setPick(on ? null : c.key)} className="cursor-pointer">
-                    <rect x={i * slot} y={0} width={slot} height={H + 16} fill={on ? "currentColor" : "transparent"} opacity={on ? 0.07 : 0} />
-                    <rect x={x - bw - 0.5} y={H - hi} width={bw} height={hi} rx={Math.min(3, bw / 2)} fill={IN} />
-                    <rect x={x + 0.5} y={H - ho} width={bw} height={ho} rx={Math.min(3, bw / 2)} fill={OUT} />
+                  <g
+                    key={c.key}
+                    onClick={() => setPick(on ? null : c.key)}
+                    className="cursor-pointer"
+                  >
+                    <rect
+                      x={i * slot}
+                      y={0}
+                      width={slot}
+                      height={H + 16}
+                      fill={on ? "currentColor" : "transparent"}
+                      opacity={on ? 0.07 : 0}
+                    />
+                    <rect
+                      x={x - bw - 0.5}
+                      y={H - hi}
+                      width={bw}
+                      height={hi}
+                      rx={Math.min(3, bw / 2)}
+                      fill={IN}
+                    />
+                    <rect
+                      x={x + 0.5}
+                      y={H - ho}
+                      width={bw}
+                      height={ho}
+                      rx={Math.min(3, bw / 2)}
+                      fill={OUT}
+                    />
                     {(cols.length <= 12 || i % (grain === "dia" ? 3 : 5) === 0) && (
-                      <text x={x} y={H + 12} textAnchor="middle" fontSize={10} className="fill-muted-foreground">
+                      <text
+                        x={x}
+                        y={H + 12}
+                        textAnchor="middle"
+                        fontSize={10}
+                        className="fill-muted-foreground"
+                      >
                         {c.label}
                       </text>
                     )}

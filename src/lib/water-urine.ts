@@ -112,7 +112,14 @@ export function buckets(
 
 export function hourlyOfDay(day: string, liquids: Liquid[], urine: Urine[]) {
   const out = { in: Array(24).fill(0), out: Array(24).fill(0), trips: Array(24).fill(0) };
-  const hourOf = (at: string) => Number(new Date(at).toLocaleString("en-GB", { timeZone: "America/Rio_Branco", hour: "2-digit", hour12: false })) % 24;
+  const hourOf = (at: string) =>
+    Number(
+      new Date(at).toLocaleString("en-GB", {
+        timeZone: "America/Rio_Branco",
+        hour: "2-digit",
+        hour12: false,
+      }),
+    ) % 24;
   for (const l of liquids)
     if (acreDateKey(new Date(l.at)) === day) out.in[hourOf(l.at)] += l.v || 0;
   for (const u of urine)

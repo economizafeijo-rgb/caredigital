@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { MissedDoseRegularizer } from "./MissedDoseRegularizer";
 import { supabase } from "@/integrations/supabase/client";
-import { acreDateKey } from "@/lib/acre-time";
+import { acreAddDays, acreDateKey, acreDateTimeInput, acreTimeLabel } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { RecordInfo } from "./RecordInfo";
@@ -485,12 +485,30 @@ function MedicationEffect({
   intakes,
   doses,
   day,
+  patientId,
+  ownerId,
+  remote,
+  onChanged,
 }: {
   meds: ClientMedication[];
   intakes: Intake[];
   doses: Array<{ med: ClientMedication; slot: string; at: number; taken: boolean }>;
   day: string;
+  patientId: string;
+  ownerId: string;
+  remote: boolean;
+  onChanged: () => void;
 }) {
+  const dbx = supabase as any;
+  const dlg = useDialog();
+  const field = "mt-1 block h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm";
+  const [hist, setHist] = useState<Intake[]>([]);
+  const [tick, setTick] = useState(0);
+  const [logOpen, setLogOpen] = useState(false);
+  const [pickOpt, setPickOpt] = useState("");
+  const [when, setWhen] = useState(() => acreDateTimeInput());
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -508,13 +526,141 @@ function MedicationEffect({
   const [explore, setExplore] = useState("dipirona");
   const current = mine.find((x) => x.med.id === sel) ?? mine[0] ?? null;
   const compound = current?.compound ?? DRUGS.find((d) => d.key === explore) ?? DRUGS[0];
+  const curId = current?.med.id;
+  useEffect(() => {
+    if (!curId) return setHist([]);
+    let active = true;
+    if (!remote) {
+      setHist(
+        readLocal<Intake>(localKey(patientId, "intakes")).filter((x) => x.medication_id === curId),
+      );
+      return;
+    }
+    void dbx
+      .from("care_client_medication_intakes")
+      .select("medication_id,taken_on,slot,taken_at")
+      .eq("patient_id", patientId)
+      .eq("owner_id", ownerId)
+      .eq("medication_id", curId)
+      .gte("taken_on", acreAddDays(day, -10))
+      .order("taken_on")
+      .then((r: any) => active && setHist(r.data ?? []));
+    return () => {
+      active = false;
+    };
+  }, [curId, remote, patientId, ownerId, day, tick, intakes, dbx]);
+  const stamp = (i: Intake) =>
+    i.taken_at ? Date.parse(i.taken_at) : Date.parse(`${i.taken_on}T${i.slot}:00-05:00`);
+  const options = useMemo(() => {
+    const own = meds
+      .filter((m) => m.active)
+      .map((m) => ({ value: `m:${m.id}`, label: `${m.name} · ${m.dose}` }));
+    const have = new Set(meds.map((m) => `${m.name}|${m.dose}`.toLowerCase()));
+    const lib = medicationLibrary.flatMap((c) =>
+      c.meds
+        .filter((m) => !have.has(`${m.name}|${m.dose}`.toLowerCase()))
+        .map((m) => ({ value: `l:${c.key}|${m.name}|${m.dose}`, label: `${m.name} · ${m.dose}` })),
+    );
+    return [...own, ...lib];
+  }, [meds]);
+  const logPick = pickOpt || (current ? `m:${current.med.id}` : (options[0]?.value ?? ""));
+
+  async function saveOneOff() {
+    if (saving || !logPick) return;
+    const at = Date.parse(`${when}:00-05:00`);
+    if (!Number.isFinite(at)) return setErr("Informe a data e o horário.");
+    if (at > Date.now() + 60_000) return setErr("Informe um horário que já passou.");
+    setSaving(true);
+    setErr("");
+    let medId = logPick.startsWith("m:") ? logPick.slice(2) : "";
+    if (!medId) {
+      const [cat, name, dose] = logPick.slice(2).split("|");
+      const row = { name, dose, times: [], category: cat, instructions: null, active: true };
+      if (remote) {
+        const r = await dbx
+          .from("care_client_medications")
+          .insert({ ...row, patient_id: patientId, owner_id: ownerId })
+          .select("id")
+          .single();
+        if (r.error || !r.data) {
+          setSaving(false);
+          return setErr("Não foi possível salvar. Tente de novo.");
+        }
+        medId = r.data.id;
+      } else {
+        medId = crypto.randomUUID();
+        writeLocal(localKey(patientId, "list"), [...meds, { ...row, id: medId }]);
+      }
+    }
+    const taken_at = new Date(at).toISOString();
+    const taken_on = acreDateKey(new Date(at));
+    const slot = acreTimeLabel(at);
+    if (remote) {
+      const r = await dbx
+        .from("care_client_medication_intakes")
+        .upsert(
+          {
+            medication_id: medId,
+            patient_id: patientId,
+            owner_id: ownerId,
+            taken_on,
+            slot,
+            taken_at,
+          },
+          { onConflict: "medication_id,taken_on,slot" },
+        );
+      if (r.error) {
+        setSaving(false);
+        return setErr("Não foi possível salvar. Tente de novo.");
+      }
+    } else {
+      writeLocal(localKey(patientId, "intakes"), [
+        ...readLocal<Intake>(localKey(patientId, "intakes")),
+        { medication_id: medId, taken_on, slot, taken_at },
+      ]);
+    }
+    setSaving(false);
+    setLogOpen(false);
+    setSel(medId);
+    setTick((x) => x + 1);
+    onChanged();
+  }
+
+  async function removeDose(i: Intake) {
+    const ok = await dlg.confirm(
+      "Apagar este registro?",
+      `${current?.med.name}, ${i.taken_on.split("-").reverse().join("/")} às ${i.slot}.`,
+      true,
+      "Apagar",
+    );
+    if (!ok) return;
+    if (remote)
+      await dbx
+        .from("care_client_medication_intakes")
+        .delete()
+        .eq("medication_id", i.medication_id)
+        .eq("taken_on", i.taken_on)
+        .eq("slot", i.slot)
+        .eq("patient_id", patientId)
+        .eq("owner_id", ownerId);
+    else
+      writeLocal(
+        localKey(patientId, "intakes"),
+        readLocal<Intake>(localKey(patientId, "intakes")).filter(
+          (x) =>
+            !(
+              x.medication_id === i.medication_id &&
+              x.taken_on === i.taken_on &&
+              x.slot === i.slot
+            ),
+        ),
+      );
+    setTick((x) => x + 1);
+    onChanged();
+  }
   const points: DosePoint[] = current
     ? [
-        ...intakes
-          .filter((i) => i.medication_id === current.med.id)
-          .map((i) => ({
-            at: i.taken_at ? Date.parse(i.taken_at) : Date.parse(`${day}T${i.slot}:00-05:00`),
-          })),
+        ...hist.map((i) => ({ at: stamp(i) })),
         ...doses
           .filter((d) => d.med.id === current.med.id && !d.taken && d.at > now)
           .map((d) => ({ at: d.at, projected: true })),
@@ -522,6 +668,17 @@ function MedicationEffect({
     : [];
   return (
     <div>
+      <button
+        type="button"
+        onClick={() => {
+          setErr("");
+          setWhen(acreDateTimeInput());
+          setLogOpen(true);
+        }}
+        className="mb-2 inline-flex h-9 w-full items-center justify-center gap-1.5 bg-gradient-to-r from-rose-600 to-orange-500 text-sm font-bold text-white hover:brightness-110"
+      >
+        <Plus size={15} /> Registrar dose tomada (sem programar)
+      </button>
       <div className="flex flex-wrap gap-1.5">
         {mine.map(({ med }) => (
           <button
@@ -557,6 +714,94 @@ function MedicationEffect({
           : "Cadastre seus medicamentos para ver a curva com os seus horários reais."}
       </p>
       <KineticsChart compound={compound} doses={points} now={now} accent="#e11d48" />
+      {current && hist.length > 0 && (
+        <ul className="mt-2 divide-y divide-border border border-border text-xs">
+          {[...hist]
+            .reverse()
+            .slice(0, 8)
+            .map((i) => (
+              <li key={`${i.taken_on}|${i.slot}`} className="flex items-center gap-2 px-2 py-1.5">
+                <span className="flex-1">
+                  {i.taken_on.split("-").reverse().join("/")} às{" "}
+                  <strong className="tabular-nums">
+                    {i.taken_at ? acreTimeLabel(i.taken_at) : i.slot}
+                  </strong>
+                  <span className="text-muted-foreground"> · {current.med.dose}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="Apagar registro"
+                  onClick={() => void removeDose(i)}
+                  className="p-1 text-muted-foreground hover:text-destructive"
+                >
+                  <X size={14} />
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+      {logOpen && (
+        <div
+          className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Registrar dose tomada"
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-card p-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">Registrar dose tomada</h3>
+              <button
+                type="button"
+                onClick={() => setLogOpen(false)}
+                aria-label="Fechar"
+                className="grid size-9 place-items-center rounded-lg hover:bg-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Só anota o que você tomou e quando. Não cria horários nem lembretes.
+            </p>
+            <div className="mt-3 grid gap-3 text-sm font-semibold">
+              <label>
+                Medicamento e dose
+                <select
+                  autoComplete="off"
+                  className={`${field} h-11`}
+                  value={logPick}
+                  onChange={(e) => setPickOpt(e.target.value)}
+                >
+                  {options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Quando tomou
+                <input
+                  autoComplete="off"
+                  type="datetime-local"
+                  className={field}
+                  value={when}
+                  max={acreDateTimeInput()}
+                  onChange={(e) => setWhen(e.target.value)}
+                />
+              </label>
+            </div>
+            {err && <p className="mt-2 text-xs font-semibold text-destructive">{err}</p>}
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void saveOneOff()}
+              className="mt-4 h-11 w-full rounded-xl bg-gradient-to-r from-rose-600 to-orange-500 text-sm font-bold text-white disabled:opacity-60"
+            >
+              {saving ? "Salvando…" : "Registrar e ver a curva"}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1060,7 +1305,16 @@ export function ClientMedicationManager({
             accent="#e11d48"
             summary="Quando começa a agir e quando sai do sangue"
           >
-            <MedicationEffect meds={meds} intakes={intakes} doses={doses} day={day} />
+            <MedicationEffect
+              meds={meds}
+              intakes={intakes}
+              doses={doses}
+              day={day}
+              patientId={patientId}
+              ownerId={ownerId}
+              remote={remote}
+              onChanged={() => setReload((x) => x + 1)}
+            />
           </Retractable>
 
           <Retractable
@@ -1193,7 +1447,8 @@ export function ClientMedicationManager({
                 size={15}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="search"
                 value={libQuery}
                 onChange={(e) => setLibQuery(e.target.value)}
@@ -1315,7 +1570,8 @@ export function ClientMedicationManager({
             <div className="mt-4 grid gap-3 text-sm font-semibold">
               <label>
                 Nome
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   className={field}
                   value={draft.name ?? ""}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -1325,7 +1581,8 @@ export function ClientMedicationManager({
               <div className="grid grid-cols-2 gap-3">
                 <label>
                   Dose
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     className={field}
                     value={draft.dose ?? ""}
                     onChange={(e) => setDraft({ ...draft, dose: e.target.value })}
@@ -1354,7 +1611,8 @@ export function ClientMedicationManager({
                       key={i}
                       className="inline-flex items-center rounded-xl border border-border bg-surface pl-2"
                     >
-                      <input autoComplete="off"
+                      <input
+                        autoComplete="off"
                         type="time"
                         value={t}
                         onChange={(e) => {
@@ -1445,7 +1703,8 @@ export function ClientMedicationManager({
           </label>
           <label className="mt-3 block text-xs font-semibold text-muted-foreground">
             Horário em que tomou
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               type="time"
               value={editTake.time}
               onChange={(ev) => setEditTake({ ...editTake, time: ev.target.value })}
