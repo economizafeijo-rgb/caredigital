@@ -52,6 +52,14 @@ const overrides: Record<string, [HealthLevel, string]> = {
   farinha_agua: ["moderacao", "Muito calórica em pouca quantidade."],
   cafe: ["frequente", "Sem açúcar, até 3 a 4 xícaras por dia."],
   manteiga: ["moderacao", "Gordura saturada: pouca quantidade."],
+  cozido_carne: [
+    "frequente",
+    "Carne com legumes no caldo: refeição completa; prefira carne magra e pouco sal.",
+  ],
+  cha_cidreira: [
+    "frequente",
+    "Sem açúcar, até 3 xícaras por dia; quem tem problema de tireoide deve conversar com o médico.",
+  ],
   feijoada: ["moderacao", "Leva carnes gordas e embutidos; prefira a versão com mais feijão."],
   feijoada_jaba: [
     "moderacao",

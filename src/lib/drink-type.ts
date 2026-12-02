@@ -44,7 +44,7 @@ const NAME_RULES: [RegExp, string][] = [
   ],
   [/isot[oô]nico|gatorade|powerade|energ[eé]tico|red ?bull|monster|tnt/, "isotonico"],
   [/caf[eé]|nescaf|capuccino|cappuccino|expresso|espresso|cafezinho|latte/, "cafe"],
-  [/\bch[aá]\b|mate|camomila|erva.?doce|hibisco|boldo|capim.?santo/, "cha"],
+  [/\bch[aá]\b|mate|camomila|cidreira|melissa|erva.?doce|hibisco|boldo|capim.?santo/, "cha"],
   [/suco|vitamina|smoothie|limonada|polpa/, "suco"],
   [/leite|iogurte|achocolatado|nescau|toddy|kefir|coalhada/, "leite"],
   [/whey|shake|prote[ií]na|suplemento|hipercal/, "shake"],

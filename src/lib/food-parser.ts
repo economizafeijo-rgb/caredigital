@@ -283,6 +283,12 @@ export const foodMicros: Record<string, [number, number, number, number, number]
 
 /** Palavras-chave → alimento do catálogo. Ordem importa: termos mais específicos primeiro. */
 const aliases: Array<[RegExp, string]> = [
+  // Chá de cidreira (erva-cidreira, melissa, capim-cidreira) e cozido de carne: antes dos genéricos.
+  [/cidreira|melissa/, "cha_cidreira"],
+  [
+    /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|cozid[aã]o/,
+    "cozido_carne",
+  ],
   // Pato vem antes de "sopa" (ensopado) e dos genéricos.
   [/pato (no|ao|com) tucupi|arroz de pato no tucupi/, "pato_tucupi"],
   [/pato frito/, "pato_frito"],
@@ -928,6 +934,8 @@ const defaultPortion: Record<string, number> = {
   pipoca_microondas: 40,
   caldo_cana: 300,
   cha_preto: 200,
+  cha_cidreira: 200,
+  cozido_carne: 350,
   suco_uva: 250,
   quinari_zero: 350,
   guarana_antarctica_zero: 350,
@@ -1128,10 +1136,6 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     .replace(/[aá]gua com lim[aã]o inteiro/g, "água, 60 g de limão-taiti")
     .replace(/[aá]gua com lim[aã]o/g, "água, 30 g de limão-taiti")
     .replace(/sopa de carne com legumes/g, "sopa de carne")
-    .replace(
-      /coz(ido|id[aã]o) de carne( com legumes)?/g,
-      "100 g de carne, 100 g de batata, 60 g de cenoura, 60 g de chuchu",
-    )
     .replace(/pimenta de panela/g, "pimenta da terra")
     .replace(/meio amargo/g, "amargo")
     .replace(/leite com chocolate/g, "achocolatado")
@@ -1328,6 +1332,7 @@ const liquidIds = new Set([
   "suco_artificial_laranja",
   "caldo_cana",
   "cha_preto",
+  "cha_cidreira",
   "suco_uva",
   "leite",
   "caldo_piranha",
