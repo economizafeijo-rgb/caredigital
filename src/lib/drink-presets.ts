@@ -21,6 +21,15 @@ const d = (
 ): DrinkPreset => ({ key: `${kind}:${label}`, kind, group, label, text, ml });
 
 export const drinkPresets: DrinkPreset[] = [
+  d("cafe", "Café", "Café preto (puro, sem açúcar)", 100, "café preto"),
+  d("cafe", "Café", "Café preto xícara grande (180 ml)", 180, "café preto"),
+  d(
+    "cafe",
+    "Café",
+    "Café preto com açúcar (2 colheres de chá)",
+    100,
+    "café preto, 2 colheres de chá de açúcar",
+  ),
   d("cafe", "Café", "Café coado sem açúcar", 100, "café coado"),
   d(
     "cafe",
