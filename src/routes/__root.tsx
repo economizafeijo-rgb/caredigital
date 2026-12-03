@@ -53,6 +53,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 break-words text-xs text-muted-foreground">
           {typeof window !== "undefined" ? window.location.pathname : ""} ·{" "}
           {String((error as Error)?.message ?? error).slice(0, 220)}
+          <br />
+          {String((error as Error)?.stack ?? "")
+            .split("\n")
+            .slice(1, 4)
+            .join(" ← ")
+            .slice(0, 300)}
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <button
