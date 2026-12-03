@@ -16,6 +16,9 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/vigia/AppShell";
 import { SessionGuard } from "@/components/vigia/SessionGuard";
 import { DemoBar } from "@/components/vigia/DemoBar";
+import { installSafeDates } from "@/lib/safe-dates";
+
+installSafeDates();
 import { OfflineSync } from "@/components/vigia/OfflineSync";
 
 function NotFoundComponent() {
