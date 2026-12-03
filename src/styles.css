@@ -4952,3 +4952,6 @@ main {
   scrollbar-width: thin !important;
   scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
+
+/* Modo demonstração: o que leva para fora do app fica apagado e sem clique. */
+[data-demo-off] { opacity: .35 !important; pointer-events: none !important; cursor: not-allowed !important; }

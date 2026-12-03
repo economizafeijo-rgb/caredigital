@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { MessageCircle, PlayCircle } from "lucide-react";
-import { endDemo, installDemoGuard, readDemo, type DemoSession } from "@/lib/demo-mode";
+import { DEMO_EMAIL, endDemo, installDemoGuard, readDemo, type DemoSession } from "@/lib/demo-mode";
+import { supabase } from "@/integrations/supabase/client";
 import { STORE_WHATSAPP } from "@/lib/store";
 
 /**
@@ -17,6 +18,61 @@ export function DemoBar() {
   );
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const navigate = useNavigate();
+
+  // Conta de demonstração aberta sem a marca (outro aparelho, versão antiga): marca na hora.
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user.email?.toLowerCase() !== DEMO_EMAIL || readDemo()) return;
+      const until = Date.now() + 20 * 60_000;
+      try {
+        window.localStorage.setItem(
+          "nv-demo-session",
+          JSON.stringify({ code: "", until, linkExpires: until }),
+        );
+      } catch {
+        /* sem armazenamento */
+      }
+      installDemoGuard();
+      setDemo(readDemo());
+    });
+  }, [pathname]);
+
+  // Desliga visualmente (apagado e sem clique) tudo o que levaria para fora do app.
+  useEffect(() => {
+    if (!demo) {
+      document
+        .querySelectorAll("[data-demo-off]")
+        .forEach((el) => el.removeAttribute("data-demo-off"));
+      return;
+    }
+    const mark = () => {
+      document.querySelectorAll<HTMLElement>("a[href], button").forEach((el) => {
+        if (el.closest("[data-demo-exit]")) return;
+        let off = false;
+        if (el.tagName === "A") {
+          const href = el.getAttribute("href") ?? "";
+          if (href && !href.startsWith("#")) {
+            try {
+              const u = new URL(href, window.location.href);
+              off =
+                u.origin === window.location.origin && !/^\/(cliente|demo)(\/|$)/.test(u.pathname);
+            } catch {
+              off = false;
+            }
+          }
+        } else {
+          const label = `${el.getAttribute("aria-label") ?? ""} ${el.getAttribute("title") ?? ""} ${el.textContent ?? ""}`;
+          off = /\b(sair|logout|encerrar sess)/i.test(label);
+        }
+        if (off) el.setAttribute("data-demo-off", "");
+        else el.removeAttribute("data-demo-off");
+      });
+    };
+    mark();
+    const mo = new MutationObserver(mark);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [demo, pathname]);
 
   // Na demonstração a pessoa só navega dentro do app do cliente: Início, login, admin etc. voltam para ele.
   useEffect(() => {
@@ -85,7 +141,7 @@ export function DemoBar() {
   useEffect(() => {
     if (!demo || now < demo.until) return;
     const code = demo.code;
-    void endDemo().then(() => window.location.replace(`/demo/${code}`));
+    void endDemo().then(() => window.location.replace(code ? `/demo/${code}` : "/"));
   }, [demo, now]);
 
   if (!demo) return null;
@@ -121,7 +177,11 @@ export function DemoBar() {
         <button
           type="button"
           data-demo-exit
-          onClick={() => void endDemo().then(() => window.location.replace(`/demo/${demo.code}`))}
+          onClick={() =>
+            void endDemo().then(() =>
+              window.location.replace(demo.code ? `/demo/${demo.code}` : "/"),
+            )
+          }
           className="h-7 bg-black/20 px-2 hover:bg-black/30"
         >
           Sair
