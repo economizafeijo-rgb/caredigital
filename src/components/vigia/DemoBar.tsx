@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { MessageCircle, PlayCircle } from "lucide-react";
 import { endDemo, installDemoGuard, readDemo, type DemoSession } from "@/lib/demo-mode";
 import { STORE_WHATSAPP } from "@/lib/store";
@@ -11,6 +12,52 @@ export function DemoBar() {
   const [demo, setDemo] = useState<DemoSession | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [blocked, setBlocked] = useState(false);
+  const [notice, setNotice] = useState(
+    "Modo demonstração: dá para ver e tocar em tudo, mas nada é salvo.",
+  );
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const navigate = useNavigate();
+
+  // Na demonstração a pessoa só navega dentro do app do cliente: Início, login, admin etc. voltam para ele.
+  useEffect(() => {
+    if (!readDemo()) return;
+    if (!/^\/(cliente|demo)(\/|$)/.test(pathname)) void navigate({ to: "/cliente", replace: true });
+  }, [pathname, navigate]);
+
+  // Bloqueia, antes do clique acontecer, links para fora do app e botões de sair da conta.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!readDemo()) return;
+      const el = (e.target as HTMLElement | null)?.closest("a,button") as HTMLElement | null;
+      if (!el || el.closest("[data-demo-exit]")) return;
+      let stop = false;
+      if (el.tagName === "A") {
+        const href = el.getAttribute("href") ?? "";
+        if (href && !href.startsWith("#")) {
+          try {
+            const u = new URL(href, window.location.href);
+            const external = u.origin !== window.location.origin;
+            if (!external && !/^\/(cliente|demo)(\/|$)/.test(u.pathname)) stop = true;
+          } catch {
+            /* link estranho: deixa o navegador decidir */
+          }
+        }
+      }
+      const label = `${el.getAttribute("aria-label") ?? ""} ${el.getAttribute("title") ?? ""} ${el.textContent ?? ""}`;
+      if (/\b(sair|logout|encerrar sess)/i.test(label)) stop = true;
+      if (stop) {
+        e.preventDefault();
+        e.stopPropagation();
+        setNotice(
+          "Na demonstração você navega só pelo app. Para sair, use o botão Sair desta faixa.",
+        );
+        setBlocked(true);
+        window.setTimeout(() => setBlocked(false), 3500);
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   useEffect(() => {
     const s = readDemo();
@@ -22,6 +69,7 @@ export function DemoBar() {
     }, 1000);
     let hide: number | undefined;
     const onBlocked = () => {
+      setNotice("Modo demonstração: dá para ver e tocar em tudo, mas nada é salvo.");
       setBlocked(true);
       window.clearTimeout(hide);
       hide = window.setTimeout(() => setBlocked(false), 3500);
@@ -63,6 +111,7 @@ export function DemoBar() {
         </span>
         <a
           href={wa}
+          data-demo-exit
           target="_blank"
           rel="noopener noreferrer"
           className="hidden h-7 items-center gap-1 bg-white/20 px-2 hover:bg-white/30 sm:inline-flex"
@@ -71,6 +120,7 @@ export function DemoBar() {
         </a>
         <button
           type="button"
+          data-demo-exit
           onClick={() => void endDemo().then(() => window.location.replace(`/demo/${demo.code}`))}
           className="h-7 bg-black/20 px-2 hover:bg-black/30"
         >
@@ -82,7 +132,7 @@ export function DemoBar() {
           role="alert"
           className="fixed inset-x-0 bottom-36 z-[90] lg:bottom-16 mx-auto w-fit max-w-[92vw] border border-amber-300/40 bg-[#1f1a0a] px-4 py-2 text-center text-sm font-semibold text-amber-200 shadow-lg"
         >
-          Modo demonstração: dá para ver e tocar em tudo, mas nada é salvo.
+          {notice}
         </div>
       )}
     </>
