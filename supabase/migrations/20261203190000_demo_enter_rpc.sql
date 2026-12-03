@@ -8,7 +8,7 @@ returns void language plpgsql security definer set search_path = public, pg_temp
 declare
   d int;
   today date := (now() at time zone 'America/Rio_Branco')::date;
-  day date;
+  v_day date;
   i int;
   v_at timestamptz;
   bed timestamptz;
@@ -24,11 +24,11 @@ begin
   delete from public.care_activity_log where patient_id = p_patient;
 
   for d in 0..13 loop
-    day := today - d;
+    v_day := today - d;
 
     -- Água: 6 a 8 copos entre 7h e 21h
     for i in 0..7 loop
-      v_at := (day + make_time(7 + i * 2, (d * 7 + i * 11) % 45, 0)) at time zone 'America/Rio_Branco';
+      v_at := (v_day + make_time(7 + i * 2, (d * 7 + i * 11) % 45, 0)) at time zone 'America/Rio_Branco';
       if v_at <= now() and (d + i) % 7 <> 3 then
         insert into public.care_hydration(owner_id, patient_id, amount_ml, recorded_at)
         values (p_owner, p_patient, (array[200,250,300,350,400])[1 + (d + i) % 5], v_at);
@@ -36,23 +36,23 @@ begin
     end loop;
 
     -- Bebidas: café da manhã e da tarde, suco e chá em dias alternados
-    v_at := (day + time '08:05') at time zone 'America/Rio_Branco';
+    v_at := (v_day + time '08:05') at time zone 'America/Rio_Branco';
     if v_at <= now() then
       insert into public.care_client_beverages(owner_id, patient_id, recorded_by, kind, name, amount_ml, notes, consumed_at)
       values (p_owner, p_patient, p_user, 'cafe', 'Café coado', 150, 'Demonstração', v_at);
     end if;
-    v_at := (day + time '14:40') at time zone 'America/Rio_Branco';
+    v_at := (v_day + time '14:40') at time zone 'America/Rio_Branco';
     if v_at <= now() then
       insert into public.care_client_beverages(owner_id, patient_id, recorded_by, kind, name, amount_ml, notes, consumed_at)
       values (p_owner, p_patient, p_user, 'cafe', 'Café expresso', 60, 'Demonstração', v_at);
     end if;
     if d % 2 = 0 then
-      v_at := (day + time '10:30') at time zone 'America/Rio_Branco';
+      v_at := (v_day + time '10:30') at time zone 'America/Rio_Branco';
       if v_at <= now() then
         insert into public.care_client_beverages(owner_id, patient_id, recorded_by, kind, name, amount_ml, notes, consumed_at)
         values (p_owner, p_patient, p_user, 'suco', 'Suco de laranja', 300, 'Demonstração', v_at);
       end if;
-      v_at := (day + time '21:10') at time zone 'America/Rio_Branco';
+      v_at := (v_day + time '21:10') at time zone 'America/Rio_Branco';
       if v_at <= now() then
         insert into public.care_client_beverages(owner_id, patient_id, recorded_by, kind, name, amount_ml, notes, consumed_at)
         values (p_owner, p_patient, p_user, 'cha', 'Chá de camomila', 200, 'Demonstração', v_at);
@@ -60,14 +60,14 @@ begin
     end if;
 
     -- Refeições
-    v_at := (day + time '07:30') at time zone 'America/Rio_Branco';
+    v_at := (v_day + time '07:30') at time zone 'America/Rio_Branco';
     if v_at <= now() then
       insert into public.care_activity_log(owner_id, patient_id, task_id, category, event_type, scheduled_at, happened_at, recorded_at, actor_id, source, details)
       values (p_owner, p_patient, null, 'refeicao', 'logged', null, v_at, v_at, p_user, 'demonstracao',
         jsonb_build_object('kind','cafe_manha','title','Café da manhã','unscheduled',true,'description',
           (array['pão francês com ovo mexido e café com leite','tapioca com queijo e café','cuscuz com ovo e banana','iogurte com aveia e mamão'])[1 + d % 4]));
     end if;
-    v_at := (day + time '12:15') at time zone 'America/Rio_Branco';
+    v_at := (v_day + time '12:15') at time zone 'America/Rio_Branco';
     if v_at <= now() then
       insert into public.care_activity_log(owner_id, patient_id, task_id, category, event_type, scheduled_at, happened_at, recorded_at, actor_id, source, details)
       values (p_owner, p_patient, null, 'refeicao', 'logged', null, v_at, v_at, p_user, 'demonstracao',
@@ -75,7 +75,7 @@ begin
           (array['arroz, feijão, frango grelhado e salada','arroz, feijão, peixe assado e legumes','macarrão com carne moída e salada','arroz, feijão, bife acebolado e salada'])[1 + d % 4]));
     end if;
     if d % 3 <> 1 then
-      v_at := (day + time '16:00') at time zone 'America/Rio_Branco';
+      v_at := (v_day + time '16:00') at time zone 'America/Rio_Branco';
       if v_at <= now() then
         insert into public.care_activity_log(owner_id, patient_id, task_id, category, event_type, scheduled_at, happened_at, recorded_at, actor_id, source, details)
         values (p_owner, p_patient, null, 'refeicao', 'logged', null, v_at, v_at, p_user, 'demonstracao',
@@ -83,7 +83,7 @@ begin
             (array['banana com pasta de amendoim','pão integral com queijo branco','açaí com granola'])[1 + d % 3]));
       end if;
     end if;
-    v_at := (day + time '19:30') at time zone 'America/Rio_Branco';
+    v_at := (v_day + time '19:30') at time zone 'America/Rio_Branco';
     if v_at <= now() then
       insert into public.care_activity_log(owner_id, patient_id, task_id, category, event_type, scheduled_at, happened_at, recorded_at, actor_id, source, details)
       values (p_owner, p_patient, null, 'refeicao', 'logged', null, v_at, v_at, p_user, 'demonstracao',
@@ -93,7 +93,7 @@ begin
 
     -- Micção: 5 a 7 idas
     for i in 0..(4 + d % 3) loop
-      v_at := (day + make_time(6 + (i * 16) / (5 + d % 3), (d * 13 + i * 17) % 50, 0)) at time zone 'America/Rio_Branco';
+      v_at := (v_day + make_time(6 + (i * 16) / (5 + d % 3), (d * 13 + i * 17) % 50, 0)) at time zone 'America/Rio_Branco';
       if v_at <= now() then
         insert into public.care_urination_logs(owner_id, patient_id, at, volume, ml, notes)
         values (p_owner, p_patient, v_at, (array['pouco','moderado','moderado','muito'])[1 + (d + i) % 4],
@@ -103,7 +103,7 @@ begin
 
     -- Lactose: um sintoma leve de vez em quando
     if d % 5 = 2 then
-      v_at := (day + time '09:10') at time zone 'America/Rio_Branco';
+      v_at := (v_day + time '09:10') at time zone 'America/Rio_Branco';
       if v_at <= now() then
         insert into public.care_lactose_logs(owner_id, patient_id, at, severity, symptoms, notes)
         values (p_owner, p_patient, v_at, 1, 'Inchaço', 'Depois do café com leite');
@@ -112,7 +112,7 @@ begin
 
     -- Caminhada em dias alternados
     if d % 2 = 0 then
-      v_at := (day + time '06:15') at time zone 'America/Rio_Branco';
+      v_at := (v_day + time '06:15') at time zone 'America/Rio_Branco';
       if v_at <= now() then
         insert into public.care_activity_log(owner_id, patient_id, task_id, category, event_type, scheduled_at, happened_at, recorded_at, actor_id, source, details)
         values (p_owner, p_patient, null, 'atividade', 'logged', null, v_at, v_at, p_user, 'demonstracao',
@@ -122,10 +122,10 @@ begin
     end if;
 
     -- Sono da noite anterior
-    bed := ((day - 1) + make_time((array[22,22,23,23])[1 + d % 4], (array[0,15,30,45])[1 + d % 4], 0)) at time zone 'America/Rio_Branco';
+    bed := ((v_day - 1) + make_time((array[22,22,23,23])[1 + d % 4], (array[0,15,30,45])[1 + d % 4], 0)) at time zone 'America/Rio_Branco';
     if bed + interval '7 hours' <= now() then
       insert into public.care_sleep_logs(patient_id, owner_id, recorded_by, sleep_date, bed_at, wake_at, quality, awakenings, source, notes)
-      values (p_patient, p_owner, p_user, day, bed, bed + make_interval(mins => 390 + (d * 37) % 110),
+      values (p_patient, p_owner, p_user, v_day, bed, bed + make_interval(mins => 390 + (d * 37) % 110),
         (array[3,4,4,5])[1 + d % 4], (array[0,1,1,2])[1 + d % 4], 'manual',
         'Ao acordar: ' || (array['Descansado','Muito descansado','Normal','Cansado'])[1 + d % 4])
       on conflict (patient_id, sleep_date) do nothing;
@@ -134,13 +134,13 @@ begin
     -- Peso a cada 3 dias
     if d % 3 = 0 then
       insert into public.care_body_measurements(patient_id, owner_id, recorded_by, recorded_on, weight_kg, height_cm)
-      values (p_patient, p_owner, p_user, day, round((80.6 + d * 0.12)::numeric, 1), 175)
+      values (p_patient, p_owner, p_user, v_day, round((80.6 + d * 0.12)::numeric, 1), 175)
       on conflict (patient_id, recorded_on) do nothing;
     end if;
 
     -- Batimentos com sensor
     if d % 4 = 1 then
-      v_at := (day + time '18:00') at time zone 'America/Rio_Branco';
+      v_at := (v_day + time '18:00') at time zone 'America/Rio_Branco';
       insert into public.care_heart_rate_sessions(patient_id, owner_id, recorded_by, device_name, started_at, ended_at, avg_bpm, min_bpm, max_bpm)
       values (p_patient, p_owner, p_user, 'Pulseira (demonstração)', v_at, v_at + interval '20 minutes', 74, 61, 112);
     end if;
