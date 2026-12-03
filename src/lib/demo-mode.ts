@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabase } from "@/integrations/supabase/client";
 
 /** Modo demonstração: sessão curta, sem senha e sem gravar nada. */
@@ -27,11 +28,15 @@ export function clearDemo() {
 
 /** Confere o código sem entrar (para a tela de abertura dizer se o link vale). */
 export async function peekDemo(code: string) {
-  const { data, error } = await supabase.functions.invoke("demo-login", {
-    body: { code, peek: true },
+  const { data, error } = await (supabase as any).rpc("care_demo_enter", {
+    p_code: code,
+    p_peek: true,
   });
   if (error || data?.error)
-    return { ok: false as const, error: await errorText(error, data, "Código inválido.") };
+    return {
+      ok: false as const,
+      error: String(data?.error ?? "Não foi possível conferir o código."),
+    };
   return {
     ok: true as const,
     expiresAt: Date.parse(data.expires_at),
@@ -39,14 +44,21 @@ export async function peekDemo(code: string) {
   };
 }
 
-/** Entra na demonstração: o servidor devolve um token de uso único e o navegador abre a sessão. */
+/** Entra na demonstração: o banco confere o código e devolve um acesso novo à conta de exemplo. */
 export async function startDemo(code: string) {
-  const { data, error } = await supabase.functions.invoke("demo-login", { body: { code } });
-  if (error || data?.error || !data?.token_hash)
-    return { ok: false as const, error: await errorText(error, data, "Não foi possível abrir.") };
+  clearDemo();
   await supabase.auth.signOut().catch(() => undefined);
-  const v = await supabase.auth.verifyOtp({ token_hash: data.token_hash, type: "magiclink" });
-  if (v.error) return { ok: false as const, error: v.error.message };
+  const { data, error } = await (supabase as any).rpc("care_demo_enter", { p_code: code });
+  if (error || data?.error || !data?.password)
+    return {
+      ok: false as const,
+      error: String(data?.error ?? error?.message ?? "Não foi possível abrir."),
+    };
+  const login = await supabase.auth.signInWithPassword({
+    email: data.email,
+    password: data.password,
+  });
+  if (login.error) return { ok: false as const, error: login.error.message };
   const until = Math.min(
     Date.now() + (Number(data.session_minutes) || 20) * 60_000,
     Date.parse(data.expires_at),
@@ -64,20 +76,6 @@ export async function startDemo(code: string) {
 export async function endDemo() {
   clearDemo();
   await supabase.auth.signOut().catch(() => undefined);
-}
-
-async function errorText(error: unknown, data: any, fallback: string) {
-  if (data?.error) return String(data.error);
-  const ctx = (error as { context?: Response } | null)?.context;
-  if (ctx && typeof ctx.json === "function") {
-    try {
-      const body = await ctx.json();
-      if (body?.error) return String(body.error);
-    } catch {
-      /* resposta sem JSON */
-    }
-  }
-  return fallback;
 }
 
 /* ------------------------------------------------------------------ */
