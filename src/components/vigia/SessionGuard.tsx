@@ -8,6 +8,8 @@ import {
 } from "@/lib/store-devices";
 
 /** Marca que a saída foi pedida pelo próprio usuário (botão Sair), para não mostrar o aviso de "outro dispositivo". */
+import { readDemo } from "@/lib/demo-mode";
+
 export const MANUAL_SIGNOUT_KEY = "nv-manual-signout";
 export const OTHER_DEVICE_PATH = "/entrar?reason=other-device";
 const CHECK_EVERY_MS = 15_000;
@@ -170,7 +172,8 @@ export function SessionGuard() {
           return;
         }
         // Sessão registrada no servidor: se a conta entrou em outro aparelho, sai deste.
-        if (storeKind.current !== "store" && (await checkSession()) === "replaced") {
+        // Demonstração: várias pessoas usam a mesma conta ao mesmo tempo, então não derruba ninguém.
+        if (storeKind.current !== "store" && !readDemo() && (await checkSession()) === "replaced") {
           await kicked();
           return;
         }

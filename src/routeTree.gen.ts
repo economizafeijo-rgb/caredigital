@@ -33,6 +33,7 @@ import { Route as SonoRouteImport } from './routes/sono'
 import { Route as SuplementosRouteImport } from './routes/suplementos'
 import { Route as TesteGratisRouteImport } from './routes/teste-gratis'
 import { Route as TreinosRouteImport } from './routes/treinos'
+import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as PCodeRouteImport } from './routes/p.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -155,6 +156,11 @@ const TreinosRoute = TreinosRouteImport.update({
   path: '/treinos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DemoCodeRoute = DemoCodeRouteImport.update({
+  id: '/demo/$code',
+  path: '/demo/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PCodeRoute = PCodeRouteImport.update({
   id: '/p/$code',
   path: '/p/$code',
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/suplementos': typeof SuplementosRoute
   '/teste-gratis': typeof TesteGratisRoute
   '/treinos': typeof TreinosRoute
+  '/demo/$code': typeof DemoCodeRoute
   '/p/$code': typeof PCodeRoute
 }
 export interface FileRoutesByTo {
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/suplementos': typeof SuplementosRoute
   '/teste-gratis': typeof TesteGratisRoute
   '/treinos': typeof TreinosRoute
+  '/demo/$code': typeof DemoCodeRoute
   '/p/$code': typeof PCodeRoute
 }
 export interface FileRoutesById {
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/suplementos': typeof SuplementosRoute
   '/teste-gratis': typeof TesteGratisRoute
   '/treinos': typeof TreinosRoute
+  '/demo/$code': typeof DemoCodeRoute
   '/p/$code': typeof PCodeRoute
 }
 export interface FileRouteTypes {
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/suplementos'
     | '/teste-gratis'
     | '/treinos'
+    | '/demo/$code'
     | '/p/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/suplementos'
     | '/teste-gratis'
     | '/treinos'
+    | '/demo/$code'
     | '/p/$code'
   id:
     | '__root__'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/suplementos'
     | '/teste-gratis'
     | '/treinos'
+    | '/demo/$code'
     | '/p/$code'
   fileRoutesById: FileRoutesById
 }
@@ -352,6 +364,7 @@ export interface RootRouteChildren {
   SuplementosRoute: typeof SuplementosRoute
   TesteGratisRoute: typeof TesteGratisRoute
   TreinosRoute: typeof TreinosRoute
+  DemoCodeRoute: typeof DemoCodeRoute
   PCodeRoute: typeof PCodeRoute
 }
 
@@ -525,6 +538,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TreinosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/demo/$code': {
+      id: '/demo/$code'
+      path: '/demo/$code'
+      fullPath: '/demo/$code'
+      preLoaderRoute: typeof DemoCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/$code': {
       id: '/p/$code'
       path: '/p/$code'
@@ -560,6 +580,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuplementosRoute: SuplementosRoute,
   TesteGratisRoute: TesteGratisRoute,
   TreinosRoute: TreinosRoute,
+  DemoCodeRoute: DemoCodeRoute,
   PCodeRoute: PCodeRoute,
 }
 export const routeTree = rootRouteImport

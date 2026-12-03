@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/vigia/AppShell";
 import { SessionGuard } from "@/components/vigia/SessionGuard";
+import { DemoBar } from "@/components/vigia/DemoBar";
 import { OfflineSync } from "@/components/vigia/OfflineSync";
 
 function NotFoundComponent() {
@@ -94,12 +95,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image:type", content: "image/jpeg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "NextVita: seu corpo, sua saúde e sua rotina em um só app, agora com loja de suplementos e moda fitness. Grátis para teste." },
+      {
+        property: "og:image:alt",
+        content:
+          "NextVita: seu corpo, sua saúde e sua rotina em um só app, agora com loja de suplementos e moda fitness. Grátis para teste.",
+      },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "NextVita — Bem-estar conectado" },
-      { name: "twitter:description", content: "Medicação, hidratação, alimentação, treinos, sono e peso em uma rotina só. Grátis para teste." },
+      {
+        name: "twitter:description",
+        content:
+          "Medicação, hidratação, alimentação, treinos, sono e peso em uma rotina só. Grátis para teste.",
+      },
       { name: "twitter:image", content: SHARE_IMAGE },
-      { name: "twitter:image:alt", content: "NextVita: seu corpo, sua saúde e sua rotina em um só app, agora com loja. Grátis para teste." },
+      {
+        name: "twitter:image:alt",
+        content:
+          "NextVita: seu corpo, sua saúde e sua rotina em um só app, agora com loja. Grátis para teste.",
+      },
       { name: "theme-color", content: "#0c8063" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -131,7 +144,12 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
         {/* Escuro é o padrão; só fica claro se a pessoa escolheu. Roda antes da pintura para não piscar. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('caredigital-theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}" }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('caredigital-theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}",
+          }}
+        />
         <HeadContent />
       </head>
       <body>
@@ -147,6 +165,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionGuard />
+      <DemoBar />
       <OfflineSync />
       <SiteIntro />
       <AppShell>

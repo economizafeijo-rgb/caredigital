@@ -10,6 +10,7 @@ import { AdminClientManager } from "@/components/vigia/AdminClientManager";
 import { AdminUsers } from "@/components/vigia/AdminUsers";
 import { AdminAds } from "@/components/vigia/AdminAds";
 import { AdminPayments } from "@/components/vigia/AdminPayments";
+import { AdminDemoLinks } from "@/components/vigia/AdminDemoLinks";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Painel de gestão — NextVita" }] }),
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 type AdminTab =
-  "visao" | "clientes" | "usuarios" | "lojas" | "vendas" | "propagandas" | "pagamentos";
+  "visao" | "clientes" | "usuarios" | "demo" | "lojas" | "vendas" | "propagandas" | "pagamentos";
 const ADMIN_TABS: { id: AdminTab; label: string; title: string; hint: string }[] = [
   { id: "visao", label: "Visão geral", title: "Visão geral", hint: "" },
   {
@@ -31,6 +32,12 @@ const ADMIN_TABS: { id: AdminTab; label: string; title: string; hint: string }[]
     label: "Usuários",
     title: "Usuários cadastrados",
     hint: "Contas, datas de cadastro e acesso. Abra um usuário para editar, suspender ou excluir.",
+  },
+  {
+    id: "demo",
+    label: "Demonstração",
+    title: "Links de demonstração",
+    hint: "Crie um link com código para alguém conhecer o app sem senha; prorrogue, desative ou apague.",
   },
   {
     id: "lojas",
@@ -264,6 +271,7 @@ function Admin() {
             )}
             {tab === "clientes" && <AdminClientManager ownerId={ownerId} />}
             {tab === "usuarios" && <AdminUsers />}
+            {tab === "demo" && <AdminDemoLinks />}
             {tab === "lojas" && <AdminMarketplace />}
             {tab === "vendas" && <StoreAdminDashboard />}
             {tab === "propagandas" && <AdminAds />}
