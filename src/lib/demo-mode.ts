@@ -46,36 +46,59 @@ export async function peekDemo(code: string) {
 
 /** Entra na demonstração: o banco confere o código e devolve um acesso novo à conta de exemplo. */
 export async function startDemo(code: string) {
-  clearDemo();
-  await supabase.auth.signOut().catch(() => undefined);
+  // Marca a demonstração ANTES de trocar de conta: assim o vigia de sessão não confunde a troca
+  // com "conta aberta em outro aparelho" e não derruba o visitante.
+  writeDemo({ code, until: Date.now() + 5 * 60_000, linkExpires: Date.now() + 5 * 60_000 });
+  await quietSignOut();
   const { data, error } = await (supabase as any).rpc("care_demo_enter", { p_code: code });
-  if (error || data?.error || !data?.password)
+  if (error || data?.error || !data?.password) {
+    clearDemo();
     return {
       ok: false as const,
       error: String(data?.error ?? error?.message ?? "Não foi possível abrir."),
     };
+  }
   const login = await supabase.auth.signInWithPassword({
     email: data.email,
     password: data.password,
   });
-  if (login.error) return { ok: false as const, error: login.error.message };
+  if (login.error) {
+    clearDemo();
+    return { ok: false as const, error: login.error.message };
+  }
   const until = Math.min(
     Date.now() + (Number(data.session_minutes) || 20) * 60_000,
     Date.parse(data.expires_at),
   );
   const s: DemoSession = { code, until, linkExpires: Date.parse(data.expires_at) };
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* sem armazenamento: a sessão segue até fechar o app */
-  }
+  writeDemo(s);
   installDemoGuard();
   return { ok: true as const, session: s };
 }
 
 export async function endDemo() {
+  await quietSignOut();
   clearDemo();
-  await supabase.auth.signOut().catch(() => undefined);
+}
+
+function writeDemo(s: DemoSession) {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* sem armazenamento: a sessão segue até fechar o app */
+  }
+}
+
+/** Sai sem disparar o aviso de "outro dispositivo" (é uma saída pedida, não uma expulsão). */
+async function quietSignOut() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return;
+  try {
+    window.sessionStorage.setItem("nv-manual-signout", "1");
+  } catch {
+    /* sem armazenamento */
+  }
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
 }
 
 /* ------------------------------------------------------------------ */

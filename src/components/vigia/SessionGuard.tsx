@@ -100,7 +100,8 @@ export function SessionGuard() {
   useEffect(() => {
     let stopped = false;
     const kicked = async () => {
-      if (stopped) return;
+      // Demonstração: a conta é compartilhada e trocada de propósito; nunca expulsa o visitante.
+      if (stopped || readDemo()) return;
       stopped = true;
       try {
         await supabase.auth.signOut({ scope: "local" });
