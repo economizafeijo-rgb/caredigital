@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BedDouble, Coffee, Droplets, Milk, Sparkles, Waves } from "lucide-react";
 import { acreAddDays, acreDateKey, acreTimeLabel } from "@/lib/acre-time";
 import { feel, hourKey, useHourlyTemps } from "@/lib/weather";
@@ -62,13 +62,24 @@ const byDay = <T extends { at: string }>(
   return sum;
 };
 
+export type UrineSummary = {
+  label: string;
+  days: number;
+  count: number;
+  intervalMin: number | null;
+  liquidMl: number;
+};
+
 export function ClientHealthHub({
   patientId,
   ownerId,
   only,
+  onUrineSummary,
 }: {
   patientId: string;
   ownerId: string;
+  /** Micção: devolve os números do período ou dia escolhido, para a faixa do topo da página. */
+  onUrineSummary?: (s: UrineSummary) => void;
   /** Mostra só o gráfico e os limites de uma área (usado dentro das telas de micção, cafeína e lactose). */
   only?: "miccao" | "cafeina" | "lactose";
 }) {
@@ -92,6 +103,39 @@ export function ClientHealthHub({
           : makeBuckets(range),
     [range, focusDay, focusMonth],
   );
+  // Faixa do topo da página: números do período, do dia ou do mês escolhido (e não só de hoje).
+  const selStart = buckets[0].startMs;
+  const selEnd = buckets[buckets.length - 1].endMs;
+  useEffect(() => {
+    if (!onUrineSummary || !d.loaded) return;
+    const inSel = (at: string) => {
+      const t = Date.parse(at);
+      return t >= selStart && t < selEnd;
+    };
+    const u = d.urine.filter((x) => inSel(x.at));
+    const ts = u.map((x) => Date.parse(x.at)).sort((a, b) => a - b);
+    const days = Math.max(1, Math.round((selEnd - selStart) / 86_400_000));
+    const todayK = acreDateKey();
+    const label = focusDay
+      ? focusDay === todayK
+        ? "hoje"
+        : focusDay === acreAddDays(todayK, -1)
+          ? "ontem"
+          : `${focusDay.slice(8, 10)}/${focusDay.slice(5, 7)}`
+      : focusMonth
+        ? monthLabel(focusMonth)
+        : range === "hoje"
+          ? "hoje"
+          : rangeLabel(range);
+    onUrineSummary({
+      label,
+      days,
+      count: u.length,
+      intervalMin:
+        ts.length > 1 ? Math.round((ts[ts.length - 1] - ts[0]) / (ts.length - 1) / 60_000) : null,
+      liquidMl: d.liquids.filter((x) => inSel(x.at)).reduce((a, x) => a + x.v, 0),
+    });
+  }, [onUrineSummary, d.loaded, d.urine, d.liquids, selStart, selEnd, focusDay, focusMonth, range]);
   const chooseMonth = (ym: string | null) => {
     setFocusDay(null);
     setCmpDay(null);

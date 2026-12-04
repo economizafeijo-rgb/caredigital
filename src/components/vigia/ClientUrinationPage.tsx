@@ -18,7 +18,7 @@ import {
   type UrineVolume,
 } from "@/lib/urination";
 import { useCareLogs, useLiquids } from "./useCareLogs";
-import { ClientHealthHub } from "./ClientHealthHub";
+import { ClientHealthHub, type UrineSummary } from "./ClientHealthHub";
 import { Collapsible } from "./HealthBits";
 import { EmptyState } from "./EmptyState";
 import { WaterUrineCompare } from "./WaterUrineCompare";
@@ -66,6 +66,8 @@ export function ClientUrinationPage({
   const lock = useRecordLock();
   const dialog = useDialog();
   const [done, setDone] = useState<string | null>(null);
+  // Período escolhido nos filtros (Hoje, Ontem, 7 dias, data, mês): a faixa do topo acompanha.
+  const [sel, setSel] = useState<UrineSummary | null>(null);
 
   const today = acreDateKey();
   const nowMs = Date.now();
@@ -205,29 +207,43 @@ export function ClientUrinationPage({
           )}
         </div>
         <dl className="grid grid-cols-4 gap-1.5">
-          {[
-            ["Idas hoje", String(todayLogs.length)],
-            [
-              "Intervalo",
-              interval
-                ? `${Math.floor(interval / 60)}h${String(interval % 60).padStart(2, "0")}`
-                : "–",
-            ],
-            [
-              "Líquidos",
-              liquidToday >= 1000
-                ? `${(liquidToday / 1000).toFixed(1).replace(".", ",")} L`
-                : `${liquidToday} ml`,
-            ],
-            ["Idas/litro", perLiter],
-          ].map(([k, v]) => (
-            <div key={k} className="min-w-0 rounded-lg border border-border bg-card px-2 py-1.5">
-              <dt className="truncate text-[10px] leading-tight text-muted-foreground">{k}</dt>
-              <dd className="mt-0.5 truncate text-[15px] font-extrabold leading-tight tabular-nums">
-                {v}
-              </dd>
-            </div>
-          ))}
+          {(() => {
+            const sc = sel && sel.label !== "hoje" ? sel : null;
+            const count = sc ? sc.count : todayLogs.length;
+            const liq = sc ? sc.liquidMl : liquidToday;
+            const itv = sc ? sc.intervalMin : interval;
+            const days = sc ? sc.days : 1;
+            const pl = liq > 0 && count ? (count / (liq / 1000)).toFixed(1).replace(".", ",") : "–";
+            const tag = sc ? sc.label : "hoje";
+            const fmtL = (ml: number) =>
+              ml >= 1000 ? `${(ml / 1000).toFixed(1).replace(".", ",")} L` : `${Math.round(ml)} ml`;
+            const rows: [string, string, string?][] = [
+              [
+                `Idas · ${tag}`,
+                String(count),
+                days > 1 ? `${(count / days).toFixed(1).replace(".", ",")}/dia` : undefined,
+              ],
+              [
+                "Intervalo",
+                itv ? `${Math.floor(itv / 60)}h${String(itv % 60).padStart(2, "0")}` : "–",
+              ],
+              [`Líquidos · ${tag}`, fmtL(liq), days > 1 ? `${fmtL(liq / days)}/dia` : undefined],
+              ["Idas/litro", pl],
+            ];
+            return rows.map(([k, v, sub]) => (
+              <div key={k} className="min-w-0 rounded-lg border border-border bg-card px-2 py-1.5">
+                <dt className="truncate text-[10px] leading-tight text-muted-foreground">{k}</dt>
+                <dd className="mt-0.5 truncate text-[15px] font-extrabold leading-tight tabular-nums">
+                  {v}
+                  {sub && (
+                    <span className="ml-1 text-[10px] font-medium text-muted-foreground">
+                      {sub}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ));
+          })()}
         </dl>
       </div>
 
@@ -444,7 +460,12 @@ export function ClientUrinationPage({
       </Collapsible>
 
       <div className="grid gap-3">
-        <ClientHealthHub patientId={patientId} ownerId={ownerId} only="miccao" />
+        <ClientHealthHub
+          patientId={patientId}
+          ownerId={ownerId}
+          only="miccao"
+          onUrineSummary={setSel}
+        />
 
         <Collapsible
           title="Água × micção"
