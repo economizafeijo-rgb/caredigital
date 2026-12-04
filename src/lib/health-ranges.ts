@@ -103,3 +103,47 @@ export function aggregate<T extends { at: string }>(
 /** Dias cobertos por cada intervalo (para converter total em média diária). */
 export const bucketDays = (b: Bucket) =>
   Math.max(1, Math.round((b.endMs - b.startMs) / 86_400_000));
+
+const MONTHS_LONG = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+/** "2026-11" → "novembro de 2026". */
+export const monthLabel = (ym: string) =>
+  `${MONTHS_LONG[Number(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
+/** Os 12 últimos meses (o atual primeiro), no formato AAAA-MM. */
+export function lastMonths(n = 12): string[] {
+  const [y, m] = acreDateKey().split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+/** Um intervalo por dia do mês escolhido (AAAA-MM, horário do Acre); para no dia de hoje. */
+export function makeMonthBuckets(ym: string): Bucket[] {
+  const [y, m] = ym.split("-").map(Number);
+  const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const today = acreDateKey();
+  const out: Bucket[] = [];
+  for (let day = 1; day <= total; day++) {
+    const k = `${ym}-${String(day).padStart(2, "0")}`;
+    if (k > today) break;
+    out.push({
+      label: String(day),
+      long: dm(k),
+      startMs: startOf(k),
+      endMs: startOf(acreAddDays(k, 1)),
+    });
+  }
+  return out;
+}

@@ -7,6 +7,9 @@ import {
   bucketDays,
   makeBuckets,
   makeDayBuckets,
+  makeMonthBuckets,
+  monthLabel,
+  lastMonths,
   rangeDays,
   rangeLabel,
   type RangeId,
@@ -77,11 +80,24 @@ export function ClientHealthHub({
   const [focusDay, setFocusDay] = useState<string | null>(null);
   // Visão geral: um gráfico por vez, em abas (sem colunas desiguais e vazios ao abrir registros).
   const [chartTab, setChartTab] = useState<"liq" | "caf" | "lac">("liq");
+  // Mês escolhido: números, gráficos e resumo só daquele mês, um ponto por dia.
+  const [focusMonth, setFocusMonth] = useState<string | null>(null);
   const hourly = range === "hoje" || focusDay !== null;
   const buckets = useMemo(
-    () => (focusDay ? makeDayBuckets(focusDay) : makeBuckets(range)),
-    [range, focusDay],
+    () =>
+      focusDay
+        ? makeDayBuckets(focusDay)
+        : focusMonth
+          ? makeMonthBuckets(focusMonth)
+          : makeBuckets(range),
+    [range, focusDay, focusMonth],
   );
+  const chooseMonth = (ym: string | null) => {
+    setFocusDay(null);
+    setCmpDay(null);
+    setFocusMonth(ym);
+    if (ym) setRange("1a");
+  };
   const todayKey = acreDateKey();
   const windowStart = acreAddDays(todayKey, -(rangeDays(range) - 1));
   const [cmpDay, setCmpDay] = useState<string | null>(null);
@@ -93,13 +109,14 @@ export function ClientHealthHub({
     // Carrega o período que cobre o dia escolhido e o dia de comparação.
     const oldest = other < key ? other : key;
     const diff = Math.round((Date.parse(todayKey) - Date.parse(oldest)) / 86_400_000) + 1;
-    if (range === "hoje" || diff > rangeDays(range))
+    if (!focusMonth && (range === "hoje" || diff > rangeDays(range)))
       setRange(
         diff <= 7 ? "7d" : diff <= 14 ? "14d" : diff <= 30 ? "30d" : diff <= 182 ? "6m" : "1a",
       );
     setFocusDay(key);
   };
-  const canDrill = !hourly && (range === "7d" || range === "14d" || range === "30d");
+  const canDrill =
+    !hourly && (focusMonth !== null || range === "7d" || range === "14d" || range === "30d");
   const inB = (b: { startMs: number; endMs: number }, at: string) => {
     const t = Date.parse(at);
     return t >= b.startMs && t < b.endMs;
@@ -178,7 +195,7 @@ export function ClientHealthHub({
     return { rows };
   };
   const drill = canDrill ? (i: number) => setFocusDay(acreDateKey(buckets[i].startMs)) : undefined;
-  const days = rangeDays(range);
+  const days = focusMonth ? buckets.length : rangeDays(range);
 
   const m = useMemo(() => {
     const liquids = aggregate(buckets, d.liquids, (x) => x.v);
@@ -500,9 +517,11 @@ export function ClientHealthHub({
         onChange={(r) => {
           setFocusDay(null);
           setCmpDay(null);
+          setFocusMonth(null);
           setRange(r);
         }}
       />
+      <MonthPicker value={focusMonth} onChange={chooseMonth} />
       {focusDay ? (
         <FocusDayBar
           day={focusDay}
@@ -566,14 +585,16 @@ export function ClientHealthHub({
       ) : (
         <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-[11px] text-muted-foreground">
-            {rangeLabel(range)} ·{" "}
-            {hourly
-              ? "por hora"
-              : range === "6m"
-                ? "por semana"
-                : range === "1a"
-                  ? "por mês"
-                  : "por dia"}
+            {focusMonth ? monthLabel(focusMonth) : rangeLabel(range)} ·{" "}
+            {focusMonth
+              ? "por dia"
+              : hourly
+                ? "por hora"
+                : range === "6m"
+                  ? "por semana"
+                  : range === "1a"
+                    ? "por mês"
+                    : "por dia"}
             {!d.loaded && " · carregando…"}
           </span>
           {range !== "hoje" && (
@@ -689,7 +710,7 @@ export function ClientHealthHub({
           <p className="mb-2 text-xs text-muted-foreground">
             Hora exata e volume de cada ida. Toque numa ida para ver os detalhes.
           </p>
-          <UrinationTimeline urine={d.urine} range={range} />
+          <UrinationTimeline urine={d.urine} range={range} month={focusMonth} />
         </section>
       )}
       {!only && (
@@ -721,7 +742,7 @@ export function ClientHealthHub({
       <div className="grid gap-3">
         {only === "miccao" && (
           <FlowChart
-            key={`flow-${range}-${focusDay ?? ""}`}
+            key={`flow-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
             buckets={buckets}
             liquids={d.liquids}
             urine={d.urine}
@@ -729,7 +750,7 @@ export function ClientHealthHub({
         )}
         {!only && chartTab === "liq" && (
           <HealthChart
-            key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
+            key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
             title={only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"}
             hint={
               only === "miccao"
@@ -744,7 +765,7 @@ export function ClientHealthHub({
         )}
         {(only === "cafeina" || (!only && chartTab === "caf")) && (
           <HealthChart
-            key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
+            key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
             title="Cafeína e sono"
             hint="Cafeína ingerida (bebidas, chás e refeições) junto com as horas dormidas."
             buckets={buckets}
@@ -755,7 +776,7 @@ export function ClientHealthHub({
         )}
         {(only === "lactose" || (!only && chartTab === "lac")) && (
           <HealthChart
-            key={`${only ?? "all"}-${range}-${focusDay ?? ""}`}
+            key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
             title="Lactose e sintomas"
             hint="Lactose dos laticínios e a intensidade dos sintomas que você registrou."
             buckets={buckets}
@@ -766,7 +787,18 @@ export function ClientHealthHub({
         )}
       </div>
 
-      {only === "miccao" && <UrinationAnalysis urine={d.urine} />}
+      {only === "miccao" && (
+        <UrinationAnalysis
+          urine={
+            focusMonth && buckets.length
+              ? d.urine.filter((u) => {
+                  const t = Date.parse(u.at);
+                  return t >= buckets[0].startMs && t < buckets[buckets.length - 1].endMs;
+                })
+              : d.urine
+          }
+        />
+      )}
 
       {only !== "lactose" && (
         <Collapsible
@@ -800,5 +832,50 @@ export function ClientHealthHub({
         </Collapsible>
       )}
     </section>
+  );
+}
+
+/** Escolha de um mês (últimos 12): o hub inteiro passa a mostrar só aquele mês. */
+function MonthPicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (ym: string | null) => void;
+}) {
+  const months = lastMonths(12);
+  const short = (ym: string) =>
+    `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`;
+  return (
+    <div
+      className="-mt-1 flex items-center gap-1.5 overflow-x-auto pb-1 text-xs"
+      role="group"
+      aria-label="Ver por mês"
+    >
+      <span className="shrink-0 font-semibold text-muted-foreground">Por mês:</span>
+      {months.map((ym) => {
+        const on = value === ym;
+        return (
+          <button
+            key={ym}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on ? null : ym)}
+            className={`h-7 shrink-0 border px-2.5 font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
+          >
+            {short(ym)}
+          </button>
+        );
+      })}
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="h-7 shrink-0 px-2 font-semibold text-muted-foreground underline-offset-2 hover:underline"
+        >
+          limpar
+        </button>
+      )}
+    </div>
   );
 }

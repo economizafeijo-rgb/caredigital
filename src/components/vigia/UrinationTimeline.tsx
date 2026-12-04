@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { acreDateKey } from "@/lib/acre-time";
-import { rangeDays, type RangeId } from "@/lib/health-ranges";
+import { makeMonthBuckets, rangeDays, type RangeId } from "@/lib/health-ranges";
 import type { UrineRow } from "./useHealthSeries";
 
 const tz = "America/Rio_Branco";
@@ -34,8 +34,18 @@ type Trip = { t: number; ml: number | null; volume: string; i: number };
  * Cada ida ao banheiro no seu horário exato: a altura da haste é o volume informado.
  * Faixas escuras marcam a noite (22h às 6h). Toque numa ida para ver hora e quantidade.
  */
-export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: RangeId }) {
-  const days = rangeDays(range);
+export function UrinationTimeline({
+  urine,
+  range,
+  month = null,
+}: {
+  urine: UrineRow[];
+  range: RangeId;
+  /** Mês escolhido (AAAA-MM): mostra só os dias dele. */
+  month?: string | null;
+}) {
+  const monthDays = month ? makeMonthBuckets(month).length : 0;
+  const days = month ? monthDays : rangeDays(range);
   const tooLong = days > 31;
   const wrap = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -53,11 +63,15 @@ export function UrinationTimeline({ urine, range }: { urine: UrineRow[]; range: 
 
   // Janela do período: do começo do primeiro dia até o fim de hoje, no horário do Acre.
   const { start, end } = useMemo(() => {
+    if (month) {
+      const b = makeMonthBuckets(month);
+      return { start: b[0].startMs, end: b[b.length - 1].endMs - 1 };
+    }
     const today = acreDateKey();
     const endMs = Date.parse(`${today}T23:59:59-05:00`);
     const startMs = Date.parse(`${today}T00:00:00-05:00`) - (days - 1) * 86_400_000;
     return { start: startMs, end: endMs };
-  }, [days]);
+  }, [days, month]);
 
   const trips = useMemo<Trip[]>(
     () =>
