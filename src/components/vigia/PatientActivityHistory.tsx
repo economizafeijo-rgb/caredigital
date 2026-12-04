@@ -22,7 +22,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
 import { foodKinds, beverageKinds } from "@/lib/care-intake-categories";
 import { getCareIntakeIcon } from "./CareIntakePicker";
-import { acreCalendarDay } from "@/lib/hydration-goal";
+import { acreCalendarDay, estimateNextHydration } from "@/lib/hydration-goal";
+import { WATER_LAST_RECOMMENDED_HOUR } from "@/lib/nutrition-science";
+import { acreTimeLabel } from "@/lib/acre-time";
 import {
   assembleCareHistory,
   filterCareHistory,
@@ -173,6 +175,13 @@ export function PatientActivityHistory({
   const [editError, setEditError] = useState("");
   const [editNotice, setEditNotice] = useState("");
   const [reload, setReload] = useState(0);
+  // Próxima hidratação estimada: a mesma conta da área de hidratação (estimateNextHydration).
+  const [nextHydration, setNextHydration] = useState<{
+    est: ReturnType<typeof estimateNextHydration>;
+    goal: number | null;
+    intake: number;
+    remaining: number;
+  } | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
@@ -320,6 +329,44 @@ export function PatientActivityHistory({
       );
       setMissingSources(failed);
       setPartial(failed.length > 0);
+      {
+        const now = Date.now();
+        const todayKey = acreCalendarDay(now);
+        const goal =
+          (dailyGoals.data ?? []).find((g: any) => g.goal_date === todayKey)?.target_ml ?? null;
+        const waterToday = (water.data ?? []).filter(
+          (w: any) => acreCalendarDay(w.recorded_at) === todayKey,
+        );
+        const drinksToday = (drinks.data ?? []).filter(
+          (d: any) => acreCalendarDay(d.consumed_at) === todayKey,
+        );
+        const intake =
+          waterToday.reduce((a: number, w: any) => a + (Number(w.amount_ml) || 0), 0) +
+          drinksToday.reduce((a: number, d: any) => a + (Number(d.amount_ml) || 0), 0);
+        const remaining = goal ? Math.max(0, goal - intake) : 0;
+        const lastWater = waterToday.reduce(
+          (best: any, w: any) =>
+            !best || Date.parse(w.recorded_at) > Date.parse(best.recorded_at) ? w : best,
+          null,
+        );
+        const cutoff = Date.parse(
+          `${todayKey}T${String(WATER_LAST_RECOMMENDED_HOUR).padStart(2, "0")}:00:00-05:00`,
+        );
+        const est = goal
+          ? estimateNextHydration({
+              remainingMl: remaining,
+              lastIntakeAt: lastWater ? Date.parse(lastWater.recorded_at) : null,
+              lastAmountMl: lastWater ? Number(lastWater.amount_ml) || 0 : 0,
+              now,
+              cutoff,
+              recent: [...waterToday, ...drinksToday].map((x: any) => ({
+                at: Date.parse(x.recorded_at ?? x.consumed_at),
+                ml: Number(x.amount_ml) || 0,
+              })),
+            })
+          : null;
+        setNextHydration({ est, goal, intake, remaining });
+      }
       const raw: HistorySources = {
         checklist: tasks.data ?? [],
         water: water.data ?? [],
@@ -623,7 +670,8 @@ export function PatientActivityHistory({
               size={16}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               type="search"
               value={filters.query}
               onChange={(event) => setFilter({ query: event.target.value })}
@@ -1022,6 +1070,46 @@ export function PatientActivityHistory({
                       </dd>
                     </div>
                   </dl>
+                  <div className="rounded-xl border border-sky-500/30 bg-sky-500/[.06] p-3">
+                    <p className="text-[11px] font-semibold text-muted-foreground">
+                      Próxima hidratação (estimativa)
+                    </p>
+                    {!nextHydration?.goal ? (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Defina a meta de hoje na área de hidratação para receber o horário e a
+                        quantidade sugeridos.
+                      </p>
+                    ) : nextHydration.remaining === 0 ? (
+                      <p className="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+                        Meta de hoje atingida ({nextHydration.intake} ml).
+                      </p>
+                    ) : !nextHydration.est ? (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        O horário ideal para beber já passou (até às {WATER_LAST_RECOMMENDED_HOUR}
+                        h). Faltam {nextHydration.remaining} ml.
+                      </p>
+                    ) : (
+                      <>
+                        <p className="mt-1 text-lg font-extrabold tabular-nums">
+                          {acreTimeLabel(nextHydration.est.at)}
+                          <span className="ml-2 text-sm font-bold text-sky-600 dark:text-sky-300">
+                            ~{nextHydration.est.suggestedMl} ml
+                          </span>
+                        </p>
+                        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                          Faltam {nextHydration.remaining} ml de {nextHydration.goal} ml. Cerca de{" "}
+                          {nextHydration.est.portions} copos de {nextHydration.est.suggestedMl} ml,
+                          a cada {nextHydration.est.intervalMin} min, até as{" "}
+                          {WATER_LAST_RECOMMENDED_HOUR}h.
+                        </p>
+                        {!nextHydration.est.reachable && (
+                          <p className="mt-1 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                            Não dá para repor tudo sem passar de 500 ml por hora. Beba aos poucos.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
                   <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 shadow-sm">
                     <h5 className="text-[11px] font-semibold text-muted-foreground">
                       Descrição / Observações
@@ -1042,7 +1130,8 @@ export function PatientActivityHistory({
                     >
                       <label className="block text-[11px] font-semibold text-foreground">
                         Quantidade correta (ml)
-                        <input autoComplete="off"
+                        <input
+                          autoComplete="off"
                           type="number"
                           min={10}
                           max={1500}
