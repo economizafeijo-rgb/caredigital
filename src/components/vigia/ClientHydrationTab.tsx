@@ -1,4 +1,5 @@
 import { HydrationWeather } from "./HydrationWeather";
+import { AreaMonthReport } from "./AreaMonthReport";
 import { Retractable } from "./Retractable";
 import { WaterGauge } from "./WaterGauge";
 import { HowItWorks, hydrationHowTo } from "./HowItWorks";
@@ -1301,6 +1302,7 @@ export function ClientHydrationTab({
           onRecorded();
         }}
       />
+      <AreaMonthReport patientId={patientId} ownerId={ownerId} area="agua" />
     </section>
   );
 }

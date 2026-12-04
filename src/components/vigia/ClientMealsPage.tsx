@@ -1,4 +1,5 @@
 import { DailyNutritionPanel, useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
+import { AreaMonthReport } from "./AreaMonthReport";
 import { measureUnit, sumNutrients, type Nutrients } from "@/lib/food-parser";
 import { createPortal } from "react-dom";
 import { usePlatformStart } from "@/lib/platform-start";
@@ -520,6 +521,7 @@ export function ClientMealsPage({
         As descrições são registros informados pelo paciente. A confirmação do sistema não avalia o
         valor nutricional da refeição.
       </p>
+      <AreaMonthReport patientId={patientId} ownerId={ownerId} area="alimentacao" />
     </div>
   );
 }

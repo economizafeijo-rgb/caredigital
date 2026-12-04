@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DayDetailDialog } from "./DayDetailDialog";
+import { AreaMonthReport } from "./AreaMonthReport";
 import { NextUpClock } from "./NextUpClock";
 import { SleepInsightsPanel } from "./SleepInsightsPanel";
 import { Retractable } from "./Retractable";
@@ -1512,6 +1513,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           </div>
         </div>
       )}
+      <AreaMonthReport patientId={patientId} ownerId={ownerId} area="sono" />
       <DayDetailDialog
         patientId={patientId}
         ownerId={ownerId}
