@@ -1,3 +1,4 @@
+import { WeatherHydrationCard } from "./WeatherHydrationCard";
 import {
   useEffect,
   useLayoutEffect,
@@ -1181,6 +1182,7 @@ export function ClientDayPlanner({
           />
         </div>
       </header>
+      <WeatherHydrationCard patientId={patientId} ownerId={ownerId} compact />
 
       <div
         className="-mx-1 flex snap-x items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&>*]:shrink-0 [&>*]:snap-start"

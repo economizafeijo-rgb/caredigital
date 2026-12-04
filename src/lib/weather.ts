@@ -116,3 +116,61 @@ export function WeatherKeeper({ patientId, ownerId }: { patientId: string; owner
   useHourlyTemps(2, { patientId, ownerId });
   return null;
 }
+
+/** Temperatura do dia (Acre) a partir das temperaturas por hora: média, máxima e mínima. */
+export function dayTempStats(
+  temps: Record<string, number>,
+  day: string,
+): { avg: number; max: number; min: number } | null {
+  const v = Object.entries(temps)
+    .filter(([k]) => k.slice(0, 10) === day)
+    .map(([, t]) => t);
+  if (!v.length) return null;
+  return {
+    avg: v.reduce((a, b) => a + b, 0) / v.length,
+    max: Math.max(...v),
+    min: Math.min(...v),
+  };
+}
+
+/**
+ * Relação entre a temperatura média do dia e o quanto foi bebido: correlação (-1 a 1) e a diferença
+ * média de ml entre os dias mais quentes e os mais frescos. Precisa de pelo menos 5 dias com os dois dados.
+ */
+export function tempLiquidLink(
+  temps: Record<string, number>,
+  liquidByDay: Map<string, number>,
+): { n: number; r: number; hotMl: number; coolMl: number; hotC: number; coolC: number } | null {
+  const pts: { t: number; ml: number }[] = [];
+  for (const [day, ml] of liquidByDay) {
+    const s = dayTempStats(temps, day);
+    if (s && ml > 0) pts.push({ t: s.avg, ml });
+  }
+  if (pts.length < 5) return null;
+  const n = pts.length;
+  const mt = pts.reduce((a, p) => a + p.t, 0) / n;
+  const mm = pts.reduce((a, p) => a + p.ml, 0) / n;
+  let sxy = 0,
+    sxx = 0,
+    syy = 0;
+  for (const p of pts) {
+    sxy += (p.t - mt) * (p.ml - mm);
+    sxx += (p.t - mt) ** 2;
+    syy += (p.ml - mm) ** 2;
+  }
+  if (!sxx || !syy) return null;
+  const sorted = [...pts].sort((a, b) => a.t - b.t);
+  const half = Math.floor(n / 2);
+  const avg = (a: { t: number; ml: number }[], k: "t" | "ml") =>
+    a.reduce((s, p) => s + p[k], 0) / a.length;
+  const cool = sorted.slice(0, half);
+  const hot = sorted.slice(n - half);
+  return {
+    n,
+    r: sxy / Math.sqrt(sxx * syy),
+    hotMl: avg(hot, "ml"),
+    coolMl: avg(cool, "ml"),
+    hotC: avg(hot, "t"),
+    coolC: avg(cool, "t"),
+  };
+}

@@ -14,6 +14,7 @@ import { EvoChart } from "./EvoChart";
 import { clientSectionTheme } from "@/lib/client-section-theme";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
+import { dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
 import { parseFoodText, sumNutrients } from "@/lib/food-parser";
 import type { ClientSection } from "@/lib/client-pages";
 import { HydrationDaysChart } from "./HydrationDaysChart";
@@ -402,6 +403,7 @@ export function SectionInsights({
   }, [empty_]);
   const [open, setOpen] = useState(true);
   const [detailDay, setDetailDay] = useState<string | null>(null);
+  const wx = useHourlyTemps(31, { patientId, ownerId });
 
   useEffect(() => {
     let active = true;
@@ -773,6 +775,28 @@ export function SectionInsights({
                           ? ` · ${fmt(picked.b)} ${section === "alimentacao" ? "g de proteína" : config.b.label.toLowerCase()}`
                           : ""}
                     </p>
+                    {(section === "hidratacao" || section === "agenda") &&
+                      (() => {
+                        const t = dayTempStats(wx.temps, picked.day);
+                        if (!t) return null;
+                        const f = feel(t.max);
+                        return (
+                          <p
+                            className="mt-2 rounded-lg px-2 py-1 text-[11px]"
+                            style={{ background: `${f.color}18` }}
+                          >
+                            <b>Clima do dia:</b> {Math.round(t.min)}–{Math.round(t.max)} °C (média{" "}
+                            {Math.round(t.avg)} °C, {f.label.toLowerCase()})
+                            {section === "hidratacao" && average > 0
+                              ? t.max >= 30 && picked.a >= average
+                                ? ". Dia quente e você bebeu acima da média."
+                                : t.max >= 30
+                                  ? ". Dia quente e você bebeu abaixo da média: vale compensar nos próximos."
+                                  : ""
+                              : ""}
+                          </p>
+                        );
+                      })()}
                     {pct !== null && (
                       <div className="mt-2.5">
                         <div className="h-1.5 overflow-hidden rounded-full bg-muted">

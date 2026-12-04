@@ -1,5 +1,6 @@
 import { HydrationWeather } from "./HydrationWeather";
 import { AreaMonthReport } from "./AreaMonthReport";
+import { WeatherHydrationCard } from "./WeatherHydrationCard";
 import { Retractable } from "./Retractable";
 import { WaterGauge } from "./WaterGauge";
 import { HowItWorks, hydrationHowTo } from "./HowItWorks";
@@ -1302,6 +1303,15 @@ export function ClientHydrationTab({
           onRecorded();
         }}
       />
+      <Retractable
+        id="agua-clima"
+        title="Clima e hidratação"
+        summary="Temperatura de hoje e quanto você bebe no calor"
+        accent="#f59e0b"
+        defaultOpen={false}
+      >
+        <WeatherHydrationCard patientId={patientId} ownerId={ownerId} />
+      </Retractable>
       <AreaMonthReport patientId={patientId} ownerId={ownerId} area="agua" />
     </section>
   );

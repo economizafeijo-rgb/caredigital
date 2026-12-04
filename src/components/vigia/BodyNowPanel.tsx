@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { WeatherHydrationCard } from "./WeatherHydrationCard";
 import { useEffect, useMemo, useState } from "react";
 import { Coffee, Droplets, Flame, Wheat, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -363,6 +364,9 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
       }
       bodyClassName="px-3.5 pb-3.5"
     >
+      <div className="mb-2">
+        <WeatherHydrationCard patientId={patientId} ownerId={ownerId} compact />
+      </div>
       {!calc ? (
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
