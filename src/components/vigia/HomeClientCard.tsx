@@ -64,7 +64,8 @@ import { TodayGoalsCard } from "./TodayGoalsCard";
 import { Retractable, RetractAllBar } from "./Retractable";
 import { NutritionGuardWatcher } from "./NutritionGuard";
 import { GoalFxProvider } from "./GoalFx";
-import { WeatherKeeper } from "@/lib/weather";
+import { acreDateKey } from "@/lib/acre-time";
+import { WeatherKeeper, dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
 import { CaffeineProfileKeeper } from "./useHealthLimits";
 import { GoalWatcher } from "./GoalWatcher";
 import { EvolutionHub } from "./EvolutionHub";
@@ -895,6 +896,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                       ? `${today} · ${completed} de ${tasks.length} cuidados concluídos`
                       : today
                     : clientSectionLabels[activeTab].subtitle}
+                  {activeTab === "hoje" && <CityWeatherChip />}
                   {birthSummary && activeTab === "hoje" && <BirthChips summary={birthSummary} />}
                 </>
               }
@@ -1747,6 +1749,30 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
           )}
       </section>
     </GoalFxProvider>
+  );
+}
+
+/** Temperatura de agora em Feijó/AC, sempre visível ao lado da data (também no celular). */
+function CityWeatherChip() {
+  const wx = useHourlyTemps(2);
+  const t = dayTempStats(wx.temps, acreDateKey());
+  if (wx.now === null) return null;
+  const f = feel(wx.now);
+  return (
+    <span
+      className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold"
+      style={{ background: `${f.color}22`, color: f.color }}
+      title={`Feijó/AC agora: ${f.label}`}
+    >
+      <span aria-hidden="true">🌡</span>
+      Feijó {Math.round(wx.now)} °C
+      {t ? (
+        <span className="font-normal opacity-80">
+          {" "}
+          · {Math.round(t.min)}–{Math.round(t.max)} °C hoje
+        </span>
+      ) : null}
+    </span>
   );
 }
 
