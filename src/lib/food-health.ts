@@ -61,6 +61,13 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "Sem açúcar, até 3 xícaras por dia; quem tem problema de tireoide deve conversar com o médico.",
   ],
   feijoada: ["moderacao", "Leva carnes gordas e embutidos; prefira a versão com mais feijão."],
+  charque_cozido: ["moderacao", "Muito sódio mesmo dessalgado: porção pequena e sem sal extra."],
+  charque_cru: ["moderacao", "Vem salgado (cerca de 5,9 g de sódio por 100 g): dessalgue antes."],
+  farofa_charque: ["moderacao", "Charque e gordura somam sódio alto; sirva uma porção pequena."],
+  feijoada_charque: [
+    "moderacao",
+    "O charque deixa o prato salgado; prefira mais feijão e menos carne.",
+  ],
   feijoada_jaba: [
     "moderacao",
     "Carne-seca e toucinho deixam o prato salgado e gorduroso; porção moderada.",

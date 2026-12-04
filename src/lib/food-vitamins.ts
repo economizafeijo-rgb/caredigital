@@ -159,7 +159,7 @@ const G = (ids: string, keys: NutrientKey[]) => ids.split(" ").map((id) => [id, 
 /** Destaques de vitaminas do complexo B, E, K, D e minerais que a tabela de micronutrientes não cobre. */
 const extra = new Map<string, NutrientKey[]>([
   ...G(
-    "carne carne_moida carne_assada contrafile_grelhado carne_sol churrasco hamburguer_grelhado pacoca_carne_sol panelada",
+    "carne carne_moida carne_assada contrafile_grelhado carne_sol charque_cozido charque_cru feijoada_charque churrasco hamburguer_grelhado pacoca_carne_sol panelada",
     ["B12", "B3", "zinco", "ferro"],
   ),
   ...G(
