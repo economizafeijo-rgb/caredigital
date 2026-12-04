@@ -80,6 +80,7 @@ export function ClientUrinationPage({
       ? logsOfDay(liquids, today)
       : liquids.filter((l) => new Date(l.at).getTime() >= weekAgo);
   const liquidToday = logsOfDay(liquids, today).reduce((a, l) => a + l.ml, 0);
+  const urineMlToday = todayLogs.reduce((a, l) => a + (l.ml ?? 0), 0);
 
   const counts = hourlyCounts(scope);
   const ml24 = hourlyMl(scopeLiquids);
@@ -211,6 +212,7 @@ export function ClientUrinationPage({
             const sc = sel && sel.label !== "hoje" ? sel : null;
             const count = sc ? sc.count : todayLogs.length;
             const liq = sc ? sc.liquidMl : liquidToday;
+            const urine = sc ? sc.urineMl : urineMlToday;
             const itv = sc ? sc.intervalMin : interval;
             const days = sc ? sc.days : 1;
             const pl = liq > 0 && count ? (count / (liq / 1000)).toFixed(1).replace(".", ",") : "–";
@@ -227,7 +229,11 @@ export function ClientUrinationPage({
                 "Intervalo",
                 itv ? `${Math.floor(itv / 60)}h${String(itv % 60).padStart(2, "0")}` : "–",
               ],
-              [`Líquidos · ${tag}`, fmtL(liq), days > 1 ? `${fmtL(liq / days)}/dia` : undefined],
+              [
+                `Ingeridos · ${tag}`,
+                fmtL(liq),
+                urine ? `−${Math.round(urine)} ml urinados` : undefined,
+              ],
               ["Idas/litro", pl],
             ];
             return rows.map(([k, v, sub]) => (
@@ -235,12 +241,8 @@ export function ClientUrinationPage({
                 <dt className="truncate text-[10px] leading-tight text-muted-foreground">{k}</dt>
                 <dd className="mt-0.5 truncate text-[15px] font-extrabold leading-tight tabular-nums">
                   {v}
-                  {sub && (
-                    <span className="ml-1 text-[10px] font-medium text-muted-foreground">
-                      {sub}
-                    </span>
-                  )}
                 </dd>
+                {sub && <dd className="truncate text-[10px] text-muted-foreground">{sub}</dd>}
               </div>
             ));
           })()}

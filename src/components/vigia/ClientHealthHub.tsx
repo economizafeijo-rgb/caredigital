@@ -68,6 +68,7 @@ export type UrineSummary = {
   count: number;
   intervalMin: number | null;
   liquidMl: number;
+  urineMl: number;
 };
 
 export function ClientHealthHub({
@@ -134,6 +135,7 @@ export function ClientHealthHub({
       intervalMin:
         ts.length > 1 ? Math.round((ts[ts.length - 1] - ts[0]) / (ts.length - 1) / 60_000) : null,
       liquidMl: d.liquids.filter((x) => inSel(x.at)).reduce((a, x) => a + x.v, 0),
+      urineMl: u.reduce((a, x) => a + (x.ml ?? 0), 0),
     });
   }, [onUrineSummary, d.loaded, d.urine, d.liquids, selStart, selEnd, focusDay, focusMonth, range]);
   const chooseMonth = (ym: string | null) => {
