@@ -148,6 +148,7 @@ async function load(
   map: Map<string, { a: number; b: number }>;
   goal: number | null;
   drinks: Map<string, DrinkLine[]>;
+  parts: Map<string, Map<string, number>>;
 }> {
   const db = supabase as any;
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
@@ -159,6 +160,13 @@ async function load(
   };
   let goal: number | null = null;
   const drinks = new Map<string, DrinkLine[]>();
+  // Agenda: quantos registros de cada tipo houve em cada dia.
+  const parts = new Map<string, Map<string, number>>();
+  const part = (day: string, label: string, n = 1) => {
+    const m = parts.get(day) ?? new Map<string, number>();
+    m.set(label, (m.get(label) ?? 0) + n);
+    parts.set(day, m);
+  };
   if (section === "agenda") {
     // Mesmas fontes do "Meu dia": tudo o que foi feito conta como concluído; cuidados da equipe sem confirmação ficam pendentes.
     const own = (table: string, col: string, extra?: (q: any) => any) => {
@@ -169,7 +177,7 @@ async function load(
         () => [],
       );
     };
-    const [team, meds, sups, water, drinks, log, meals, sleep] = await Promise.all([
+    const [team, meds, sups, water, bevs, log, meals, sleep] = await Promise.all([
       db
         .from("care_daily_checklist")
         .select("scheduled_at,completed_at")
@@ -194,15 +202,23 @@ async function load(
       own("care_nutrition_meal_logs", "recorded_at", (q) => q.gte("recorded_at", since)),
       own("care_sleep_logs", "bed_at", (q) => q.gte("bed_at", since)),
     ]);
-    for (const t of team)
-      add(dayOf(t.scheduled_at), t.completed_at ? 1 : 0, t.completed_at ? 0 : 1);
-    for (const r of meds) add(r.taken_on, 1);
-    for (const r of sups) add(r.taken_on, 1);
-    for (const r of water) add(dayOf(r.recorded_at), 1);
-    for (const r of drinks) add(dayOf(r.consumed_at), 1);
-    for (const r of log) add(dayOf(r.happened_at), 1);
-    for (const r of meals) add(dayOf(r.recorded_at), 1);
-    for (const r of sleep) add(dayOf(r.bed_at), 1);
+    for (const t of team) {
+      const d = dayOf(t.scheduled_at);
+      add(d, t.completed_at ? 1 : 0, t.completed_at ? 0 : 1);
+      part(d, t.completed_at ? "Cuidados da equipe" : "Pendentes");
+    }
+    for (const r of meds) (add(r.taken_on, 1), part(r.taken_on, "Remédios"));
+    for (const r of sups) (add(r.taken_on, 1), part(r.taken_on, "Suplementos"));
+    for (const r of water) (add(dayOf(r.recorded_at), 1), part(dayOf(r.recorded_at), "Água"));
+    for (const r of bevs)
+      (add(dayOf(r.consumed_at), 1), part(dayOf(r.consumed_at), "Outras bebidas"));
+    for (const r of log) {
+      const d = dayOf(r.happened_at);
+      add(d, 1);
+      part(d, r.category === "atividade" ? "Movimento" : "Refeições");
+    }
+    for (const r of meals) (add(dayOf(r.recorded_at), 1), part(dayOf(r.recorded_at), "Refeições"));
+    for (const r of sleep) (add(dayOf(r.bed_at), 1), part(dayOf(r.bed_at), "Sono"));
   } else if (section === "medicacao") {
     let query = db
       .from("care_daily_checklist")
@@ -332,7 +348,7 @@ async function load(
     for (const r of log.data ?? []) add(dayOf(r.happened_at), 1, 0);
     for (const r of water.data ?? []) add(dayOf(r.recorded_at), 0, 1);
   }
-  return { map, goal, drinks };
+  return { map, goal, drinks, parts };
 }
 
 const ranges = [
@@ -367,6 +383,7 @@ export function SectionInsights({
     map: Map<string, { a: number; b: number }>;
     goal: number | null;
     drinks: Map<string, DrinkLine[]>;
+    parts: Map<string, Map<string, number>>;
   } | null>(null);
   const [days, setDays] = useState<7 | 14 | 30>(14);
   const [hidden, setHidden] = useState<{ a: boolean; b: boolean; t: boolean }>({
@@ -393,7 +410,7 @@ export function SectionInsights({
         if (active) setData(result);
       },
       () => {
-        if (active) setData({ map: new Map(), goal: null, drinks: new Map() });
+        if (active) setData({ map: new Map(), goal: null, drinks: new Map(), parts: new Map() });
       },
     );
     return () => {
@@ -750,9 +767,11 @@ export function SectionInsights({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {config.a.label}
-                      {config.b
-                        ? ` · ${fmt(picked.b)} ${section === "alimentacao" ? "g de proteína" : config.b.label.toLowerCase()}`
-                        : ""}
+                      {config.b && section === "agenda"
+                        ? ""
+                        : config.b
+                          ? ` · ${fmt(picked.b)} ${section === "alimentacao" ? "g de proteína" : config.b.label.toLowerCase()}`
+                          : ""}
                     </p>
                     {pct !== null && (
                       <div className="mt-2.5">
@@ -772,13 +791,81 @@ export function SectionInsights({
                       </div>
                     )}
                     <p className="mt-2 text-[11px] text-muted-foreground">
-                      {average > 0
-                        ? picked.a >= average
-                          ? `Acima da sua média (${compact(average)}).`
-                          : `Abaixo da sua média (${compact(average)}).`
-                        : "Sem média ainda."}
+                      {average > 0 && section === "agenda"
+                        ? `${picked.a >= average ? "Acima" : "Abaixo"} da sua média de ${compact(average)} por dia (últimos ${days} dias).`
+                        : average > 0
+                          ? picked.a >= average
+                            ? `Acima da sua média (${compact(average)}).`
+                            : `Abaixo da sua média (${compact(average)}).`
+                          : "Sem média ainda."}
                     </p>
-                    {config.b && (
+                    {section === "agenda" && (
+                      <div className="mt-3 min-h-0 flex-1">
+                        {(() => {
+                          const list = [...(data?.parts.get(picked.day) ?? new Map()).entries()]
+                            .filter(([k]) => k !== "Pendentes")
+                            .sort((x, y) => y[1] - x[1]);
+                          const top = Math.max(1, ...list.map(([, n]) => n));
+                          const done = picked.a;
+                          const planned = picked.a + picked.b;
+                          const rate = planned ? Math.round((done / planned) * 100) : null;
+                          return (
+                            <>
+                              <div className="grid grid-cols-2 gap-1.5 text-center">
+                                <div className="rounded-lg bg-muted/60 px-2 py-1.5">
+                                  <p className="text-base font-extrabold tabular-nums">{done}</p>
+                                  <p className="text-[10px] text-muted-foreground">feitos</p>
+                                </div>
+                                <div className="rounded-lg bg-muted/60 px-2 py-1.5">
+                                  <p
+                                    className={`text-base font-extrabold tabular-nums ${picked.b ? "text-amber-500" : ""}`}
+                                  >
+                                    {picked.b}
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {picked.b === 1 ? "pendente" : "pendentes"}
+                                  </p>
+                                </div>
+                              </div>
+                              {rate !== null && picked.b > 0 && (
+                                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                                  {rate}% do que estava programado foi concluído.
+                                </p>
+                              )}
+                              <p className="mb-1 mt-2.5 text-[11px] font-semibold text-muted-foreground">
+                                O que você registrou
+                              </p>
+                              {list.length === 0 ? (
+                                <p className="text-[11px] text-muted-foreground">
+                                  Nada foi registrado neste dia.
+                                </p>
+                              ) : (
+                                <ul className="grid gap-1.5">
+                                  {list.map(([label, n]) => (
+                                    <li key={label} className="text-xs">
+                                      <div className="flex justify-between">
+                                        <span>{label}</span>
+                                        <span className="font-bold tabular-nums">{n}</span>
+                                      </div>
+                                      <i className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
+                                        <b
+                                          className="block h-full rounded-full"
+                                          style={{
+                                            width: `${(n / top) * 100}%`,
+                                            background: `linear-gradient(90deg, ${config.a.color}, ${config.a.to})`,
+                                          }}
+                                        />
+                                      </i>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
+                    {config.b && section !== "agenda" && (
                       <div className="mt-2.5 min-h-0 flex-1">
                         <p className="text-[11px] font-semibold text-muted-foreground">
                           {section === "alimentacao" ? "Refeições do dia" : "Bebidas do dia"} (
