@@ -174,7 +174,7 @@ export function ClientUrinationPage({
       <h2 id="urina-title" className="sr-only">
         Registro de micção
       </h2>
-      <div className="grid gap-2 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="grid gap-1.5 md:grid-cols-[12rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-1">
           <button
             type="button"
@@ -183,9 +183,9 @@ export function ClientUrinationPage({
               setWhen(acreDateTimeInput());
               setOpen(true);
             }}
-            className="inline-flex min-h-12 w-full flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.97] hover:bg-sky-500"
+            className="inline-flex min-h-10 w-full flex-1 items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.97] hover:bg-sky-500"
           >
-            <Droplets size={19} aria-hidden="true" /> Registrar xixi agora
+            <Droplets size={16} aria-hidden="true" /> Registrar xixi agora
           </button>
           <button
             type="button"
@@ -194,9 +194,9 @@ export function ClientUrinationPage({
               setWhen(acreDateTimeInput(Date.now() - 30 * 60_000));
               setOpen(true);
             }}
-            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 text-xs font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
+            className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-sky-500/40 text-[11px] font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
           >
-            <Clock size={14} aria-hidden="true" /> Registrar em outro dia ou horário
+            <Clock size={12} aria-hidden="true" /> Outro dia ou horário
           </button>
           {!remote && loaded && (
             <span className="text-xs text-muted-foreground">
@@ -204,21 +204,28 @@ export function ClientUrinationPage({
             </span>
           )}
         </div>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <dl className="grid grid-cols-4 gap-1.5">
           {[
             ["Idas hoje", String(todayLogs.length)],
             [
-              "Intervalo médio",
+              "Intervalo",
               interval
                 ? `${Math.floor(interval / 60)}h${String(interval % 60).padStart(2, "0")}`
                 : "–",
             ],
-            ["Líquidos hoje", `${liquidToday} ml`],
-            ["Idas por litro", perLiter],
+            [
+              "Líquidos",
+              liquidToday >= 1000
+                ? `${(liquidToday / 1000).toFixed(1).replace(".", ",")} L`
+                : `${liquidToday} ml`,
+            ],
+            ["Idas/litro", perLiter],
           ].map(([k, v]) => (
-            <div key={k} className="rounded-xl border border-border bg-card px-3 py-2">
-              <dt className="text-[11px] text-muted-foreground">{k}</dt>
-              <dd className="mt-0.5 text-lg font-extrabold tabular-nums">{v}</dd>
+            <div key={k} className="min-w-0 rounded-lg border border-border bg-card px-2 py-1.5">
+              <dt className="truncate text-[10px] leading-tight text-muted-foreground">{k}</dt>
+              <dd className="mt-0.5 truncate text-[15px] font-extrabold leading-tight tabular-nums">
+                {v}
+              </dd>
             </div>
           ))}
         </dl>
@@ -241,14 +248,14 @@ export function ClientUrinationPage({
           aria-label="Registrar micção"
           onClick={(e) => e.target === e.currentTarget && setOpen(false)}
         >
-          <div className="grid max-h-[92dvh] w-full gap-4 overflow-y-auto rounded-t-3xl border border-border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-3xl">
+          <div className="grid max-h-[96dvh] w-full gap-2.5 overflow-y-auto rounded-t-2xl border border-border bg-card p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] text-[13px] shadow-2xl sm:max-w-[22rem] sm:rounded-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-black">
+                <h3 className="text-[15px] font-black leading-tight">
                   {editId ? "Editar micção" : "Registrar micção"}
                 </h3>
-                <p className="text-xs text-muted-foreground">
-                  Confirme o horário e, se quiser, quanto saiu.
+                <p className="text-[11px] text-muted-foreground">
+                  Horário do Acre. Quantidade é opcional.
                 </p>
               </div>
               <button
@@ -258,24 +265,21 @@ export function ClientUrinationPage({
                   setOpen(false);
                   setEditId(null);
                 }}
-                className="grid size-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted"
+                className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
-            <fieldset className="grid gap-1.5 text-sm font-semibold">
-              <legend className="mb-1 flex w-full items-baseline justify-between">
-                Quando foi
-                <span className="text-xs font-normal text-muted-foreground">horário do Acre</span>
-              </legend>
-              <div className="flex flex-wrap gap-1.5">
+            <fieldset className="grid gap-1 text-[13px] font-semibold">
+              <legend className="mb-0.5">Quando foi</legend>
+              <div className="flex flex-wrap gap-1">
                 {(
                   [
                     ["Agora", 0],
-                    ["15 min atrás", 15],
-                    ["30 min atrás", 30],
-                    ["1 h atrás", 60],
-                    ["2 h atrás", 120],
+                    ["15 min", 15],
+                    ["30 min", 30],
+                    ["1 h", 60],
+                    ["2 h", 120],
                   ] as const
                 ).map(([label, min]) => {
                   const v = acreDateTimeInput(Date.now() - min * 60_000);
@@ -285,7 +289,7 @@ export function ClientUrinationPage({
                       type="button"
                       aria-pressed={when === v}
                       onClick={() => setWhen(v)}
-                      className={`h-8 rounded-lg border px-2.5 text-xs transition active:scale-95 ${when === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+                      className={`h-7 rounded-md border px-2 text-[11px] transition active:scale-95 ${when === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
                     >
                       {label}
                     </button>
@@ -294,7 +298,7 @@ export function ClientUrinationPage({
               </div>
               {/* Data e hora separadas: no celular (iOS) o campo único de data-hora às vezes não aparece. */}
               <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
-                <label className="grid gap-0.5 text-[11px] font-semibold text-muted-foreground">
+                <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
                   Data
                   <input
                     autoComplete="off"
@@ -304,10 +308,10 @@ export function ClientUrinationPage({
                     onChange={(e) =>
                       e.target.value && setWhen(`${e.target.value}T${when.slice(11, 16)}`)
                     }
-                    className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-2 text-base font-normal text-foreground"
+                    className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
                   />
                 </label>
-                <label className="grid gap-0.5 text-[11px] font-semibold text-muted-foreground">
+                <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
                   Hora
                   <input
                     autoComplete="off"
@@ -316,7 +320,7 @@ export function ClientUrinationPage({
                     onChange={(e) =>
                       e.target.value && setWhen(`${when.slice(0, 10)}T${e.target.value}`)
                     }
-                    className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-2 text-base font-normal text-foreground"
+                    className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
                   />
                 </label>
               </div>
@@ -326,16 +330,16 @@ export function ClientUrinationPage({
                 </span>
               )}
             </fieldset>
-            <fieldset className="grid gap-1.5 text-sm font-semibold">
-              <legend className="mb-1">Quantidade</legend>
-              <div className="flex gap-2">
+            <fieldset className="grid gap-1 text-[13px] font-semibold">
+              <legend className="mb-0.5">Quantidade</legend>
+              <div className="flex gap-1.5">
                 {(Object.keys(VOLUME_LABEL) as UrineVolume[]).map((v) => (
                   <button
                     key={v}
                     type="button"
                     aria-pressed={volume === v}
                     onClick={() => setVolume(v)}
-                    className={`h-12 flex-1 rounded-xl border text-sm transition active:scale-95 ${volume === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+                    className={`h-9 flex-1 rounded-lg border text-[13px] transition active:scale-95 ${volume === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
                   >
                     {VOLUME_LABEL[v]}
                   </button>
@@ -344,49 +348,47 @@ export function ClientUrinationPage({
             </fieldset>
             {nowFeel && wx.now !== null ? (
               <p
-                className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
+                className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] leading-snug"
                 style={{ borderColor: `${nowFeel.color}55`, background: `${nowFeel.color}14` }}
               >
-                <Thermometer size={15} style={{ color: nowFeel.color }} />
+                <Thermometer size={13} style={{ color: nowFeel.color }} />
                 <span>
-                  Agora: <b>{Math.round(wx.now)} °C</b> · {nowFeel.label}. O clima será anotado com
-                  o registro
-                  {wx.now <= 22 ? "; tempo frio pode aumentar a vontade de urinar." : "."}
+                  <b>{Math.round(wx.now)} °C</b> agora · {nowFeel.label}. Anotado no registro.
                 </span>
               </p>
             ) : null}
-            <div className="grid gap-1.5 text-sm font-semibold">
-              <label htmlFor="urina-ml">Volume em ml (opcional)</label>
+            <div className="grid gap-1 text-[13px] font-semibold">
+              <label htmlFor="urina-ml">Volume em ml</label>
               <input
                 autoComplete="off"
                 id="urina-ml"
                 inputMode="numeric"
                 value={ml}
                 onChange={(e) => setMl(e.target.value.replace(/\D/g, ""))}
-                className="h-12 rounded-xl border border-border bg-background px-3 text-base font-normal"
+                className="h-9 rounded-lg border border-border bg-background px-3 text-sm font-normal"
                 placeholder="ex.: 250"
               />
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1">
                 {[100, 200, 300, 400, 500].map((v) => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => setMl(String(v))}
-                    className={`h-9 rounded-full border px-3 text-xs font-semibold ${ml === String(v) ? "border-sky-500 bg-sky-500/15" : "border-border"}`}
+                    className={`h-7 rounded-full border px-2.5 text-[11px] font-semibold ${ml === String(v) ? "border-sky-500 bg-sky-500/15" : "border-border"}`}
                   >
                     {v} ml
                   </button>
                 ))}
               </div>
             </div>
-            <label className="grid gap-1 text-sm font-semibold">
+            <label className="grid gap-0.5 text-[13px] font-semibold">
               Observações (cor, aspecto…)
               <input
                 autoComplete="off"
                 maxLength={300}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="h-12 rounded-xl border border-border bg-background px-3 text-base font-normal"
+                className="h-9 rounded-lg border border-border bg-background px-3 text-sm font-normal"
               />
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -396,7 +398,7 @@ export function ClientUrinationPage({
                   setOpen(false);
                   setEditId(null);
                 }}
-                className="h-12 rounded-xl border border-border text-sm font-semibold"
+                className="h-10 rounded-lg border border-border text-[13px] font-semibold"
               >
                 Cancelar
               </button>
@@ -404,7 +406,7 @@ export function ClientUrinationPage({
                 type="button"
                 disabled={saving}
                 onClick={() => void save()}
-                className="h-12 rounded-xl bg-sky-600 text-sm font-bold text-white disabled:opacity-60"
+                className="h-10 rounded-lg bg-sky-600 text-[13px] font-bold text-white disabled:opacity-60"
               >
                 {saving ? "Salvando…" : editId ? "Salvar alteração" : "Confirmar"}
               </button>
@@ -418,7 +420,11 @@ export function ClientUrinationPage({
         </p>
       )}
 
-      <div className="rounded-xl border border-border bg-card px-3.5 py-2.5">
+      <Collapsible
+        title="Ritmo de hidratação"
+        summary={insight.title}
+        icon={<span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />}
+      >
         <p className="flex items-center gap-1.5 text-sm font-bold">
           <span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />
           {insight.title}
@@ -431,20 +437,22 @@ export function ClientUrinationPage({
             {plan.stopAt}, e evite beber muito de uma vez.
           </p>
         )}
-      </div>
-
-      <Collapsible
-        title="Sobre estas orientações"
-        summary="Não substitui avaliação médica"
-        icon={<Info size={16} />}
-      >
-        <p className="text-[12.5px] leading-snug text-muted-foreground">{MEDICAL_NOTE}</p>
+        <p className="mt-2 flex gap-1.5 border-t border-border pt-2 text-[11.5px] leading-snug text-muted-foreground">
+          <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {MEDICAL_NOTE}
+        </p>
       </Collapsible>
 
       <div className="grid gap-3">
         <ClientHealthHub patientId={patientId} ownerId={ownerId} only="miccao" />
 
-        <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
+        <Collapsible
+          title="Água × micção"
+          summary="Quanto você bebeu e foi ao banheiro, dia a dia"
+          icon={<Droplets size={16} className="text-cyan-500" />}
+        >
+          <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
+        </Collapsible>
 
         <Collapsible
           title={`Registros ${range === "dia" ? "de hoje" : "dos últimos 7 dias"}`}

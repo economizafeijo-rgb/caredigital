@@ -24,10 +24,17 @@ export function useHealthSeries(patientId: string, ownerId: string, range: Range
   const [symptoms, setSymptoms] = useState<SymptomRow[]>([]);
   const [sleep, setSleep] = useState<{ at: string; hours: number; quality: number }[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // Qualquer registro novo, editado ou apagado em outra tela recarrega estes números.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener("nv-intake-changed", bump);
+    return () => window.removeEventListener("nv-intake-changed", bump);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    setLoaded(false);
+    if (tick === 0) setLoaded(false);
     const db = supabase as any;
     const since = new Date(Date.now() - days * 86_400_000).toISOString();
     const sinceDay = since.slice(0, 10);
@@ -83,7 +90,7 @@ export function useHealthSeries(patientId: string, ownerId: string, range: Range
     return () => {
       active = false;
     };
-  }, [patientId, ownerId, days]);
+  }, [patientId, ownerId, days, tick]);
 
   return {
     liquids,

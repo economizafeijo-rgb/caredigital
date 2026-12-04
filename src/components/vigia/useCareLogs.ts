@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Registros por paciente em uma tabela do Supabase, com cópia local se a tabela ainda não existir. */
+/** Avisa as outras telas (gráficos, painel integrado) que os registros mudaram. */
+function notifyChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("nv-intake-changed"));
+}
+
 export function useCareLogs<T extends { id: string; at: string }>(
   table: string,
   columns: string,
@@ -15,6 +20,11 @@ export function useCareLogs<T extends { id: string; at: string }>(
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
   const localKey = `nv-${table}-${patientId}`;
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener("nv-intake-changed", bump);
+    return () => window.removeEventListener("nv-intake-changed", bump);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +69,7 @@ export function useCareLogs<T extends { id: string; at: string }>(
           return false;
         }
         setTick((n) => n + 1);
+        notifyChanged();
         return true;
       }
       const next = [{ ...row, id: crypto.randomUUID() } as T, ...items];
@@ -68,6 +79,7 @@ export function useCareLogs<T extends { id: string; at: string }>(
         /* ok */
       }
       setItems(next);
+      notifyChanged();
       return true;
     },
     [remote, table, patientId, ownerId, items, localKey],
@@ -82,6 +94,7 @@ export function useCareLogs<T extends { id: string; at: string }>(
           return;
         }
         setTick((n) => n + 1);
+        notifyChanged();
         return;
       }
       const next = items.filter((x) => x.id !== id);
@@ -91,6 +104,7 @@ export function useCareLogs<T extends { id: string; at: string }>(
         /* ok */
       }
       setItems(next);
+      notifyChanged();
     },
     [remote, table, items, localKey],
   );
@@ -105,6 +119,7 @@ export function useCareLogs<T extends { id: string; at: string }>(
           return false;
         }
         setTick((n) => n + 1);
+        notifyChanged();
         return true;
       }
       const next = items.map((x) => (x.id === id ? { ...x, ...patch } : x));
@@ -114,6 +129,7 @@ export function useCareLogs<T extends { id: string; at: string }>(
         /* ok */
       }
       setItems(next);
+      notifyChanged();
       return true;
     },
     [remote, table, items, localKey],
