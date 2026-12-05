@@ -721,9 +721,11 @@ export function NutritionCalculator({
                     ? "Criado por você"
                     : food.provenance === "TACO"
                       ? "Tabela TACO"
-                      : food.provenance === "IBGE"
-                        ? "Tabela IBGE"
-                        : "Estimativa"}
+                      : food.provenance === "TBCA"
+                        ? "Tabela TBCA/USP"
+                        : food.provenance === "IBGE"
+                          ? "Tabela IBGE"
+                          : "Estimativa"}
                 </span>
                 {customIds.has(food.id) && (
                   <button

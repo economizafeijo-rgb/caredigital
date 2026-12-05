@@ -842,9 +842,11 @@ export function ClientFoodMacroLibrary({
               <p className="text-[11px] text-muted-foreground">
                 {food.provenance === "TACO"
                   ? "Referência TACO/UNICAMP"
-                  : food.provenance === "IBGE"
-                    ? "Referência IBGE (POF)"
-                    : food.provenance === "rotulo"
+                  : food.provenance === "TBCA"
+                    ? "Referência TBCA/USP"
+                    : food.provenance === "IBGE"
+                      ? "Referência IBGE (POF)"
+                      : food.provenance === "rotulo"
                       ? "Rótulo obrigatório"
                       : "Estimativa editorial"}{" "}
                 · por 100 g
