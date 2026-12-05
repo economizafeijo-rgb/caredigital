@@ -6,10 +6,10 @@ import { sodiumPer100 } from "./nutrition-risk";
 import { semSalSodium } from "./food-diet-variants";
 
 describe("vatapá e dietas", () => {
-  it("reconhece vatapá com valores IBGE", () => {
+  it("reconhece vatapá com valores TACO", () => {
     const [v] = parseFoodText("vatapá 100 g");
     expect(v.id).toBe("vatapa");
-    expect(ingredientById.get("vatapa")).toMatchObject({ kcal: 226, protein: 13.8, fat: 15.6 });
+    expect(ingredientById.get("vatapa")).toMatchObject({ kcal: 255, protein: 6, fat: 23.2 });
   });
   it("versões sem sal mantêm macros e baixam o sódio", () => {
     for (const id of Object.keys(semSalSodium)) {

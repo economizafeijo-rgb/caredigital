@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertOctagon, AlertTriangle, Candy, Droplet, ShieldCheck, Waves, X } from "lucide-react";
+import { useMemo } from "react";
+import { AlertTriangle, Candy, Droplet, ShieldCheck, Waves } from "lucide-react";
 import {
   evaluateRisks,
   hazardsFor,
@@ -11,9 +11,7 @@ import {
   type RiskLevel,
 } from "@/lib/nutrition-risk";
 import { NutrientArt, NUTRIENT_COLOR, NUTRIENT_INK } from "./NutrientArt";
-import { alertSoundOn, playWarning } from "./NextUpClock";
-import { emptyAlertState, pendingAlerts, type AlertState } from "@/lib/nutrition-alert-policy";
-import { useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
+import type { DailyNutrition } from "./DailyNutritionPanel";
 
 const ICONS = {
   sodium: Waves,
@@ -29,8 +27,6 @@ const ART = {
   satfat: "fat",
   transfat: "fat",
 } as const;
-const tz = "America/Rio_Branco";
-const dayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
 const fmt = (v: number, unit: string) => `${Math.round(v).toLocaleString("pt-BR")} ${unit}`;
 
 export function useNutritionRisks(data: DailyNutrition): RiskInfo[] {
@@ -58,6 +54,24 @@ const advice = (r: RiskInfo): string => {
   return `${base}${top ? ` Maior fonte: ${top}.` : ""} ${tip}`;
 };
 
+/** Leitura profissional de cada indicador (equivalência em sal; participação nas calorias do dia). */
+const reading = (r: RiskInfo, kcal: number): string | null => {
+  if (r.key === "sodium")
+    return `≈ ${((r.value / 1000) * 2.5).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} g de sal · OMS: até 5 g/dia`;
+  if (kcal <= 0) return null;
+  const share = (r.value * (r.key === "sugar" ? 4 : 9) * 100) / kcal;
+  const txt = share.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const ref =
+    r.key === "sugar"
+      ? "OMS: < 10%"
+      : r.key === "satfat"
+        ? "OMS: < 10%"
+        : r.key === "transfat"
+          ? "OMS: < 1%"
+          : "meta do perfil";
+  return `${txt}% das calorias · ${ref}`;
+};
+
 /** Painel de limites: sódio, açúcar livre e gordura, com faixa de alerta, culpados e perigos do dia. */
 export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
   const risks = useNutritionRisks(data);
@@ -68,7 +82,7 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
   );
   return (
     <section
-      aria-label="Limites de saúde do dia"
+      aria-label="Ingestão e limites de saúde do dia"
       className="min-w-0 border border-border bg-card p-2.5"
       style={{ ["--ca" as string]: levelColor[worst] }}
     >
@@ -79,13 +93,13 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
           ) : (
             <AlertTriangle size={16} style={{ color: levelInk[worst] }} />
           )}
-          <strong className="text-sm font-bold">Limites de saúde de hoje</strong>
+          <strong className="text-sm font-bold">Ingestão e limites de hoje</strong>
         </span>
         <span
           className={`px-2 py-0.5 text-[11px] font-bold ${worst === "near" || worst === "ok" ? "text-slate-950" : "text-white"}`}
           style={{ background: levelColor[worst] }}
         >
-          {worst === "ok" ? "Tudo dentro do limite" : levelText[worst]}
+          {levelText[worst]}
         </span>
       </header>
       <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-5">
@@ -126,6 +140,11 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
                   style={{ width: `${fill * 100}%`, background: col }}
                 />
               </div>
+              {reading(r, data.total.kcal) && (
+                <p className="mt-1 text-[10.5px] tabular-nums text-muted-foreground">
+                  {reading(r, data.total.kcal)}
+                </p>
+              )}
               <p className="mt-1 flex items-center justify-between text-[10.5px]">
                 <b style={{ color: levelInk[r.level] }}>{levelText[r.level]}</b>
                 <span className="tabular-nums text-muted-foreground">
@@ -137,19 +156,24 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
         })}
       </div>
       {hazards.length > 0 && (
-        <ul className="mt-2.5 grid gap-1">
-          {hazards.map((h) => (
-            <li
-              key={h.id}
-              className="flex gap-2 border-l-2 border-amber-500 bg-amber-500/10 px-2.5 py-1.5 text-xs"
-            >
-              <AlertTriangle size={14} className="mt-px shrink-0 text-amber-500" />
-              <span>
-                <b>{h.name}:</b> {h.text}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <details className="mt-1.5 text-xs">
+          <summary style={{ cursor: "pointer" }} className="font-semibold text-muted-foreground">
+            Alimentos de atenção hoje ({hazards.length})
+          </summary>
+          <ul className="mt-1 grid gap-1">
+            {hazards.map((h) => (
+              <li
+                key={h.id}
+                className="flex gap-2 border-l-2 border-amber-500 bg-amber-500/10 px-2.5 py-1.5"
+              >
+                <AlertTriangle size={14} className="mt-px shrink-0 text-amber-500" />
+                <span>
+                  <b>{h.name}:</b> {h.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <details className="mt-1.5 text-[10.5px] text-muted-foreground">
         <summary style={{ cursor: "pointer" }} className="font-semibold">
@@ -166,130 +190,5 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
         </p>
       </details>
     </section>
-  );
-}
-
-/** Monitor do dia: um único aviso discreto na primeira vez que sódio, açúcar ou gordura passam do limite. */
-export function NutritionGuardWatcher({
-  patientId,
-  ownerId,
-  revision = 0,
-  onOpen,
-}: {
-  patientId: string;
-  ownerId: string;
-  revision?: number;
-  onOpen?: () => void;
-}) {
-  const data = useDailyNutrition(patientId, ownerId, revision);
-  const risks = useNutritionRisks(data);
-  const [shown, setShown] = useState<RiskInfo[]>([]);
-  const armed = useRef(false);
-  const stateKey = `nv-risk-state-${patientId}-${dayKey()}`;
-
-  const read = (): AlertState => {
-    try {
-      const raw = localStorage.getItem(stateKey);
-      return raw ? { ...emptyAlertState(), ...JSON.parse(raw) } : emptyAlertState();
-    } catch {
-      return emptyAlertState();
-    }
-  };
-  const write = (st: AlertState) => {
-    try {
-      localStorage.setItem(stateKey, JSON.stringify(st));
-    } catch {
-      /* ok */
-    }
-  };
-
-  // Atualiza ao voltar para a aba e a cada 30 s (o hook escuta "nv-intake-changed").
-  useEffect(() => {
-    const bump = () => window.dispatchEvent(new Event("nv-intake-changed"));
-    const t = window.setInterval(() => document.visibilityState === "visible" && bump(), 30_000);
-    const onVis = () => document.visibilityState === "visible" && bump();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      window.clearInterval(t);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!data.loaded) return;
-    const { fire, next } = pendingAlerts(risks, read());
-    if (fire.length) {
-      write(next);
-      // Na primeira leitura da sessão só marca como visto: não avisa de excessos antigos.
-      if (armed.current) {
-        setShown((cur) => [...fire, ...cur.filter((c) => !fire.some((f) => f.key === c.key))]);
-        if (alertSoundOn()) playWarning("over");
-      }
-    }
-    armed.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [risks, data.loaded]);
-
-  if (!shown.length) return null;
-  const col = levelColor.over;
-  return (
-    <div
-      className="pointer-events-none fixed bottom-4 right-4 z-[10001] w-[min(22rem,calc(100vw-2rem))]"
-      role="region"
-      aria-label="Aviso de limite nutricional"
-    >
-      <div
-        role="status"
-        className="nv-fade-in pointer-events-auto relative border border-white/15 bg-[#0b1230] p-3 text-white shadow-2xl"
-        style={{ borderLeft: `4px solid ${col}` }}
-      >
-        <button
-          type="button"
-          aria-label="Fechar aviso"
-          onClick={() => setShown([])}
-          className="absolute right-1.5 top-1.5 grid size-6 place-items-center text-white/60 hover:bg-white/10 hover:text-white"
-        >
-          <X size={14} />
-        </button>
-        <p className="flex items-center gap-2 pr-6 text-sm font-extrabold" style={{ color: col }}>
-          <AlertTriangle size={16} /> Acima do limite hoje
-        </p>
-        <ul className="mt-1.5 grid gap-0.5 text-xs tabular-nums text-white/85">
-          {shown.map((r) => (
-            <li key={r.key}>
-              <b>{r.label}:</b> {fmt(r.value, r.unit)} de {fmt(r.limit, r.unit)} (
-              {Math.round(r.pct * 100)}%)
-            </li>
-          ))}
-        </ul>
-        <p className="mt-1.5 text-[11.5px] leading-snug text-white/70">
-          Os detalhes ficam nos cartões de nutrição. Este aviso não se repete hoje.
-        </p>
-        <div className="mt-2 flex gap-2">
-          {onOpen && (
-            <button
-              type="button"
-              onClick={() => {
-                onOpen();
-                setShown([]);
-              }}
-              className="h-7 border border-white/25 px-2.5 text-[11px] font-bold hover:bg-white/10"
-            >
-              Ver detalhes
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              write({ ...read(), muted: true });
-              setShown([]);
-            }}
-            className="h-7 px-2.5 text-[11px] font-semibold text-white/70 hover:bg-white/10"
-          >
-            Silenciar hoje
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

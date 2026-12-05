@@ -157,7 +157,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   charque_cru: [0, 0, 10, 3.5, 90],
   farofa_charque: [0, 0, 8, 1.2, 150],
   feijoada_charque: [1, 8, 30, 2.1, 300],
-  vatapa: [2, 20, 60, 1.5, 200],
+  vatapa: [2, 20, 47, 1.4, 209],
   galinha_caipira: [0, 20, 12, 1, 230],
   pacoca_carne_sol: [0, 0, 20, 3, 280],
   pamonha: [3, 10, 5, 0.4, 170],

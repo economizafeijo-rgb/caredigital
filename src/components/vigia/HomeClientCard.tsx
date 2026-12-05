@@ -62,7 +62,6 @@ import { ClientHealthProfile } from "./ClientHealthProfile";
 import { ClientOverviewIndicators } from "./ClientOverviewIndicators";
 import { TodayGoalsCard } from "./TodayGoalsCard";
 import { Retractable, RetractAllBar } from "./Retractable";
-import { NutritionGuardWatcher } from "./NutritionGuard";
 import { GoalFxProvider } from "./GoalFx";
 import { acreDateKey } from "@/lib/acre-time";
 import { WeatherKeeper, dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
@@ -828,14 +827,6 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
           ownerId={client.owner_id}
           waterTarget={hydrationTarget || null}
           revision={tick}
-        />
-      )}
-      {owner && client && (
-        <NutritionGuardWatcher
-          patientId={client.id}
-          ownerId={client.owner_id}
-          revision={tick}
-          onOpen={() => openSection("alimentacao" as Parameters<typeof openSection>[0])}
         />
       )}
       <section
