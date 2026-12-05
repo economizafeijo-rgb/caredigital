@@ -1,3 +1,4 @@
+import { hasSemSal, SEM_SAL_RE, semSalId, semSalSodium } from "./food-diet-variants";
 import { ingredientById, portionNutrition, type Ingredient } from "./nutrition-catalog";
 
 /**
@@ -156,6 +157,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   charque_cru: [0, 0, 10, 3.5, 90],
   farofa_charque: [0, 0, 8, 1.2, 150],
   feijoada_charque: [1, 8, 30, 2.1, 300],
+  vatapa: [2, 20, 60, 1.5, 200],
   galinha_caipira: [0, 20, 12, 1, 230],
   pacoca_carne_sol: [0, 0, 20, 3, 280],
   pamonha: [3, 10, 5, 0.4, 170],
@@ -574,6 +576,7 @@ const aliases: Array<[RegExp, string]> = [
   [/pizza/, "pizza"],
   [/feijoada (enlatada|em lata|de lata|latada|em latada)|lata de feijoada/, "feijoada_lata"],
   [/feij(oada|[aã]o) (de|com|c\/) charque|charque com feij[aã]o/, "feijoada_charque"],
+  [/vatap[aá]/, "vatapa"],
   [
     /feij(oada|[aã]o) (de|com|c\/) (jab[aá]|carne[- ]seca|carne de sol)|jab[aá] com feij[aã]o/,
     "feijoada_jaba",
@@ -869,6 +872,7 @@ const defaultPortion: Record<string, number> = {
   charque_cru: 80,
   farofa_charque: 60,
   feijoada_charque: 300,
+  vatapa: 100,
   pacoca_carne_sol: 80,
   matrinxa: 120,
   jaraqui: 120,
@@ -1167,7 +1171,11 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     const alias = aliases.find(([pattern]) => pattern.test(segment));
     if (!alias) continue;
     const dissolved: Record<string, string> = { leite_po_integral: "leite_po_dissolvido" };
-    const item = ingredientById.get(liquidMl ? (dissolved[alias[1]] ?? alias[1]) : alias[1]);
+    const wanted = liquidMl ? (dissolved[alias[1]] ?? alias[1]) : alias[1];
+    // "arroz sem sal": usa a versão com só o sódio natural, quando existe.
+    const item = ingredientById.get(
+      SEM_SAL_RE.test(segment) && hasSemSal(wanted) ? semSalId(wanted) : wanted,
+    );
     if (!item) continue;
     let grams: number | null = null;
     const explicit = segment.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gramas?|ml|l|litros?)\b/);
@@ -1328,6 +1336,11 @@ export function goalAdvice(
 }
 
 /** Porção usual (g ou ml) de um alimento, usada como "1 unidade/porção" na calculadora. */
+// As versões "sem sal" herdam micronutrientes e porção padrão do alimento original.
+for (const id of Object.keys(semSalSodium)) {
+  if (foodMicros[id]) foodMicros[semSalId(id)] = foodMicros[id];
+  if (defaultPortion[id]) defaultPortion[semSalId(id)] = defaultPortion[id];
+}
 export const typicalPortion = (id: string) => defaultPortion[id] ?? 100;
 
 const liquidIds = new Set([

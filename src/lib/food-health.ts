@@ -64,6 +64,10 @@ const overrides: Record<string, [HealthLevel, string]> = {
   charque_cozido: ["moderacao", "Muito sódio mesmo dessalgado: porção pequena e sem sal extra."],
   charque_cru: ["moderacao", "Vem salgado (cerca de 5,9 g de sódio por 100 g): dessalgue antes."],
   farofa_charque: ["moderacao", "Charque e gordura somam sódio alto; sirva uma porção pequena."],
+  vatapa: [
+    "moderacao",
+    "Dendê, leite de coco e amendoim deixam o prato muito calórico: porção pequena.",
+  ],
   feijoada_charque: [
     "moderacao",
     "O charque deixa o prato salgado; prefira mais feijão e menos carne.",
@@ -173,7 +177,7 @@ export function foodHealth(food: FoodLike): HealthInfo {
     label: healthLabels[level],
     reason,
   });
-  const o = overrides[food.id];
+  const o = overrides[food.id.replace(/_sem_sal$/, "")];
   if (o) return make(o[0], o[1]);
   if (sugars.has(food.id)) return make("ocasional", "Açúcar livre: prefira adoçar com frutas.");
   if (processedMeats.has(food.id))

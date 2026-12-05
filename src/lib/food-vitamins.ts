@@ -225,7 +225,7 @@ export function nutrientsInFood(id: string): NutrientInfo[] {
     if (m[3] >= THRESH.ferro) keys.add("ferro");
     if (m[4] >= THRESH.potassio) keys.add("potassio");
   }
-  for (const k of extra.get(id) ?? []) {
+  for (const k of extra.get(id.replace(/_sem_sal$/, "")) ?? []) {
     // Destaques "baixos" da tabela não devem ser contrariados pelos valores medidos.
     if (m && ((k === "C" && m[0] < 5) || (k === "A" && m[1] < 40))) continue;
     keys.add(k);

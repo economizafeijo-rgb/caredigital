@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { dietTagLabels, dietTags } from "@/lib/food-diet";
 import { foodHealth, healthDotClass, healthierSwaps } from "@/lib/food-health";
 import type { Ingredient } from "@/lib/nutrition-catalog";
 
@@ -29,6 +30,7 @@ export function HealthHint({
 }) {
   const h = foodHealth(food);
   const alt = healthierSwaps(food);
+  const diet = dietTags(food);
   const muted = tone === "dark" ? "text-white/70" : "text-muted-foreground";
   return (
     <div
@@ -43,6 +45,18 @@ export function HealthHint({
         </strong>
         <span>· {h.reason}</span>
       </span>
+      {diet.length > 0 && (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          {diet.map((t) => (
+            <span
+              key={t}
+              className={`rounded-full px-1.5 py-0.5 font-semibold ${tone === "dark" ? "bg-white/12 text-sky-200" : "bg-sky-500/10 text-sky-700 dark:text-sky-300"}`}
+            >
+              {dietTagLabels[t]}
+            </span>
+          ))}
+        </span>
+      )}
       {alt.length > 0 && (
         <span className="inline-flex flex-wrap items-center gap-1">
           <Sparkles size={11} aria-hidden className="text-emerald-500" />

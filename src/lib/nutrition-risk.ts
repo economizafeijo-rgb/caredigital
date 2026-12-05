@@ -1,3 +1,4 @@
+import { semSalId, semSalSodium } from "./food-diet-variants";
 /**
  * Limites de saúde do dia: sódio, açúcar livre e gordura.
  * Sódio: OMS recomenda menos de 2.000 mg/dia (≈ 5 g de sal). Açúcares livres: OMS recomenda
@@ -36,6 +37,7 @@ const transShare = (id: string) => TRANS_SHARE.find(([re]) => re.test(id))?.[1] 
 
 /** Sódio (mg) por 100 g do alimento como é consumido. */
 export const sodiumPer100: Record<string, number> = {
+  ...Object.fromEntries(Object.entries(semSalSodium).map(([id, mg]) => [semSalId(id), mg])),
   pao_frances: 648,
   pao_integral: 506,
   pao_massa_fina: 500,
@@ -58,6 +60,7 @@ export const sodiumPer100: Record<string, number> = {
   charque_cru: 5875,
   farofa_charque: 900,
   feijoada_charque: 650,
+  vatapa: 450,
   pacoca_carne_sol: 700,
   feijoada: 450,
   feijoada_jaba: 600,

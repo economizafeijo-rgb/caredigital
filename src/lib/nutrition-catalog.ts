@@ -1,3 +1,4 @@
+import { semSalId, semSalSodium } from "./food-diet-variants";
 /**
  * Catálogo editorial NextVita: alimentos regionais do Brasil e estimativas nutricionais.
  * Valores arredondados por 100 g de parte comestível, de preparos especificados.
@@ -1958,6 +1959,16 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     note: "Estimativa por 100 g: farinha de mandioca, charque dessalgado frito, cebola, margarina e óleo (uma receita caseira de referência indica 283 kcal/100 g). Varia com a quantidade de charque.",
   },
   {
+    id: "vatapa",
+    name: "Vatapá",
+    group: "proteinas",
+    protein: 13.8,
+    kcal: 226,
+    provenance: "IBGE",
+    flags: ["gorduroso"],
+    note: "Tabela IBGE, por 100 g: pão, camarão, leite de coco, azeite de dendê e amendoim. Muito calórico e gorduroso; a receita de cada casa muda os valores.",
+  },
+  {
     id: "feijoada_charque",
     name: "Feijoada de charque (feijão com charque)",
     group: "proteinas",
@@ -2873,6 +2884,7 @@ export const regionalFoodIds = new Set([
   "charque_cru",
   "farofa_charque",
   "feijoada_charque",
+  "vatapa",
   "pacoca_carne_sol",
   "matrinxa",
   "jaraqui",
@@ -3065,6 +3077,7 @@ const macroMap: Record<
   charque_cru: [0, 16.8, 0, "TACO"],
   farofa_charque: [40, 8.5, 3.5],
   feijoada_charque: [10.5, 4.8, 5.5],
+  vatapa: [9.3, 15.6, 1.5, "IBGE"],
   pacoca_carne_sol: [25, 16, 3],
   matrinxa: [0, 8, 0],
   jaraqui: [4, 14, 0],
@@ -3277,6 +3290,18 @@ const macroMap: Record<
   peixe_frito_empanado: [5, 19.1, 0.2, "TACO"],
   peixe_frito_simples: [0, 3.6, 0, "TACO"],
 };
+// Versões "sem sal": mesmos macros, sódio só o natural (ver food-diet-variants.ts).
+for (const id of Object.keys(semSalSodium)) {
+  const base = baseIngredients.find((f) => f.id === id);
+  if (!base || !macroMap[id]) throw new Error("Versão sem sal sem alimento base: " + id);
+  baseIngredients.push({
+    ...base,
+    id: semSalId(id),
+    name: `${base.name} (sem sal)`,
+    note: "Mesmos macros do alimento com sal; o sódio é só o natural (estimativa).",
+  });
+  macroMap[semSalId(id)] = macroMap[id];
+}
 export const ingredients: Ingredient[] = baseIngredients.map((food) => {
   const n = macroMap[food.id];
   if (!n) throw new Error("Faltam macronutrientes para " + food.id);
