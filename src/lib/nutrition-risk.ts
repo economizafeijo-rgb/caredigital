@@ -474,3 +474,15 @@ export const levelColor: Record<RiskLevel, string> = {
   over: "#f43f5e",
   severe: "#dc2626",
 };
+
+/** Por que cada excesso importa para a saúde (texto curto para alertas e relatórios). */
+export const riskDanger: Record<RiskKey, string> = {
+  sodium:
+    "Sódio em excesso, dia após dia, eleva a pressão arterial, sobrecarrega coração e rins e causa inchaço.",
+  sugar:
+    "Açúcar livre em excesso eleva a glicemia, favorece ganho de peso, diabetes tipo 2 e cáries.",
+  fat: "Gordura acima da meta aumenta as calorias do dia e favorece ganho de peso.",
+  satfat: "Gordura saturada em excesso eleva o colesterol LDL e o risco cardiovascular.",
+  transfat:
+    "Gordura trans, mesmo em pouca quantidade, eleva o LDL, baixa o HDL e aumenta o risco de infarto.",
+};

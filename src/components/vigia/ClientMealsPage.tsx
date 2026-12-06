@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { usePlatformStart } from "@/lib/platform-start";
 import { DayLookup } from "./DayLookup";
 import { DayDetailDialog } from "./DayDetailDialog";
-import { NutritionGuardPanel } from "./NutritionGuard";
+import { NutritionGuardPanel, NutritionHabitsCard } from "./NutritionGuard";
 import { Fold } from "./Fold";
 import { MealMacroBars, NutritionDayChart, NutritionHero } from "./NutritionHero";
 import { useEffect, useMemo, useState } from "react";
@@ -233,6 +233,7 @@ export function ClientMealsPage({
         onClose={() => setLookupDay(null)}
       />
       <NutritionGuardPanel data={nutrition} />
+      <NutritionHabitsCard patientId={patientId} ownerId={ownerId} revision={revision} />
       <Fold
         title="Detalhes nutricionais e registros do dia"
         icon={UtensilsCrossed}

@@ -70,6 +70,7 @@ export function useDailyNutrition(
   patientId: string,
   ownerId: string,
   revision = 0,
+  days = 1,
 ): DailyNutrition {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [prefs, setPrefs] = useState<{
@@ -91,7 +92,9 @@ export function useDailyNutrition(
   useEffect(() => {
     let active = true;
     const db = supabase as any;
-    const from = new Date(acreDateKey() + "T00:00:00-05:00").toISOString();
+    const from = new Date(
+      Date.parse(acreDateKey() + "T00:00:00-05:00") - (days - 1) * 86_400_000,
+    ).toISOString();
     void Promise.all([
       db
         .from("care_activity_log")
@@ -102,21 +105,21 @@ export function useDailyNutrition(
         .in("event_type", ["confirmed", "logged"])
         .gte("happened_at", from)
         .order("happened_at")
-        .limit(60),
+        .limit(60 * days),
       db
         .from("care_client_beverages")
         .select("id,name,kind,amount_ml,consumed_at")
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .gte("consumed_at", from)
-        .limit(60),
+        .limit(60 * days),
       db
         .from("care_food_consumptions")
         .select("id,food_id,grams,kcal,protein_g,carbs_g,fat_g,fiber_g,recorded_at")
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .gte("recorded_at", from)
-        .limit(100),
+        .limit(100 * days),
       db
         .from("care_nutrition_preferences")
         .select("objective,weight_kg,target_kcal,target_protein_g,target_carbs_g,target_fat_g")
@@ -243,7 +246,7 @@ export function useDailyNutrition(
     return () => {
       active = false;
     };
-  }, [patientId, ownerId, revision, reload]);
+  }, [patientId, ownerId, revision, reload, days]);
   return useMemo(() => {
     const total = sumNutrients(
       entries.flatMap((entry) =>
@@ -499,7 +502,8 @@ export function DailyNutritionPanel({
                 <label key={i} className="grid grid-cols-[1fr_6.5rem] items-center gap-3 text-sm">
                   <span className="min-w-0 truncate font-semibold">{food.name.split(",")[0]}</span>
                   <span className="flex items-center gap-1">
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       autoFocus={i === 0}
                       type="number"
                       inputMode="decimal"
