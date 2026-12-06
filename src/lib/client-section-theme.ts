@@ -1,4 +1,5 @@
 import {
+  Wine,
   Coffee,
   Dumbbell,
   GlassWater,
@@ -180,6 +181,15 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
     overlay: "from-emerald-950 via-emerald-900/80 to-teal-600/10",
     pill: "bg-gradient-to-r from-emerald-600 to-teal-500",
     chip: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
+  },
+  alcool: {
+    label: "Álcool",
+    icon: Wine,
+    image: "/images/show-sono.webp",
+    position: "50% 50%",
+    overlay: "from-violet-950 via-violet-900/80 to-fuchsia-600/10",
+    pill: "bg-gradient-to-r from-violet-600 to-fuchsia-500",
+    chip: "bg-violet-500/15 text-violet-600 dark:text-violet-300",
   },
   sintomas: {
     label: "Sintomas",

@@ -15,6 +15,7 @@ export type ClientSection =
   | "miccao"
   | "cafeina"
   | "lactose"
+  | "alcool"
   | "sintomas"
   | "suplementos"
   | "indicadores";
@@ -105,6 +106,11 @@ export const clientSectionLabels: Record<
     subtitle: "Lactose de cada leite ou derivado, limite por refeição e no dia, sintomas e dicas",
     tagline: "Laticínios sem surpresas",
   },
+  alcool: {
+    title: "Álcool no organismo",
+    subtitle: "Nível no sangue, estágios do efeito, previsão de zerar e histórico das bebidas",
+    tagline: "Beba com consciência",
+  },
   sintomas: {
     title: "Sintomas e pistas",
     subtitle: "Registre como se sentiu e veja o que comeu, bebeu ou tomou antes",
@@ -139,6 +145,7 @@ export const clientSectionHashes: Record<ClientSection, string> = {
   miccao: "miccao",
   cafeina: "cafeina",
   lactose: "lactose",
+  alcool: "alcool",
   sintomas: "sintomas",
   suplementos: "suplementos",
   indicadores: "indicadores",

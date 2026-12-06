@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useState } from "react";
+import { Info, Wine } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { acreDateKey } from "@/lib/acre-time";
+import { AlcoholPanel } from "./AlcoholPanel";
+import { useDailyNutrition } from "./DailyNutritionPanel";
+import { useIntakeRecords } from "./useIntakeRecords";
+
+const nf = (v: number, d = 0) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
+const DAY = 86_400_000;
+const DOSE_G = 10; // 1 dose padrão = ~10 g de álcool puro
+const LIMIT_G = 20; // até 2 doses/dia (referência de baixo risco)
+
+const TIPS = [
+  "Uma dose padrão tem cerca de 10 g de álcool: uma lata de cerveja (350 ml), uma taça pequena de vinho (100 ml) ou uma dose de destilado (30 ml).",
+  "O fígado elimina em média 0,15 g/L por hora. Café, banho frio ou água não aceleram: só o tempo.",
+  "Beba um copo de água entre as doses e coma antes: a comida atrasa a absorção e reduz o pico.",
+  "Álcool atrapalha o sono profundo, desidrata e eleva a pressão. Evite perto da hora de dormir.",
+  "Misturar com remédios (analgésicos, antibióticos, calmantes) pode ser perigoso. Pergunte ao médico ou farmacêutico.",
+  "Dirigir depois de beber é crime. Pela Lei Seca, qualquer quantidade já é infração.",
+];
+
+/** Área Álcool: nível no sangue agora, previsão de zerar, estágios, bebidas e histórico dos últimos dias. */
+export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; ownerId: string }) {
+  const nutrition = useDailyNutrition(patientId, ownerId);
+  const intake = useIntakeRecords(patientId, ownerId, 30);
+  const [now, setNow] = useState(() => Date.now());
+  const [who, setWho] = useState<{ weightKg: number | null; sex: string | null }>({
+    weightKg: null,
+    sex: null,
+  });
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    let on = true;
+    (supabase as any)
+      .from("care_patients")
+      .select("sex,weight_kg")
+      .eq("id", patientId)
+      .maybeSingle()
+      .then((r: any) => {
+        if (on && r?.data)
+          setWho({ weightKg: Number(r.data.weight_kg) || null, sex: r.data.sex ?? null });
+      });
+    return () => {
+      on = false;
+    };
+  }, [patientId]);
+  const start = Date.parse(acreDateKey() + "T00:00:00-05:00");
+
+  const days = useMemo(() => {
+    const keys = Array.from({ length: 14 }, (_, i) =>
+      acreDateKey(new Date(start - (13 - i) * DAY + DAY / 2)),
+    );
+    const map = new Map(keys.map((k) => [k, 0]));
+    for (const a of intake.alcohol) {
+      const k = acreDateKey(new Date(a.at));
+      if (map.has(k)) map.set(k, (map.get(k) ?? 0) + a.g);
+    }
+    return keys.map((k) => ({ k, g: Math.round((map.get(k) ?? 0) * 10) / 10 }));
+  }, [intake.alcohol, start]);
+  const top = Math.max(LIMIT_G * 1.5, ...days.map((d) => d.g));
+  const drinkingDays = days.filter((d) => d.g > 0).length;
+  const overDays = days.filter((d) => d.g > LIMIT_G).length;
+  const total = days.reduce((s, d) => s + d.g, 0);
+
+  return (
+    <div className="grid min-w-0 gap-3">
+      <AlcoholPanel
+        entries={nutrition.entries}
+        alcohol={intake.alcohol}
+        weightKg={who.weightKg}
+        sex={who.sex}
+        now={now}
+        start={start}
+      />
+      <section aria-label="Álcool nos últimos 14 dias" className="border border-border bg-card p-3">
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          <Wine size={16} aria-hidden className="text-violet-500" /> Últimos 14 dias
+        </h3>
+        <p className="text-[11px] text-muted-foreground">
+          {drinkingDays
+            ? `${drinkingDays} ${drinkingDays === 1 ? "dia" : "dias"} com bebida · ${nf(total / DOSE_G, 1)} doses no total · ${overDays} ${overDays === 1 ? "dia" : "dias"} acima de ${LIMIT_G} g (2 doses).`
+            : "Nenhuma bebida alcoólica registrada nos últimos 14 dias."}
+        </p>
+        <svg
+          viewBox="0 0 320 110"
+          className="mt-2 h-auto w-full"
+          role="img"
+          aria-label="Álcool puro por dia, últimos 14 dias"
+        >
+          <line
+            x1="0"
+            x2="320"
+            y1={95 - (LIMIT_G / top) * 85}
+            y2={95 - (LIMIT_G / top) * 85}
+            stroke="#ef4444"
+            strokeDasharray="4 3"
+          />
+          <text x="2" y={95 - (LIMIT_G / top) * 85 - 3} fontSize="8" fill="#ef4444">
+            20 g · 2 doses
+          </text>
+          {days.map((d, i) => {
+            const h = (d.g / top) * 85;
+            return (
+              <g key={d.k}>
+                <rect
+                  x={i * 23 + 3}
+                  y={95 - h}
+                  width="17"
+                  height={Math.max(h, 0)}
+                  rx="2"
+                  fill={d.g > LIMIT_G ? "#ef4444" : "#7c3aed"}
+                >
+                  <title>{`${d.k.slice(8)}/${d.k.slice(5, 7)}: ${nf(d.g, 1)} g de álcool`}</title>
+                </rect>
+                <text
+                  x={i * 23 + 11.5}
+                  y="106"
+                  textAnchor="middle"
+                  fontSize="8"
+                  className="fill-muted-foreground"
+                >
+                  {d.k.slice(8)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </section>
+      <section className="border border-border bg-card p-3" aria-label="Dicas sobre álcool">
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          <Info size={16} aria-hidden /> Para beber com mais segurança
+        </h3>
+        <ul className="mt-1.5 grid gap-1.5 text-xs text-muted-foreground">
+          {TIPS.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

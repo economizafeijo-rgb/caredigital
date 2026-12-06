@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import {
+  Wine,
   Activity,
   BedDouble,
   BookOpen,
@@ -35,6 +36,7 @@ const ITEMS: [ClientSection, string, LucideIcon][] = [
   ["miccao", "Micção", Droplets],
   ["cafeina", "Cafeína", Coffee],
   ["lactose", "Lactose", Milk],
+  ["alcool", "Álcool", Wine],
   ["sintomas", "Sintomas", Stethoscope],
   ["peso", "Peso", Scale],
   ["medidas", "Medidas", Ruler],

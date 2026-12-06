@@ -5,6 +5,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { MANUAL_SIGNOUT_KEY } from "./SessionGuard";
 import { releaseStoreDevice } from "@/lib/store-devices";
 import {
+  Wine,
   Activity,
   Apple,
   BarChart3,
@@ -82,6 +83,7 @@ const RAIL_TINT: Record<string, string> = {
   miccao: "#7dd3fc",
   cafeina: "#fbbf24",
   lactose: "#f9a8d4",
+  alcool: "#a78bfa",
   sintomas: "#f87171",
   peso: "#e879f9",
   medidas: "#22d3ee",
@@ -164,6 +166,7 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
         section("miccao", "Micção", Toilet),
         section("cafeina", "Cafeína", Coffee),
         section("lactose", "Lactose", Milk),
+        section("alcool", "Álcool", Wine),
         section("sintomas", "Sintomas", Thermometer),
       ],
     },

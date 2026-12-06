@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import {
+  Wine,
   Activity as ActivityIcon,
   Coffee,
   Milk,
@@ -38,6 +39,8 @@ type Week = {
   lactose: number[];
   /** Sintomas de lactose por dia. */
   symptoms: number[];
+  /** Álcool puro (g) por dia. */
+  alcohol: number[];
 };
 
 /** Últimos 7 dias de sono, micção, cafeína e lactose (hoje é o último). */
@@ -110,6 +113,7 @@ export function useExtrasWeek(patientId: string, ownerId: string, revision: numb
             pee: bucket((u?.data ?? []).map((r: any) => ({ at: r.at, v: 1 }))),
             caffeine: [],
             lactose: [],
+            alcohol: [],
             symptoms: bucket((lc?.data ?? []).map((r: any) => ({ at: r.at, v: 1 }))),
           },
         });
@@ -118,7 +122,7 @@ export function useExtrasWeek(patientId: string, ownerId: string, revision: numb
         active &&
         setBase({
           keys,
-          week: { sleep: [], pee: [], caffeine: [], lactose: [], symptoms: [] },
+          week: { sleep: [], pee: [], caffeine: [], lactose: [], symptoms: [], alcohol: [] },
         }),
     );
     return () => {
@@ -137,9 +141,10 @@ export function useExtrasWeek(patientId: string, ownerId: string, revision: numb
         lactose: sum(intake.lactose.map((r) => ({ at: r.at, v: r.g }))).map(
           (v) => Math.round(v * 10) / 10,
         ),
+        alcohol: sum(intake.alcohol.map((r) => ({ at: r.at, v: r.g }))).map(Math.round),
       },
     };
-  }, [base, intake.caffeine, intake.lactose]);
+  }, [base, intake.caffeine, intake.lactose, intake.alcohol]);
 }
 
 export type ExtrasData = ReturnType<typeof useExtrasWeek>;
@@ -307,6 +312,7 @@ export function DayExtras({
   const caf = w?.caffeine[6] ?? 0;
   const lac = w?.lactose[6] ?? 0;
   const sym = w?.symptoms[6] ?? 0;
+  const alc = w?.alcohol?.[6] ?? 0;
   const tiles: Tile[] = [
     {
       key: "miccao",
@@ -353,6 +359,21 @@ export function DayExtras({
       photoPos: "30% 70%",
     },
     {
+      key: "alcool",
+      label: "Álcool",
+      icon: Wine,
+      color: "#a78bfa",
+      days: w?.alcohol ?? [],
+      value: `${alc} g`,
+      sub: `hoje · ${nfl(alc / 10)} ${alc / 10 === 1 ? "dose" : "doses"} · limite 2`,
+      pct: Math.min(100, Math.round((alc / 20) * 100)),
+      alert: alc > 20,
+      fmt: (v) => `${v} g`,
+      empty: "Ver álcool",
+      photo: "/images/show-sono.webp",
+      photoPos: "50% 50%",
+    },
+    {
       key: "atividade",
       label: "Atividade",
       icon: ActivityIcon,
@@ -367,7 +388,7 @@ export function DayExtras({
     },
   ];
   return (
-    <div className="grid grid-cols-2 border-t border-white/10 lg:col-span-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 border-t border-white/10 lg:col-span-2 xl:grid-cols-5">
       {tiles.map((t, i) => {
         const peak = Math.max(...t.days, 1);
         const has = t.days.some((v) => v > 0);
