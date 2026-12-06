@@ -3,6 +3,7 @@ import { Info, Wine } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { AlcoholPanel } from "./AlcoholPanel";
+import { AlcoholQuickAdd } from "./AlcoholQuickAdd";
 import { useDailyNutrition } from "./DailyNutritionPanel";
 import { useIntakeRecords } from "./useIntakeRecords";
 
@@ -70,6 +71,7 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
 
   return (
     <div className="grid min-w-0 gap-3">
+      <AlcoholQuickAdd patientId={patientId} />
       <AlcoholPanel
         entries={nutrition.entries}
         alcohol={intake.alcohol}
