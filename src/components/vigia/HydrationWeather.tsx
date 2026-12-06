@@ -4,9 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { feel, useHourlyTemps } from "@/lib/weather";
 import type { Bucket } from "@/lib/health-ranges";
-import { HealthChart, type ChartSeries } from "./HealthChart";
+import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
 
-type Row = { at: string; ml: number; temp: number | null };
+type Row = { at: string; ml: number; temp: number | null; name: string };
 const HOT = 32;
 const nf = (v: number, d = 0) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
 
@@ -45,10 +45,10 @@ export function HydrationWeather({
     const since = new Date(
       Date.parse(acreDateKey() + "T00:00:00-05:00") - (days - 1) * 86_400_000,
     ).toISOString();
-    const pick = async (table: string, at: string) => {
+    const pick = async (table: string, at: string, extra: string, fallbackName: string) => {
       let r = await db
         .from(table)
-        .select(`amount_ml,${at},temp_c`)
+        .select(`amount_ml,${at},temp_c${extra}`)
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .gte(at, since)
@@ -57,7 +57,7 @@ export function HydrationWeather({
       if (r.error)
         r = await db
           .from(table)
-          .select(`amount_ml,${at}`)
+          .select(`amount_ml,${at}${extra}`)
           .eq("patient_id", patientId)
           .eq("owner_id", ownerId)
           .gte(at, since)
@@ -66,11 +66,12 @@ export function HydrationWeather({
         at: x[at] as string,
         ml: Number(x.amount_ml) || 0,
         temp: x.temp_c === null || x.temp_c === undefined ? null : Number(x.temp_c),
+        name: (x.name as string | undefined)?.trim() || fallbackName,
       }));
     };
     void Promise.all([
-      pick("care_hydration", "recorded_at"),
-      pick("care_client_beverages", "consumed_at"),
+      pick("care_hydration", "recorded_at", "", "Água"),
+      pick("care_client_beverages", "consumed_at", ",name", "Bebida"),
     ]).then(([a, b]) => alive && setRows([...a, ...b]));
     return () => {
       alive = false;
@@ -143,6 +144,31 @@ export function HydrationWeather({
     },
   ];
 
+  // Ao clicar numa barra: cada registro do dia (hora, bebida, volume e temperatura) e o total.
+  const details = (i: number): BucketDetail => {
+    const b = data.buckets[i];
+    const list = (rows ?? [])
+      .filter((r) => {
+        const t = Date.parse(r.at);
+        return t >= b.startMs && t < b.endMs && r.ml > 0;
+      })
+      .sort((a, c) => Date.parse(a.at) - Date.parse(c.at));
+    const total = list.reduce((t, r) => t + r.ml, 0);
+    const water = list.filter((r) => r.name === "Água").reduce((t, r) => t + r.ml, 0);
+    const temp = (r: Row) => r.temp ?? wx.at(r.at);
+    return {
+      rows: list.map((r) => ({
+        at: Date.parse(r.at),
+        label: r.name.charAt(0).toUpperCase() + r.name.slice(1),
+        value: `${nf(r.ml)} ml`,
+        note: temp(r) !== null ? `${nf(temp(r)!, 0)}°C na hora` : undefined,
+      })),
+      summary: list.length
+        ? `Total: ${nf(total)} ml em ${list.length} ${list.length === 1 ? "registro" : "registros"} (água ${nf(water)} ml · outras bebidas ${nf(total - water)} ml)${goal > 0 ? ` · ${Math.round((total / goal) * 100)}% da meta${total > goal ? `, ${Math.round((total / goal) * 100) - 100}% acima` : ""}` : ""}${data.max[i] ? ` · máxima do dia ${nf(data.max[i], 0)}°C` : ""}.`
+        : "Nenhum líquido registrado neste dia.",
+    };
+  };
+
   const now = wx.now;
   const verdict =
     data.hot.length && data.mild.length
@@ -182,9 +208,10 @@ export function HydrationWeather({
       ) : (
         <HealthChart
           title="Líquidos e temperatura por dia"
-          hint="Barras: o que você bebeu. Faixa abaixo: a temperatura máxima do dia em Feijó."
+          hint="Barras: o que você bebeu. Faixa abaixo: a temperatura máxima do dia em Feijó. Toque numa barra para ver cada registro."
           buckets={data.buckets}
           series={series}
+          details={details}
         />
       )}
       {verdict && <p className="text-xs leading-snug text-muted-foreground">{verdict}</p>}
