@@ -35,6 +35,39 @@ function nightSession<T extends DoseLike>(doses: T[], now: number): T[] {
   return doses.slice(i);
 }
 
+/** Recipiente de cada tipo de bebida, para contar latas, taças e doses pelo volume. */
+const VESSEL: Array<[RegExp, number, string, string]> = [
+  [/cerveja/i, 350, "lata", "latas"],
+  [/vinho|espumante/i, 150, "taça", "taças"],
+  [/destilado/i, 50, "dose", "doses"],
+  [/caipirinha|drink|coquetel/i, 250, "copo", "copos"],
+];
+const fmtUnits = (v: number) => nf(Math.round(v * 2) / 2, 1);
+
+/** "3 latas de cerveja · 1 taça de vinho": conta pelo volume (2 latas num registro = 2 latas). */
+function drinksText(list: DoseLike[]) {
+  const by = new Map<string, { n: number; one: string; many: string; type: string }>();
+  for (const d of list) {
+    const v = VESSEL.find(([re]) => re.test(d.label));
+    const ml = Number(d.ml) || 0;
+    // Long neck (330 ml) também conta como uma unidade de cerveja.
+    const size = v ? (v[1] === 350 && ml > 0 && ml % 330 === 0 && ml % 350 !== 0 ? 330 : v[1]) : 0;
+    const n = v && ml > 0 ? ml / size : 1;
+    const key = v ? `${v[2]}|${d.label}` : d.label;
+    const cur = by.get(key) ?? {
+      n: 0,
+      one: v?.[2] ?? "bebida",
+      many: v?.[3] ?? "bebidas",
+      type: d.label.toLowerCase(),
+    };
+    cur.n += n;
+    by.set(key, cur);
+  }
+  return [...by.values()]
+    .map((x) => `${fmtUnits(x.n)} ${Math.round(x.n * 2) / 2 > 1 ? x.many : x.one} de ${x.type}`)
+    .join(" · ");
+}
+
 /** Bloco "quanto foi ingerido": cerveja em ml e latas, outras bebidas e álcool puro. */
 function IntakeTotal({ title, sub, list }: { title: string; sub: string; list: DoseLike[] }) {
   const byType = new Map<string, number>();
@@ -56,19 +89,18 @@ function IntakeTotal({ title, sub, list }: { title: string; sub: string; list: D
           </p>
           {beerMl > 0 && (
             <p className="text-[11px] font-semibold tabular-nums">
-              Cerveja {nf(beerMl, 0)} ml ≈ {nf(beerMl / 350, 1)}{" "}
-              {beerMl / 350 >= 1.95 ? "latas" : "lata"} de 350 ml
+              {drinksText(list.filter((d) => /cerveja/i.test(d.label)))} ({nf(beerMl, 0)} ml)
             </p>
           )}
           {[...byType]
             .filter(([k]) => !/cerveja/i.test(k))
             .map(([k, v]) => (
               <p key={k} className="text-[11px] tabular-nums text-muted-foreground">
-                {k} {nf(v, 0)} ml
+                {drinksText(list.filter((d) => d.label === k))} ({nf(v, 0)} ml)
               </p>
             ))}
           <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
-            {nf(g, 0)} g de álcool · ≈ {nf(g / 10, 1)} doses padrão · {list.length}{" "}
+            {nf(g, 0)} g de álcool puro · {list.length}{" "}
             {list.length === 1 ? "registro" : "registros"}
           </p>
         </>
@@ -273,8 +305,8 @@ function Body({
                 : "Já zerou"}
             {" · pico "}
             {nf(peak.v, 2)} às {hhmm(peak.t)}
-            {" · "}≈ {nf(totalG / 10, 1)} {totalG / 10 >= 1.95 ? "doses" : "dose"} padrão (
-            {nf(totalG, 0)} g hoje)
+            {" · hoje: "}
+            {drinksText(doses.filter((d) => d.t >= start)) || "nada"} ({nf(totalG, 0)} g de álcool)
             {totalMl > 0 && ` · ${nf(totalMl, 0)} ml somados aos líquidos do dia`}
           </p>
         </div>
