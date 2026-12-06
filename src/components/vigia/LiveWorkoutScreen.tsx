@@ -70,8 +70,22 @@ export function WorkoutShell({
     setMounted(true);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // iPhone: ao caminhar o aparelho "balança" e o iOS mostra "Desfazer Digitação" se algum campo
+    // da página ainda guarda histórico de digitação. Durante o treino tiramos o foco e
+    // desativamos os campos que ficaram por baixo (e devolvemos tudo ao sair).
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const fields = Array.from(
+      document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        "input:not([disabled]), textarea:not([disabled])",
+      ),
+    );
+    for (const field of fields) field.disabled = true;
+    const editable = Array.from(document.querySelectorAll<HTMLElement>("[contenteditable='true']"));
+    for (const el of editable) el.setAttribute("contenteditable", "false");
     return () => {
       document.body.style.overflow = prev;
+      for (const field of fields) field.disabled = false;
+      for (const el of editable) el.setAttribute("contenteditable", "true");
     };
   }, []);
   if (!mounted) return null;
