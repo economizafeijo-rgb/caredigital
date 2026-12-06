@@ -123,6 +123,22 @@ export const drinkPresets: DrinkPreset[] = [
   d("outra", "Outras", "Cerveja (contém álcool)", 350, "cerveja"),
   d("outra", "Outras", "Cerveja Skol (contém álcool)", 350, "cerveja skol"),
   d("outra", "Outras", "Cerveja Amstel (contém álcool)", 350, "cerveja amstel"),
+  d("outra", "Outras", "Cerveja Heineken (lata 350 ml) - contém álcool", 350, "heineken"),
+  d("outra", "Outras", "Cerveja Heineken long neck (330 ml) - contém álcool", 330, "heineken"),
+  d("outra", "Outras", "Cerveja Brahma (lata 350 ml) - contém álcool", 350, "brahma"),
+  d("outra", "Outras", "Cerveja Budweiser (lata 350 ml) - contém álcool", 350, "budweiser"),
+  d("outra", "Outras", "Cerveja Itaipava (lata 350 ml) - contém álcool", 350, "itaipava"),
+  d(
+    "outra",
+    "Outras",
+    "Cerveja Stella Artois (long neck 330 ml) - contém álcool",
+    330,
+    "stella artois",
+  ),
+  d("outra", "Outras", "Chope (copo 300 ml) - contém álcool", 300, "chope"),
+  d("outra", "Outras", "Vinho tinto (taça 150 ml) - contém álcool", 150, "vinho tinto"),
+  d("outra", "Outras", "Vinho branco (taça 150 ml) - contém álcool", 150, "vinho branco"),
+  d("outra", "Outras", "Champanhe / espumante (taça 120 ml) - contém álcool", 120, "champanhe"),
 ];
 
 export const drinkGroups = Array.from(new Set(drinkPresets.map((p) => p.group)));

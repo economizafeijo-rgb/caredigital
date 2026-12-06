@@ -240,7 +240,7 @@ export type AlcoholHit = { g: number; abv: number; label: string };
 const ALCOHOL_RULES: Array<[RegExp, number, string]> = [
   [/\bipa\b|cerveja artesanal|\bstout\b/, 6.5, "Cerveja forte / artesanal"],
   [
-    /cerveja|chope|chopp|pilsen|\blager\b|\bskol\b|amstel|brahma|heineken|budweiser|itaipava|antarctica original|\bmalzbier\b/,
+    /cerveja|chope|chopp|pilsen|\blager\b|\bskol\b|amstel|brahma|heineken|budweiser|itaipava|stella|corona|antarctica original|\bmalzbier\b/,
     4.8,
     "Cerveja",
   ],
