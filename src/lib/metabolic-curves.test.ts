@@ -94,10 +94,28 @@ describe("álcool com comida", () => {
     const t0 = Date.parse("2026-11-30T20:00:00Z");
     const peak = (withFood: boolean) =>
       Math.max(
-        ...bacSeries([{ t: t0, g: 28, withFood }], { weightKg: 70, sex: "m" }, t0, t0 + 6 * 3_600_000).map(
-          (p) => p.v,
-        ),
+        ...bacSeries(
+          [{ t: t0, g: 28, withFood }],
+          { weightKg: 70, sex: "m" },
+          t0,
+          t0 + 6 * 3_600_000,
+        ).map((p) => p.v),
       );
     expect(peak(true)).toBeLessThan(peak(false) * 0.7);
+  });
+});
+
+describe("estágios do álcool", () => {
+  it("acha entrada e saída de cada estágio", async () => {
+    const { stageWindows, stageAt } = await import("./metabolic-curves");
+    const s = [0, 0.1, 0.4, 0.7, 0.4, 0.1, 0].map((v, i) => ({ t: i * 600_000, v }));
+    const w = stageWindows(s);
+    expect(w.find((x) => x.key === "desinibicao")).toMatchObject({
+      enter: 1_200_000,
+      leave: 2_400_000,
+    });
+    expect(w.find((x) => x.key === "embriaguez")?.enter).toBeNull();
+    expect(stageAt(0.7)?.key).toBe("descoordenacao");
+    expect(stageAt(0)).toBeNull();
   });
 });

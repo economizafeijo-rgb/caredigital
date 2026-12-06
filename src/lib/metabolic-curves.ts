@@ -108,6 +108,93 @@ export function bacBand(v: number): BacBand {
   };
 }
 
+export type AlcoholStage = {
+  key: string;
+  label: string;
+  from: number;
+  to: number;
+  tone: "ok" | "warn" | "danger";
+  symptoms: string;
+};
+
+/** Estágios do álcool no sangue (g/L) e o que costuma acontecer em cada um. Varia com tolerância, peso e sexo. */
+export const ALCOHOL_STAGES: AlcoholStage[] = [
+  {
+    key: "leve",
+    label: "Efeito leve",
+    from: 0.02,
+    to: 0.3,
+    tone: "warn",
+    symptoms: "Relaxamento, sensação de calor, leve desinibição. Reflexos já começam a cair.",
+  },
+  {
+    key: "desinibicao",
+    label: "Desinibição",
+    from: 0.3,
+    to: 0.6,
+    tone: "warn",
+    symptoms: "Fala mais alta, julgamento e atenção reduzidos, visão lateral pior. Não dirija.",
+  },
+  {
+    key: "descoordenacao",
+    label: "Descoordenação",
+    from: 0.6,
+    to: 1,
+    tone: "danger",
+    symptoms: "Reação lenta, equilíbrio ruim, decisões arriscadas, mais urina e desidratação.",
+  },
+  {
+    key: "embriaguez",
+    label: "Embriaguez",
+    from: 1,
+    to: 1.5,
+    tone: "danger",
+    symptoms: "Fala arrastada, visão dupla, náusea, andar instável, emoções oscilando.",
+  },
+  {
+    key: "confusao",
+    label: "Confusão e vômitos",
+    from: 1.5,
+    to: 3,
+    tone: "danger",
+    symptoms: "Desorientação, vômitos, perda de memória (apagão), risco de queda e de engasgar.",
+  },
+  {
+    key: "risco",
+    label: "Risco de vida",
+    from: 3,
+    to: Infinity,
+    tone: "danger",
+    symptoms: "Sono profundo que não acorda, respiração lenta, frio. Ligue 192 (SAMU).",
+  },
+];
+
+export type StageWindow = AlcoholStage & {
+  /** Primeiro e último instante da série dentro do estágio (null se nunca chega lá). */
+  enter: number | null;
+  leave: number | null;
+  /** Ainda dentro do estágio no último ponto da série. */
+  openEnded: boolean;
+};
+
+/** Horários estimados de entrada e saída de cada estágio, a partir da série de álcool no sangue. */
+export function stageWindows(series: { t: number; v: number }[]): StageWindow[] {
+  return ALCOHOL_STAGES.map((st) => {
+    const inside = series.filter((p) => p.v >= st.from && p.v < st.to);
+    if (!inside.length) return { ...st, enter: null, leave: null, openEnded: false };
+    const last = series[series.length - 1];
+    return {
+      ...st,
+      enter: inside[0].t,
+      leave: inside[inside.length - 1].t,
+      openEnded: last.v >= st.from && last.v < st.to,
+    };
+  });
+}
+
+/** Estágio em que o valor se encontra (null se abaixo de 0,02 g/L). */
+export const stageAt = (v: number) => ALCOHOL_STAGES.find((s) => v >= s.from && v < s.to) ?? null;
+
 /* -------------------------------- glicose -------------------------------- */
 
 export type MealMacro = {
