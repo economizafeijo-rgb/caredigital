@@ -38,7 +38,20 @@ export type ClientMedication = {
   active: boolean;
   created_at?: string | null;
 };
-type Intake = { medication_id: string; taken_on: string; slot: string; taken_at?: string | null };
+type Intake = {
+  medication_id: string;
+  taken_on: string;
+  slot: string;
+  taken_at?: string | null;
+  /** Quantas unidades (2 comprimidos, 20 gotas). Sem a coluna no banco, vale 1. */
+  quantity?: number | null;
+  unit?: string | null;
+};
+/** Unidades para o campo "Quantidade" do registro de dose. */
+const DOSE_UNITS = ["comprimido", "cápsula", "gota", "ml", "sachê", "aplicação", "dose"];
+const unitLabel = (u: string | null | undefined, q: number) =>
+  !u ? "" : q === 1 || u === "ml" ? u : u.endsWith("ão") ? u.replace(/ão$/, "ões") : `${u}s`;
+const fmtQty = (q: number) => q.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 type LibraryMed = { name: string; dose: string; times: string[]; use: string; tip: string };
 type Category = { key: string; label: string; image: string; gradient: string; meds: LibraryMed[] };
 
@@ -514,6 +527,10 @@ function MedicationEffect({
     return () => window.removeEventListener("nv-med-oneoff", open);
   }, []);
   const [pickOpt, setPickOpt] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [doseText, setDoseText] = useState("");
+  const [qty, setQty] = useState(1);
+  const [unit, setUnit] = useState("comprimido");
   const [when, setWhen] = useState(() => acreDateTimeInput());
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -544,14 +561,18 @@ function MedicationEffect({
       );
       return;
     }
-    void dbx
-      .from("care_client_medication_intakes")
-      .select("medication_id,taken_on,slot,taken_at")
-      .eq("patient_id", patientId)
-      .eq("owner_id", ownerId)
-      .eq("medication_id", curId)
-      .gte("taken_on", acreAddDays(day, -10))
-      .order("taken_on")
+    const q = (cols: string) =>
+      dbx
+        .from("care_client_medication_intakes")
+        .select(cols)
+        .eq("patient_id", patientId)
+        .eq("owner_id", ownerId)
+        .eq("medication_id", curId)
+        .gte("taken_on", acreAddDays(day, -10))
+        .order("taken_on");
+    // Sem as colunas de quantidade (SQL ainda não aplicado), lê como antes.
+    void q("medication_id,taken_on,slot,taken_at,quantity,unit")
+      .then((r: any) => (r.error ? q("medication_id,taken_on,slot,taken_at") : r))
       .then((r: any) => active && setHist(r.data ?? []));
     return () => {
       active = false;
@@ -569,9 +590,24 @@ function MedicationEffect({
         .filter((m) => !have.has(`${m.name}|${m.dose}`.toLowerCase()))
         .map((m) => ({ value: `l:${c.key}|${m.name}|${m.dose}`, label: `${m.name} · ${m.dose}` })),
     );
-    return [...own, ...lib];
+    return [{ value: "custom", label: "Outro: digitar o nome e a dose" }, ...own, ...lib];
   }, [meds]);
-  const logPick = pickOpt || (current ? `m:${current.med.id}` : (options[0]?.value ?? ""));
+  const logPick =
+    pickOpt ||
+    (current
+      ? `m:${current.med.id}`
+      : (options.find((o) => o.value !== "custom")?.value ?? "custom"));
+  /** Nome e dose da opção escolhida (a dose pode ser trocada no campo). */
+  const picked = useMemo(() => {
+    if (logPick === "custom") return { name: "", dose: "", cat: "outros" };
+    if (logPick.startsWith("m:")) {
+      const m = meds.find((x) => x.id === logPick.slice(2));
+      return { name: m?.name ?? "", dose: m?.dose ?? "", cat: m?.category ?? "outros" };
+    }
+    const [cat, name, dose] = logPick.slice(2).split("|");
+    return { name, dose, cat };
+  }, [logPick, meds]);
+  useEffect(() => setDoseText(picked.dose), [picked.dose]);
 
   async function saveOneOff() {
     if (saving || !logPick) return;
@@ -580,10 +616,37 @@ function MedicationEffect({
     if (at > Date.now() + 60_000) return setErr("Informe um horário que já passou.");
     setSaving(true);
     setErr("");
-    let medId = logPick.startsWith("m:") ? logPick.slice(2) : "";
+    const name = (logPick === "custom" ? customName : picked.name).trim();
+    const dose = doseText.trim();
+    if (!name) {
+      setSaving(false);
+      return setErr("Informe o nome do medicamento.");
+    }
+    if (!dose) {
+      setSaving(false);
+      return setErr("Informe a dose (ex.: 500 mg, 20 gotas, 5 ml).");
+    }
+    if (!(qty > 0)) {
+      setSaving(false);
+      return setErr("Informe a quantidade.");
+    }
+    // Mesmo nome e dose já cadastrados: usa o que existe; senão cria (sem horários).
+    const same = meds.find(
+      (m) => `${m.name}|${m.dose}`.toLowerCase() === `${name}|${dose}`.toLowerCase(),
+    );
+    let medId =
+      logPick.startsWith("m:") && dose.toLowerCase() === picked.dose.toLowerCase()
+        ? logPick.slice(2)
+        : (same?.id ?? "");
     if (!medId) {
-      const [cat, name, dose] = logPick.slice(2).split("|");
-      const row = { name, dose, times: [], category: cat, instructions: null, active: true };
+      const row = {
+        name,
+        dose,
+        times: [],
+        category: picked.cat || "outros",
+        instructions: null,
+        active: true,
+      };
       if (remote) {
         const r = await dbx
           .from("care_client_medications")
@@ -609,17 +672,22 @@ function MedicationEffect({
     const taken_on = acreDateKey(new Date(at));
     const slot = acreTimeLabel(at);
     if (remote) {
-      const r = await dbx.from("care_client_medication_intakes").upsert(
-        {
-          medication_id: medId,
-          patient_id: patientId,
-          owner_id: ownerId,
-          taken_on,
-          slot,
-          taken_at,
-        },
-        { onConflict: "medication_id,taken_on,slot" },
-      );
+      const base = {
+        medication_id: medId,
+        patient_id: patientId,
+        owner_id: ownerId,
+        taken_on,
+        slot,
+        taken_at,
+      };
+      let r = await dbx
+        .from("care_client_medication_intakes")
+        .upsert({ ...base, quantity: qty, unit }, { onConflict: "medication_id,taken_on,slot" });
+      // Banco ainda sem as colunas de quantidade: salva a dose mesmo assim.
+      if (r.error && /quantity|unit|column/i.test(r.error.message ?? ""))
+        r = await dbx
+          .from("care_client_medication_intakes")
+          .upsert(base, { onConflict: "medication_id,taken_on,slot" });
       if (r.error) {
         setSaving(false);
         return setErr("Não foi possível salvar. Tente de novo.");
@@ -627,11 +695,13 @@ function MedicationEffect({
     } else {
       writeLocal(localKey(patientId, "intakes"), [
         ...readLocal<Intake>(localKey(patientId, "intakes")),
-        { medication_id: medId, taken_on, slot, taken_at },
+        { medication_id: medId, taken_on, slot, taken_at, quantity: qty, unit },
       ]);
     }
     setSaving(false);
     setLogOpen(false);
+    setQty(1);
+    setCustomName("");
     setSel(medId);
     setTick((x) => x + 1);
     onChanged();
@@ -737,7 +807,13 @@ function MedicationEffect({
                   <strong className="tabular-nums">
                     {i.taken_at ? acreTimeLabel(i.taken_at) : i.slot}
                   </strong>
-                  <span className="text-muted-foreground"> · {current.med.dose}</span>
+                  <span className="text-muted-foreground">
+                    {" · "}
+                    {i.quantity && (i.quantity !== 1 || i.unit)
+                      ? `${fmtQty(Number(i.quantity))}${i.unit ? ` ${unitLabel(i.unit, Number(i.quantity))}` : "×"} de `
+                      : ""}
+                    {current.med.dose}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -789,6 +865,84 @@ function MedicationEffect({
                   ))}
                 </select>
               </label>
+              {logPick === "custom" && (
+                <label>
+                  Nome do medicamento
+                  <input
+                    autoComplete="off"
+                    className={field}
+                    value={customName}
+                    placeholder="Ex.: Dipirona"
+                    onChange={(e) => setCustomName(e.target.value)}
+                  />
+                </label>
+              )}
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
+                <label>
+                  Dose de cada
+                  <input
+                    autoComplete="off"
+                    className={field}
+                    value={doseText}
+                    placeholder="500 mg"
+                    onChange={(e) => setDoseText(e.target.value)}
+                  />
+                </label>
+                <div>
+                  Quantidade
+                  <div className="mt-1 flex h-11 items-stretch overflow-hidden rounded-xl border border-border bg-surface">
+                    <button
+                      type="button"
+                      aria-label="Menos"
+                      disabled={qty <= 0.5}
+                      onClick={() =>
+                        setQty((v) => Math.max(0.5, Math.round((v - (v <= 1 ? 0.5 : 1)) * 2) / 2))
+                      }
+                      className="w-9 shrink-0 text-lg hover:bg-muted disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <input
+                      inputMode="decimal"
+                      aria-label="Quantidade"
+                      className="w-full min-w-0 bg-transparent text-center font-bold tabular-nums"
+                      value={fmtQty(qty)}
+                      onChange={(e) => {
+                        const v = Number(e.target.value.replace(",", "."));
+                        if (Number.isFinite(v) && v >= 0) setQty(Math.min(1000, v));
+                      }}
+                    />
+                    <button
+                      type="button"
+                      aria-label="Mais"
+                      onClick={() =>
+                        setQty((v) => Math.min(1000, Math.round((v + (v < 1 ? 0.5 : 1)) * 2) / 2))
+                      }
+                      className="w-9 shrink-0 text-lg hover:bg-muted"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <label>
+                Unidade
+                <select
+                  className={`${field} h-11`}
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                >
+                  {DOSE_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="-mt-1 text-xs font-normal text-muted-foreground">
+                Vai registrar: {fmtQty(qty)} {unitLabel(unit, qty)} de{" "}
+                {(logPick === "custom" ? customName : picked.name) || "…"} {doseText || ""}
+              </p>
               <label>
                 Quando tomou
                 <input
