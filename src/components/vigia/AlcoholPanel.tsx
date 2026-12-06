@@ -23,6 +23,60 @@ const H = 132;
 const PAD = { l: 30, r: 8, t: 8, b: 20 };
 
 /** Painel próprio do álcool: gráfico por faixas de efeito, bebidas, previsão de zerar e estágios. */
+type DoseLike = { t: number; label: string; ml: number; g: number };
+
+/** Doses da "noite": a sequência contínua que termina na última bebida (intervalos de até 4 h), mesmo passando da meia-noite. */
+function nightSession<T extends DoseLike>(doses: T[], now: number): T[] {
+  if (!doses.length) return [];
+  const last = doses[doses.length - 1];
+  if (now - last.t > 12 * HOUR) return [];
+  let i = doses.length - 1;
+  while (i > 0 && doses[i].t - doses[i - 1].t <= 4 * HOUR) i--;
+  return doses.slice(i);
+}
+
+/** Bloco "quanto foi ingerido": cerveja em ml e latas, outras bebidas e álcool puro. */
+function IntakeTotal({ title, sub, list }: { title: string; sub: string; list: DoseLike[] }) {
+  const byType = new Map<string, number>();
+  for (const d of list) byType.set(d.label, (byType.get(d.label) ?? 0) + (Number(d.ml) || 0));
+  const beerMl = [...byType].filter(([k]) => /cerveja/i.test(k)).reduce((s, [, v]) => s + v, 0);
+  const totalMl = [...byType.values()].reduce((s, v) => s + v, 0);
+  const g = list.reduce((s, d) => s + d.g, 0);
+  return (
+    <div className="min-w-0 p-2">
+      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {title} <span className="font-normal normal-case tracking-normal">· {sub}</span>
+      </p>
+      {list.length === 0 ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">Nada registrado.</p>
+      ) : (
+        <>
+          <p className="mt-0.5 font-display text-lg font-extrabold leading-tight tabular-nums">
+            {nf(totalMl, 0)} ml
+          </p>
+          {beerMl > 0 && (
+            <p className="text-[11px] font-semibold tabular-nums">
+              Cerveja {nf(beerMl, 0)} ml ≈ {nf(beerMl / 350, 1)}{" "}
+              {beerMl / 350 >= 1.95 ? "latas" : "lata"} de 350 ml
+            </p>
+          )}
+          {[...byType]
+            .filter(([k]) => !/cerveja/i.test(k))
+            .map(([k, v]) => (
+              <p key={k} className="text-[11px] tabular-nums text-muted-foreground">
+                {k} {nf(v, 0)} ml
+              </p>
+            ))}
+          <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+            {nf(g, 0)} g de álcool · ≈ {nf(g / 10, 1)} doses padrão · {list.length}{" "}
+            {list.length === 1 ? "registro" : "registros"}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AlcoholPanel({
   entries,
   alcohol,
@@ -106,7 +160,7 @@ export function AlcoholPanel({
           o gráfico e os horários aparecem aqui.
         </p>
       ) : (
-        <Body data={data} now={now} hover={hover} setHover={setHover} svgRef={ref} />
+        <Body data={data} now={now} start={start} hover={hover} setHover={setHover} svgRef={ref} />
       )}
     </section>
   );
@@ -143,12 +197,14 @@ function useWidth() {
 function Body({
   data,
   now,
+  start,
   hover,
   setHover,
   svgRef,
 }: {
   data: Data;
   now: number;
+  start: number;
   hover: number | null;
   setHover: (t: number | null) => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
@@ -223,6 +279,27 @@ function Body({
           </p>
         </div>
       </div>
+
+      {(() => {
+        const today = doses.filter((d) => d.t >= start);
+        const night = nightSession(doses, now);
+        const sameSet = night.length === today.length && night.every((d) => d.t >= start);
+        return (
+          <div
+            aria-label="Total ingerido"
+            className={`mt-2 grid divide-border border border-border ${sameSet || !night.length ? "" : "grid-cols-2 divide-x"}`}
+          >
+            <IntakeTotal
+              title={sameSet ? "Total ingerido hoje" : "Hoje"}
+              sub="desde 00:00"
+              list={today}
+            />
+            {!sameSet && night.length > 0 && (
+              <IntakeTotal title="Esta noite" sub={`desde ${hhmm(night[0].t)}`} list={night} />
+            )}
+          </div>
+        );
+      })()}
 
       <div ref={boxRef} className="mt-2 min-w-0">
         <p className="flex items-baseline justify-between text-[11px]" aria-live="polite">
