@@ -6,7 +6,10 @@ import { useId } from "react";
  */
 export function WaterGauge({ percent, className = "" }: { percent: number; className?: string }) {
   const id = useId().replace(/:/g, "");
-  const p = Math.max(0, Math.min(100, percent));
+  // `percent` é o valor real (pode passar de 100%); a água enche no máximo até a borda.
+  const real = Math.max(0, Math.round(percent));
+  const p = Math.min(100, real);
+  const over = real - 100;
   const level = 92 - (p / 100) * 84; // 92 = vazio, 8 = cheio
   const wave = (amp: number, phase: number) => {
     let d = `M ${-100 + phase} 0`;
@@ -17,7 +20,11 @@ export function WaterGauge({ percent, className = "" }: { percent: number; class
     <div
       className={`nv-gauge relative ${className}`}
       role="img"
-      aria-label={`Meta de água ${p}% concluída`}
+      aria-label={
+        over > 0
+          ? `Meta de água superada: ${real}% (${over}% acima da meta)`
+          : `Meta de água ${p}% concluída`
+      }
     >
       <svg viewBox="0 0 100 100" className="size-full">
         <defs>
@@ -56,7 +63,7 @@ export function WaterGauge({ percent, className = "" }: { percent: number; class
         </g>
         <text
           x="50"
-          y="55"
+          y={over > 0 ? "50" : "55"}
           textAnchor="middle"
           fontSize="22"
           fontWeight="800"
@@ -68,8 +75,26 @@ export function WaterGauge({ percent, className = "" }: { percent: number; class
             strokeLinejoin: "round",
           }}
         >
-          {Math.round(p)}%
+          {real}%
         </text>
+        {over > 0 && (
+          <text
+            x="50"
+            y="68"
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="800"
+            fill="#bbf7d0"
+            style={{
+              paintOrder: "stroke",
+              stroke: "#03203a",
+              strokeWidth: 2.5,
+              strokeLinejoin: "round",
+            }}
+          >
+            +{over}% da meta
+          </text>
+        )}
       </svg>
     </div>
   );

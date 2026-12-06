@@ -72,7 +72,19 @@ export function AlcoholPanel({
     const pts = all.filter((p) => p.t <= Math.max(t1, now + HOUR));
     const peak = pts.reduce((m, p) => (p.v > m.v ? p : m), pts[0]);
     const totalG = doses.filter((d) => d.t >= start).reduce((s, d) => s + d.g, 0);
-    return { doses, pts, peak, zeroAt, from: pts[0].t, to: pts[pts.length - 1].t, all, totalG };
+    // O volume das bebidas alcoólicas também entra nos líquidos do dia (Hidratação).
+    const totalMl = doses.filter((d) => d.t >= start).reduce((s, d) => s + (Number(d.ml) || 0), 0);
+    return {
+      doses,
+      pts,
+      peak,
+      zeroAt,
+      from: pts[0].t,
+      to: pts[pts.length - 1].t,
+      all,
+      totalG,
+      totalMl,
+    };
   }, [alcohol, entries, weightKg, sex, now, start]);
 
   return (
@@ -111,6 +123,7 @@ declare function useDataType(): {
   to: number;
   all: { t: number; v: number }[];
   totalG: number;
+  totalMl: number;
 } | null;
 
 /** Largura real do contêiner, para desenhar o gráfico em pixels (sem esticar nem ficar enorme). */
@@ -141,7 +154,7 @@ function Body({
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const [boxRef, W] = useWidth();
-  const { pts, doses, peak, zeroAt, from, to, all, totalG } = data;
+  const { pts, doses, peak, zeroAt, from, to, all, totalG, totalMl } = data;
   const nowV = [...pts].reverse().find((p) => p.t <= now)?.v ?? 0;
   const cur = stageAt(nowV);
   const col = cur ? COLOR[cur.tone] : COLOR.ok;
@@ -169,54 +182,45 @@ function Body({
     );
   };
   const nDoses = doses.length;
+  const peakStage = stageAt(peak.v);
 
   return (
     <>
-      <div
-        className="mt-2 grid grid-cols-[1fr_auto] items-stretch gap-3 border border-border p-3"
-        style={{ background: `linear-gradient(135deg, ${col}1f, transparent 70%)` }}
-      >
-        <div className="flex min-w-0 flex-col justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-medium text-muted-foreground">Álcool no sangue agora</p>
-            <p className="flex items-baseline gap-1.5">
-              <span className="font-display text-4xl font-extrabold tabular-nums leading-none">
-                {nf(nowV, 2)}
-              </span>
-              <span className="text-xs text-muted-foreground">g/L</span>
-            </p>
+      <div className="mt-2 flex items-center gap-3">
+        <div className="w-11 shrink-0">
+          <AlcoholCan level={Math.min(1, nowV / top)} color={col} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-xl font-extrabold tabular-nums leading-none">
+              {nf(nowV, 2)}
+            </span>
+            <span className="text-[11px] text-muted-foreground">g/L agora</span>
             <span
-              className="mt-1.5 inline-block px-2 py-0.5 text-xs font-bold leading-none text-white"
+              className="px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
               style={{ background: col }}
             >
               {cur ? cur.label : "Sem efeito"}
             </span>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-            <div>
-              <dt className="text-muted-foreground">Zera às</dt>
-              <dd className="font-semibold tabular-nums">
-                {zeroAt ? hhmm(zeroAt.t) : nowV >= 0.02 ? "depois" : "já zerou"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Pico</dt>
-              <dd className="font-semibold tabular-nums">
-                {nf(peak.v, 2)} às {hhmm(peak.t)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Doses</dt>
-              <dd className="font-semibold tabular-nums">{nDoses}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Álcool hoje</dt>
-              <dd className="font-semibold tabular-nums">{nf(totalG, 0)} g</dd>
-            </div>
-          </dl>
-        </div>
-        <div className="w-28 self-center sm:w-32">
-          <AlcoholCan level={Math.min(1, nowV / top)} color={col} />
+            {/* O álcool leva 30–60 min para chegar ao sangue: mostra para onde está indo. */}
+            {peakStage && peak.t > now && peakStage.key !== cur?.key && (
+              <span className="text-[11px] font-semibold" style={{ color: COLOR[peakStage.tone] }}>
+                → {peakStage.label} por volta das {hhmm(peak.t)}
+              </span>
+            )}
+          </p>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            {zeroAt
+              ? `Zera por volta das ${hhmm(zeroAt.t)} (em ${nf((zeroAt.t - now) / HOUR, 1)} h)`
+              : nowV >= 0.02
+                ? "Zera além do período previsto"
+                : "Já zerou"}
+            {" · pico "}
+            {nf(peak.v, 2)} às {hhmm(peak.t)}
+            {" · "}≈ {nf(totalG / 10, 1)} {totalG / 10 >= 1.95 ? "doses" : "dose"} padrão (
+            {nf(totalG, 0)} g hoje)
+            {totalMl > 0 && ` · ${nf(totalMl, 0)} ml somados aos líquidos do dia`}
+          </p>
         </div>
       </div>
 

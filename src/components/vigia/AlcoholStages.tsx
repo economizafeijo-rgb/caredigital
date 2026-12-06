@@ -17,6 +17,9 @@ export function AlcoholStages({
   if (!wins.length) return null;
   const nowV = [...series].reverse().find((p) => p.t <= now)?.v ?? 0;
   const current = stageAt(nowV);
+  // Antes de o álcool chegar ao sangue, mostra os sintomas do próximo estágio previsto.
+  const next =
+    wins.find((w) => w.key !== current?.key && w.enter !== null && w.enter > now) ?? null;
   return (
     <section aria-label="Estágios do efeito do álcool" className="mt-2.5">
       <h4 className="mb-1 text-[11px] font-semibold text-muted-foreground">
@@ -47,7 +50,7 @@ export function AlcoholStages({
                   {hhmm(w.enter!)}–{hhmm(w.leave!)}
                 </span>
               </div>
-              {here && (
+              {(here || (!current && next?.key === w.key)) && (
                 <p className="mt-0.5 pl-4 text-[11px] leading-snug text-muted-foreground">
                   {w.symptoms}
                 </p>

@@ -42,18 +42,37 @@ const options = [...drinkPresets, ...spirits]
   .filter((x) => x.a && x.a.g > 0)
   .map((x) => ({ ...x.p, g: x.a!.g, abv: x.a!.abv }));
 
+/** Nome do recipiente de cada bebida: lata, long neck, taça ou dose. */
+const vessel = (label: string) =>
+  /long neck/i.test(label)
+    ? "long neck"
+    : /taça/i.test(label)
+      ? "taça"
+      : /dose/i.test(label)
+        ? "dose"
+        : /cerveja|lata/i.test(label)
+          ? "lata"
+          : "unidade";
+const plural = (v: string, n: number) => (n === 1 ? v : v === "long neck" ? "long necks" : `${v}s`);
+
 /** Botão + formulário compacto para registrar doses de álcool direto na área Álcool. */
 export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(options[0]?.key ?? "");
   const [qty, setQty] = useState(1);
+  // Registro por recipiente (latas, taças, doses) ou direto em ml.
+  const [unit, setUnit] = useState<"un" | "ml">("un");
+  const [mlText, setMlText] = useState("350");
   const [when, setWhen] = useState(() => acreInput());
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [reqId, setReqId] = useState(() => crypto.randomUUID());
   const sel = useMemo(() => options.find((o) => o.key === key) ?? options[0], [key]);
   if (!sel) return null;
-  const grams = sel.g * qty;
+  const v = vessel(sel.label);
+  const mlTyped = Math.round(Number(mlText.replace(",", ".")));
+  const amount = unit === "un" ? sel.ml * qty : mlTyped;
+  const grams = amount > 0 ? (sel.g * amount) / sel.ml : 0;
 
   const save = async () => {
     if (saving) return;
@@ -61,6 +80,8 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
     if (!Number.isFinite(at.getTime())) return setMsg({ ok: false, text: "Horário inválido." });
     if (at.getTime() > Date.now() + 60_000)
       return setMsg({ ok: false, text: "O horário está no futuro (Acre)." });
+    if (!Number.isFinite(amount) || amount < 10 || amount > 5000)
+      return setMsg({ ok: false, text: "Informe entre 10 e 5.000 ml." });
     setSaving(true);
     setMsg(null);
     try {
@@ -68,14 +89,14 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
         p_patient_id: patientId,
         p_kind: sel.kind,
         p_description: sel.text,
-        p_amount_ml: sel.ml * qty,
+        p_amount_ml: amount,
         p_request_id: reqId, // mesmo id em reenvio: não duplica a dose
         p_consumed_at: at.toISOString(),
       });
       if (error) throw error;
       setMsg({
         ok: true,
-        text: `${qty}× ${sel.label.replace(/ ?[(-].*$/, "")} registrada (${nf(grams, 0)} g de álcool).`,
+        text: `${unit === "un" ? `${qty} ${plural(v, qty)} de ` : ""}${sel.label.replace(/ ?[(-].*$/, "")} registrada: ${nf(amount)} ml (${nf(grams, 0)} g de álcool), somados aos líquidos do dia.`,
       });
       setReqId(crypto.randomUUID());
       setQty(1);
@@ -115,30 +136,68 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
           </label>
           <div className="grid grid-cols-2 gap-2">
             <div className="grid gap-1 text-[11px] font-medium text-muted-foreground">
-              Quantidade
-              <div className="flex h-9 items-stretch border border-border">
-                <button
-                  type="button"
-                  aria-label="Menos uma"
-                  disabled={qty <= 1}
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="grid w-9 place-items-center hover:bg-muted disabled:opacity-40"
+              <span className="flex items-center justify-between gap-2">
+                Quantidade
+                <span
+                  className="flex border border-border text-[10px] font-bold"
+                  role="group"
+                  aria-label="Registrar em"
                 >
-                  <Minus size={14} aria-hidden />
-                </button>
-                <output className="grid flex-1 place-items-center text-sm font-bold tabular-nums">
-                  {qty}
-                </output>
-                <button
-                  type="button"
-                  aria-label="Mais uma"
-                  disabled={qty >= 12}
-                  onClick={() => setQty((q) => Math.min(12, q + 1))}
-                  className="grid w-9 place-items-center hover:bg-muted disabled:opacity-40"
-                >
-                  <Plus size={14} aria-hidden />
-                </button>
-              </div>
+                  {(["un", "ml"] as const).map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      aria-pressed={unit === u}
+                      onClick={() => setUnit(u)}
+                      className={`px-1.5 py-0.5 ${unit === u ? "bg-violet-600 text-white" : "hover:bg-muted"}`}
+                    >
+                      {u === "un" ? plural(v, 2) : "ml"}
+                    </button>
+                  ))}
+                </span>
+              </span>
+              {unit === "ml" ? (
+                <div className="flex h-9 items-stretch border border-border">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={10}
+                    max={5000}
+                    step={10}
+                    value={mlText}
+                    onChange={(e) => setMlText(e.target.value)}
+                    aria-label="Volume em ml"
+                    className="min-w-0 flex-1 bg-background px-2 text-sm font-bold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                  />
+                  <span className="grid place-items-center px-2 text-xs text-muted-foreground">
+                    ml
+                  </span>
+                </div>
+              ) : (
+                <div className="flex h-9 items-stretch border border-border">
+                  <button
+                    type="button"
+                    aria-label="Menos uma"
+                    disabled={qty <= 1}
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    className="grid w-9 place-items-center hover:bg-muted disabled:opacity-40"
+                  >
+                    <Minus size={14} aria-hidden />
+                  </button>
+                  <output className="grid flex-1 place-items-center text-sm font-bold tabular-nums">
+                    {qty}
+                  </output>
+                  <button
+                    type="button"
+                    aria-label="Mais uma"
+                    disabled={qty >= 12}
+                    onClick={() => setQty((q) => Math.min(12, q + 1))}
+                    className="grid w-9 place-items-center hover:bg-muted disabled:opacity-40"
+                  >
+                    <Plus size={14} aria-hidden />
+                  </button>
+                </div>
+              )}
             </div>
             <label className="grid gap-1 text-[11px] font-medium text-muted-foreground">
               Quando (Acre)
@@ -152,8 +211,9 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
             </label>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            {qty * sel.ml} ml · {nf(sel.abv, 1)}% · ≈ {nf(grams, 0)} g de álcool puro
-            {qty > 1 ? " (tudo no mesmo horário)" : ""}
+            {unit === "un" ? `${qty} ${plural(v, qty)} de ${sel.ml} ml = ` : ""}
+            {nf(amount || 0)} ml · {nf(sel.abv, 1)}% · ≈ {nf(grams, 0)} g de álcool puro · conta nos
+            líquidos do dia
           </p>
           <button
             type="button"

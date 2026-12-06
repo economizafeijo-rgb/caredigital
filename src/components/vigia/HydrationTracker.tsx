@@ -354,7 +354,8 @@ export function HydrationDashboard() {
   );
   const reminderCount = Math.max(1, Math.floor(totalMinutes / data.intervalMinutes) + 1);
   const portionMl = Math.round(data.targetMl / reminderCount / 25) * 25;
-  const percent = Math.min(100, Math.round((data.intakeMl / data.targetMl) * 100));
+  const realPercent = Math.round((data.intakeMl / data.targetMl) * 100);
+  const percent = Math.min(100, realPercent);
   const schedule = Array.from({ length: reminderCount }, (_, index) => {
     const start = timeOnDate(data.wakeTime, now);
     const at = new Date(start.getTime() + index * data.intervalMinutes * 60_000);
@@ -401,7 +402,8 @@ export function HydrationDashboard() {
           ))}
           <label className="text-xs font-semibold">
             Outra quantidade
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               aria-label="Quantidade de água em ml"
               type="number"
               inputMode="numeric"
@@ -491,7 +493,8 @@ export function HydrationDashboard() {
             <span className="label-mono mb-1.5 block text-[11px] text-muted-foreground">
               Meta diária pessoal (ml) · definida com sua equipe
             </span>
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               type="number"
               min="250"
               max="6000"
@@ -510,7 +513,8 @@ export function HydrationDashboard() {
               <span className="label-mono mb-1.5 block text-[11px] text-muted-foreground">
                 Acordar
               </span>
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="time"
                 value={data.wakeTime}
                 onChange={(e) => setSettings({ wakeTime: e.target.value })}
@@ -521,7 +525,8 @@ export function HydrationDashboard() {
               <span className="label-mono mb-1.5 block text-[11px] text-muted-foreground">
                 Encerrar
               </span>
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="time"
                 value={data.sleepTime}
                 onChange={(e) => setSettings({ sleepTime: e.target.value })}
@@ -581,7 +586,14 @@ export function HydrationDashboard() {
                   L de meta configurada
                 </div>
               </div>
-              <div className="font-mono text-2xl text-primary">{percent}%</div>
+              <div className="font-mono text-2xl text-primary">
+                {realPercent}%
+                {realPercent > 100 && (
+                  <span className="ml-1 text-xs text-emerald-600">
+                    +{realPercent - 100}% da meta
+                  </span>
+                )}
+              </div>
             </div>
             <div className="mt-4 h-3 overflow-hidden rounded-full bg-foreground/10">
               <div
@@ -607,7 +619,8 @@ export function HydrationDashboard() {
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <label className="text-xs font-semibold">
                 Outra quantidade (ml)
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   type="number"
                   inputMode="numeric"
                   min="10"
@@ -824,7 +837,8 @@ export function HydrationDashboard() {
               >
                 <p className="font-semibold">Quanto você bebeu neste horário?</p>
                 <label className="mt-2 flex items-center gap-2 text-xs">
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     type="number"
                     inputMode="numeric"
                     min="10"

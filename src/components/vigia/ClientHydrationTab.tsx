@@ -383,7 +383,11 @@ export function ClientHydrationTab({
   const goalSummary = hydrationGoalNotice(dailyGoal, clock);
   const dayClosed = acreHour(clock) >= WATER_LAST_RECOMMENDED_HOUR; // passou o horário ideal: só deixa de sugerir novos horários
   const remaining = goal ? Math.max(0, goal - intake) : 0;
-  const percent = goal ? Math.min(100, Math.round((intake / goal) * 100)) : 0;
+  // Porcentagem real (pode passar de 100%); o copo enche no máximo até 100%.
+  const rawPercent = goal ? Math.round((intake / goal) * 100) : 0;
+  const percent = Math.min(100, rawPercent);
+  const overPercent = Math.max(0, rawPercent - 100);
+  const overMl = goal ? Math.max(0, intake - goal) : 0;
   const schedule = useMemo(
     () =>
       tasks
@@ -684,7 +688,7 @@ export function ClientHydrationTab({
         <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-x-4">
           <div className="flex items-center gap-3.5 lg:contents">
             <WaterGauge
-              percent={percent}
+              percent={rawPercent}
               className="size-[5.5rem] shrink-0 sm:size-20 lg:row-span-2"
             />
             <div className="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:self-end">
@@ -695,11 +699,13 @@ export function ClientHydrationTab({
                 </span>
               </p>
               <p className="mt-1 text-[0.8125rem] leading-snug text-white/80">
-                {remaining === 0 && goal
-                  ? "Meta de hoje atingida. Ótimo trabalho!"
-                  : goal
-                    ? `Faltam ${remaining.toLocaleString("pt-BR")} ml para a meta de hoje.`
-                    : "Defina sua meta para receber sugestões de horário."}
+                {remaining === 0 && goal && overPercent > 0
+                  ? `Meta superada em ${overPercent}% (+${overMl.toLocaleString("pt-BR")} ml acima da meta).`
+                  : remaining === 0 && goal
+                    ? "Meta de hoje atingida. Ótimo trabalho!"
+                    : goal
+                      ? `Faltam ${remaining.toLocaleString("pt-BR")} ml para a meta de hoje.`
+                      : "Defina sua meta para receber sugestões de horário."}
               </p>
             </div>
           </div>

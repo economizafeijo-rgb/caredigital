@@ -31,8 +31,15 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
     sex: null,
   });
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(id);
+    // Relógio do painel: a cada 15 s e logo depois de registrar uma dose, para a dose
+    // recém-salva não ficar "no futuro" e o efeito reagir na hora.
+    const tick = () => setNow(Date.now());
+    const id = window.setInterval(tick, 15_000);
+    window.addEventListener("nv-intake-changed", tick);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("nv-intake-changed", tick);
+    };
   }, []);
   useEffect(() => {
     let on = true;
