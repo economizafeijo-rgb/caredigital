@@ -1126,34 +1126,38 @@ export function ClientMedicationManager({
       <header className="nv-dark nv-scan relative isolate overflow-hidden border border-rose-400/30 px-2.5 py-2 text-white shadow-card">
         {!doses.length ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <p className="min-w-0 flex-1 text-xs text-white/80">
+            {/* Celular: o texto ocupa a linha inteira e os botões vão para a linha de baixo
+                (antes o texto era espremido numa coluna estreita, uma sílaba por linha). */}
+            <p className="w-full min-w-0 text-xs text-white/80 sm:w-auto sm:flex-1">
               <strong className="text-[13px] text-white">Nada programado hoje.</strong> Anote o que
               tomou ou programe horários.
             </p>
-            <button
-              type="button"
-              data-register-target="Registrar dose"
-              onClick={() => window.dispatchEvent(new Event("nv-med-oneoff"))}
-              className="inline-flex h-8 items-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 transition hover:bg-white/90 active:scale-[.97]"
-            >
-              <Plus size={14} /> Registrar dose tomada
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMessage(null);
-                setDraft({ times: ["08:00"], category: "outros" });
-              }}
-              className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
-            >
-              Programar
-            </button>
-            <ExportPlanButton
-              patientId={patientId}
-              ownerId={ownerId}
-              label="Exportar"
-              className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
-            />
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+              <button
+                type="button"
+                data-register-target="Registrar dose"
+                onClick={() => window.dispatchEvent(new Event("nv-med-oneoff"))}
+                className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 transition hover:bg-white/90 active:scale-[.97] sm:col-span-1 sm:h-8"
+              >
+                <Plus size={14} /> Registrar dose tomada
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMessage(null);
+                  setDraft({ times: ["08:00"], category: "outros" });
+                }}
+                className="inline-flex h-9 items-center justify-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97] sm:h-8"
+              >
+                Programar
+              </button>
+              <ExportPlanButton
+                patientId={patientId}
+                ownerId={ownerId}
+                label="Exportar"
+                className="inline-flex h-9 items-center justify-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97] sm:h-8"
+              />
+            </div>
           </div>
         ) : (
           <div
