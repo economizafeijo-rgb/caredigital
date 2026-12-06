@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { GlassWater, Wine } from "lucide-react";
 import { HOUR } from "@/lib/body-engine";
 import { ALCOHOL_STAGES, bacSeries, stageAt } from "@/lib/metabolic-curves";
-import { AlcoholFigure } from "./AlcoholFigure";
+import { AlcoholCan } from "./AlcoholCan";
 import { AlcoholStages } from "./AlcoholStages";
 import type { AlcoholRecord } from "./useIntakeRecords";
 
@@ -163,7 +163,7 @@ function Body({
     <>
       <div className="mt-3 flex items-center gap-3">
         <div className="w-20 shrink-0 sm:w-28">
-          <AlcoholFigure level={Math.min(1, nowV / top)} color={cur ? COLOR[cur.tone] : COLOR.ok} />
+          <AlcoholCan level={Math.min(1, nowV / top)} color={cur ? COLOR[cur.tone] : COLOR.ok} />
         </div>
         <div className="min-w-0">
           <p className="font-display text-2xl font-extrabold tabular-nums leading-none">

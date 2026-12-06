@@ -61,6 +61,8 @@ export const sodiumPer100: Record<string, number> = {
   farofa_charque: 900,
   feijoada_charque: 650,
   vatapa: 880,
+  salgadinho_cheetos: 1108,
+  salgadinho_cebolitos: 1000,
   pacoca_carne_sol: 700,
   feijoada: 278,
   feijoada_jaba: 600,

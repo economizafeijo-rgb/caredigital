@@ -192,6 +192,7 @@ const SATFAT_RULES: Rule[] = [
   ],
   [/queijo|requeijao|cream cheese/, 8, "Queijo cremoso"],
   [/linguica|salame|calabresa|mortadela|salsicha/, 9, "Embutido"],
+  [/cheetos|cebolitos|salgadinho de milho|salgadinho/, 4.4, "Salgadinho"],
   [
     /costela|picanha|fraldinha|cupim|acem|carne gorda|carne de porco|pernil|barriga|hamburguer/,
     7,
