@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GlassWater, Wine } from "lucide-react";
 import { HOUR } from "@/lib/body-engine";
 import { ALCOHOL_STAGES, bacSeries, stageAt } from "@/lib/metabolic-curves";
@@ -19,9 +19,8 @@ type Meal = {
   direct?: { kcal?: number };
 };
 
-const W = 640;
-const H = 230;
-const PAD = { l: 40, r: 12, t: 12, b: 28 };
+const H = 132;
+const PAD = { l: 30, r: 8, t: 8, b: 20 };
 
 /** Painel próprio do álcool: gráfico por faixas de efeito, bebidas, previsão de zerar e estágios. */
 export function AlcoholPanel({
@@ -79,21 +78,17 @@ export function AlcoholPanel({
   return (
     <section
       aria-label="Álcool no organismo"
-      className="mt-3 min-w-0 border border-border bg-card p-3"
+      className="mt-3 min-w-0 border border-border bg-card p-2.5"
     >
       <header className="flex items-center gap-2">
-        <span className="grid size-8 place-items-center bg-violet-500/15 text-violet-500">
-          <Wine size={18} aria-hidden />
+        <span className="grid size-6 place-items-center bg-violet-500/15 text-violet-500">
+          <Wine size={14} aria-hidden />
         </span>
-        <div>
-          <h3 className="text-sm font-bold leading-tight">Álcool no organismo</h3>
-          <p className="text-[11px] text-muted-foreground">
-            Do primeiro gole até sair do corpo, com os efeitos de cada faixa.
-          </p>
-        </div>
+        <h3 className="text-sm font-bold leading-tight">Álcool no organismo</h3>
+        <span className="ml-auto text-[10.5px] text-muted-foreground">estimativa</span>
       </header>
       {!data ? (
-        <p className="mt-3 flex items-center gap-2 bg-muted/40 p-3 text-xs text-muted-foreground">
+        <p className="mt-2 flex items-center gap-2 bg-muted/40 p-2.5 text-xs text-muted-foreground">
           <GlassWater size={16} aria-hidden />
           Nenhuma bebida alcoólica registrada. Ao registrar cerveja, vinho, champanhe ou destilado,
           o gráfico e os horários aparecem aqui.
@@ -118,6 +113,20 @@ declare function useDataType(): {
   totalG: number;
 } | null;
 
+/** Largura real do contêiner, para desenhar o gráfico em pixels (sem esticar nem ficar enorme). */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(320);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(220, Math.floor(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w] as const;
+}
+
 function Body({
   data,
   now,
@@ -131,9 +140,11 @@ function Body({
   setHover: (t: number | null) => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
+  const [boxRef, W] = useWidth();
   const { pts, doses, peak, zeroAt, from, to, all, totalG } = data;
   const nowV = [...pts].reverse().find((p) => p.t <= now)?.v ?? 0;
   const cur = stageAt(nowV);
+  const col = cur ? COLOR[cur.tone] : COLOR.ok;
   const top = Math.max(0.7, Math.ceil(peak.v * 1.15 * 10) / 10);
   const x = (t: number) => PAD.l + ((t - from) / (to - from)) * (W - PAD.l - PAD.r);
   const y = (v: number) => H - PAD.b - (Math.min(v, top) / top) * (H - PAD.t - PAD.b);
@@ -145,253 +156,234 @@ function Body({
   const hv = hover ?? now;
   const hp = [...pts].reverse().find((p) => p.t <= hv) ?? pts[0];
   const hs = stageAt(hp.v);
-  const stepH = Math.max(1, Math.round((to - from) / HOUR / 6));
+  const stepH = Math.max(1, Math.ceil((to - from) / HOUR / Math.max(3, Math.floor(W / 70))));
   const ticks: number[] = [];
   for (let t = Math.ceil(from / (stepH * HOUR)) * stepH * HOUR; t <= to; t += stepH * HOUR)
     ticks.push(t);
   const move = (e: React.PointerEvent) => {
     const r = svgRef.current?.getBoundingClientRect();
     if (!r) return;
-    const px = ((e.clientX - r.left) / r.width) * W;
+    const px = e.clientX - r.left;
     setHover(
       Math.min(to, Math.max(from, from + ((px - PAD.l) / (W - PAD.l - PAD.r)) * (to - from))),
     );
   };
-  const drinks = doses.length;
+  const nDoses = doses.length;
 
   return (
     <>
-      <div className="mt-3 flex items-center gap-3">
-        <div className="w-20 shrink-0 sm:w-28">
-          <AlcoholCan level={Math.min(1, nowV / top)} color={cur ? COLOR[cur.tone] : COLOR.ok} />
+      <div className="mt-2 flex items-center gap-3">
+        <div className="w-11 shrink-0">
+          <AlcoholCan level={Math.min(1, nowV / top)} color={col} />
         </div>
-        <div className="min-w-0">
-          <p className="font-display text-2xl font-extrabold tabular-nums leading-none">
-            {nf(nowV, 2)} <span className="text-xs font-semibold text-muted-foreground">g/L</span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-xl font-extrabold tabular-nums leading-none">
+              {nf(nowV, 2)}
+            </span>
+            <span className="text-[11px] text-muted-foreground">g/L agora</span>
+            <span
+              className="px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
+              style={{ background: col }}
+            >
+              {cur ? cur.label : "Sem efeito"}
+            </span>
           </p>
-          <p className="mt-1 text-sm font-bold" style={{ color: cur ? COLOR[cur.tone] : COLOR.ok }}>
-            {cur ? cur.label : "Sem álcool no sangue"}
-          </p>
-          <p className="text-[11px] leading-snug text-muted-foreground">
-            {cur ? cur.symptoms : "Nenhum efeito estimado agora."}
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            {zeroAt
+              ? `Zera por volta das ${hhmm(zeroAt.t)} (em ${nf((zeroAt.t - now) / HOUR, 1)} h)`
+              : nowV >= 0.02
+                ? "Zera além do período previsto"
+                : "Já zerou"}
+            {" · pico "}
+            {nf(peak.v, 2)} às {hhmm(peak.t)}
+            {" · "}
+            {nDoses} {nDoses === 1 ? "dose" : "doses"} ({nf(totalG, 0)} g hoje)
           </p>
         </div>
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-        <Kpi
-          label="Agora"
-          value={`${nf(nowV, 2)} g/L`}
-          sub={cur ? cur.label : "Sem efeito"}
-          color={cur ? COLOR[cur.tone] : COLOR.ok}
-        />
-        <Kpi label="Pico" value={`${nf(peak.v, 2)} g/L`} sub={`às ${hhmm(peak.t)}`} />
-        <Kpi
-          label="Zera por volta de"
-          value={zeroAt ? hhmm(zeroAt.t) : nowV >= 0.02 ? "além do previsto" : "já zerou"}
-          sub={zeroAt ? (zeroAt.t - now > 0 ? `em ${nf((zeroAt.t - now) / HOUR, 1)} h` : "") : ""}
-        />
-        <Kpi
-          label="Álcool puro hoje"
-          value={`${nf(totalG, 0)} g`}
-          sub={`${drinks} ${drinks === 1 ? "dose" : "doses"} · ${nf(totalG / 10, 1)} unid.`}
-        />
-      </dl>
 
-      <p className="mt-3 flex items-baseline justify-between text-xs" aria-live="polite">
-        <span className="font-mono font-bold tabular-nums text-muted-foreground">
-          {hover === null ? "Agora" : hhmm(hover)}
-          {hv > now ? " (projeção)" : ""}
-        </span>
-        <span className="font-semibold" style={{ color: hs ? COLOR[hs.tone] : COLOR.ok }}>
-          {nf(hp.v, 2)} g/L · {hs ? hs.label : "sem efeito"}
-        </span>
-      </p>
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full touch-pan-y select-none"
-        role="img"
-        aria-label="Álcool no sangue ao longo do tempo, por faixa de efeito"
-        onPointerMove={move}
-        onPointerDown={move}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
-      >
-        {ALCOHOL_STAGES.filter((s) => s.from < top).map((s) => {
-          const y1 = y(Math.min(s.to, top));
-          const y0 = y(s.from);
-          return (
-            <g key={s.key}>
+      <div ref={boxRef} className="mt-2 min-w-0">
+        <p className="flex items-baseline justify-between text-[11px]" aria-live="polite">
+          <span className="font-mono font-semibold tabular-nums text-muted-foreground">
+            {hover === null ? "Agora" : hhmm(hover)}
+            {hv > now ? " (previsão)" : ""}
+          </span>
+          <span
+            className="font-semibold tabular-nums"
+            style={{ color: hs ? COLOR[hs.tone] : COLOR.ok }}
+          >
+            {nf(hp.v, 2)} g/L · {hs ? hs.label : "sem efeito"}
+          </span>
+        </p>
+        <svg
+          ref={svgRef}
+          width={W}
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          className="block touch-pan-y select-none"
+          role="img"
+          aria-label="Álcool no sangue ao longo do tempo, por faixa de efeito"
+          onPointerMove={move}
+          onPointerDown={move}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+        >
+          {ALCOHOL_STAGES.filter((st) => st.from < top).map((st) => {
+            const y1 = y(Math.min(st.to, top));
+            const y0 = y(st.from);
+            return (
               <rect
+                key={st.key}
                 x={PAD.l}
                 y={y1}
                 width={W - PAD.l - PAD.r}
                 height={y0 - y1}
-                fill={COLOR[s.tone]}
-                opacity={s.tone === "warn" ? 0.1 : 0.07 + s.from * 0.04}
+                fill={COLOR[st.tone]}
+                opacity={st.tone === "warn" ? 0.09 : 0.05 + st.from * 0.04}
               />
-              {y0 - y1 > 12 && (
-                <text
-                  x={W - PAD.r - 4}
-                  y={y1 + 11}
-                  textAnchor="end"
-                  className="fill-muted-foreground"
-                  fontSize="9.5"
-                >
-                  {s.label}
-                </text>
-              )}
+            );
+          })}
+          {[0, top / 2, top].map((v) => (
+            <g key={v}>
+              <line
+                x1={PAD.l}
+                x2={W - PAD.r}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="currentColor"
+                className="text-border"
+                strokeWidth="0.75"
+              />
+              <text
+                x={PAD.l - 4}
+                y={y(v) + 3}
+                textAnchor="end"
+                fontSize="9"
+                className="fill-muted-foreground"
+              >
+                {nf(v, 1)}
+              </text>
             </g>
-          );
-        })}
-        {[0, top / 2, top].map((v) => (
-          <g key={v}>
-            <line
-              x1={PAD.l}
-              x2={W - PAD.r}
-              y1={y(v)}
-              y2={y(v)}
-              stroke="currentColor"
-              className="text-border"
-            />
+          ))}
+          {top > 0.6 && (
+            <>
+              <line
+                x1={PAD.l}
+                x2={W - PAD.r}
+                y1={y(0.6)}
+                y2={y(0.6)}
+                stroke="#ef4444"
+                strokeDasharray="3 3"
+                strokeWidth="0.75"
+              />
+              <text x={W - PAD.r - 2} y={y(0.6) - 2} textAnchor="end" fontSize="8.5" fill="#ef4444">
+                0,6 g/L limite do crime de trânsito
+              </text>
+            </>
+          )}
+          {ticks.map((t) => (
             <text
-              x={PAD.l - 5}
-              y={y(v) + 3}
-              textAnchor="end"
-              fontSize="9.5"
+              key={t}
+              x={x(t)}
+              y={H - 6}
+              textAnchor="middle"
+              fontSize="9"
               className="fill-muted-foreground"
             >
-              {nf(v, 1)}
+              {hhmm(t)}
             </text>
-          </g>
-        ))}
-        <line
-          x1={PAD.l}
-          x2={W - PAD.r}
-          y1={y(0.6)}
-          y2={y(0.6)}
-          stroke="#ef4444"
-          strokeDasharray="4 3"
-          strokeWidth="1"
-        />
-        <text x={PAD.l + 4} y={y(0.6) - 3} fontSize="9.5" fill="#ef4444">
-          0,6 g/L · crime de trânsito
-        </text>
-        {ticks.map((t) => (
-          <text
-            key={t}
-            x={x(t)}
-            y={H - 10}
-            textAnchor="middle"
-            fontSize="9.5"
-            className="fill-muted-foreground"
-          >
-            {hhmm(t)}
-          </text>
-        ))}
-        <path d={area} fill="#7c3aed" opacity="0.14" />
-        <path
-          d={line(past)}
-          fill="none"
-          stroke="#7c3aed"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d={line(future)}
-          fill="none"
-          stroke="#7c3aed"
-          strokeWidth="2.5"
-          strokeDasharray="5 4"
-        />
-        {doses.map((d) => (
-          <g key={d.id}>
-            <line
-              x1={x(d.t)}
-              x2={x(d.t)}
-              y1={y(0)}
-              y2={y(0) - 14}
-              stroke="#7c3aed"
-              strokeWidth="1.5"
-            />
-            <circle cx={x(d.t)} cy={y(0) - 17} r="4.5" fill="#7c3aed" />
-            <title>{`${hhmm(d.t)} · ${d.label} ${d.ml} ml (${nf(d.g, 1)} g de álcool)`}</title>
-          </g>
-        ))}
-        {now >= from && now <= to && (
-          <line
-            x1={x(now)}
-            x2={x(now)}
-            y1={PAD.t}
-            y2={y(0)}
-            stroke="currentColor"
-            strokeWidth="1"
-            className="text-foreground"
-            opacity="0.5"
+          ))}
+          <path d={area} fill="#7c3aed" opacity="0.12" />
+          <path
+            d={line(past)}
+            fill="none"
+            stroke="#7c3aed"
+            strokeWidth="2"
+            strokeLinejoin="round"
           />
-        )}
-        {hover !== null && (
-          <g>
+          <path
+            d={line(future)}
+            fill="none"
+            stroke="#7c3aed"
+            strokeWidth="2"
+            strokeDasharray="4 3"
+          />
+          {doses.map((d) => (
+            <g key={d.id}>
+              <line
+                x1={x(d.t)}
+                x2={x(d.t)}
+                y1={y(0)}
+                y2={y(0) - 8}
+                stroke="#7c3aed"
+                strokeWidth="1.25"
+              />
+              <circle cx={x(d.t)} cy={y(0) - 10} r="3" fill="#7c3aed" />
+              <title>{`${hhmm(d.t)} · ${d.label} ${d.ml} ml (${nf(d.g, 1)} g de álcool)`}</title>
+            </g>
+          ))}
+          {now >= from && now <= to && (
             <line
-              x1={x(hover)}
-              x2={x(hover)}
+              x1={x(now)}
+              x2={x(now)}
               y1={PAD.t}
               y2={y(0)}
-              stroke="#7c3aed"
+              stroke="currentColor"
               strokeWidth="1"
+              className="text-foreground"
+              opacity="0.45"
             />
-            <circle cx={x(hp.t)} cy={y(hp.v)} r="4" fill="#fff" stroke="#7c3aed" strokeWidth="2" />
-          </g>
-        )}
-      </svg>
-      <p className="text-[10.5px] text-muted-foreground">
-        Círculos = cada bebida · linha cheia = já passou · tracejada = previsão · linha vertical =
-        agora.
-      </p>
-
-      <h4 className="mt-3 text-xs font-bold">Bebidas registradas</h4>
-      <ul className="mt-1 divide-y divide-border border border-border text-xs">
-        {doses.map((d) => (
-          <li key={d.id} className="flex items-baseline justify-between gap-2 px-2 py-1.5">
-            <span className="min-w-0 truncate">
-              <b className="font-mono tabular-nums">{hhmm(d.t)}</b> {d.label}
-            </span>
-            <span className="shrink-0 tabular-nums text-muted-foreground">
-              {d.ml} ml · {nf(d.abv, 1)}% · {nf(d.g, 1)} g
-            </span>
-          </li>
-        ))}
-      </ul>
+          )}
+          {hover !== null && (
+            <g>
+              <line
+                x1={x(hover)}
+                x2={x(hover)}
+                y1={PAD.t}
+                y2={y(0)}
+                stroke="#7c3aed"
+                strokeWidth="1"
+              />
+              <circle
+                cx={x(hp.t)}
+                cy={y(hp.v)}
+                r="3.5"
+                fill="#fff"
+                stroke="#7c3aed"
+                strokeWidth="2"
+              />
+            </g>
+          )}
+        </svg>
+        <p className="text-[10.5px] text-muted-foreground">
+          Círculo = bebida · linha cheia = passado · tracejada = previsão · barra = agora
+        </p>
+      </div>
 
       <AlcoholStages series={all} now={now} />
-      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-        Estimativa pela fórmula de Widmark (peso, sexo, comida no estômago; eliminação ~0,15 g/L por
-        hora). Não é bafômetro e não serve para decidir se pode dirigir: pela Lei Seca, qualquer
-        álcool já é infração. Para cada dose de álcool, beba um copo de água. Se houver sono
-        profundo, vômitos seguidos ou respiração lenta, ligue 192 (SAMU).
+
+      <details className="mt-2 text-[11px] text-muted-foreground">
+        <summary className="cursor-pointer select-none font-medium">
+          Bebidas registradas ({nDoses})
+        </summary>
+        <ul className="mt-1 divide-y divide-border border border-border">
+          {doses.map((d) => (
+            <li key={d.id} className="flex items-baseline justify-between gap-2 px-2 py-1">
+              <span className="min-w-0 truncate">
+                <b className="font-mono tabular-nums text-foreground">{hhmm(d.t)}</b> {d.label}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {d.ml} ml · {nf(d.abv, 1)}% · {nf(d.g, 1)} g
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <p className="mt-2 text-[10.5px] leading-snug text-muted-foreground">
+        Fórmula de Widmark (peso, sexo, comida no estômago; eliminação ~0,15 g/L por hora). Não
+        substitui bafômetro nem serve para decidir se pode dirigir: pela Lei Seca, qualquer álcool é
+        infração. Sono profundo, vômitos seguidos ou respiração lenta: ligue 192 (SAMU).
       </p>
     </>
-  );
-}
-
-function Kpi({
-  label,
-  value,
-  sub,
-  color,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  color?: string;
-}) {
-  return (
-    <div
-      className="bg-muted/50 p-2"
-      style={color ? { borderTop: `3px solid ${color}` } : undefined}
-    >
-      <dt className="text-[10px] text-muted-foreground">{label}</dt>
-      <dd className="font-display text-sm font-extrabold tabular-nums">{value}</dd>
-      {sub && <dd className="text-[10px] text-muted-foreground">{sub}</dd>}
-    </div>
   );
 }

@@ -35,11 +35,13 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
   }, []);
   useEffect(() => {
     let on = true;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("care_patients")
       .select("sex,weight_kg")
       .eq("id", patientId)
       .maybeSingle()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .then((r: any) => {
         if (on && r?.data)
           setWho({ weightKg: Number(r.data.weight_kg) || null, sex: r.data.sex ?? null });
@@ -76,9 +78,12 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
         now={now}
         start={start}
       />
-      <section aria-label="Álcool nos últimos 14 dias" className="border border-border bg-card p-3">
+      <section
+        aria-label="Álcool nos últimos 14 dias"
+        className="border border-border bg-card p-2.5"
+      >
         <h3 className="flex items-center gap-2 text-sm font-bold">
-          <Wine size={16} aria-hidden className="text-violet-500" /> Últimos 14 dias
+          <Wine size={14} aria-hidden className="text-violet-500" /> Últimos 14 dias
         </h3>
         <p className="text-[11px] text-muted-foreground">
           {drinkingDays
@@ -86,29 +91,29 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
             : "Nenhuma bebida alcoólica registrada nos últimos 14 dias."}
         </p>
         <svg
-          viewBox="0 0 320 110"
-          className="mt-2 h-auto w-full"
+          viewBox="0 0 320 64"
+          className="mt-1 block h-auto max-h-20 w-full"
           role="img"
           aria-label="Álcool puro por dia, últimos 14 dias"
         >
           <line
             x1="0"
             x2="320"
-            y1={95 - (LIMIT_G / top) * 85}
-            y2={95 - (LIMIT_G / top) * 85}
+            y1={50 - (LIMIT_G / top) * 44}
+            y2={50 - (LIMIT_G / top) * 44}
             stroke="#ef4444"
             strokeDasharray="4 3"
           />
-          <text x="2" y={95 - (LIMIT_G / top) * 85 - 3} fontSize="8" fill="#ef4444">
+          <text x="2" y={50 - (LIMIT_G / top) * 44 - 3} fontSize="7.5" fill="#ef4444">
             20 g · 2 doses
           </text>
           {days.map((d, i) => {
-            const h = (d.g / top) * 85;
+            const h = (d.g / top) * 44;
             return (
               <g key={d.k}>
                 <rect
                   x={i * 23 + 3}
-                  y={95 - h}
+                  y={50 - h}
                   width="17"
                   height={Math.max(h, 0)}
                   rx="2"
@@ -118,9 +123,9 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
                 </rect>
                 <text
                   x={i * 23 + 11.5}
-                  y="106"
+                  y="61"
                   textAnchor="middle"
-                  fontSize="8"
+                  fontSize="7.5"
                   className="fill-muted-foreground"
                 >
                   {d.k.slice(8)}
@@ -130,16 +135,16 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
           })}
         </svg>
       </section>
-      <section className="border border-border bg-card p-3" aria-label="Dicas sobre álcool">
-        <h3 className="flex items-center gap-2 text-sm font-bold">
-          <Info size={16} aria-hidden /> Para beber com mais segurança
-        </h3>
+      <details className="border border-border bg-card p-2.5" aria-label="Dicas sobre álcool">
+        <summary className="flex cursor-pointer select-none items-center gap-2 text-sm font-bold">
+          <Info size={14} aria-hidden /> Para beber com mais segurança
+        </summary>
         <ul className="mt-1.5 grid gap-1.5 text-xs text-muted-foreground">
           {TIPS.map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
-      </section>
+      </details>
     </div>
   );
 }

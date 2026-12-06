@@ -16,7 +16,7 @@ export function AlcoholCan({ level, color }: { level: number; color: string }) {
   return (
     <svg
       viewBox="40 80 340 500"
-      className="alc-can h-auto w-full max-w-[150px]"
+      className="alc-can block h-auto w-full"
       role="img"
       aria-label={`Lata de cerveja com medidor de álcool no sangue em ${Math.round(lv * 100)}% da escala`}
     >

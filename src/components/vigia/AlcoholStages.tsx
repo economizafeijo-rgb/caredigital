@@ -3,14 +3,9 @@ import { stageAt, stageWindows } from "@/lib/metabolic-curves";
 const TZ = "America/Rio_Branco";
 const hhmm = (t: number) =>
   new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(t);
+const TONE = { ok: "#10b981", warn: "#f59e0b", danger: "#ef4444" } as const;
 
-const TONE = {
-  ok: "#10b981",
-  warn: "#f59e0b",
-  danger: "#ef4444",
-} as const;
-
-/** Estágios do efeito do álcool com o horário estimado de cada um (começa, termina, agora). */
+/** Estágios do álcool em linhas compactas: horário de entrada e saída; sintomas no estágio atual e ao abrir. */
 export function AlcoholStages({
   series,
   now,
@@ -22,15 +17,12 @@ export function AlcoholStages({
   if (!wins.length) return null;
   const nowV = [...series].reverse().find((p) => p.t <= now)?.v ?? 0;
   const current = stageAt(nowV);
-  const end = series.find((p) => p.t >= now && p.v < 0.02);
   return (
-    <section aria-label="Estágios do efeito do álcool" className="mt-3">
-      <h4 className="text-xs font-bold">Efeito no organismo, por estágio</h4>
-      <p className="text-[11px] text-muted-foreground">
-        {current ? `Agora: ${current.label.toLowerCase()}.` : "Agora: sem efeito estimado."}{" "}
-        {end ? `Volta a zero por volta das ${hhmm(end.t)}.` : ""}
-      </p>
-      <ol className="mt-1.5 grid gap-1.5">
+    <section aria-label="Estágios do efeito do álcool" className="mt-2.5">
+      <h4 className="mb-1 text-[11px] font-semibold text-muted-foreground">
+        Estágios e horários estimados
+      </h4>
+      <ol className="divide-y divide-border border border-border text-xs">
         {wins.map((w) => {
           const here = current?.key === w.key;
           const past = w.leave !== null && w.leave < now && !w.openEnded;
@@ -39,33 +31,43 @@ export function AlcoholStages({
             <li
               key={w.key}
               aria-current={here ? "step" : undefined}
-              className={`border p-2 ${here ? "border-foreground bg-muted/60" : "border-border"} ${past ? "opacity-60" : ""}`}
-              style={{ borderLeft: `4px solid ${TONE[w.tone]}` }}
+              className={`px-2 py-1.5 ${here ? "bg-muted/70" : ""} ${past ? "opacity-55" : ""}`}
             >
-              <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs font-bold">
-                <span>
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: TONE[w.tone] }}
+                />
+                <span className={`min-w-0 flex-1 truncate ${here ? "font-bold" : "font-medium"}`}>
                   {w.label}
-                  {here ? " · agora" : ""}
+                  {here ? " · agora" : future ? " · previsto" : ""}
                 </span>
-                <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {hhmm(w.enter!)} às {hhmm(w.leave!)}
-                  {future ? " (previsto)" : ""}
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {hhmm(w.enter!)}–{hhmm(w.leave!)}
                 </span>
-              </p>
-              <p className="text-[11px] leading-snug text-muted-foreground">
-                {w.symptoms}{" "}
-                <span className="tabular-nums">
-                  ({String(w.from).replace(".", ",")}
-                  {Number.isFinite(w.to) ? `–${String(w.to).replace(".", ",")}` : "+"} g/L)
-                </span>
-              </p>
+              </div>
+              {here && (
+                <p className="mt-0.5 pl-4 text-[11px] leading-snug text-muted-foreground">
+                  {w.symptoms}
+                </p>
+              )}
             </li>
           );
         })}
       </ol>
-      <p className="mt-1 text-[10.5px] text-muted-foreground">
-        Estimativa. Tolerância, peso, comida e remédios mudam muito os sintomas e os horários.
-      </p>
+      <details className="mt-1 text-[11px] text-muted-foreground">
+        <summary className="cursor-pointer select-none font-medium">
+          Sintomas de cada estágio
+        </summary>
+        <ul className="mt-1 grid gap-1">
+          {wins.map((w) => (
+            <li key={w.key}>
+              <b className="text-foreground">{w.label}:</b> {w.symptoms}
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   );
 }
