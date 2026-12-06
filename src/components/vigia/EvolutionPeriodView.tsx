@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  Wine,
   Activity,
   Coffee,
   Milk,
@@ -63,6 +64,7 @@ type Tab =
   | "miccao"
   | "cafeina"
   | "lactose"
+  | "alcool"
   | "atividade"
   | "peso";
 const TABS: { key: Tab; label: string }[] = [
@@ -75,6 +77,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "miccao", label: "Micção" },
   { key: "cafeina", label: "Cafeína" },
   { key: "lactose", label: "Lactose" },
+  { key: "alcool", label: "Álcool" },
   { key: "atividade", label: "Atividade" },
   { key: "peso", label: "Peso" },
 ];
@@ -127,6 +130,7 @@ const SERIES: Record<Tab, Series> = {
   miccao: { name: "Idas ao banheiro", unit: "idas", digits: 1, color: "#38bdf8" },
   cafeina: { name: "Cafeína", unit: "mg", digits: 0, color: "#d97706" },
   lactose: { name: "Lactose ingerida", unit: "g", digits: 1, color: "#ec4899" },
+  alcool: { name: "Álcool puro", unit: "g", digits: 0, color: "#7c3aed" },
   atividade: { name: "Atividade física", unit: "min", digits: 0, color: "#10b981" },
   peso: { name: "Peso", unit: "kg", digits: 1, color: "#c026d3", line: true },
 };
@@ -187,6 +191,11 @@ function dayRows(days: DayMetrics[], tab: Tab, targets: Targets): Row[] {
       }
       case "lactose":
         return { ...base, value: d.extras?.lactoseG || null, target: 18 };
+      case "alcool": {
+        const g = d.extras?.alcoholG || null;
+        // Limite de baixo risco da OMS/Ministério da Saúde: até 2 doses (20 g) por dia.
+        return { ...base, value: g, target: 20, color: g && g > 20 ? "#ef4444" : base.color };
+      }
       case "atividade":
         return { ...base, value: d.activityMinutes || null, target: 30 };
       case "peso":
@@ -226,6 +235,8 @@ function monthRows(days: DayMetrics[], tab: Tab, targets: Targets, year: number)
         return { ...base, value: s.avgCaffeineMg, target: 400 };
       case "lactose":
         return { ...base, value: s.avgLactoseG, target: 18 };
+      case "alcool":
+        return { ...base, value: s.avgAlcoholG, target: 20 };
       case "atividade":
         return { ...base, value: s.activityMinutes || null, target: null };
       case "peso":
@@ -507,6 +518,7 @@ const unitFor = (tab: Tab, yearly: boolean) => {
     cafeina: "mg/dia",
     atividade: "min no mês",
     lactose: "g/dia",
+    alcool: "g/dia",
   };
   return map[tab] ?? SERIES[tab].unit;
 };
@@ -913,6 +925,17 @@ function Kpis({ days }: { days: DayMetrics[] }) {
         tone="bg-pink-500/15 text-pink-600"
         value={s.avgLactoseG ? `${nf(s.avgLactoseG)} g` : "—"}
         note={`bebidas e refeições com leite · ${s.lactoseTotal} ${s.lactoseTotal === 1 ? "sintoma" : "sintomas"}`}
+      />
+      <Kpi
+        icon={Wine}
+        label="Álcool por dia"
+        tone="bg-violet-500/15 text-violet-600"
+        value={s.avgAlcoholG ? `${nf(s.avgAlcoholG)} g` : "—"}
+        note={
+          s.alcoholDays
+            ? `${s.alcoholDays} ${s.alcoholDays === 1 ? "dia" : "dias"} com bebida · ${s.alcoholDoses} ${s.alcoholDoses === 1 ? "dose" : "doses"}`
+            : "nenhuma bebida alcoólica registrada"
+        }
       />
       <Kpi
         icon={Activity}
