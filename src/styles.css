@@ -4955,3 +4955,73 @@ main {
 
 /* Modo demonstração: o que leva para fora do app fica apagado e sem clique. */
 [data-demo-off] { opacity: .35 !important; pointer-events: none !important; cursor: not-allowed !important; }
+
+/* Registro de água: ondas, bolhas e controle deslizante */
+@keyframes nv-wave-x {
+  to {
+    transform: translateX(-50px);
+  }
+}
+@keyframes nv-bubble-up {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-34px);
+    opacity: 0;
+  }
+}
+.nv-wave {
+  animation: nv-wave-x 2.8s linear infinite;
+}
+.nv-wave-slow {
+  animation-duration: 4.4s;
+  animation-direction: reverse;
+}
+.nv-bubble {
+  animation: nv-bubble-up 3.2s ease-in infinite;
+}
+.nv-bubble-b {
+  animation-delay: 1.1s;
+}
+.nv-bubble-c {
+  animation-delay: 2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-wave,
+  .nv-bubble {
+    animation: none;
+  }
+}
+.nv-water-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: linear-gradient(90deg, #0ea5e9, #22d3ee);
+  border-radius: 999px;
+  outline: none;
+  opacity: 0.9;
+}
+.nv-water-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #0ea5e9;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  cursor: grab;
+}
+.nv-water-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #0ea5e9;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  cursor: grab;
+}
