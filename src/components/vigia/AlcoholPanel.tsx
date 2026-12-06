@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { GlassWater, Wine } from "lucide-react";
 import { HOUR } from "@/lib/body-engine";
 import { ALCOHOL_STAGES, bacSeries, stageAt } from "@/lib/metabolic-curves";
+import { AlcoholFigure } from "./AlcoholFigure";
 import { AlcoholStages } from "./AlcoholStages";
 import type { AlcoholRecord } from "./useIntakeRecords";
 
@@ -160,7 +161,23 @@ function Body({
 
   return (
     <>
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+      <div className="mt-3 flex items-center gap-3">
+        <div className="w-20 shrink-0 sm:w-28">
+          <AlcoholFigure level={Math.min(1, nowV / top)} color={cur ? COLOR[cur.tone] : COLOR.ok} />
+        </div>
+        <div className="min-w-0">
+          <p className="font-display text-2xl font-extrabold tabular-nums leading-none">
+            {nf(nowV, 2)} <span className="text-xs font-semibold text-muted-foreground">g/L</span>
+          </p>
+          <p className="mt-1 text-sm font-bold" style={{ color: cur ? COLOR[cur.tone] : COLOR.ok }}>
+            {cur ? cur.label : "Sem álcool no sangue"}
+          </p>
+          <p className="text-[11px] leading-snug text-muted-foreground">
+            {cur ? cur.symptoms : "Nenhum efeito estimado agora."}
+          </p>
+        </div>
+      </div>
+      <dl className="mt-2 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         <Kpi
           label="Agora"
           value={`${nf(nowV, 2)} g/L`}
