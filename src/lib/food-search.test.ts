@@ -68,6 +68,10 @@ describe("bolacha e biscoito", () => {
     const { parseFoodText } = await import("./food-parser");
     expect(parseFoodText("bolacha")[0].id).toBe("biscoito_salgado");
     expect(parseFoodText("cream cracker")[0].id).toBe("biscoito_salgado");
+    // Produto de marca com rótulo: Miragina Água e Sal (arroz/macarrão Miragina não entram aqui).
+    expect(parseFoodText("bolacha miragina")[0].id).toBe("bolacha_miragina_agua_sal");
+    expect(parseFoodText("biscoito miragina água e sal")[0].id).toBe("bolacha_miragina_agua_sal");
+    expect(parseFoodText("10 bolachas miragina")[0].id).toBe("bolacha_miragina_agua_sal");
     expect(parseFoodText("bolacha doce")[0].id).toBe("biscoito_doce");
     expect(parseFoodText("biscoito maisena")[0].id).toBe("biscoito_doce");
     expect(parseFoodText("bolacha recheada")[0].id).toBe("biscoito_recheado");

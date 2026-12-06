@@ -5,6 +5,12 @@
 export type CookInfo = { kind: string; benefit: string; prep: string };
 
 export const cookInfo: Record<string, CookInfo> = {
+  bolacha_miragina_agua_sal: {
+    kind: "Bolacha salgada tipo água e sal (Miragina, 330 g)",
+    benefit:
+      "Cada porção de 30 g (10 bolachas) tem 123 kcal, 21 g de carboidratos, 3,6 g de proteína, 2,7 g de gordura e 61 mg de sódio, com ferro da farinha enriquecida (rótulo Miragina). Tem menos sódio que o cream cracker comum. Contém glúten; não contém lactose.",
+    prep: "Pronta para comer. O pacote rende 11 porções de 10 bolachas; depois de aberto, feche bem para não amolecer.",
+  },
   nescau_leite_pronto: {
     kind: "Achocolatado em pó com leite",
     benefit:

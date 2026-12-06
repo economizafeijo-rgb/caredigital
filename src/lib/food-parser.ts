@@ -52,6 +52,8 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   leite_po_integral: [8, 250, 890, 0.5, 1100],
   ninho_integral_preparado: [9.5, 100, 191, 1.4, 0],
   nescau_leite_pronto: [9.2, 100, 318, 1.3, 0],
+  // Rótulo: só o ferro é informado (0,7 mg em 30 g).
+  bolacha_miragina_agua_sal: [0, 0, 0, 2.3, 0],
   leite_po_desnatado: [5, 0, 1360, 0.9, 1700],
   cereal_com_leite: [3, 100, 95, 1.5, 130],
   pasta_amendoim: [0, 0, 45, 1.9, 560],
@@ -640,6 +642,10 @@ const aliases: Array<[RegExp, string]> = [
   ],
   [/(biscoito|bolacha)s? (doce|(de )?mai[sz]ena|de leite|maria)/, "biscoito_doce"],
   [
+    /(bolacha|biscoito)s? (de )?miragina|miragina (bolacha|biscoito|[aá]gua e sal)|[aá]gua e sal miragina/,
+    "bolacha_miragina_agua_sal",
+  ],
+  [
     /cream cracker|biscoito salgado|bolacha salgada|[aá]gua e sal|biscoito|bolacha/,
     "biscoito_salgado",
   ],
@@ -860,6 +866,8 @@ const defaultPortion: Record<string, number> = {
   bolo_simples: 60,
   bolo_trigo: 60,
   biscoito_salgado: 30,
+  // Porção do rótulo: 30 g = 10 bolachas.
+  bolacha_miragina_agua_sal: 30,
   biscoito_doce: 30,
   biscoito_recheado: 36,
   macarrao: 150,

@@ -238,6 +238,7 @@ const swaps: Record<string, string[]> = {
   acai_acucar: ["acai"],
   bolo_simples: ["banana_prata", "mingau_aveia_leite"],
   biscoito_salgado: ["tapioca", "pao_integral"],
+  bolacha_miragina_agua_sal: ["tapioca", "pao_integral"],
   pao_frances: ["pao_integral", "cuscuz"],
   margarina: ["azeite"],
   refrigerante_zero: ["agua_coco", "suco_maracuja"],
