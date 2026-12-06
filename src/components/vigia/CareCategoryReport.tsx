@@ -321,9 +321,7 @@ export function CareCategoryReport({
   const dailyConsumed = goalForToday ? Number(goalForToday.consumed_ml ?? 0) : null;
   const dailyTarget = goalForToday ? Number(goalForToday.target_ml ?? 0) : null;
   const dailyPercent =
-    dailyTarget && dailyConsumed !== null
-      ? Math.min(100, Math.round((dailyConsumed / dailyTarget) * 100))
-      : 0;
+    dailyTarget && dailyConsumed !== null ? Math.round((dailyConsumed / dailyTarget) * 100) : 0;
   const openEventDetails = async (event: Event) => {
     setSelectedEvent(event);
     setSelectedTaskDetails(null);
@@ -566,6 +564,7 @@ export function CareCategoryReport({
                   {dailyTarget !== null && (
                     <span className="text-sm text-foreground">
                       de {dailyTarget.toLocaleString("pt-BR")} ml · {dailyPercent}%
+                      {dailyPercent > 100 ? ` (+${dailyPercent - 100}% acima da meta)` : ""}
                     </span>
                   )}
                 </div>
@@ -574,14 +573,14 @@ export function CareCategoryReport({
                     <div
                       role="progressbar"
                       aria-label="Meta de hidratação"
-                      aria-valuenow={dailyPercent}
+                      aria-valuenow={Math.min(100, dailyPercent)}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
                     >
                       <div
                         className="h-full rounded-full bg-primary"
-                        style={{ width: dailyPercent + "%" }}
+                        style={{ width: Math.min(100, dailyPercent) + "%" }}
                       />
                     </div>
                     <p className="mt-1.5 text-[11px] text-primary sm:text-xs">
@@ -928,7 +927,8 @@ export function CareCategoryReport({
                                     className="mt-1 block w-full rounded-lg border border-border bg-muted p-3 text-sm text-foreground"
                                   />
                                 ) : (
-                                  <input autoComplete="off"
+                                  <input
+                                    autoComplete="off"
                                     value={editDescription}
                                     maxLength={100}
                                     onChange={(e) => setEditDescription(e.target.value)}
@@ -940,7 +940,8 @@ export function CareCategoryReport({
                             {selectedEvent.entryType !== "meal" && (
                               <label className="block text-xs font-semibold">
                                 Quantidade (ml)
-                                <input autoComplete="off"
+                                <input
+                                  autoComplete="off"
                                   type="number"
                                   min={10}
                                   max={1500}
@@ -953,7 +954,8 @@ export function CareCategoryReport({
                             )}
                             <label className="block text-xs font-semibold">
                               Data e hora do consumo · Acre
-                              <input autoComplete="off"
+                              <input
+                                autoComplete="off"
                                 type="datetime-local"
                                 value={editAt}
                                 onChange={(e) => setEditAt(e.target.value)}

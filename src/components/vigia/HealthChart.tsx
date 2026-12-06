@@ -280,7 +280,7 @@ export function HealthChart({
       <div ref={boxRef} className="w-full">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full touch-pan-y select-none outline-none"
+          className={`block w-full touch-pan-y select-none outline-none ${details ? "cursor-pointer" : ""}`}
           role="img"
           tabIndex={0}
           aria-label={`${title ?? "Gráfico"}. Use as setas para navegar pelos intervalos.`}

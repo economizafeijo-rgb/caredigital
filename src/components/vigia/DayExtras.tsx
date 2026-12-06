@@ -41,6 +41,8 @@ type Week = {
   symptoms: number[];
   /** Álcool puro (g) por dia. */
   alcohol: number[];
+  /** Cerveja (ml) por dia, para contar em latas. */
+  beerMl?: number[];
 };
 
 /** Últimos 7 dias de sono, micção, cafeína e lactose (hoje é o último). */
@@ -142,6 +144,11 @@ export function useExtrasWeek(patientId: string, ownerId: string, revision: numb
           (v) => Math.round(v * 10) / 10,
         ),
         alcohol: sum(intake.alcohol.map((r) => ({ at: r.at, v: r.g }))).map(Math.round),
+        beerMl: sum(
+          intake.alcohol
+            .filter((r) => /cerveja/i.test(r.label))
+            .map((r) => ({ at: r.at, v: Number(r.ml) || 0 })),
+        ),
       },
     };
   }, [base, intake.caffeine, intake.lactose, intake.alcohol]);
@@ -313,6 +320,8 @@ export function DayExtras({
   const lac = w?.lactose[6] ?? 0;
   const sym = w?.symptoms[6] ?? 0;
   const alc = w?.alcohol?.[6] ?? 0;
+  // Como no painel do Álcool: cerveja contada em latas de 350 ml, não em "doses" de 10 g.
+  const cans = Math.round(((w?.beerMl?.[6] ?? 0) / 350) * 2) / 2;
   const tiles: Tile[] = [
     {
       key: "miccao",
@@ -365,7 +374,10 @@ export function DayExtras({
       color: "#a78bfa",
       days: w?.alcohol ?? [],
       value: `${alc} g`,
-      sub: `hoje · ${nfl(alc / 10)} ${alc / 10 === 1 ? "dose" : "doses"} · limite 2`,
+      sub:
+        cans > 0
+          ? `hoje · ${nfl(cans)} ${cans > 1 ? "latas" : "lata"} de cerveja · limite 20 g`
+          : `hoje · limite 20 g (2 doses)`,
       pct: Math.min(100, Math.round((alc / 20) * 100)),
       alert: alc > 20,
       fmt: (v) => `${v} g`,
@@ -398,7 +410,12 @@ export function DayExtras({
             type="button"
             onClick={() => onOpen(t.key)}
             aria-label={`${t.label}: abrir detalhes`}
-            className={`group relative flex min-w-0 flex-col gap-2 overflow-hidden p-4 text-left transition-colors hover:bg-white/[.05] ${i % 2 === 0 ? "border-r border-white/10" : "xl:border-r xl:border-white/10"} ${i > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} last:border-r-0`}
+            className={`group relative flex min-w-0 flex-col gap-2 overflow-hidden p-4 text-left transition-colors hover:bg-white/[.05] ${i % 2 === 0 ? "border-r border-white/10" : "xl:border-r xl:border-white/10"} ${i > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} last:border-r-0 ${
+              // Número ímpar de cartões: o último ocupa as duas colunas (sem buraco vazio ao lado).
+              tiles.length % 2 === 1 && i === tiles.length - 1
+                ? "max-xl:col-span-2 max-xl:border-r-0"
+                : ""
+            }`}
           >
             {t.photo && <CellPhoto src={t.photo} position={t.photoPos} />}
             <span className="relative flex items-center gap-2 text-xs font-semibold text-slate-300">
@@ -426,7 +443,9 @@ export function DayExtras({
                     style={{ width: `${t.pct}%`, background: t.alert ? "#ef4444" : t.color }}
                   />
                 </span>
-                <span className="w-9 text-right text-[11px] font-bold tabular-nums">{t.pct}%</span>
+                <span className="w-10 shrink-0 whitespace-nowrap text-right text-[11px] font-bold tabular-nums">
+                  {t.pct}%
+                </span>
               </span>
             )}
             <span className="relative text-[11px] text-slate-400">{t.sub}</span>

@@ -21,10 +21,12 @@ export type AlcoholDose = { t: number; g: number; withFood?: boolean };
 /**
  * Com comida no estômago o álcool passa mais devagar e parte é metabolizada antes do sangue:
  * pico de BAC cerca de metade do jejum (Jones et al., Br J Clin Pharmacol 1997: 13–18 vs 31 mg/dl)
- * e eliminação 1–2 h mais cedo. Modelo: absorção 2,5× mais lenta e 60% do etanol chegando ao sangue.
+ * e eliminação 1–2 h mais cedo. Modelo calibrado para o pico com comida ficar em ~50–55% do jejum:
+ * absorção 1,5/h (jejum 2,5/h) e 80% do etanol chegando ao sangue. (Antes 1,0/h e 60% davam só
+ * ~20% do jejum: 3 latas com refeição apareciam como quase nada.)
  */
-const FED_KA = 1.0;
-const FED_BIOAVAILABILITY = 0.6;
+const FED_KA = 1.5;
+const FED_BIOAVAILABILITY = 0.8;
 export const WIDMARK_R = { m: 0.68, f: 0.55, x: 0.6 } as const;
 export const ELIMINATION_G_L_H = 0.15;
 const ABSORPTION_KA = 2.5; // 1/h → pico entre 30 e 60 minutos em jejum

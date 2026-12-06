@@ -23,6 +23,92 @@ const H = 132;
 const PAD = { l: 30, r: 8, t: 8, b: 20 };
 
 /** Painel próprio do álcool: gráfico por faixas de efeito, bebidas, previsão de zerar e estágios. */
+type DoseLike = { t: number; label: string; ml: number; g: number };
+
+/** Doses da "noite": a sequência contínua que termina na última bebida (intervalos de até 4 h), mesmo passando da meia-noite. */
+function nightSession<T extends DoseLike>(doses: T[], now: number): T[] {
+  if (!doses.length) return [];
+  const last = doses[doses.length - 1];
+  if (now - last.t > 12 * HOUR) return [];
+  let i = doses.length - 1;
+  while (i > 0 && doses[i].t - doses[i - 1].t <= 4 * HOUR) i--;
+  return doses.slice(i);
+}
+
+/** Recipiente de cada tipo de bebida, para contar latas, taças e doses pelo volume. */
+const VESSEL: Array<[RegExp, number, string, string]> = [
+  [/cerveja/i, 350, "lata", "latas"],
+  [/vinho|espumante/i, 150, "taça", "taças"],
+  [/destilado/i, 50, "dose", "doses"],
+  [/caipirinha|drink|coquetel/i, 250, "copo", "copos"],
+];
+const fmtUnits = (v: number) => nf(Math.round(v * 2) / 2, 1);
+
+/** "3 latas de cerveja · 1 taça de vinho": conta pelo volume (2 latas num registro = 2 latas). */
+function drinksText(list: DoseLike[]) {
+  const by = new Map<string, { n: number; one: string; many: string; type: string }>();
+  for (const d of list) {
+    const v = VESSEL.find(([re]) => re.test(d.label));
+    const ml = Number(d.ml) || 0;
+    // Long neck (330 ml) também conta como uma unidade de cerveja.
+    const size = v ? (v[1] === 350 && ml > 0 && ml % 330 === 0 && ml % 350 !== 0 ? 330 : v[1]) : 0;
+    const n = v && ml > 0 ? ml / size : 1;
+    const key = v ? `${v[2]}|${d.label}` : d.label;
+    const cur = by.get(key) ?? {
+      n: 0,
+      one: v?.[2] ?? "bebida",
+      many: v?.[3] ?? "bebidas",
+      type: d.label.toLowerCase(),
+    };
+    cur.n += n;
+    by.set(key, cur);
+  }
+  return [...by.values()]
+    .map((x) => `${fmtUnits(x.n)} ${Math.round(x.n * 2) / 2 > 1 ? x.many : x.one} de ${x.type}`)
+    .join(" · ");
+}
+
+/** Bloco "quanto foi ingerido": cerveja em ml e latas, outras bebidas e álcool puro. */
+function IntakeTotal({ title, sub, list }: { title: string; sub: string; list: DoseLike[] }) {
+  const byType = new Map<string, number>();
+  for (const d of list) byType.set(d.label, (byType.get(d.label) ?? 0) + (Number(d.ml) || 0));
+  const beerMl = [...byType].filter(([k]) => /cerveja/i.test(k)).reduce((s, [, v]) => s + v, 0);
+  const totalMl = [...byType.values()].reduce((s, v) => s + v, 0);
+  const g = list.reduce((s, d) => s + d.g, 0);
+  return (
+    <div className="min-w-0 p-2">
+      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {title} <span className="font-normal normal-case tracking-normal">· {sub}</span>
+      </p>
+      {list.length === 0 ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">Nada registrado.</p>
+      ) : (
+        <>
+          <p className="mt-0.5 font-display text-lg font-extrabold leading-tight tabular-nums">
+            {nf(totalMl, 0)} ml
+          </p>
+          {beerMl > 0 && (
+            <p className="text-[11px] font-semibold tabular-nums">
+              {drinksText(list.filter((d) => /cerveja/i.test(d.label)))} ({nf(beerMl, 0)} ml)
+            </p>
+          )}
+          {[...byType]
+            .filter(([k]) => !/cerveja/i.test(k))
+            .map(([k, v]) => (
+              <p key={k} className="text-[11px] tabular-nums text-muted-foreground">
+                {drinksText(list.filter((d) => d.label === k))} ({nf(v, 0)} ml)
+              </p>
+            ))}
+          <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+            {nf(g, 0)} g de álcool puro · {list.length}{" "}
+            {list.length === 1 ? "registro" : "registros"}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AlcoholPanel({
   entries,
   alcohol,
@@ -72,7 +158,19 @@ export function AlcoholPanel({
     const pts = all.filter((p) => p.t <= Math.max(t1, now + HOUR));
     const peak = pts.reduce((m, p) => (p.v > m.v ? p : m), pts[0]);
     const totalG = doses.filter((d) => d.t >= start).reduce((s, d) => s + d.g, 0);
-    return { doses, pts, peak, zeroAt, from: pts[0].t, to: pts[pts.length - 1].t, all, totalG };
+    // O volume das bebidas alcoólicas também entra nos líquidos do dia (Hidratação).
+    const totalMl = doses.filter((d) => d.t >= start).reduce((s, d) => s + (Number(d.ml) || 0), 0);
+    return {
+      doses,
+      pts,
+      peak,
+      zeroAt,
+      from: pts[0].t,
+      to: pts[pts.length - 1].t,
+      all,
+      totalG,
+      totalMl,
+    };
   }, [alcohol, entries, weightKg, sex, now, start]);
 
   return (
@@ -94,7 +192,7 @@ export function AlcoholPanel({
           o gráfico e os horários aparecem aqui.
         </p>
       ) : (
-        <Body data={data} now={now} hover={hover} setHover={setHover} svgRef={ref} />
+        <Body data={data} now={now} start={start} hover={hover} setHover={setHover} svgRef={ref} />
       )}
     </section>
   );
@@ -111,6 +209,7 @@ declare function useDataType(): {
   to: number;
   all: { t: number; v: number }[];
   totalG: number;
+  totalMl: number;
 } | null;
 
 /** Largura real do contêiner, para desenhar o gráfico em pixels (sem esticar nem ficar enorme). */
@@ -130,18 +229,20 @@ function useWidth() {
 function Body({
   data,
   now,
+  start,
   hover,
   setHover,
   svgRef,
 }: {
   data: Data;
   now: number;
+  start: number;
   hover: number | null;
   setHover: (t: number | null) => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const [boxRef, W] = useWidth();
-  const { pts, doses, peak, zeroAt, from, to, all, totalG } = data;
+  const { pts, doses, peak, zeroAt, from, to, all, totalG, totalMl } = data;
   const nowV = [...pts].reverse().find((p) => p.t <= now)?.v ?? 0;
   const cur = stageAt(nowV);
   const col = cur ? COLOR[cur.tone] : COLOR.ok;
@@ -169,56 +270,68 @@ function Body({
     );
   };
   const nDoses = doses.length;
+  const peakStage = stageAt(peak.v);
 
   return (
     <>
-      <div
-        className="mt-2 grid grid-cols-[1fr_auto] items-stretch gap-3 border border-border p-3"
-        style={{ background: `linear-gradient(135deg, ${col}1f, transparent 70%)` }}
-      >
-        <div className="flex min-w-0 flex-col justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-medium text-muted-foreground">Álcool no sangue agora</p>
-            <p className="flex items-baseline gap-1.5">
-              <span className="font-display text-4xl font-extrabold tabular-nums leading-none">
-                {nf(nowV, 2)}
-              </span>
-              <span className="text-xs text-muted-foreground">g/L</span>
-            </p>
+      <div className="mt-2 flex items-center gap-3">
+        <div className="w-11 shrink-0">
+          <AlcoholCan level={Math.min(1, nowV / top)} color={col} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-xl font-extrabold tabular-nums leading-none">
+              {nf(nowV, 2)}
+            </span>
+            <span className="text-[11px] text-muted-foreground">g/L agora</span>
             <span
-              className="mt-1.5 inline-block px-2 py-0.5 text-xs font-bold leading-none text-white"
+              className="px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
               style={{ background: col }}
             >
               {cur ? cur.label : "Sem efeito"}
             </span>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-            <div>
-              <dt className="text-muted-foreground">Zera às</dt>
-              <dd className="font-semibold tabular-nums">
-                {zeroAt ? hhmm(zeroAt.t) : nowV >= 0.02 ? "depois" : "já zerou"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Pico</dt>
-              <dd className="font-semibold tabular-nums">
-                {nf(peak.v, 2)} às {hhmm(peak.t)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Doses</dt>
-              <dd className="font-semibold tabular-nums">{nDoses}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Álcool hoje</dt>
-              <dd className="font-semibold tabular-nums">{nf(totalG, 0)} g</dd>
-            </div>
-          </dl>
-        </div>
-        <div className="w-28 self-center sm:w-32">
-          <AlcoholCan level={Math.min(1, nowV / top)} color={col} />
+            {/* O álcool leva 30–60 min para chegar ao sangue: mostra para onde está indo. */}
+            {peakStage && peak.t > now && peakStage.key !== cur?.key && (
+              <span className="text-[11px] font-semibold" style={{ color: COLOR[peakStage.tone] }}>
+                → {peakStage.label} por volta das {hhmm(peak.t)}
+              </span>
+            )}
+          </p>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            {zeroAt
+              ? `Zera por volta das ${hhmm(zeroAt.t)} (em ${nf((zeroAt.t - now) / HOUR, 1)} h)`
+              : nowV >= 0.02
+                ? "Zera além do período previsto"
+                : "Já zerou"}
+            {" · pico "}
+            {nf(peak.v, 2)} às {hhmm(peak.t)}
+            {" · hoje: "}
+            {drinksText(doses.filter((d) => d.t >= start)) || "nada"} ({nf(totalG, 0)} g de álcool)
+            {totalMl > 0 && ` · ${nf(totalMl, 0)} ml somados aos líquidos do dia`}
+          </p>
         </div>
       </div>
+
+      {(() => {
+        const today = doses.filter((d) => d.t >= start);
+        const night = nightSession(doses, now);
+        const sameSet = night.length === today.length && night.every((d) => d.t >= start);
+        return (
+          <div
+            aria-label="Total ingerido"
+            className={`mt-2 grid divide-border border border-border ${sameSet || !night.length ? "" : "grid-cols-2 divide-x"}`}
+          >
+            <IntakeTotal
+              title={sameSet ? "Total ingerido hoje" : "Hoje"}
+              sub="desde 00:00"
+              list={today}
+            />
+            {!sameSet && night.length > 0 && (
+              <IntakeTotal title="Esta noite" sub={`desde ${hhmm(night[0].t)}`} list={night} />
+            )}
+          </div>
+        );
+      })()}
 
       <div ref={boxRef} className="mt-2 min-w-0">
         <p className="flex items-baseline justify-between text-[11px]" aria-live="polite">
