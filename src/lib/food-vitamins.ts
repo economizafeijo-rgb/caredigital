@@ -194,7 +194,7 @@ const extra = new Map<string, NutrientKey[]>([
   ...G("acai acai_acucar", ["E"]),
   ...G("cereal_milho", ["ferro", "B1", "B2", "B3"]),
   ...G(
-    "pao_frances pao_integral pao_forma_visconti_36_integral pao_forma_bauducco_fermentacao_natural pao_massa_fina macarrao macarronada biscoito_salgado misto_quente sanduiche_natural cuscuz milho_cozido",
+    "pao_frances pao_integral pao_forma_visconti_36_integral pao_forma_bauducco_fermentacao_natural pao_massa_fina macarrao macarronada biscoito_salgado bolacha_miragina_agua_sal misto_quente sanduiche_natural cuscuz milho_cozido",
     ["B1", "B9", "ferro"],
   ),
   ...G(
