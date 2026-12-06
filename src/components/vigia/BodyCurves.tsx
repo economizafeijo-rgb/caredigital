@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { caffeineAt, HOUR, series, type Activity, type Profile } from "@/lib/body-engine";
 import type { ReactNode } from "react";
-import { AlcoholStages } from "./AlcoholStages";
 import { getCaffeineHalfLife } from "@/lib/body-engine";
 import { isLiquid, sumNutrients, type Nutrients } from "@/lib/food-parser";
 import {
@@ -336,14 +335,6 @@ export function BodyCurves({
     });
     const bac = bacSeries(alcDoses, { weightKg: weight, sex: profile.sex }, start, end, 10);
 
-    const bacLong = bacSeries(
-      alcDoses,
-      { weightKg: weight, sex: profile.sex },
-      start,
-      end + 14 * HOUR,
-      5,
-    );
-
     const gMin = (weight ?? 70) * PROTEIN_PER_MEAL_G_KG[0];
     const gMax = (weight ?? 70) * PROTEIN_PER_MEAL_G_KG[1];
     const today = (t: number) => t >= start && t < end;
@@ -426,7 +417,6 @@ export function BodyCurves({
           })),
         band: (v) => bacBand(v),
         low: 0.02,
-        extra: <AlcoholStages series={bacLong} now={Date.now()} />,
         lowText: "sem álcool no sangue às",
         floor: 0.7,
         note: `${alcDoses.some((d) => d.withFood) ? "Drinks com refeição: absorção mais lenta e pico cerca de metade do jejum. " : alcDoses.length ? "Em jejum: absorção rápida e pico maior; comer antes reduz o pico. " : ""}Fórmula de Widmark: dose ÷ (peso × ${profile.sex && /^f/i.test(profile.sex) ? "0,55" : /^m/i.test(profile.sex ?? "") ? "0,68" : "0,60"}) menos 0,15 g/L por hora. Varia muito com comida no estômago, genética e remédios, e NÃO serve para decidir se pode dirigir: pela Lei Seca, qualquer álcool já é infração. Mesmo pouco álcool não hidrata e atrapalha o sono.`,

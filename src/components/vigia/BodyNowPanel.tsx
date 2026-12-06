@@ -25,6 +25,7 @@ import {
 import { useDailyNutrition } from "./DailyNutritionPanel";
 import { Retractable } from "./Retractable";
 import { useIntakeRecords } from "./useIntakeRecords";
+import { AlcoholPanel } from "./AlcoholPanel";
 import { BodyCurves } from "./BodyCurves";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 
@@ -449,6 +450,14 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
               />
             </Card>
           </div>
+          <AlcoholPanel
+            entries={nutrition.entries}
+            alcohol={intake.alcohol}
+            weightKg={raw?.profile.weightKg ?? null}
+            sex={raw?.profile.sex ?? null}
+            now={now}
+            start={start}
+          />
           <BodyCurves
             entries={nutrition.entries}
             caffeine={intake.caffeine}
