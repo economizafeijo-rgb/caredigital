@@ -710,9 +710,10 @@ export function ClientActivityPage({
     return true;
   }
 
-  async function stopGps(reason?: string) {
+  async function stopGps(reason?: string, skipConfirm = false) {
     if (
       !reason &&
+      !skipConfirm &&
       !(await confirm(
         "Encerrar o treino?",
         `${routeDistance.toFixed(2)} km em ${Math.max(1, Math.round(elapsed / 60))} min. Você poderá revisar e salvar no prontuário em seguida.`,
@@ -731,6 +732,11 @@ export function ClientActivityPage({
       /* ignore */
     }
     if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    watchRef.current = null;
+    // Para a tela do treino na hora; o restante (batimentos, salvar) roda depois.
+    setTracking(false);
+    setPaused(false);
+    setAutoPaused(false);
     const minutes = Math.max(1, Math.round(elapsed / 60));
     const pace = formatPace(routeDistance, elapsed);
     // Se houver sessão de batimentos no mesmo período, usa para estimar o esforço e o gasto.
@@ -740,13 +746,16 @@ export function ClientActivityPage({
       const from = new Date(
         Date.parse(startedAt ?? new Date().toISOString()) - 10 * 60000,
       ).toISOString();
-      const { data } = await (supabase as any)
-        .from("care_heart_rate_sessions")
-        .select("avg_bpm,max_bpm,started_at")
-        .eq("patient_id", patientId)
-        .gte("started_at", from)
-        .order("started_at", { ascending: false })
-        .limit(1);
+      const { data } = await Promise.race([
+        (supabase as any)
+          .from("care_heart_rate_sessions")
+          .select("avg_bpm,max_bpm,started_at")
+          .eq("patient_id", patientId)
+          .gte("started_at", from)
+          .order("started_at", { ascending: false })
+          .limit(1),
+        new Promise<{ data: null }>((r) => setTimeout(() => r({ data: null }), 3000)),
+      ]);
       const hr = data?.[0];
       if (hr?.avg_bpm) {
         avgBpm = Number(hr.avg_bpm);
@@ -935,7 +944,7 @@ export function ClientActivityPage({
             locked={locked}
             onLock={setLocked}
             onTogglePause={() => setPaused((v) => !v)}
-            onStop={() => void stopGps()}
+            onStop={() => void stopGps(undefined, true)}
             stillPrompt={stillPrompt}
             gapPrompt={gapPrompt}
             onGap={answerGap}

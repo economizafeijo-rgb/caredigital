@@ -389,6 +389,7 @@ export function WorkoutLive({
 }) {
   const t = WORKOUT_TYPES.find((x) => x.value === type) ?? WORKOUT_TYPES[0];
   const Icon = t.icon;
+  const [askStop, setAskStop] = useState(false);
   const live = status === "moving";
   const paused = status === "manual";
   const speed = live ? currentSpeedKmh(route) : 0;
@@ -396,6 +397,32 @@ export function WorkoutLive({
   const accuracy = route.at(-1)?.accuracy;
   const path = useMemo(() => routePath(route, 340, 170, 18), [route]);
   const remaining = maxMinutes * 60 - elapsed;
+  // Marcadores de quilômetro ao longo do percurso (a cada 1 km; a cada 500 m em treinos curtos).
+  const kmMarks = useMemo(() => {
+    const out: { x: number; y: number; label: string }[] = [];
+    if (path.pts.length < 2) return out;
+    const step = distanceKm < 2 ? 0.5 : 1;
+    let acc = 0;
+    let next = step;
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1],
+        b = route[i];
+      const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+      const dLon = ((b.longitude - a.longitude) * Math.PI) / 180;
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((a.latitude * Math.PI) / 180) *
+          Math.cos((b.latitude * Math.PI) / 180) *
+          Math.sin(dLon / 2) ** 2;
+      acc += 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+      while (acc >= next && out.length < 40) {
+        const [x, y] = path.pts[i] ?? path.pts.at(-1)!;
+        out.push({ x, y, label: String(next).replace(".", ",") });
+        next += step;
+      }
+    }
+    return out;
+  }, [route, path, distanceKm]);
 
   const pill = gpsLost
     ? {
@@ -431,13 +458,13 @@ export function WorkoutLive({
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4">
       {/* Topo */}
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 py-1.5 pl-1.5 pr-3 text-[13px] font-bold ring-1 ring-white/15 backdrop-blur">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 py-1.5 pl-1.5 pr-3 text-sm font-bold ring-1 ring-white/15 backdrop-blur">
           <span className="grid size-7 place-items-center rounded-full bg-emerald-400 text-emerald-950">
             <Icon size={15} />
           </span>
           {t.label}
         </span>
-        <span className="ml-auto inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold ring-1 ring-white/15 backdrop-blur">
+        <span className="ml-auto inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold ring-1 ring-white/15 backdrop-blur">
           <SignalBars accuracy={accuracy} lost={gpsLost} />
           {gpsLost ? "GPS" : accuracy ? `±${Math.round(accuracy)} m` : "GPS"}
         </span>
@@ -445,7 +472,7 @@ export function WorkoutLive({
 
       <div className="mt-3 flex justify-center">
         <span
-          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold ring-1 backdrop-blur transition-colors duration-500 ${pill.cls}`}
+          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13.5px] font-bold ring-1 backdrop-blur transition-colors duration-500 ${pill.cls}`}
         >
           <span className={`size-2 rounded-full ${pill.dot}`} /> {pill.text}
         </span>
@@ -465,7 +492,7 @@ export function WorkoutLive({
 
       {/* Tempo */}
       <div className="mt-5 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[.28em] text-white/55">
+        <p className="text-xs font-semibold uppercase tracking-[.24em] text-white/55">
           Tempo em movimento
         </p>
         <p
@@ -485,15 +512,13 @@ export function WorkoutLive({
           ["Agora", speed.toFixed(1), "km/h"],
         ].map(([k, v, u]) => (
           <div key={k} className="px-2 text-center">
-            <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-white/55">
-              {k}
-            </dt>
+            <dt className="text-xs font-semibold uppercase tracking-wider text-white/55">{k}</dt>
             <dd className="mt-0.5 text-[1.6rem] font-extrabold leading-none tabular-nums">{v}</dd>
-            <dd className="mt-1 text-[11px] text-white/50">{u}</dd>
+            <dd className="mt-1 text-xs text-white/60">{u}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-2 flex items-center justify-center gap-4 text-[12px] text-white/65">
+      <div className="mt-2 flex items-center justify-center gap-4 text-[13px] text-white/75">
         <span className="inline-flex items-center gap-1.5">
           <Flame size={13} className="text-orange-300" /> ~{estimateKcal(type, elapsed / 60)} kcal
         </span>
@@ -527,8 +552,16 @@ export function WorkoutLive({
                 d={path.d}
                 fill="none"
                 stroke="#34d399"
-                strokeOpacity=".18"
-                strokeWidth="12"
+                strokeOpacity=".16"
+                strokeWidth="14"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={path.d}
+                fill="none"
+                stroke="#0b1220"
+                strokeWidth="7.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -539,46 +572,93 @@ export function WorkoutLive({
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                pathLength={1}
+                strokeDasharray={live ? "0.985 0.015" : undefined}
               />
+              {kmMarks.map((m) => (
+                <g key={m.label}>
+                  <circle
+                    cx={m.x}
+                    cy={m.y}
+                    r="8.5"
+                    fill="#0b1220"
+                    stroke="#fbbf24"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={m.x}
+                    y={m.y + 3.4}
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fontWeight="800"
+                    fill="#fde68a"
+                  >
+                    {m.label}
+                  </text>
+                </g>
+              ))}
               <circle
                 cx={path.start![0]}
                 cy={path.start![1]}
-                r="5"
+                r="6"
                 fill="#050b14"
                 stroke="#34d399"
                 strokeWidth="3"
               />
+              <text
+                x={path.start![0]}
+                y={path.start![1] - 11}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="700"
+                fill="#a7f3d0"
+              >
+                Início
+              </text>
               {live && (
-                <circle
-                  cx={path.end![0]}
-                  cy={path.end![1]}
-                  r="9"
-                  fill="#38bdf8"
-                  className="nvw-anim"
-                  style={{
-                    transformOrigin: `${path.end![0]}px ${path.end![1]}px`,
-                    animation: "nvw-ring 1.6s ease-out infinite",
-                  }}
-                />
+                <>
+                  <circle
+                    cx={path.end![0]}
+                    cy={path.end![1]}
+                    r="10"
+                    fill="#38bdf8"
+                    className="nvw-anim"
+                    style={{
+                      transformOrigin: `${path.end![0]}px ${path.end![1]}px`,
+                      animation: "nvw-ring 1.6s ease-out infinite",
+                    }}
+                  />
+                  <circle
+                    cx={path.end![0]}
+                    cy={path.end![1]}
+                    r="10"
+                    fill="#38bdf8"
+                    className="nvw-anim"
+                    style={{
+                      transformOrigin: `${path.end![0]}px ${path.end![1]}px`,
+                      animation: "nvw-ring 1.6s ease-out .8s infinite",
+                    }}
+                  />
+                </>
               )}
               <circle
                 cx={path.end![0]}
                 cy={path.end![1]}
-                r="6.5"
+                r="7"
                 fill="#38bdf8"
                 stroke="#fff"
-                strokeWidth="2.5"
+                strokeWidth="3"
               />
             </>
           ) : (
-            <text x="170" y="90" textAnchor="middle" fill="#fff" fillOpacity=".6" fontSize="12.5">
+            <text x="170" y="90" textAnchor="middle" fill="#fff" fillOpacity=".6" fontSize="13">
               {gpsLost
                 ? "Aguardando o sinal voltar…"
                 : "Comece a se mover para desenhar o percurso"}
             </text>
           )}
         </svg>
-        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-semibold backdrop-blur">
           <MapPin size={12} /> Percurso ao vivo
         </span>
         <span className="absolute right-3 top-3 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur">
@@ -626,8 +706,8 @@ export function WorkoutLive({
         </button>
         <button
           type="button"
-          onClick={onStop}
-          className="nvw-btn mx-auto flex flex-col items-center gap-1 text-[11px] font-semibold text-white/75"
+          onClick={() => setAskStop(true)}
+          className="nvw-btn mx-auto flex flex-col items-center gap-1 text-xs font-semibold text-white/75"
         >
           <span className="grid size-14 place-items-center rounded-full bg-rose-500 text-white shadow-[0_10px_30px_-10px_rgba(244,63,94,.8)]">
             <Square size={18} fill="currentColor" />
@@ -635,6 +715,36 @@ export function WorkoutLive({
           Encerrar
         </button>
       </div>
+
+      {askStop && (
+        <div className="absolute inset-0 z-30 grid place-items-center bg-black/75 p-5 backdrop-blur-sm">
+          <div className="nvw-in w-full max-w-sm rounded-3xl bg-[#0d1626] p-5 text-center ring-1 ring-white/15">
+            <h3 className="text-xl font-extrabold">Encerrar o treino?</h3>
+            <p className="mt-1 text-[15px] text-white/75">
+              {distanceKm.toFixed(2)} km em {hhmmss(elapsed)}. O treino será salvo no prontuário.
+            </p>
+            <div className="mt-5 grid gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAskStop(false);
+                  onStop();
+                }}
+                className="nvw-btn h-12 rounded-2xl bg-rose-500 text-base font-extrabold text-white"
+              >
+                Encerrar treino
+              </button>
+              <button
+                type="button"
+                onClick={() => setAskStop(false)}
+                className="nvw-btn h-11 rounded-2xl bg-white/10 text-base font-semibold"
+              >
+                Continuar treinando
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bloqueio de tela */}
       {locked && (

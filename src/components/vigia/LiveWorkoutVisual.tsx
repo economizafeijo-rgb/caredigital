@@ -58,7 +58,12 @@ export const estimateKcal = (type: string, minutes: number, weightKg = 70) =>
 
 export function routePath(route: LivePoint[], w: number, h: number, pad = 14) {
   if (route.length < 2)
-    return { d: "", end: null as null | [number, number], start: null as null | [number, number] };
+    return {
+      d: "",
+      end: null as null | [number, number],
+      start: null as null | [number, number],
+      pts: [] as [number, number][],
+    };
   const lat = route.map((p) => p.latitude),
     lon = route.map((p) => p.longitude);
   const minLat = Math.min(...lat),
@@ -82,6 +87,7 @@ export function routePath(route: LivePoint[], w: number, h: number, pad = 14) {
     d: pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" "),
     end: pts.at(-1)!,
     start: pts[0],
+    pts,
   };
 }
 
