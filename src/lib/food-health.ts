@@ -120,6 +120,21 @@ const overrides: Record<string, [HealthLevel, string]> = {
   doce_leite: ["ocasional", "Açúcar concentrado: 1 colher de sopa já é uma boa porção."],
   brigadeiro: ["ocasional", "Leite condensado e chocolate: 1 a 2 unidades de festa por vez."],
   doce_coco: ["ocasional", "Açúcar e gordura do coco: 1 pedaço pequeno por vez."],
+  rapadura_banana: [
+    "ocasional",
+    "Doce de banana em barra: açúcar concentrado, mas sem gordura; 1 barrinha.",
+  ],
+  rapadura_coco: ["ocasional", "Açúcar da rapadura e gordura do coco: 1 pedaço pequeno por vez."],
+  doce_melao: ["ocasional", "Doce de fruta: a calda concentra açúcar; poucas colheres."],
+  banana_frita_salgada: [
+    "moderacao",
+    "Frita em óleo: prefira assada ou na frigideira com pouco óleo.",
+  ],
+  banana_frita_doce: ["ocasional", "Fritura mais açúcar adicionado: sobremesa, em porção pequena."],
+  pamonha_salgada: [
+    "moderacao",
+    "Milho com queijo e sal: bom, mas observe a porção se tem pressão alta.",
+  ],
   pe_moleque: ["ocasional", "Açúcar e gordura do amendoim: 1 unidade pequena por vez."],
   frango_molho: [
     "moderacao",

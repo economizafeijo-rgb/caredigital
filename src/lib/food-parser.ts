@@ -171,6 +171,12 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   banana_frita: [10, 45, 4, 0.6, 420],
   banana_verde_frita: [12, 40, 4, 0.7, 480],
   doce_banana: [3, 10, 6, 0.3, 230],
+  banana_frita_salgada: [8, 45, 4, 0.6, 410],
+  banana_frita_doce: [8, 45, 4, 0.6, 330],
+  rapadura_banana: [2, 6, 20, 0.8, 360],
+  rapadura_coco: [0, 0, 40, 2, 150],
+  doce_melao: [4, 10, 8, 0.3, 90],
+  pamonha_salgada: [3, 10, 60, 0.4, 190],
   acai_acucar: [1, 20, 30, 0.3, 110],
   abacatada: [5, 15, 55, 0.2, 170],
   suco_goiaba: [40, 15, 3, 0.1, 95],
@@ -294,6 +300,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
 
 /** Palavras-chave → alimento do catálogo. Ordem importa: termos mais específicos primeiro. */
 const aliases: Array<[RegExp, string]> = [
+  [/doces? de mel[aã]o|mel[aã]o (em calda|doce)/, "doce_melao"],
   // Chá de cidreira (erva-cidreira, melissa, capim-cidreira) e cozido de carne: antes dos genéricos.
   [/cidreira|melissa/, "cha_cidreira"],
   [
@@ -575,14 +582,29 @@ const aliases: Array<[RegExp, string]> = [
   [/granola/, "granola"],
   [/neston/, "neston"],
   [/mucilon/, "mucilon"],
+  [/pamonha (salgada|de queijo|com queijo)/, "pamonha_salgada"],
   [/pamonha/, "pamonha"],
+  [/canjica (de )?milho( branco)?|canjica (branca|doce|com leite)|canjica$/, "mungunza"],
   [/canjica|curau/, "canjica"],
   [/mungunz[aá]|munguz[aá]|chá de burro/, "mungunza"],
   [
     /bananas?(-| )?(comprida |da terra )?verdes?(-| )?fritas?|chips de banana|tost[aã]o de banana/,
     "banana_verde_frita",
   ],
+  [
+    /rapadura (de|com) banana|banana (em )?rapadura|banana doce em barra|bananinha/,
+    "rapadura_banana",
+  ],
+  [/rapadura (de|com) coco|coco (em )?rapadura/, "rapadura_coco"],
   [/doce de banana|bananas? doces?|bananada/, "doce_banana"],
+  [
+    /bananas?(-| )?(comprida |da terra |prata |nanica )?fritas? (salgad[ao]s?|com sal)/,
+    "banana_frita_salgada",
+  ],
+  [
+    /bananas?(-| )?(comprida |da terra |prata |nanica )?fritas? (doces?|com a[cç][uú]car|com canela|caramelizad[ao]s?)/,
+    "banana_frita_doce",
+  ],
   [/bananas?(-| )?(comprida |da terra |prata |nanica )?fritas?/, "banana_frita"],
   [/a[cç]a[ií] (na tigela|no copo|com xarope|ado[cç]ado|com guaran[aá])/, "acai_acucar"],
   [/abacatada|vitamina de abacate|abacate batido/, "abacatada"],
@@ -919,6 +941,12 @@ const defaultPortion: Record<string, number> = {
   banana_frita: 100,
   banana_verde_frita: 80,
   doce_banana: 50,
+  banana_frita_salgada: 100,
+  banana_frita_doce: 100,
+  rapadura_banana: 30,
+  rapadura_coco: 30,
+  doce_melao: 40,
+  pamonha_salgada: 150,
   acai_acucar: 300,
   abacatada: 250,
   suco_goiaba: 250,
