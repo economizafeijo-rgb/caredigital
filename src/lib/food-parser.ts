@@ -303,6 +303,7 @@ const aliases: Array<[RegExp, string]> = [
   [/doces? de mel[aã]o|mel[aã]o (em calda|doce)/, "doce_melao"],
   // Chá de cidreira (erva-cidreira, melissa, capim-cidreira) e cozido de carne: antes dos genéricos.
   [/cidreira|melissa/, "cha_cidreira"],
+  [/picadinho( de| com| do)?( carne| boi| bovin\w*)?|carne picada|carne em cubos/, "picadinho_carne"],
   [
     /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|cozid[aã]o/,
     "cozido_carne",
@@ -1019,6 +1020,7 @@ const defaultPortion: Record<string, number> = {
   cha_preto: 200,
   cha_cidreira: 200,
   cozido_carne: 350,
+  picadinho_carne: 80,
   suco_uva: 250,
   quinari_zero: 350,
   guarana_antarctica_zero: 350,

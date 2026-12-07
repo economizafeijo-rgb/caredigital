@@ -2161,6 +2161,15 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     note: "Estimativa para o cozido caseiro: carne bovina (músculo ou costela magra), batata, mandioca, cenoura, repolho e chuchu, com o caldo. Referências: TACO (carne bovina cozida: ~24 g de proteína e 242 kcal por 100 g; músculo sem gordura: 194 kcal) e IBGE (carne com legumes: ~150 kcal). Com os legumes e o caldo, a média cai para ~100 a 120 kcal por 100 g; com costela gorda sobe.",
   },
   {
+    id: "picadinho_carne",
+    name: "Picadinho de carne (refogado com molho)",
+    group: "proteinas",
+    protein: 20,
+    kcal: 175,
+    provenance: "estimativa",
+    note: "Estimativa para carne bovina em cubos refogada com cebola, tomate e temperos, com um pouco de molho. Referências: TACO (carne bovina refogada: ~26 g de proteína e 220 kcal por 100 g) ajustada pelo molho e pelos temperos, que diluem a carne. Com gordura aparente ou muito óleo, passa de 200 kcal.",
+  },
+  {
     id: "sopa_carne_legumes",
     name: "Sopa de carne com legumes",
     group: "legumes",
@@ -3406,6 +3415,7 @@ const macroMap: Record<
   crepioca: [26, 6.7, 0.2],
   sopa_carne_legumes: [5.5, 1.6, 1],
   cozido_carne: [8, 4.5, 1.4],
+  picadinho_carne: [3, 9, 0.6],
   sopa_frango_legumes: [6.16, 1.86, 0.8, "TBCA"],
   sopa_frango_arroz: [6.16, 1.86, 0.8, "TBCA"],
   sopao_macarrao_verdura: [10, 2, 1.2],

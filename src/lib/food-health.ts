@@ -56,6 +56,10 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "frequente",
     "Carne com legumes no caldo: refeição completa; prefira carne magra e pouco sal.",
   ],
+  picadinho_carne: [
+    "moderacao",
+    "Boa fonte de proteína; prefira carne magra, pouco óleo e pouco sal.",
+  ],
   cha_cidreira: [
     "frequente",
     "Sem açúcar, até 3 xícaras por dia; quem tem problema de tireoide deve conversar com o médico.",
