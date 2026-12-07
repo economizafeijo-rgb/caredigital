@@ -721,7 +721,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         activeOptions={{ exact: true, includeHash: true }}
         aria-current={active ? "page" : undefined}
         title={railOpen ? undefined : item.label}
-        className={`nv-rail-link group relative flex h-10 items-center gap-3 rounded-lg px-1.5 text-[13px] font-semibold transition-colors duration-200 ${active ? "bg-white/[.08] text-white" : "text-slate-400 hover:bg-white/[.05] hover:text-white"}`}
+        className={`nv-rail-link group relative flex h-10 items-center gap-3 rounded-lg px-1.5 text-[14.5px] font-semibold transition-colors duration-200 ${active ? "bg-white/[.08] text-white" : "text-slate-400 hover:bg-white/[.05] hover:text-white"}`}
       >
         <i
           aria-hidden="true"
@@ -749,7 +749,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {groups.map((group) => (
           <div key={group.title}>
-            <p className="nv-rail-group flex h-6 items-center gap-2 px-2 pb-1 text-[11px] font-semibold tracking-wide text-slate-500">
+            <p className="nv-rail-group flex h-6 items-center gap-2 px-2 pb-1 text-[12px] font-semibold tracking-wide text-slate-400">
               <span className="nv-rail-label whitespace-nowrap">{group.title}</span>
               <i className="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent" />
             </p>
@@ -837,7 +837,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
                 {sidebarBody}
                 <div className="nv-rail-foot relative flex h-7 shrink-0 items-center gap-1 px-2 pb-1">
-                  <p className="nv-rail-label nv-rail-credit min-w-0 flex-1 truncate text-[10px] text-slate-600">
+                  <p className="nv-rail-label nv-rail-credit min-w-0 flex-1 truncate text-[11px] text-slate-500">
                     Franc D&apos;nis · Feijó, Acre
                   </p>
                   <button

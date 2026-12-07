@@ -547,7 +547,9 @@ export function ClientDayPlanner({
     const res = await fn().catch((e) => ({ error: { message: String(e?.message ?? e) } }));
     setBusy(null);
     if (res?.error) {
-      setError(res.error.message || "Não foi possível registrar. Tente novamente.");
+      const msg = res.error.message || "Não foi possível concluir. Tente novamente.";
+      setError(msg);
+      dialog.notify?.(msg, "danger");
       return;
     }
     dialog.notify?.(success);
@@ -677,12 +679,22 @@ export function ClientDayPlanner({
               `${d.name} · ${d.ml} ml (${hm(d.t)}) será apagado e as métricas do dia recalculadas. Não dá para desfazer.`,
               "Excluir",
             ],
-            () =>
-              db.rpc("care_delete_intake_entry", {
+            async () => {
+              const r = await db.rpc("care_delete_intake_entry", {
                 p_patient_id: patientId,
                 p_entry_type: d.src,
                 p_entry_id: d.id,
-              }),
+              });
+              if (!r.error) return r;
+              // Plano B: apaga direto a linha, se a função do servidor recusar.
+              return d.src === "water"
+                ? db.from("care_hydration").delete().eq("id", d.id).eq("patient_id", patientId)
+                : db
+                    .from("care_client_beverages")
+                    .delete()
+                    .eq("id", d.id)
+                    .eq("patient_id", patientId);
+            },
             "Registro excluído. Métricas recalculadas.",
           ),
         edit: () =>
@@ -951,6 +963,17 @@ export function ClientDayPlanner({
         detail: c.source || "registro manual",
         status: "done",
         doneAt: Date.parse(c.at),
+        remove: () =>
+          void run(
+            `caf-del-${c.id}`,
+            [
+              "Excluir registro?",
+              `Cafeína · ${Math.round(Number(c.mg) || 0)} mg (${hm(Date.parse(c.at))}) será apagada. Não dá para desfazer.`,
+              "Excluir",
+            ],
+            () => db.from("care_caffeine_logs").delete().eq("id", c.id).eq("patient_id", patientId),
+            "Registro excluído.",
+          ),
       });
     for (const b of raw.bev) {
       const hit = detectCaffeine(String(b.name ?? ""), Number(b.amount_ml) || 0);
@@ -963,6 +986,30 @@ export function ClientDayPlanner({
         detail: `${b.name} · ${Math.round(Number(b.amount_ml) || 0)} ml`,
         status: "done",
         doneAt: Date.parse(b.consumed_at),
+        remove: () =>
+          void run(
+            `cafbev-del-${b.id}`,
+            [
+              "Excluir registro?",
+              `${b.name} · ${Math.round(Number(b.amount_ml) || 0)} ml (${hm(Date.parse(b.consumed_at))}) será apagado junto com a cafeína dessa bebida. Não dá para desfazer.`,
+              "Excluir",
+            ],
+            async () => {
+              const r = await db.rpc("care_delete_intake_entry", {
+                p_patient_id: patientId,
+                p_entry_type: "beverage",
+                p_entry_id: b.id,
+              });
+              if (!r.error) return r;
+              // Plano B: apaga direto a bebida (a cafeína some junto, pois é calculada dela).
+              return db
+                .from("care_client_beverages")
+                .delete()
+                .eq("id", b.id)
+                .eq("patient_id", patientId);
+            },
+            "Registro excluído.",
+          ),
       });
     }
     // Sintomas de lactose
