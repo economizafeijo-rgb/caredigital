@@ -1,5 +1,6 @@
 // Identifica alimentos e bebidas numa foto (prato, fruta, copo) e devolve uma lista editável.
 // Só quem está logado pode usar. A chave do modelo fica no servidor (nunca no navegador):
+//   - OPENCODE_API_KEY (+ OPENCODE_MODEL com visão), ou
 //   - LOVABLE_API_KEY  (Lovable AI Gateway, já existe no Lovable Cloud), ou
 //   - ANTHROPIC_API_KEY (+ opcional ANTHROPIC_MODEL).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -45,12 +46,13 @@ function clean(raw: string): { description: string; items: Item[] } {
   return { description: String(data.description ?? "").slice(0, 200), items };
 }
 
-async function viaLovable(key: string, dataUrl: string) {
-  const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+// Qualquer serviço compatível com a API de chat da OpenAI (Lovable AI Gateway, OpenCode Go etc.).
+async function viaOpenAI(endpoint: string, model: string, key: string, dataUrl: string) {
+  const r = await fetch(endpoint, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
+      model,
       messages: [
         { role: "system", content: PROMPT },
         { role: "user", content: [{ type: "text", text: "Identifique o que há nesta foto." }, { type: "image_url", image_url: { url: dataUrl } }] },
@@ -104,12 +106,28 @@ Deno.serve(async (req) => {
     if (typeof image !== "string" || !image.startsWith("data:image/")) return json({ error: "Envie uma foto." }, 400);
     if (image.length > 6_000_000) return json({ error: "Foto muito grande. Tire outra." }, 413);
 
+    const opencode = Deno.env.get("OPENCODE_API_KEY");
     const lovable = Deno.env.get("LOVABLE_API_KEY");
     const anthropic = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!lovable && !anthropic)
+    if (!opencode && !lovable && !anthropic)
       return json({ error: "A análise por foto ainda não foi ativada neste sistema (falta a chave de IA no servidor)." }, 503);
 
-    const raw = lovable ? await viaLovable(lovable, image) : await viaAnthropic(anthropic!, image);
+    // OPENCODE_MODEL precisa ser um modelo do OpenCode Go que aceite imagem.
+    const raw = opencode
+      ? await viaOpenAI(
+          "https://opencode.ai/zen/go/v1/chat/completions",
+          Deno.env.get("OPENCODE_MODEL") || "kimi-k3",
+          opencode,
+          image,
+        )
+      : lovable
+        ? await viaOpenAI(
+            "https://ai.gateway.lovable.dev/v1/chat/completions",
+            "google/gemini-2.5-flash",
+            lovable,
+            image,
+          )
+        : await viaAnthropic(anthropic!, image);
     return json(clean(raw));
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Não foi possível analisar a foto." }, 500);
