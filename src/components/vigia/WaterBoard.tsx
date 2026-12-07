@@ -300,7 +300,7 @@ export function WaterBoard({
               <span className="text-[10.5px] font-bold uppercase tracking-wide text-sky-500">
                 Quanto você bebeu
               </span>
-              <span className="truncate text-[11px] text-muted-foreground">
+              <span className="min-w-0 shrink truncate text-[11px] text-muted-foreground">
                 {describeAmount(ml)}
               </span>
             </div>
@@ -381,7 +381,8 @@ export function WaterBoard({
                 <strong className="text-[12px] tabular-nums">{c.ml}</strong>
                 <span
                   className={
-                    "truncate text-[9px] " + (on ? "text-white/85" : "text-muted-foreground")
+                    "w-full whitespace-normal break-words text-center text-[9px] leading-[1.1] " +
+                    (on ? "text-white/85" : "text-muted-foreground")
                   }
                 >
                   {c.label}
@@ -465,7 +466,7 @@ export function WaterBoard({
                 aria-pressed={activeBack?.min === b.min}
                 onClick={() => onConsumedAt(acreDateTimeInput(Date.now() - b.min * 60_000))}
                 className={
-                  "h-8 border px-1 text-[11px] font-bold transition active:scale-95 " +
+                  "h-8 whitespace-nowrap border px-0 text-[11px] font-bold tracking-tight transition active:scale-95 " +
                   (activeBack?.min === b.min
                     ? "border-sky-400 bg-sky-500 text-white"
                     : "border-border/70 bg-card hover:bg-sky-500/10")
@@ -484,7 +485,14 @@ export function WaterBoard({
             value={consumedAt}
             onChange={(event) => onConsumedAt(event.target.value)}
             className="field care-intake-datetime block w-full min-w-0 max-w-full !min-h-8 !py-0 text-xs"
-            style={{ boxSizing: "border-box", minWidth: 0, maxWidth: "100%" }}
+            style={{
+              boxSizing: "border-box",
+              minWidth: 0,
+              maxWidth: "100%",
+              width: "100%",
+              WebkitAppearance: "none",
+              appearance: "none",
+            }}
           />
         </div>
         {lastHourMl > 0 && (

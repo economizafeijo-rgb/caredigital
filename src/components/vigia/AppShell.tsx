@@ -639,6 +639,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (staffBlocked)
       void navigateTo({ to: access.status === "admin" ? "/admin" : "/lojista", replace: true });
   }, [staffBlocked, access.status, navigateTo]);
+  // iPhone (app na tela inicial): às vezes a janela de layout fica menor que a tela e sobra uma faixa
+  // vazia embaixo. Medimos e estendemos o app até o fim da tela.
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const inner = window.innerHeight;
+      const standalone =
+        (navigator as unknown as { standalone?: boolean }).standalone === true ||
+        window.matchMedia("(display-mode: standalone)").matches;
+      const portrait = window.matchMedia("(orientation: portrait)").matches;
+      const screenH = portrait
+        ? Math.max(window.screen.height, window.screen.width)
+        : Math.min(window.screen.height, window.screen.width);
+      const full = standalone && screenH > inner + 8 && screenH - inner < 120 ? screenH : inner;
+      root.style.setProperty("--app-h", `${full}px`);
+      root.style.setProperty("--app-gap", `${Math.max(0, full - inner)}px`);
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    window.addEventListener("orientationchange", apply);
+    return () => {
+      window.removeEventListener("resize", apply);
+      window.removeEventListener("orientationchange", apply);
+    };
+  }, []);
   // A barra inferior do celular aparece fora das páginas internas: botões flutuantes sobem acima dela.
   useEffect(() => {
     if (internalPage) document.body.removeAttribute("data-bottom-nav");
