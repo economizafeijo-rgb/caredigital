@@ -1088,7 +1088,23 @@ export function ClientDayPlanner({
               .eq("item_key", it.id),
         );
     }
-    return out.sort((a, b) => a.at - b.at);
+    // Uma bebida registrada gera, no mesmo minuto, uma "refeição" com o mesmo texto: mostra só a bebida.
+    const norm = (v: string) =>
+      v
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    const drinkRows = out.filter((i) => i.kind === "agua" && i.status === "done");
+    const clean = out.filter((i) => {
+      if (i.kind !== "refeicao") return true;
+      const text = norm(String(i.detail ?? ""));
+      return !drinkRows.some((d) => {
+        if (Math.abs(d.at - i.at) > 3 * 60_000) return false;
+        const name = norm(String(d.title).split(" · ")[0]).trim();
+        return name.length >= 4 && name !== "agua" && text.includes(name.slice(0, 14));
+      });
+    });
+    return clean.sort((a, b) => a.at - b.at);
   }, [raw, more, now, day, waterTarget, tasks, resolved, patientId, ownerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
@@ -1096,7 +1112,10 @@ export function ClientDayPlanner({
     for (const i of items) c[i.kind]++;
     return c;
   }, [items]);
-  const matching = items.filter((i) => filter === "todos" || i.kind === filter);
+  // Na visão "Tudo" a cafeína calculada de uma bebida não repete a bebida; ela aparece no filtro Cafeína.
+  const matching = items.filter((i) =>
+    filter === "todos" ? !i.id.startsWith("cafbev-") : i.kind === filter,
+  );
   const visible = matching;
   const actionable = items.filter(
     (i) =>
