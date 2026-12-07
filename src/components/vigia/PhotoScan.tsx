@@ -4,6 +4,9 @@ import { Camera, ImageIcon, Loader2, Minus, Plus, ScanSearch, Trash2, X } from "
 import { supabase } from "@/integrations/supabase/client";
 import { parseFoodText, sumNutrients } from "@/lib/food-parser";
 
+/** Serviço pago, em implementação: fica desligado até o administrador ativar (VITE_PHOTO_SCAN=on). */
+const PHOTO_SCAN_ENABLED = import.meta.env.VITE_PHOTO_SCAN === "on";
+
 export type ScanItem = {
   name: string;
   kind: "food" | "drink";
@@ -48,7 +51,7 @@ function kcalOf(item: ScanItem) {
   return Math.round(sumNutrients(parsed.map((p) => p.nutrients)).kcal);
 }
 
-export function PhotoScan({
+function PhotoScanActive({
   onUse,
   onClose,
 }: {
@@ -323,5 +326,49 @@ export function PhotoScan({
       </div>
     </div>,
     document.body,
+  );
+}
+
+function ScanUnavailable({ onClose }: { onClose: () => void }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[13000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="scan-off-title"
+        className="w-full max-w-[420px] border border-border bg-background p-5 text-center shadow-2xl"
+      >
+        <div className="mx-auto grid h-14 w-14 place-items-center bg-primary/15 text-primary">
+          <ScanSearch size={28} />
+        </div>
+        <h3 id="scan-off-title" className="mt-3 text-lg font-extrabold">
+          Registro por foto em implementação
+        </h3>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+          Este recurso identifica pratos, frutas e bebidas pela foto e é um serviço pago, que ainda
+          está sendo implementado. Para saber como ativá-lo na sua conta, entre em contato com o
+          administrador.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Enquanto isso, você pode registrar digitando o alimento ou escolhendo na lista.
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 h-11 w-full bg-primary text-base font-bold text-primary-foreground"
+        >
+          Entendi
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function PhotoScan(props: { onUse: (result: ScanResult) => void; onClose: () => void }) {
+  return PHOTO_SCAN_ENABLED ? (
+    <PhotoScanActive {...props} />
+  ) : (
+    <ScanUnavailable onClose={props.onClose} />
   );
 }
