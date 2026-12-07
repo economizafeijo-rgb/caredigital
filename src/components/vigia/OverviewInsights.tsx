@@ -379,9 +379,9 @@ function DayBoard({
               style={{ ["--c" as string]: m.color }}
             >
               <CellPhoto src={PHOTO[c.k]} />
-              <span className="relative flex items-center gap-2 text-xs font-semibold text-slate-300">
+              <span className="relative flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-300">
                 <span
-                  className="grid size-7 place-items-center rounded-lg text-white"
+                  className="grid size-6 shrink-0 place-items-center rounded-lg text-white"
                   style={{ background: m.color }}
                 >
                   <m.icon size={13} />
@@ -389,7 +389,7 @@ function DayBoard({
                 <span className="min-w-0 truncate">{m.label}</span>
                 {!c.empty && c.trend !== null && (
                   <span
-                    className={`ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-bold ${c.trend >= 0 ? "text-emerald-300" : "text-amber-300"}`}
+                    className={`ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[length:11px] font-bold ${c.trend >= 0 ? "text-emerald-300" : "text-amber-300"}`}
                     title="Hoje comparado à média dos 6 dias anteriores"
                   >
                     {c.trend >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}

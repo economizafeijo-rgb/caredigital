@@ -95,19 +95,22 @@ export function HeartCell({
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"
+        className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-300 hover:text-white"
         aria-label="Coração: abrir detalhes"
       >
-        <span className="grid size-6 place-items-center text-white" style={{ background: COLOR }}>
+        <span
+          className="grid size-6 shrink-0 place-items-center text-white"
+          style={{ background: COLOR }}
+        >
           <HeartPulse size={13} />
         </span>
         Coração
         {live ? (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-300">
+          <span className="ml-auto inline-flex min-w-0 items-center gap-1.5 truncate text-[length:11px] font-bold text-rose-300">
             <i className="nv-live size-1.5 rounded-full bg-rose-400" /> ao vivo
           </span>
         ) : (
-          <span className="ml-auto text-[11px] font-medium text-slate-500">
+          <span className="ml-auto min-w-0 truncate text-[length:11px] font-medium text-slate-500">
             {has ? "última medição" : "demonstração"}
           </span>
         )}

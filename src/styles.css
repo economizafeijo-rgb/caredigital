@@ -5042,8 +5042,7 @@ main {
   .text-\[11\.5px\] {
     font-size: 12.5px;
   }
-  .text-\[12px\],
-  .text-xs {
+  .text-\[12px\] {
     font-size: 13px;
   }
 }

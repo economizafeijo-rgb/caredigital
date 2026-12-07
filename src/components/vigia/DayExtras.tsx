@@ -206,9 +206,9 @@ export function SleepCell({
       className={`group relative flex min-w-0 flex-col gap-2.5 overflow-hidden p-4 text-left transition-colors hover:bg-white/[.05] ${className}`}
     >
       <CellPhoto src="/images/show-sono.webp" position="50% 35%" />
-      <span className="relative flex items-center gap-2 text-xs font-semibold text-slate-300">
+      <span className="relative flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-300">
         <span
-          className="grid size-7 place-items-center rounded-lg text-white"
+          className="grid size-6 shrink-0 place-items-center rounded-lg text-white"
           style={{ background: color }}
         >
           <MoonStar size={13} />
@@ -216,7 +216,7 @@ export function SleepCell({
         Sono
         {tone && (
           <span
-            className={`ml-auto text-[11px] font-bold ${tone === "no ideal" ? "text-emerald-300" : "text-amber-300"}`}
+            className={`ml-auto min-w-0 truncate text-[length:11px] font-bold ${tone === "no ideal" ? "text-emerald-300" : "text-amber-300"}`}
           >
             {tone}
           </span>
