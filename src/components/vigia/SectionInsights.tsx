@@ -405,6 +405,12 @@ export function SectionInsights({
   const [detailDay, setDetailDay] = useState<string | null>(null);
   const wx = useHourlyTemps(31, { patientId, ownerId });
 
+  const [intakeTick, setIntakeTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setIntakeTick((n) => n + 1);
+    window.addEventListener("nv-intake-changed", bump);
+    return () => window.removeEventListener("nv-intake-changed", bump);
+  }, []);
   useEffect(() => {
     let active = true;
     void load(section, patientId, ownerId).then(
@@ -418,7 +424,7 @@ export function SectionInsights({
     return () => {
       active = false;
     };
-  }, [section, patientId, ownerId, revision]);
+  }, [section, patientId, ownerId, revision, intakeTick]);
   useEffect(() => {
     setSelected(null);
     setHidden({ a: false, b: false, t: false });

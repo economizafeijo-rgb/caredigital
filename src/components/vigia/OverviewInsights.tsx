@@ -76,7 +76,12 @@ function useWeek(patientId: string, ownerId: string, revision: number) {
   const [pulse, setPulse] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setPulse((n) => n + 1), 30_000);
-    return () => window.clearInterval(id);
+    const bump = () => setPulse((n) => n + 1);
+    window.addEventListener("nv-intake-changed", bump);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("nv-intake-changed", bump);
+    };
   }, []);
   useEffect(() => {
     let active = true;

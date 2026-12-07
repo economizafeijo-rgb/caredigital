@@ -554,6 +554,46 @@ export function ClientDayPlanner({
     }
     dialog.notify?.(success);
     refresh();
+    window.dispatchEvent(new Event("nv-intake-changed"));
+  }
+
+  /** Remove também o "irmão" do mesmo consumo (bebida ⇄ refeição de mesmo texto/horário), para sair de todas as áreas. */
+  async function deleteSiblings(kind: "drink" | "meal", at: number, name: string) {
+    const db = supabase as any;
+    const norm = (v: string) =>
+      v
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    const key = norm(name).trim().slice(0, 14);
+    if (key.length < 4) return;
+    const near = (t: number) => Math.abs(t - at) <= 3 * 60_000;
+    try {
+      if (kind === "drink") {
+        for (const r of raw?.acts ?? []) {
+          if (r.category !== "refeicao" || r.source === "client_nutrition_library") continue;
+          const t = Date.parse(r.happened_at ?? r.recorded_at);
+          const text = norm(String(r.details?.description || r.details?.title || ""));
+          if (near(t) && text.includes(key))
+            await db.rpc("care_delete_intake_entry", {
+              p_patient_id: patientId,
+              p_entry_type: "meal",
+              p_entry_id: r.id,
+            });
+        }
+      } else {
+        for (const b of raw?.bev ?? []) {
+          if (near(Date.parse(b.consumed_at)) && norm(String(b.name ?? "")).includes(key))
+            await db.rpc("care_delete_intake_entry", {
+              p_patient_id: patientId,
+              p_entry_type: "beverage",
+              p_entry_id: b.id,
+            });
+        }
+      }
+    } catch {
+      /* o registro principal já foi excluído; o irmão pode ser removido à mão */
+    }
   }
 
   const items = useMemo<Item[]>(() => {
@@ -685,7 +725,10 @@ export function ClientDayPlanner({
                 p_entry_type: d.src,
                 p_entry_id: d.id,
               });
-              if (!r.error) return r;
+              if (!r.error) {
+                if (d.src === "beverage") await deleteSiblings("drink", d.t, d.name);
+                return r;
+              }
               // Plano B: apaga direto a linha, se a função do servidor recusar.
               return d.src === "water"
                 ? db.from("care_hydration").delete().eq("id", d.id).eq("patient_id", patientId)
@@ -873,13 +916,15 @@ export function ClientDayPlanner({
             }
             return { error: null };
           }
-          return m.src === "act"
+          const res = await (m.src === "act"
             ? db.rpc("care_delete_intake_entry", {
                 p_patient_id: patientId,
                 p_entry_type: "meal",
                 p_entry_id: m.id,
               })
-            : db.from("care_nutrition_meal_logs").delete().eq("id", m.id);
+            : db.from("care_nutrition_meal_logs").delete().eq("id", m.id));
+          if (!res.error) await deleteSiblings("meal", m.t, m.text);
+          return res;
         },
         "Registro excluído de todas as áreas.",
       );
@@ -1000,7 +1045,10 @@ export function ClientDayPlanner({
                 p_entry_type: "beverage",
                 p_entry_id: b.id,
               });
-              if (!r.error) return r;
+              if (!r.error) {
+                await deleteSiblings("drink", Date.parse(b.consumed_at), String(b.name ?? ""));
+                return r;
+              }
               // Plano B: apaga direto a bebida (a cafeína some junto, pois é calculada dela).
               return db
                 .from("care_client_beverages")

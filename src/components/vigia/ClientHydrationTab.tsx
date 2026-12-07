@@ -222,6 +222,11 @@ export function ClientHydrationTab({
   }, [clock, dailyGoal?.goal_date, dailyGoal?.status]);
   const update = (change: Partial<Profile>) => setProfile((prev) => ({ ...prev, ...change }));
   useEffect(() => {
+    const bump = () => setReload((v) => v + 1);
+    window.addEventListener("nv-intake-changed", bump);
+    return () => window.removeEventListener("nv-intake-changed", bump);
+  }, []);
+  useEffect(() => {
     let active = true;
     void (async () => {
       const now = dateKey(new Date().toISOString());
