@@ -51,9 +51,9 @@ type Tab = {
 const TONE = {
   ok: "text-emerald-600 dark:text-emerald-300",
   warn: "text-amber-600 dark:text-amber-300",
-  danger: "text-rose-600 dark:text-rose-300",
+  danger: "text-rose-600 dark:text-rose-200",
 } as const;
-const REF_STROKE = { ok: "#10b981", warn: "#f59e0b", danger: "#e11d48" } as const;
+const REF_STROKE = { ok: "#5eead4", warn: "#fcd34d", danger: "#fda4af" } as const;
 
 const W = 640;
 const H = 230;
@@ -112,7 +112,7 @@ function DayChart({ tab, now, start }: { tab: Tab; now: number; start: number })
       <svg
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
-        className="mt-1 h-auto w-full touch-pan-y select-none"
+        className="mx-auto mt-1 h-auto max-h-[280px] w-full max-w-[860px] touch-pan-y select-none"
         role="img"
         aria-label={`${tab.title} ao longo do dia`}
         onPointerMove={move}
@@ -163,8 +163,9 @@ function DayChart({ tab, now, start }: { tab: Tab; now: number; start: number })
                 y1={y(r.v)}
                 y2={y(r.v)}
                 stroke={REF_STROKE[r.tone]}
-                strokeDasharray="5 4"
-                strokeWidth="1.2"
+                strokeDasharray="4 5"
+                strokeWidth="1"
+                strokeOpacity=".6"
               />
               <text
                 x={W - PAD.r - 2}
@@ -367,7 +368,7 @@ export function BodyCurves({
       {
         id: "proteina",
         label: "Proteína",
-        color: "#e11d48",
+        color: "#fb923c",
         title: "Aminoácidos chegando ao sangue",
         points: prot,
         fmt: (v) => `${nf(v, 1)} g`,
@@ -472,7 +473,10 @@ export function BodyCurves({
   const hasData = tab.points.some((p) => p.v > tab.low * 0.5) || stats.peak.v > 0;
 
   return (
-    <div className="mt-3 border border-border bg-card p-3">
+    <div
+      className="mt-3 border border-border p-3"
+      style={{ background: "color-mix(in srgb, var(--foreground) 5%, var(--background))" }}
+    >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold">Curvas do dia</h3>
         <span className="text-[11px] text-muted-foreground">toque no gráfico para ler</span>
