@@ -93,6 +93,36 @@ const readSession = (): SavedSession | null => {
     return null;
   }
 };
+/** Treino encerrado que ainda não chegou ao prontuário (falha de rede, app fechado...). */
+const PENDING_KEY = "nv_pending_workout";
+type PendingWorkout = {
+  patientId: string;
+  type: string;
+  minutes: number;
+  km: number | null;
+  intensity: string;
+  notes: string;
+  metrics: WorkoutMetrics | Record<string, never>;
+  startedAt: string | null;
+};
+const readPending = (patientId: string): PendingWorkout | null => {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    const w = JSON.parse(raw) as PendingWorkout;
+    return w.patientId === patientId ? w : null;
+  } catch {
+    return null;
+  }
+};
+const writePending = (w: PendingWorkout | null) => {
+  try {
+    if (w) localStorage.setItem(PENDING_KEY, JSON.stringify(w));
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+};
 const clearSession = () => {
   try {
     localStorage.removeItem(SESSION_KEY);
@@ -420,7 +450,21 @@ export function ClientActivityPage({
   // Treino interrompido (app fechado, tela travou): oferece retomar.
   useEffect(() => {
     setRecovered(readSession());
-  }, []);
+    // Treino encerrado que não chegou ao prontuário: tenta gravar de novo ao abrir.
+    const pending = readPending(patientId);
+    if (pending) {
+      void (async () => {
+        try {
+          await persistWorkout(pending);
+          setNotice("Treino anterior salvo no prontuário.");
+          onRecorded();
+        } catch {
+          /* tenta de novo na próxima abertura */
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patientId]);
   // Guarda o treino em andamento a cada poucos segundos para não perder nada se o app fechar.
   useEffect(() => {
     if (!tracking || !startedAt) return;
@@ -649,6 +693,23 @@ export function ClientActivityPage({
     beginWatch();
     setRecovered(null);
   }
+  /** Grava o treino no prontuário. Devolve true se gravou. */
+  async function persistWorkout(w: PendingWorkout): Promise<boolean> {
+    const result = await (supabase as any).rpc("care_log_client_activity_v2", {
+      p_patient_id: w.patientId,
+      p_activity_type: w.type,
+      p_duration_minutes: w.minutes,
+      p_distance_km: w.km,
+      p_intensity: w.intensity,
+      p_notes: w.notes.slice(0, 500),
+      p_metrics: w.metrics ?? {},
+      p_started_at: w.startedAt,
+    });
+    if (result.error) throw result.error;
+    writePending(null);
+    return true;
+  }
+
   async function stopGps(reason?: string) {
     if (
       !reason &&
@@ -719,6 +780,7 @@ export function ClientActivityPage({
     setAutoPaused(false);
     setDistance(routeDistance.toFixed(2));
     setDuration(String(Math.max(1, Math.round(elapsed / 60))));
+    let routeNote = "";
     const points = route.slice(-30);
     if (points.length >= 2) {
       const origin = points[0];
@@ -726,10 +788,39 @@ export function ClientActivityPage({
       const waypoints = points
         .slice(1, -1)
         .filter((_, i) => i % 4 === 0)
-        .map((p) => `${p.latitude},${p.longitude}`)
+        .map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`)
         .join("|");
-      const url = `https://www.google.com/maps/dir/?api=1&origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}${waypoints ? `&waypoints=${waypoints}` : ""}`;
-      setNotes(`Percurso GPS: ${url}`);
+      const url = `https://www.google.com/maps/dir/?api=1&origin=${origin.latitude.toFixed(5)},${origin.longitude.toFixed(5)}&destination=${destination.latitude.toFixed(5)},${destination.longitude.toFixed(5)}${waypoints ? `&waypoints=${waypoints}` : ""}`;
+      routeNote = `Percurso GPS: ${url}`;
+      setNotes(routeNote.slice(0, 500));
+    }
+    // Salva já ao encerrar: o treino não depende mais de lembrar de tocar em "Salvar".
+    const pending: PendingWorkout = {
+      patientId,
+      type,
+      minutes: Math.max(1, Math.min(1440, Math.round(elapsed / 60))),
+      km: Number(routeDistance.toFixed(2)),
+      intensity: built.effort,
+      notes: routeNote.slice(0, 500),
+      metrics: built,
+      startedAt,
+    };
+    writePending(pending);
+    try {
+      await persistWorkout(pending);
+      setNotice(
+        `Treino salvo no prontuário: ${pending.km?.toLocaleString("pt-BR")} km em ${pending.minutes} min.`,
+      );
+      setMetrics(null);
+      setSummary(null);
+      setDuration("30");
+      setDistance("");
+      setNotes("");
+      onRecorded();
+    } catch {
+      setError(
+        "O treino foi encerrado, mas não deu para salvar agora. Ele está guardado neste aparelho: toque em Salvar para tentar de novo.",
+      );
     }
   }
 
@@ -791,17 +882,16 @@ export function ClientActivityPage({
     setError("");
     setNotice("");
     try {
-      const result = await (supabase as any).rpc("care_log_client_activity_v2", {
-        p_patient_id: patientId,
-        p_activity_type: type,
-        p_duration_minutes: minutes,
-        p_distance_km: km,
-        p_intensity: intensity,
-        p_notes: notes.trim(),
-        p_metrics: metrics ?? {},
-        p_started_at: metrics ? startedAt : null,
+      await persistWorkout({
+        patientId,
+        type,
+        minutes,
+        km,
+        intensity,
+        notes: notes.trim(),
+        metrics: metrics ?? {},
+        startedAt: metrics ? startedAt : null,
       });
-      if (result.error) throw result.error;
       setNotice("Atividade registrada no seu prontuário.");
       setDuration("30");
       setDistance("");
@@ -1069,7 +1159,8 @@ export function ClientActivityPage({
           <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="text-xs font-semibold">
               Duração (min)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="number"
                 min="1"
                 max="1440"
@@ -1081,7 +1172,8 @@ export function ClientActivityPage({
             </label>
             <label className="text-xs font-semibold">
               Distância (km)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="text"
                 inputMode="decimal"
                 value={distance}
