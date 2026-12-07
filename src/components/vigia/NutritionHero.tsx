@@ -94,7 +94,10 @@ export function NutritionHero({
 }) {
   const plan = nextMealPlan(data.entries);
   const { total, target, objective, loaded, entries } = data;
-  const pct = target.kcal ? Math.min(100, Math.round((total.kcal / target.kcal) * 100)) : 0;
+  const rawPct = target.kcal ? Math.round((total.kcal / target.kcal) * 100) : 0;
+  const pct = Math.min(100, rawPct);
+  const over = Math.max(0, total.kcal - target.kcal);
+  const isOver = over > 0 && rawPct > 100;
   const left = Math.max(0, target.kcal - total.kcal);
   const mTotal = total.protein * 4 + total.carbs * 4 + total.fat * 9 || 1;
   let acc = 0;
@@ -130,7 +133,22 @@ export function NutritionHero({
                 pathLength={100}
                 strokeDasharray={`${pct} 100`}
                 className="nv-ring-draw"
+                style={isOver ? { stroke: "#ef4444" } : undefined}
               />
+              {isOver && (
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="54"
+                  fill="none"
+                  stroke="#fecaca"
+                  strokeOpacity={0.85}
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  pathLength={100}
+                  strokeDasharray={`${Math.min(100, rawPct - 100)} 100`}
+                />
+              )}
               {macros.map((m) => {
                 const v = ((total[m.key] * (m.key === "fat" ? 9 : 4)) / mTotal) * 100;
                 const el = (
@@ -154,8 +172,10 @@ export function NutritionHero({
             </svg>
             <div className="absolute inset-[19%] grid place-items-center rounded-full bg-black/25 text-center shadow-inner">
               <span className="leading-none">
-                <strong className="block text-lg font-extrabold tabular-nums">{pct}%</strong>
-                <span className="text-[10px] font-semibold text-white/70">da meta</span>
+                <strong className="block text-lg font-extrabold tabular-nums">{rawPct}%</strong>
+                <span className="text-[10px] font-semibold text-white/70">
+                  {isOver ? "acima da meta" : "da meta"}
+                </span>
               </span>
             </div>
           </div>
@@ -170,9 +190,11 @@ export function NutritionHero({
             <p className="mt-1 text-[0.8125rem] leading-snug text-white/80">
               {!entries.length
                 ? "Registre o que comer e o NextVita calcula os nutrientes."
-                : left > 0
-                  ? `Faltam ${n0(left)} kcal para a referência de hoje.`
-                  : "Referência de calorias de hoje alcançada."}
+                : isOver
+                  ? `Passou ${n0(over)} kcal da referência de hoje (+${rawPct - 100}%).`
+                  : left > 0
+                    ? `Faltam ${n0(left)} kcal para a referência de hoje.`
+                    : "Referência de calorias de hoje alcançada."}
             </p>
             <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-lime-100">
               <Target size={12} className="shrink-0" />
@@ -191,7 +213,8 @@ export function NutritionHero({
             {macroList.map((m, i) => {
               const v = total[m.key],
                 t = target[m.key] || 1;
-              const p = Math.min(100, Math.round((v / t) * 100));
+              const rp = Math.round((v / t) * 100);
+              const p = Math.min(100, rp);
               return (
                 <li
                   key={m.key}
@@ -219,6 +242,9 @@ export function NutritionHero({
                   <span className="mt-0.5 block truncate text-sm font-bold tabular-nums text-white lg:order-3 lg:mt-0 lg:text-xs">
                     {n0(v)}
                     <span className="text-[11px] font-medium text-white/55">/{n0(t)} g</span>
+                    {rp > 100 && (
+                      <span className="ml-1 text-[10px] font-bold text-red-300">{rp}%</span>
+                    )}
                   </span>
                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/15 lg:order-2 lg:mt-0">
                     <i
