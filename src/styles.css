@@ -5068,3 +5068,13 @@ main {
     height: var(--app-h, 100dvh);
   }
 }
+
+/* iPhone: campos com letra menor que 16 px fazem a página dar zoom ao tocar (parece que o app "redimensionou").
+   Vale também para janelas que abrem fora do conteúdo (registro de refeição, bebida, água). */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
