@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Droplets, Plus, Save, UtensilsCrossed, X } from "lucide-react";
+import { Camera, CheckCircle2, Droplets, Plus, Save, UtensilsCrossed, X } from "lucide-react";
 import { ConfirmCard, confirmArea } from "./ConfirmCard";
 import { CareCategoryReport } from "./CareCategoryReport";
 import { BarChart3 } from "lucide-react";
@@ -8,6 +8,7 @@ import { CareIntakePicker, CareIntakeIcon } from "./CareIntakePicker";
 import { checkIntake } from "@/lib/hydration-need";
 import { DrinkBoard } from "./DrinkBoard";
 import { WaterBoard } from "./WaterBoard";
+import { PhotoScan, type ScanResult } from "./PhotoScan";
 import { RecordOverview, type OverviewItem } from "./IntakeParts";
 import { DrinkChoices } from "./DrinkChoices";
 import { MealBoard } from "./MealBoard";
@@ -227,6 +228,7 @@ export function ClientQuickIntake({
   // Rascunho do outro grupo: trocar entre Alimentos e Bebidas nunca apaga o que já foi escolhido.
   const [stash, setStash] = useState<{ food?: Draft; beverage?: Draft }>({});
   const openedBySignal = useRef(0);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const isFood = isFoodKind(kind);
   const isWater = kind === "agua";
@@ -336,6 +338,39 @@ export function ClientQuickIntake({
     setPortion(saved?.portion ?? "");
     setAmount(saved?.amount ?? "200");
     setError("");
+  }
+
+  /** Leva o que a foto identificou (já conferido pelo usuário) para o formulário normal, que ainda pede confirmação. */
+  function applyScan(result: ScanResult) {
+    const foodText = result.foods.map((f) => `${f.amount} g de ${f.name.trim()}`).join(", ");
+    const drink = result.drinks[0];
+    const drinkDraft: Draft | undefined = drink
+      ? {
+          kind: liquidKindOf(drink.name),
+          description: drink.name.trim(),
+          portion: "",
+          amount: String(drink.amount),
+        }
+      : undefined;
+    if (foodText) {
+      const prev = group === "food" ? description.trim() : (stash.food?.description ?? "").trim();
+      const text = prev ? `${prev}, ${foodText}` : foodText;
+      const nextKind: IntakeKind = isFoodKind(kind) ? kind : mealType;
+      if (drinkDraft) setStash((c) => ({ ...c, beverage: drinkDraft }));
+      setGroup("food");
+      setKind(nextKind);
+      setDescription(text);
+      setPortion("");
+    } else if (drinkDraft) {
+      setStash((c) => ({ ...c, food: group === "food" ? live : c.food }));
+      setGroup("beverage");
+      setKind(drinkDraft.kind);
+      setDescription(drinkDraft.description);
+      setPortion("");
+      setAmount(drinkDraft.amount);
+    }
+    setError("");
+    setScanOpen(false);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -545,8 +580,20 @@ export function ClientQuickIntake({
       </div>
     ) : null;
 
+  const scanButton =
+    mode !== "water" ? (
+      <button
+        type="button"
+        onClick={() => setScanOpen(true)}
+        className="flex h-9 w-full shrink-0 items-center justify-center gap-2 border border-dashed border-primary/60 bg-primary/10 text-[13px] font-bold text-primary active:scale-[.99]"
+      >
+        <Camera size={16} /> Registrar por foto
+      </button>
+    ) : null;
+
   return (
     <>
+      {scanOpen && <PhotoScan onUse={applyScan} onClose={() => setScanOpen(false)} />}
       {reportOpen && (
         <CareCategoryReport
           patientId={patientId}
@@ -713,7 +760,12 @@ export function ClientQuickIntake({
                     error={error}
                     saving={saving}
                     onCancel={closeForm}
-                    topSlot={groupToggle}
+                    topSlot={
+                      <>
+                        {groupToggle}
+                        {scanButton}
+                      </>
+                    }
                     overview={overview}
                     totals={totals}
                     registerNote={registerNote}
@@ -737,7 +789,12 @@ export function ClientQuickIntake({
                     error={error}
                     saving={saving}
                     onCancel={closeForm}
-                    topSlot={groupToggle}
+                    topSlot={
+                      <>
+                        {groupToggle}
+                        {scanButton}
+                      </>
+                    }
                     overview={overview}
                     totals={totals}
                     registerNote={registerNote}
