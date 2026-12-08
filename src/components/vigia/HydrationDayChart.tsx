@@ -364,7 +364,7 @@ export function HydrationDayChart({
               aria-modal="true"
               aria-label="Registros da hora"
               style={{ maxWidth: 380 }}
-              className="nv-sheet-up !max-h-[85vh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-4 pb-[max(env(safe-area-inset-bottom),1rem)] shadow-2xl sm:max-w-sm sm:rounded-2xl"
+              className="nv-sheet-up !max-h-[85vh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-4 pb-[max(env(safe-area-inset-bottom),1rem)] shadow-2xl sm:!max-w-sm sm:rounded-2xl"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

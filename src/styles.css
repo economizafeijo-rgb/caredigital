@@ -293,8 +293,7 @@ iframe[title*="Lovable" i][title*="badge" i] {
 }
 
 /* ---------- Diálogos montados via portal: sempre dentro da janela ---------- */
-[role="dialog"],
-[role="alertdialog"] {
+:where([role="dialog"], [role="alertdialog"]) {
   max-height: calc(100dvh - 1.5rem);
 }
 
@@ -4807,7 +4806,7 @@ button:active:not(:disabled),
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-[role="dialog"] {
+:where([role="dialog"]) {
   max-width: 100vw;
   scrollbar-width: thin;
 }

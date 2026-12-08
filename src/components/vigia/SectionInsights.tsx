@@ -755,7 +755,7 @@ export function SectionInsights({
                     role="dialog"
                     aria-modal="true"
                     aria-label="Detalhes do dia"
-                    className="nv-sheet-up relative flex !max-h-[85vh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-2xl sm:max-w-[400px] sm:rounded-2xl sm:pt-4"
+                    className="nv-sheet-up relative flex !max-h-[85vh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-2xl sm:!max-w-[420px] sm:rounded-2xl sm:pt-4"
                     style={{ borderTop: `3px solid ${config.a.color}` }}
                     aria-live="polite"
                   >
@@ -857,53 +857,67 @@ export function SectionInsights({
                           const rate = planned ? Math.round((done / planned) * 100) : null;
                           return (
                             <>
-                              <div className="grid grid-cols-2 gap-1.5 text-center">
-                                <div className="rounded-lg bg-muted/60 px-2 py-1.5">
-                                  <p className="text-base font-extrabold tabular-nums">{done}</p>
-                                  <p className="text-[10px] text-muted-foreground">feitos</p>
-                                </div>
-                                <div className="rounded-lg bg-muted/60 px-2 py-1.5">
-                                  <p
-                                    className={`text-base font-extrabold tabular-nums ${picked.b ? "text-amber-500" : ""}`}
-                                  >
-                                    {picked.b}
-                                  </p>
-                                  <p className="text-[10px] text-muted-foreground">
-                                    {picked.b === 1 ? "pendente" : "pendentes"}
-                                  </p>
-                                </div>
+                              <div className="flex items-center gap-3 rounded-2xl border border-border p-3">
+                                <span
+                                  className="relative grid size-14 shrink-0 place-items-center rounded-full"
+                                  style={{
+                                    background: `conic-gradient(${config.a.color} ${(rate ?? 100) * 3.6}deg, color-mix(in srgb, currentColor 12%, transparent) 0)`,
+                                  }}
+                                >
+                                  <span className="grid size-11 place-items-center rounded-full bg-card text-[13px] font-extrabold tabular-nums">
+                                    {rate ?? 100}%
+                                  </span>
+                                </span>
+                                <span className="grid gap-0.5 text-[12.5px]">
+                                  <b>
+                                    {done} {done === 1 ? "feito" : "feitos"}
+                                    {picked.b > 0 && (
+                                      <span className="text-amber-500">
+                                        {" "}
+                                        · {picked.b} {picked.b === 1 ? "pendente" : "pendentes"}
+                                      </span>
+                                    )}
+                                  </b>
+                                  <span className="text-muted-foreground">
+                                    {picked.b > 0
+                                      ? "do que estava programado para o dia"
+                                      : "tudo o que estava programado foi feito"}
+                                  </span>
+                                </span>
                               </div>
-                              {rate !== null && picked.b > 0 && (
-                                <p className="mt-1.5 text-[11px] text-muted-foreground">
-                                  {rate}% do que estava programado foi concluído.
-                                </p>
-                              )}
-                              <p className="mb-1 mt-2.5 text-[11px] font-semibold text-muted-foreground">
+                              <p className="mb-1.5 mt-3 text-[12px] font-semibold">
                                 O que você registrou
                               </p>
                               {list.length === 0 ? (
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="rounded-xl border border-dashed border-border p-3 text-center text-[12px] text-muted-foreground">
                                   Nada foi registrado neste dia.
                                 </p>
                               ) : (
-                                <ul className="grid gap-1.5">
-                                  {list.map(([label, n]) => (
-                                    <li key={label} className="text-xs">
-                                      <div className="flex justify-between">
-                                        <span>{label}</span>
-                                        <span className="font-bold tabular-nums">{n}</span>
-                                      </div>
-                                      <i className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
-                                        <b
-                                          className="block h-full rounded-full"
-                                          style={{
-                                            width: `${(n / top) * 100}%`,
-                                            background: `linear-gradient(90deg, ${config.a.color}, ${config.a.to})`,
-                                          }}
+                                <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border">
+                                  {list.map(([label, n], i) => {
+                                    const c = AGENDA_TINT[label] ?? MIX[i % MIX.length];
+                                    return (
+                                      <li
+                                        key={label}
+                                        className="flex items-center gap-2.5 px-3 py-2 text-[12.5px]"
+                                      >
+                                        <i
+                                          className="size-2.5 shrink-0 rounded-full"
+                                          style={{ background: c }}
                                         />
-                                      </i>
-                                    </li>
-                                  ))}
+                                        <span className="min-w-0 flex-1 truncate font-semibold">
+                                          {label}
+                                        </span>
+                                        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                                          <b
+                                            className="block h-full rounded-full"
+                                            style={{ width: `${(n / top) * 100}%`, background: c }}
+                                          />
+                                        </span>
+                                        <b className="w-6 shrink-0 text-right tabular-nums">{n}</b>
+                                      </li>
+                                    );
+                                  })}
                                 </ul>
                               )}
                             </>
@@ -966,6 +980,16 @@ export function SectionInsights({
 
 /** Composição do dia: do que foi feito o total (água x outras bebidas, ou refeições), agrupado
  *  por nome, com barra empilhada; a lista completa por horário fica num bloco que abre e fecha. */
+const AGENDA_TINT: Record<string, string> = {
+  Água: "#38bdf8",
+  "Outras bebidas": "#a78bfa",
+  Refeições: "#34d399",
+  Medicação: "#fb7185",
+  Sono: "#818cf8",
+  Micção: "#60a5fa",
+  Atividade: "#fb923c",
+  Suplementos: "#c084fc",
+};
 const MIX = ["#38bdf8", "#a78bfa", "#f59e0b", "#34d399", "#f472b6", "#fb923c", "#94a3b8"];
 function DayComposition({
   lines,
