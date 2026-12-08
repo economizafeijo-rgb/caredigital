@@ -652,16 +652,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       const screenH = portrait
         ? Math.max(window.screen.height, window.screen.width)
         : Math.min(window.screen.height, window.screen.width);
-      const full = standalone && screenH > inner + 8 && screenH - inner < 120 ? screenH : inner;
+      const full = standalone && screenH > inner + 8 && screenH - inner < 260 ? screenH : inner;
       root.style.setProperty("--app-h", `${full}px`);
       root.style.setProperty("--app-gap", `${Math.max(0, full - inner)}px`);
     };
     apply();
+    // O iPhone informa a altura certa só depois de abrir o app: mede de novo.
+    const timers = [200, 800, 2000].map((ms) => window.setTimeout(apply, ms));
     window.addEventListener("resize", apply);
     window.addEventListener("orientationchange", apply);
+    window.addEventListener("pageshow", apply);
+    document.addEventListener("visibilitychange", apply);
     return () => {
+      timers.forEach((t) => window.clearTimeout(t));
       window.removeEventListener("resize", apply);
       window.removeEventListener("orientationchange", apply);
+      window.removeEventListener("pageshow", apply);
+      document.removeEventListener("visibilitychange", apply);
     };
   }, []);
   // A barra inferior do celular aparece fora das páginas internas: botões flutuantes sobem acima dela.
