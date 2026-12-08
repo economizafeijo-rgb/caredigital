@@ -1002,6 +1002,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                     )}
                     <Retractable
                       id="indicadores"
+                      defaultOpen={false}
                       eyebrow="Seus indicadores"
                       title="Saúde e nutrição"
                       accent="#8b5cf6"
@@ -1027,6 +1028,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                   </>
                   <Retractable
                     id="consumo"
+                    defaultOpen={false}
                     eyebrow="Hoje"
                     title="Consumo em relação às metas"
                     accent="#fb923c"
@@ -1139,6 +1141,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                   <div className="flex min-h-0 flex-col gap-3">
                     <Retractable
                       id="historico"
+                      defaultOpen={false}
                       eyebrow="Registros"
                       title="Histórico recente"
                       accent="#14b8a6"
@@ -1195,6 +1198,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                 </div>
                 <Retractable
                   id="panorama"
+                  defaultOpen={false}
                   eyebrow="Visão geral"
                   title="Panorama das métricas"
                   accent="#6366f1"

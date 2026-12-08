@@ -203,7 +203,7 @@ export function SleepCell({
       type="button"
       onClick={onOpen}
       aria-label={has ? "Sono: abrir detalhes" : "Sono: registrar noite"}
-      className={`group relative flex min-w-0 flex-col gap-2.5 overflow-hidden p-4 text-left transition-colors hover:bg-white/[.05] ${className}`}
+      className={`group relative flex min-w-0 flex-col gap-2 overflow-hidden p-3 text-left sm:gap-2.5 sm:p-4 transition-colors hover:bg-white/[.05] ${className}`}
     >
       <CellPhoto src="/images/show-sono.webp" position="50% 35%" />
       <span className="relative flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-300">
@@ -242,7 +242,7 @@ export function SleepCell({
             </span>
           )}
           <span
-            className="relative mt-auto flex h-10 items-end gap-1"
+            className="relative mt-auto flex h-7 items-end gap-1 sm:h-10"
             role="img"
             aria-label="Sono nos últimos 7 dias"
           >
@@ -410,7 +410,7 @@ export function DayExtras({
             type="button"
             onClick={() => onOpen(t.key)}
             aria-label={`${t.label}: abrir detalhes`}
-            className={`group relative flex min-w-0 flex-col gap-2 overflow-hidden p-4 text-left transition-colors hover:bg-white/[.05] ${i % 2 === 0 ? "border-r border-white/10" : "xl:border-r xl:border-white/10"} ${i > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} last:border-r-0 ${
+            className={`group relative flex min-w-0 flex-col gap-1.5 overflow-hidden p-3 text-left sm:gap-2 sm:p-4 transition-colors hover:bg-white/[.05] ${i % 2 === 0 ? "border-r border-white/10" : "xl:border-r xl:border-white/10"} ${i > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} last:border-r-0 ${
               // Número ímpar de cartões: o último ocupa as duas colunas (sem buraco vazio ao lado).
               tiles.length % 2 === 1 && i === tiles.length - 1
                 ? "max-xl:col-span-2 max-xl:border-r-0"

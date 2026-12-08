@@ -375,7 +375,7 @@ function DayBoard({
               type="button"
               onClick={() => onOpen(c.k)}
               aria-label={c.empty ? `${m.label}: ${m.empty}` : `${m.label}: abrir detalhes`}
-              className={`group relative flex min-w-0 flex-col gap-2.5 p-4 text-left transition-colors hover:bg-white/[.05] ${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
+              className={`group relative flex min-w-0 flex-col gap-2 p-3 text-left sm:gap-2.5 sm:p-4 transition-colors hover:bg-white/[.05] ${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
               style={{ ["--c" as string]: m.color }}
             >
               <CellPhoto src={PHOTO[c.k]} />
@@ -440,7 +440,7 @@ function DayBoard({
                     </span>
                   )}
                   <span
-                    className="relative mt-auto flex h-10 items-end gap-1"
+                    className="relative mt-auto flex h-7 items-end gap-1 sm:h-10"
                     role="img"
                     aria-label={`${m.label} nos últimos 7 dias`}
                   >

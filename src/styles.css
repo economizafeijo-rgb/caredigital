@@ -5086,3 +5086,25 @@ nav[aria-label="Navegação rápida"] svg.lucide {
 .nv-apptabs a[aria-current="page"] svg.lucide {
   stroke-width: 2.4;
 }
+
+/* Histórico recente no celular: linhas mais compactas (hora e ações numa linha baixa). */
+@media (max-width: 639px) {
+  .care-history-entry {
+    row-gap: 0.1rem;
+    padding: 0.5rem 0.15rem;
+  }
+  .care-history-entry-icon {
+    border-radius: 0.5rem;
+  }
+  .care-history-entry > button,
+  .care-history-entry > span:not(.care-history-entry-icon) {
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border-radius: 0.5rem;
+  }
+  .care-history-entry time {
+    font-size: 11.5px;
+  }
+}
