@@ -24,6 +24,7 @@ import { useIntakeRecords } from "./useIntakeRecords";
 import { useHealthLimits } from "./useHealthLimits";
 import { CaffeineDayChart } from "./CaffeineDayChart";
 import { ClientHealthHub } from "./ClientHealthHub";
+import { SleepGuardCard } from "./SleepGuardCard";
 
 const COLS = "id,at,source,ml,mg";
 
@@ -160,6 +161,13 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
         Cafeína e sono
       </h2>
 
+      <SleepGuardCard
+        todayLogs={todayLogs}
+        alcohol={auto.alcohol.filter((a) => acreDateKey(a.at) === today)}
+        bedHour={bedHour}
+        dayLeftMg={left}
+      />
+
       <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-amber-500/15 via-card to-card p-4">
         <div className="flex items-center gap-4">
           <div className="relative size-32 shrink-0">
@@ -280,14 +288,16 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
         icon={<Coffee size={16} className="text-muted-foreground" />}
       >
         <div className="grid gap-2 sm:grid-cols-[1fr_6rem_6rem_auto]">
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             aria-label="Nome da fonte"
             placeholder="Fonte"
             value={custom.source}
             onChange={(e) => setCustom({ ...custom, source: e.target.value })}
             className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
           />
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             aria-label="Cafeína em mg"
             inputMode="numeric"
             placeholder="mg"
@@ -295,7 +305,8 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
             onChange={(e) => setCustom({ ...custom, mg: e.target.value.replace(/\D/g, "") })}
             className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
           />
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             aria-label="Volume em ml"
             inputMode="numeric"
             placeholder="ml"
