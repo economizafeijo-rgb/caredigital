@@ -280,7 +280,7 @@ function DayBoard({
   return (
     <section
       aria-label="Painel do dia"
-      className="nv-dark nv-scan grid overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#232834] via-[#1a1d25] to-[#14171d] text-white shadow-card lg:grid-cols-[16rem_minmax(0,1fr)]"
+      className="nv-dark nv-scan grid overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1e2833] via-[#16202a] to-[#111a22] text-white shadow-card lg:grid-cols-[16rem_minmax(0,1fr)]"
     >
       <div className="relative flex flex-col justify-between gap-2 overflow-hidden border-b border-white/10 px-4 py-3 lg:gap-3 lg:border-b-0 lg:border-r lg:p-4">
         <CellPhoto src="/images/card-pontuacao.webp" position="70% 40%" />

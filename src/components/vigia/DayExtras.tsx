@@ -167,7 +167,7 @@ export function CellPhoto({ src, position = "center" }: { src: string; position?
         className="size-full object-cover opacity-[.16] saturate-[.8]"
         style={{ objectPosition: position }}
       />
-      <span className="absolute inset-0 bg-gradient-to-t from-[#1a1d25] via-[#1a1d25]/70 to-transparent" />
+      <span className="absolute inset-0 bg-gradient-to-t from-[#16202a] via-[#16202a]/70 to-transparent" />
     </span>
   );
 }

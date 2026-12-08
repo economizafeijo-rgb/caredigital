@@ -87,18 +87,18 @@
 
 :root.dark {
   color-scheme: dark;
-  --background: #121419;
+  --background: #10161d;
   --foreground: #e8ebf2;
-  --surface: #171a21;
-  --card: #1c2029;
+  --surface: #141b23;
+  --card: #18212b;
   --card-foreground: #e8ebf2;
-  --popover: #222733;
+  --popover: #1e2833;
   --popover-foreground: #e8eef1;
   --primary: #3fe0c8;
   --primary-foreground: #06201e;
-  --secondary: #252a36;
+  --secondary: #212c38;
   --secondary-foreground: #e8eef1;
-  --muted: #232834;
+  --muted: #1f2934;
   --muted-foreground: #a7b0c0;
   --accent: #12302e;
   --accent-foreground: #b9f0e3;
@@ -111,9 +111,9 @@
   --meal: #4ee0a9;
   --med: #b4a0ff;
   --activity: #ffa05a;
-  --sidebar: #0f1116;
-  --border: #2e3442;
-  --input: #3c4455;
+  --sidebar: #0c1218;
+  --border: #2a3644;
+  --input: #384657;
   --ring: #7df0dc;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.7);
   --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.75);
@@ -1289,18 +1289,18 @@ iframe[title*="Lovable" i][title*="badge" i] {
 /* Faixas escuras dentro do modo claro: herdam os tokens do tema escuro para texto, chips e bordas ficarem legíveis. */
 .nv-dark {
   color-scheme: dark;
-  --background: #121419;
+  --background: #10161d;
   --foreground: #e8ebf2;
-  --surface: #171a21;
-  --card: #1c2029;
+  --surface: #141b23;
+  --card: #18212b;
   --card-foreground: #e8ebf2;
-  --popover: #222733;
+  --popover: #1e2833;
   --popover-foreground: #e8eef1;
   --primary: #3fe0c8;
   --primary-foreground: #06201e;
-  --secondary: #252a36;
+  --secondary: #212c38;
   --secondary-foreground: #e8eef1;
-  --muted: #232834;
+  --muted: #1f2934;
   --muted-foreground: #a7b0c0;
   --accent: #12302e;
   --accent-foreground: #b9f0e3;
@@ -1313,9 +1313,9 @@ iframe[title*="Lovable" i][title*="badge" i] {
   --meal: #4ee0a9;
   --med: #b4a0ff;
   --activity: #ffa05a;
-  --sidebar: #0f1116;
-  --border: #2e3442;
-  --input: #3c4455;
+  --sidebar: #0c1218;
+  --border: #2a3644;
+  --input: #384657;
   --ring: #7df0dc;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.7);
   --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.75);
@@ -4383,8 +4383,8 @@ html {
   --nv-glow-b: rgba(20, 184, 166, 0.09);
 }
 :root.dark {
-  --nv-glow-a: rgba(94, 234, 212, 0.05);
-  --nv-glow-b: rgba(129, 140, 248, 0.05);
+  --nv-glow-a: rgba(63, 224, 200, 0.09);
+  --nv-glow-b: rgba(96, 165, 250, 0.08);
 }
 body {
   background-image:
@@ -4446,7 +4446,7 @@ body {
      As variáveis abaixo valem também no tema claro, porque o cartão é sempre escuro. */
   --foreground: #f1f4fa;
   --muted-foreground: #b4bdd0;
-  --card: #1c2029;
+  --card: #18212b;
   --muted: #262b36;
   --border: rgba(255, 255, 255, 0.14);
   color: var(--foreground);
@@ -5110,7 +5110,7 @@ nav[aria-label="Navegação rápida"] svg.lucide {
    O que mais pesa ao rolar: vidro (backdrop-filter) em dezenas de cartões, manchas de luz com
    blur enorme, fundo "fixed" e animações infinitas decorativas. No toque, trocamos por versões leves:
    o visual fica praticamente igual e a rolagem roda a 60 fps. */
-@media (hover: none), (max-width: 1023px) {
+@media (hover: none) {
   body {
     background-attachment: scroll;
   }

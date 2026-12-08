@@ -306,7 +306,7 @@ export function NutritionGuardWatcher({
     >
       <div
         role="status"
-        className="nv-fade-in pointer-events-auto relative border border-white/15 bg-[#1a1d25] p-3 text-white shadow-2xl"
+        className="nv-fade-in pointer-events-auto relative border border-white/15 bg-[#16202a] p-3 text-white shadow-2xl"
         style={{ borderLeft: `4px solid ${col}` }}
       >
         <button
