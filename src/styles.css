@@ -5108,3 +5108,44 @@ nav[aria-label="Navegação rápida"] svg.lucide {
     font-size: 11.5px;
   }
 }
+
+/* ===== Rolagem fluida no celular e tablet =====
+   O que mais pesa ao rolar: vidro (backdrop-filter) em dezenas de cartões, manchas de luz com
+   blur enorme, fundo "fixed" e animações infinitas decorativas. No toque, trocamos por versões leves:
+   o visual fica praticamente igual e a rolagem roda a 60 fps. */
+@media (hover: none), (max-width: 1023px) {
+  body {
+    background-attachment: scroll;
+  }
+  #care-content {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+  /* Vidro só nas barras fixas e janelas; dentro do conteúdo vira fundo sólido. */
+  #care-content [class*="backdrop-blur"],
+  #care-content [class*="backdrop-blur"]::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* Manchas de luz decorativas com blur gigante: escondidas (não mudam o conteúdo). */
+  #care-content [aria-hidden="true"][class*="blur-3xl"],
+  #care-content [aria-hidden="true"][class*="blur-2xl"],
+  #care-content [aria-hidden="true"][class*="blur-["] {
+    display: none !important;
+  }
+  /* Animações infinitas só de enfeite: paradas enquanto se usa o app. */
+  #care-content .nv-scan::before,
+  #care-content .nv-sheen,
+  #care-content .nv-kenburns {
+    animation: none !important;
+  }
+  /* Imagens de fundo dos cartões: sem filtros caros. */
+  #care-content img[class*="blur-"],
+  #care-content img[class*="saturate-"] {
+    filter: none !important;
+  }
+  .nv-op-blob {
+    filter: blur(40px);
+    animation: none !important;
+  }
+}
