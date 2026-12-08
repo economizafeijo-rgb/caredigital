@@ -110,7 +110,7 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
           ) : (
             <AlertTriangle size={16} style={{ color: levelInk[worst] }} />
           )}
-          <strong className="text-sm font-bold">Ingestão e limites de hoje</strong>
+          <strong className="text-sm font-bold max-sm:sr-only">Ingestão e limites de hoje</strong>
         </span>
         <span
           className={`px-2 py-0.5 text-[11px] font-bold ${worst === "near" || worst === "ok" ? "text-slate-950" : "text-white"}`}
@@ -401,7 +401,7 @@ export function NutritionHabitsCard({
       className="min-w-0 border border-border bg-card p-2.5"
     >
       <header className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-sm font-bold">Hábitos ao longo dos dias</strong>
+        <strong className="text-sm font-bold max-sm:sr-only">Hábitos ao longo dos dias</strong>
         <PillTabs
           value={range}
           onChange={setRange}

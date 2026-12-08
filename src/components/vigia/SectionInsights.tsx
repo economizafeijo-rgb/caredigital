@@ -15,7 +15,7 @@ import { clientSectionTheme } from "@/lib/client-section-theme";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
-import { parseFoodText, sumNutrients } from "@/lib/food-parser";
+import { goalTargets, parseFoodText, sumNutrients } from "@/lib/food-parser";
 import type { ClientSection } from "@/lib/client-pages";
 import { HydrationDaysChart } from "./HydrationDaysChart";
 import { DayDetailDialog } from "./DayDetailDialog";
@@ -57,6 +57,7 @@ const configs: Record<InsightSection, Config> = {
     b: { label: "Sem registro", color: "#94a3b8", to: "#cbd5e1" },
   },
   alimentacao: {
+    goalLabel: "Meta",
     title: "Calorias registradas por dia",
     subtitle: "Estimativa a partir das refeições descritas",
     unit: "kcal",
@@ -308,6 +309,17 @@ async function load(
       });
       drinks.set(day, list);
     }
+    // Linha de referência: meta de calorias do perfil (ou estimada pelo objetivo e peso).
+    const pref = await db
+      .from("care_nutrition_preferences")
+      .select("objective,weight_kg,target_kcal")
+      .eq("patient_id", patientId)
+      .eq("owner_id", ownerId)
+      .maybeSingle();
+    const p = pref.data;
+    goal =
+      Number(p?.target_kcal) ||
+      (p ? goalTargets(p.objective, Number(p.weight_kg) || null).kcal : null);
   } else if (section === "atividade") {
     const rows = await db
       .from("care_activity_log")
@@ -459,7 +471,10 @@ export function SectionInsights({
     return !!r && (r.a > 0 || r.b > 0);
   };
   const noRecords = (day: string) => setEmptyNotice(`${day.slice(8, 10)}/${day.slice(5, 7)}`);
-  const goalDays = data?.goal ? rows.filter((row) => row.a >= data.goal!).length : null;
+  const goalDays =
+    data?.goal && section !== "alimentacao"
+      ? rows.filter((row) => row.a >= data.goal!).length
+      : null;
   const byX = useMemo(() => new Map(rows.map((r) => [toX(r.day), r])), [rows]);
   const bOnAxis = Boolean(config.b) && sharesAxis(section);
 
