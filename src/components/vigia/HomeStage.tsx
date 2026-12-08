@@ -47,10 +47,10 @@ const heroBg: Record<string, string> = {
 /** Ponto de foco de cada foto: mantém rosto e corpo dentro do quadro em qualquer proporção. */
 const heroFocus: Record<string, string> = {
   massa: "72% 45%",
-  saude: "70% 22%",
+  saude: "58% 26%",
   peso: "50% 50%",
   moda: "60% 40%",
-  casa: "70% 22%",
+  casa: "58% 26%",
 };
 
 /** Objetivos que o visitante escolhe: cada um muda a vitrine, o texto e a ferramenta sugerida. */
@@ -261,6 +261,7 @@ function MobileHero({
                 alt=""
                 aria-hidden="true"
                 loading={i === idx ? "eager" : "lazy"}
+                style={{ objectPosition: heroFocus[g.key] }}
                 className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${i === idx ? "opacity-100" : "opacity-0"}`}
               />
             ))}
@@ -666,7 +667,7 @@ export function HomeStage({
                       })}
                     </div>
                     {/* Computador: foto da cena em moldura, com os produtos flutuando por cima. */}
-                    <div className="relative hidden h-[22rem] lg:block xl:h-[23rem]">
+                    <div className="relative hidden h-[24rem] lg:block xl:h-[26rem]">
                       <div className="absolute inset-0 overflow-hidden rounded-[1.75rem] ring-1 ring-white/15">
                         <img
                           src={heroBg[g.key]}
