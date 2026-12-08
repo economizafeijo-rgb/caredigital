@@ -17,6 +17,7 @@ import { dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
 import { goalTargets, parseFoodText, sumNutrients } from "@/lib/food-parser";
 import type { ClientSection } from "@/lib/client-pages";
 import { HydrationDaysChart } from "./HydrationDaysChart";
+import { drinkKind, drinkTags } from "@/lib/drink-kind";
 import { DayDetailDialog } from "./DayDetailDialog";
 
 type Row = { day: string; a: number; b: number; t?: number };
@@ -992,21 +993,37 @@ function DayComposition({
     groups.set(key, g);
   }
   const list = [...groups.entries()]
+    .map(([name, g], i) => {
+      const k = drinkKind(name);
+      return {
+        name,
+        ...g,
+        kind: k,
+        tags: food ? [] : drinkTags(name),
+        color: food ? MIX[(i % (MIX.length - 1)) + 1] : k.color,
+      };
+    })
     .sort((x, y) => {
       if (!food) {
-        const wx = /^água/i.test(x[0]) ? 1 : 0;
-        const wy = /^água/i.test(y[0]) ? 1 : 0;
+        const wx = x.kind.id === "agua" ? 1 : 0;
+        const wy = y.kind.id === "agua" ? 1 : 0;
         if (wx !== wy) return wy - wx;
       }
-      return y[1].ml - x[1].ml;
-    })
-    .map(([name, g], i) => ({
-      name,
-      ...g,
-      color: !food && /^água/i.test(name) ? "#38bdf8" : MIX[(i % (MIX.length - 1)) + 1],
-    }));
+      return y.ml - x.ml;
+    });
   const total = list.reduce((a, g) => a + g.ml, 0) || 1;
-  const water = list.filter((g) => /^água/i.test(g.name)).reduce((a, g) => a + g.ml, 0);
+  const water = list.filter((g) => g.kind.id === "agua").reduce((a, g) => a + g.ml, 0);
+  // Soma por tipo (Água, Café, Suco, Refrigerante…) para a barra e a legenda.
+  const byKind = [
+    ...list
+      .reduce((m, g) => {
+        const cur = m.get(g.kind.id) ?? { kind: g.kind, ml: 0 };
+        cur.ml += g.ml;
+        m.set(g.kind.id, cur);
+        return m;
+      }, new Map<string, { kind: ReturnType<typeof drinkKind>; ml: number }>())
+      .values(),
+  ];
   const sorted = lines.slice().sort((x, y) => x.at.localeCompare(y.at));
   const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
   return (
@@ -1021,32 +1038,90 @@ function DayComposition({
             </span>
           )}
         </p>
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          {list.map((g) => (
+        <div className="flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          {(food
+            ? list.map((g) => ({ id: g.name, color: g.color, ml: g.ml }))
+            : byKind.map((k) => ({ id: k.kind.id, color: k.kind.color, ml: k.ml }))
+          ).map((g) => (
             <i
-              key={g.name}
+              key={g.id}
               className="block h-full border-r-2 border-card last:border-r-0"
               style={{ width: `${(g.ml / total) * 100}%`, background: g.color }}
             />
           ))}
         </div>
+        {!food && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {byKind.map(({ kind: k, ml }) => {
+              const KI = k.icon;
+              return (
+                <span
+                  key={k.id}
+                  className="inline-flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 text-[11.5px] font-semibold"
+                  style={{ background: `color-mix(in srgb, ${k.color} 14%, transparent)` }}
+                >
+                  <span
+                    className="grid size-5 place-items-center rounded-full"
+                    style={{ background: k.color, color: "#0b0e14" }}
+                  >
+                    <KI size={12} strokeWidth={2.4} />
+                  </span>
+                  {k.label}
+                  <span className="tabular-nums text-muted-foreground">
+                    {Math.round((ml / total) * 100)}%
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
       <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border">
         {list.map((g) => (
-          <li key={g.name} className="flex items-center gap-2.5 px-3 py-2 text-[12.5px]">
-            <i className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
+          <li key={g.name} className="flex items-center gap-3 px-3 py-2.5 text-[12.5px]">
+            {(() => {
+              const KI = g.kind.icon;
+              return food ? (
+                <i className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
+              ) : (
+                <span
+                  className="grid size-9 shrink-0 place-items-center rounded-xl"
+                  style={{
+                    background: `color-mix(in srgb, ${g.color} 18%, transparent)`,
+                    color: g.color,
+                  }}
+                  title={g.kind.label}
+                >
+                  <KI size={18} />
+                </span>
+              );
+            })()}
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold" title={g.name}>
                 {g.name}
               </span>
-              <span className="text-[11px] text-muted-foreground">
-                {g.n} {g.n === 1 ? "vez" : "vezes"} · {Math.round((g.ml / total) * 100)}%
+              <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                {!food && <span>{g.kind.label} ·</span>}
+                {g.n} {g.n === 1 ? "vez" : "vezes"}
+                {g.tags.map((t) => (
+                  <span
+                    key={t.label}
+                    className={`rounded-full px-1.5 py-px text-[10.5px] font-bold ${t.tone === "good" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : t.tone === "warn" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}
+                  >
+                    {t.label}
+                  </span>
+                ))}
               </span>
             </span>
-            <b className="shrink-0 tabular-nums">
-              {n0(g.ml)}{" "}
-              <span className="text-[11px] font-medium text-muted-foreground">{unit}</span>
-            </b>
+            <span className="shrink-0 text-right">
+              <b className="block tabular-nums">
+                {n0(g.ml)}{" "}
+                <span className="text-[11px] font-medium text-muted-foreground">{unit}</span>
+              </b>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {Math.round((g.ml / total) * 100)}%
+              </span>
+            </span>
           </li>
         ))}
       </ul>
@@ -1076,6 +1151,12 @@ function DayComposition({
                     minute: "2-digit",
                   }).format(new Date(l.at))}
                 </time>
+                {!food &&
+                  (() => {
+                    const k = drinkKind(l.name);
+                    const KI = k.icon;
+                    return <KI size={14} className="shrink-0" style={{ color: k.color }} />;
+                  })()}
                 <span className="min-w-0 flex-1 truncate">{l.name}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
                   {n0(l.ml)} {l.unit ?? "ml"}
