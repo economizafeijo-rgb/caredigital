@@ -140,6 +140,7 @@ function ProductPage({
     };
   }, [onClose]);
   const color = item.pack.color;
+  const [more, setMore] = useState(false);
   const specs = [
     { icon: Pill, label: "Dose de referência", value: item.range },
     { icon: Clock, label: "Melhor momento", value: item.timing },
@@ -159,29 +160,29 @@ function ProductPage({
         aria-modal="true"
         aria-label={`Página do produto: ${item.name}`}
         onClick={(e) => e.stopPropagation()}
-        className="nv-fade-in relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-background shadow-2xl sm:h-[min(46rem,calc(100dvh-2rem))] sm:rounded-3xl md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+        className="nv-fade-in relative flex h-[var(--app-h,100dvh)] w-full max-w-5xl flex-col overflow-hidden bg-background shadow-2xl sm:h-[min(46rem,calc(100dvh-2rem))] sm:rounded-3xl md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar página do produto"
-          className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-background/85 text-foreground shadow ring-1 ring-border backdrop-blur transition hover:bg-background"
+          className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 grid size-9 place-items-center rounded-full bg-black/45 text-white shadow-lg ring-1 ring-white/15 transition hover:bg-black/60 sm:top-3 sm:bg-background/85 sm:text-foreground sm:ring-border"
         >
           <X size={18} />
         </button>
         <div
-          className="relative h-60 shrink-0 md:h-auto md:min-h-0"
+          className="relative h-[calc(env(safe-area-inset-top)+13rem)] shrink-0 pt-[env(safe-area-inset-top)] md:h-auto md:min-h-0 md:pt-0"
           style={{
             background: `radial-gradient(circle at 50% 42%, ${color}55, transparent 68%), linear-gradient(160deg, ${color}26, ${color}0d 60%, transparent)`,
           }}
         >
           <span
-            className="absolute left-4 top-4 rounded-full bg-background/80 px-3 py-1 text-xs font-bold backdrop-blur"
+            className="absolute left-4 top-[calc(env(safe-area-inset-top)+0.9rem)] rounded-full bg-black/35 px-3 py-1 text-xs font-bold ring-1 ring-white/10 sm:top-4"
             style={{ color }}
           >
             {item.category}
           </span>
-          <div className="absolute inset-x-6 bottom-16 top-12 flex items-center justify-center md:bottom-20 md:top-14">
+          <div className="absolute inset-x-6 bottom-10 top-[calc(env(safe-area-inset-top)+3rem)] flex items-center justify-center md:bottom-20 md:top-14">
             <PackArt
               item={item}
               className={`nv-float h-auto w-auto min-h-0 max-w-[70%] shrink object-contain drop-shadow-[0_16px_18px_rgba(0,0,0,.35)] ${item.photo ? "max-h-[min(100%,19rem)]" : "max-h-[min(100%,15rem)]"}`}
@@ -189,22 +190,39 @@ function ProductPage({
           </div>
           <span
             aria-hidden="true"
-            className="absolute bottom-[4.25rem] left-1/2 h-4 w-40 -translate-x-1/2 rounded-[50%] bg-black/30 blur-lg md:bottom-[5.25rem]"
+            className="absolute bottom-[2.6rem] left-1/2 h-4 w-40 -translate-x-1/2 rounded-[50%] bg-black/30 blur-lg md:bottom-[5.25rem]"
           />
-          <p className="absolute inset-x-4 bottom-4 text-center text-xs font-semibold text-foreground/70">
+          <p className="absolute inset-x-4 bottom-3 text-center text-xs font-semibold text-foreground/70">
             {item.pack.sub}
           </p>
         </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-5 sm:p-6">
+          <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-5 pb-5 pt-4 sm:p-6">
             <header>
               {item.brand && (
                 <p className="text-xs font-bold tracking-wide" style={{ color }}>
                   {item.brand}
                 </p>
               )}
-              <h3 className="mt-0.5 pr-10 text-2xl font-extrabold leading-tight">{item.name}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.benefit}</p>
+              <h3 className="mt-0.5 text-[1.375rem] font-extrabold leading-tight sm:pr-10 sm:text-2xl">
+                {item.name}
+              </h3>
+              <p
+                onClick={() => setMore((v) => !v)}
+                className={`mt-2 text-sm leading-relaxed text-muted-foreground ${more ? "" : "line-clamp-3"}`}
+              >
+                {item.benefit}
+              </p>
+              {item.benefit.length > 140 && (
+                <button
+                  type="button"
+                  onClick={() => setMore((v) => !v)}
+                  className="mt-1 text-xs font-bold"
+                  style={{ color }}
+                >
+                  {more ? "Mostrar menos" : "Ler mais"}
+                </button>
+              )}
               {item.label && (
                 <p className="mt-2 flex flex-wrap gap-1.5">
                   {item.label.seals.map((seal) => (
@@ -219,21 +237,18 @@ function ProductPage({
               )}
             </header>
 
-            <dl className="grid gap-2">
+            <dl className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border">
               {specs.map(({ icon: Icon, label, value }) => (
-                <div
-                  key={label}
-                  className="flex items-start gap-3 rounded-2xl bg-muted/60 px-3 py-2.5"
-                >
+                <div key={label} className="flex items-center gap-3 px-3.5 py-3">
                   <span
-                    className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl text-white"
-                    style={{ background: color }}
+                    className="grid size-9 shrink-0 place-items-center rounded-xl"
+                    style={{ background: `${color}22`, color }}
                   >
-                    <Icon size={16} />
+                    <Icon size={17} />
                   </span>
                   <div className="min-w-0">
-                    <dt className="text-[11px] font-semibold text-muted-foreground">{label}</dt>
-                    <dd className="text-sm font-bold">{value}</dd>
+                    <dt className="text-[11.5px] font-semibold text-muted-foreground">{label}</dt>
+                    <dd className="text-[14px] font-bold leading-snug">{value}</dd>
                   </div>
                 </div>
               ))}
@@ -314,21 +329,21 @@ function ProductPage({
               </p>
             </aside>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2 border-t border-border bg-background px-5 py-3 sm:px-6">
+          <div className="flex shrink-0 gap-2 border-t border-border bg-background px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 sm:px-6">
             <button
               type="button"
               onClick={onAdd}
-              className="inline-flex h-11 min-w-[12rem] flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110 active:scale-[.98]"
+              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-extrabold text-white shadow-lg transition hover:brightness-110 active:scale-[.98]"
               style={{ background: color }}
             >
-              <Plus size={18} /> Adicionar à minha programação
+              <Plus size={18} /> Adicionar à rotina
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="h-11 rounded-xl bg-muted px-5 text-sm font-bold transition hover:bg-muted/70"
+              className="h-12 shrink-0 rounded-2xl bg-muted px-4 text-sm font-bold transition hover:bg-muted/70"
             >
-              Voltar à biblioteca
+              Voltar
             </button>
           </div>
         </div>
@@ -1638,7 +1653,8 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
             <div className="mt-4 grid gap-3 text-sm">
               <label className="font-semibold">
                 Nome
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   value={editing.name ?? ""}
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                   className="mt-1 block h-11 w-full rounded-xl border border-border bg-surface px-3"
@@ -1648,7 +1664,8 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
               <div className="grid grid-cols-2 gap-3">
                 <label className="font-semibold">
                   Dose
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     inputMode="decimal"
                     value={editing.dose ?? ""}
                     onChange={(e) =>
@@ -1676,7 +1693,8 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                       key={index}
                       className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface pl-2"
                     >
-                      <input autoComplete="off"
+                      <input
+                        autoComplete="off"
                         type="time"
                         value={time}
                         onChange={(e) => {
@@ -1715,7 +1733,8 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                 </div>
               </div>
               <label className="flex items-center gap-2 font-semibold">
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   type="checkbox"
                   checked={Boolean(editing.with_food)}
                   onChange={(e) => setEditing({ ...editing, with_food: e.target.checked })}
