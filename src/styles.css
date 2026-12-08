@@ -5077,3 +5077,12 @@ main {
     font-size: 16px !important;
   }
 }
+
+/* Barra inferior: ícones com traço um pouco mais firme para ler bem no celular. */
+.nv-apptabs svg.lucide,
+nav[aria-label="Navegação rápida"] svg.lucide {
+  stroke-width: 2;
+}
+.nv-apptabs a[aria-current="page"] svg.lucide {
+  stroke-width: 2.4;
+}

@@ -1006,7 +1006,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </main>
           </div>
 
-          {showAppTabs && (
+          {showAppTabs && access.status !== "loading" && (
             <nav
               aria-label="Navegação do painel"
               className="nv-apptabs fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-surface/95 pt-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl xl:hidden"
@@ -1021,12 +1021,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {...(it.hash ? { hash: it.hash } : {})}
                       aria-current={on ? "page" : undefined}
                       style={{ "--tc": tabColors[i % tabColors.length] } as CSSProperties}
-                      className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold tracking-tight transition-colors active:scale-95 ${on ? "text-[var(--tc)]" : "text-foreground/60"}`}
+                      className={`nv-tabin relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[12px] font-semibold tracking-tight transition-colors active:scale-95 ${on ? "text-[var(--tc)]" : "text-foreground/60"}`}
                     >
                       <span
-                        className={`grid h-7 w-14 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_20%,transparent)]" : ""}`}
+                        className={`grid h-8 w-16 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_20%,transparent)]" : ""}`}
                       >
-                        <it.icon size={23} strokeWidth={on ? 2.3 : 1.8} />
+                        <it.icon size={26} strokeWidth={on ? 2.3 : 1.9} />
                       </span>
                       <span className="max-w-full truncate px-0.5 leading-tight">{it.label}</span>
                     </Link>
@@ -1038,10 +1038,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-label="Abrir menu completo"
                   aria-expanded={menuOpen}
                   style={{ "--tc": tabColors[4] } as CSSProperties}
-                  className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold tracking-tight text-foreground/60 transition-colors active:scale-95"
+                  className="nv-tabin flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[12px] font-semibold tracking-tight text-foreground/60 transition-colors active:scale-95"
                 >
-                  <span className="grid h-7 w-14 place-items-center rounded-full">
-                    <Menu size={23} strokeWidth={1.8} />
+                  <span className="grid h-8 w-16 place-items-center rounded-full">
+                    <Menu size={26} strokeWidth={1.9} />
                   </span>
                   <span className="leading-tight">Mais</span>
                 </button>
@@ -1049,7 +1049,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           )}
 
-          {!internalPage && (
+          {!internalPage && access.status !== "loading" && (
             <nav
               aria-label="Navegação rápida"
               className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
@@ -1074,11 +1074,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                         ? location.pathname === "/"
                         : location.pathname.startsWith(it.to)
                       : menuOpen;
-                  const cls = `nv-tab relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
+                  const cls = `nv-tab relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[12px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
                   const inner = (
                     <>
                       <it.icon
-                        size={21}
+                        size={26}
                         className={`transition-transform ${active ? "-translate-y-0.5 scale-110" : ""}`}
                       />
                       {it.label}
