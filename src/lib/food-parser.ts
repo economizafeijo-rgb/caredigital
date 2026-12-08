@@ -1232,6 +1232,8 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
       "refrigerante_zero",
     )
     .replace(/(mingau de [a-zà-ú]+) com leite/g, "$1")
+    // Canjica/mungunzá já é feita com leite: "com leite" não vira um segundo item.
+    .replace(/(canjica|mungunz[aá]|munguz[aá])( de milho)?( branc[ao])? com leite(?! condensado| de coco)/g, "$1$2$3")
     .replace(
       /(cereal|sucrilhos|flocos de milho|corn ?flakes)( de milho)? com leite/g,
       "cereal_com_leite",
