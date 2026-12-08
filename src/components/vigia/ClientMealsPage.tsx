@@ -1,3 +1,4 @@
+import { EnergyGaugeCard } from "./EnergyGaugeCard";
 import { DailyNutritionPanel, useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
 import { AreaMonthReport } from "./AreaMonthReport";
 import { measureUnit, sumNutrients, type Nutrients } from "@/lib/food-parser";
@@ -222,6 +223,7 @@ export function ClientMealsPage({
           />
         }
       />
+      <EnergyGaugeCard data={nutrition} onRegister={() => setIntakeSignal((v) => v + 1)} />
       {/* Refeições já realizadas hoje, em destaque logo abaixo da meta. */}
       <MealsDoneToday data={nutrition} />
       <DayLookup min={platformStart} onPick={setLookupDay} label="Ver refeições de outro dia" />
