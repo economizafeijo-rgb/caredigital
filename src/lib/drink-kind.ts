@@ -1,4 +1,7 @@
 import {
+  Activity,
+  FlaskConical,
+  Palmtree,
   Beer,
   CakeSlice,
   Citrus,
@@ -29,7 +32,28 @@ const KINDS: (DrinkKind & { re: RegExp })[] = [
     color: "#38bdf8",
     re: /^\s*água(?! de coco)|água mineral|água com gás|água saborizada/i,
   },
-  { id: "coco", label: "Água de coco", icon: Droplets, color: "#5eead4", re: /água de coco/i },
+  { id: "coco", label: "Água de coco", icon: Palmtree, color: "#5eead4", re: /água de coco/i },
+  {
+    id: "soro",
+    label: "Soro de reidratação",
+    icon: Droplets,
+    color: "#7dd3fc",
+    re: /\bsoro\b|reidrata|pedialyte|floralyte|rehidrat|hidrafix|eletr[oó]lit/i,
+  },
+  {
+    id: "isotonico",
+    label: "Isotônico",
+    icon: Activity,
+    color: "#60a5fa",
+    re: /isot[oô]nic|gatorade|powerade|sport ?drink|hidrot[oô]nic/i,
+  },
+  {
+    id: "suplemento",
+    label: "Suplemento",
+    icon: FlaskConical,
+    color: "#c084fc",
+    re: /whey|creatina|pr[eé].?treino|bcaa|amino|col[aá]geno|hipercal[oó]ric|albumina|glutamina|termog[eê]nic|suplement|prote[ií]na em p[oó]|shake proteico/i,
+  },
   {
     id: "achocolatado",
     label: "Achocolatado",
@@ -56,14 +80,14 @@ const KINDS: (DrinkKind & { re: RegExp })[] = [
     label: "Chá",
     icon: Leaf,
     color: "#86c06c",
-    re: /\bchá\b|mate|chimarrão|tereré|camomila|erva.doce/i,
+    re: /\bchá\b|mate|chimarrão|tereré|camomila|erva.doce|kombucha/i,
   },
   {
     id: "energetico",
     label: "Energético",
     icon: Zap,
     color: "#e9c46a",
-    re: /energ[eé]tico|red ?bull|monster/i,
+    re: /energ[eé]tico|red ?bull|monster|tnt\b|fusion|burn\b|baly|flying horse|reign/i,
   },
   {
     id: "refri",
@@ -84,7 +108,7 @@ const KINDS: (DrinkKind & { re: RegExp })[] = [
     label: "Leite e derivados",
     icon: Milk,
     color: "#e9e4d8",
-    re: /leite|iogurte|kefir|bebida láctea|whey|shake/i,
+    re: /leite|iogurte|kefir|bebida láctea|shake/i,
   },
   { id: "cerveja", label: "Cerveja", icon: Beer, color: "#d4a373", re: /cerveja|chopp|chope/i },
   {

@@ -37,6 +37,11 @@ const transShare = (id: string) => TRANS_SHARE.find(([re]) => re.test(id))?.[1] 
 
 /** Sódio (mg) por 100 g do alimento como é consumido. */
 export const sodiumPer100: Record<string, number> = {
+  isotonico: 45,
+  energetico: 40,
+  energetico_zero: 40,
+  soro_reidratacao: 100,
+  whey_shake: 30,
   ...Object.fromEntries(Object.entries(semSalSodium).map(([id, mg]) => [semSalId(id), mg])),
   pao_frances: 648,
   pao_integral: 506,
@@ -213,6 +218,8 @@ export const sugarPer100: Record<string, number> = {
   acucar_gramixo: 95,
   refrigerante: 10.6,
   coca_cola: 10.6,
+  isotonico: 6,
+  energetico: 11,
   guarana_antarctica: 7.5,
   guarana_regional: 6.6,
   fanta_laranja: 10,
