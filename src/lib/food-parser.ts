@@ -86,6 +86,9 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   frango_frito: [0, 6, 8, 0.4, 250],
   frango_frito_oleo: [0, 6, 8, 0.4, 250],
   bife_frito_oleo: [0, 2, 25, 2.5, 60],
+  bife_acebolado: [2, 5, 25, 2.5, 90],
+  almondega_carne: [0, 15, 30, 1.8, 180],
+  azeitona: [0, 20, 52, 0.5, 40],
   esfirra_carne: [0, 2, 25, 1.5, 200],
   coxinha_frango: [0, 4, 15, 1.2, 230],
   quibe_carne_frito: [0, 2, 20, 1.8, 220],
@@ -303,7 +306,10 @@ const aliases: Array<[RegExp, string]> = [
   [/doces? de mel[aã]o|mel[aã]o (em calda|doce)/, "doce_melao"],
   // Chá de cidreira (erva-cidreira, melissa, capim-cidreira) e cozido de carne: antes dos genéricos.
   [/cidreira|melissa/, "cha_cidreira"],
-  [/picadinho( de| com| do)?( carne| boi| bovin\w*)?|carne picada|carne em cubos/, "picadinho_carne"],
+  [
+    /picadinho( de| com| do)?( carne| boi| bovin\w*)?|carne picada|carne em cubos/,
+    "picadinho_carne",
+  ],
   [
     /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|cozid[aã]o/,
     "cozido_carne",
@@ -339,6 +345,9 @@ const aliases: Array<[RegExp, string]> = [
   [/bolo de trigo|bolo simples de trigo/, "bolo_trigo"],
   [/esfi(r|h)ra|esfiha/, "esfirra_carne"],
   [/frango frito (no|em|com) [oó]leo|frango frito sem empanar/, "frango_frito_oleo"],
+  [/bife (acebolado|com cebola)|carne acebolada|bife a cavalo/, "bife_acebolado"],
+  [/alm[oô]ndegas?|amondegas?|amôndegas?|bolinhas? de carne|bolinhos? de carne/, "almondega_carne"],
+  [/azeitonas?/, "azeitona"],
   [
     /bife (frito|na frigideira)|bife frito (no|em|com) [oó]leo|carne (de boi )?frita (no|em|com) [oó]leo/,
     "bife_frito_oleo",
@@ -1021,6 +1030,9 @@ const defaultPortion: Record<string, number> = {
   cha_cidreira: 200,
   cozido_carne: 350,
   picadinho_carne: 80,
+  bife_acebolado: 100,
+  almondega_carne: 60,
+  azeitona: 30,
   suco_uva: 250,
   quinari_zero: 350,
   guarana_antarctica_zero: 350,
