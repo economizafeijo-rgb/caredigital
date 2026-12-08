@@ -1490,6 +1490,7 @@ export function ClientMedicationManager({
 
           <Retractable
             id="med-efeito"
+            defaultOpen={false}
             eyebrow="No corpo"
             title="Efeito no organismo"
             accent="#e11d48"
@@ -1627,6 +1628,7 @@ export function ClientMedicationManager({
         {/* Biblioteca */}
         <Retractable
           id="med-biblioteca"
+          defaultOpen={false}
           eyebrow="Consulta"
           title="Biblioteca"
           accent="#f59e0b"

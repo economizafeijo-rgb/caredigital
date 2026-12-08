@@ -1241,6 +1241,7 @@ export function ClientActivityPage({
           <ActivityDaysChart items={items} />
           <Retractable
             id="ativ-historico"
+            defaultOpen={false}
             eyebrow="Registros"
             title="Histórico de atividades"
             accent="#f97316"
