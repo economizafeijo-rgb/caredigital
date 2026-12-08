@@ -146,41 +146,43 @@ export function EvolutionDayView({
                 return (
                   <div
                     key={goal.metric}
-                    className="flex items-center gap-3 rounded-2xl border border-border bg-surface/60 p-3"
+                    className="flex items-center gap-3 rounded-2xl border border-border bg-surface/60 px-3 py-2.5"
                   >
-                    <ProgressRing pct={goal.pct} color={STATUS_STYLE[goal.status].hex} size={72}>
-                      <Icon size={16} className={style.text} />
+                    <ProgressRing pct={goal.pct} color={STATUS_STYLE[goal.status].hex} size={52}>
                       <span className="block text-[11px] font-extrabold tabular-nums">
                         {goal.pct}%
                       </span>
                     </ProgressRing>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-sm font-bold">{goal.label}</p>
+                      <div className="flex items-center gap-1.5">
+                        <Icon size={14} className={`shrink-0 ${style.text}`} />
+                        <p className="truncate text-[13.5px] font-bold">{goal.label}</p>
                         <StatusBadge status={goal.status} />
                       </div>
-                      <p className="mt-0.5 text-xs font-semibold tabular-nums">
+                      <p className="mt-0.5 text-[12.5px] font-semibold tabular-nums">
                         {goal.status === "sem_registro"
                           ? "Sem registros neste dia"
                           : goalValue(goal)}
                       </p>
-                      <p className="text-[11px] leading-snug text-muted-foreground">
-                        Critério: {goal.rule}
+                      <p className="truncate text-[11px] text-muted-foreground" title={goal.rule}>
+                        {goal.rule}
                       </p>
-                      {replay && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            fx.push(
-                              goalFxItem(goal, goal.status === "atingida" ? "hit" : "miss", m.day),
-                            )
-                          }
-                          className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
-                        >
-                          <Play size={11} /> Rever animação
-                        </button>
-                      )}
                     </div>
+                    {replay && (
+                      <button
+                        type="button"
+                        aria-label={`Rever animação de ${goal.label}`}
+                        title="Rever animação"
+                        onClick={() =>
+                          fx.push(
+                            goalFxItem(goal, goal.status === "atingida" ? "hit" : "miss", m.day),
+                          )
+                        }
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-primary transition hover:bg-muted/70 active:scale-95"
+                      >
+                        <Play size={13} />
+                      </button>
+                    )}
                   </div>
                 );
               })}

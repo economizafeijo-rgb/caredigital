@@ -112,13 +112,25 @@ export function DayDetailDialog({
   );
 
   if (!initialDay || !day) return null;
-  const title = new Intl.DateTimeFormat("pt-BR", {
+
+  const at = acreDateAtTime(day, "12:00");
+  const weekdayLabel = new Intl.DateTimeFormat("pt-BR", {
     timeZone: ACRE_TIME_ZONE,
     weekday: "long",
+  }).format(at);
+  const dateLabel = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: ACRE_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(acreDateAtTime(day, "12:00"));
+  }).format(at);
+  const dayNum = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: ACRE_TIME_ZONE,
+    day: "2-digit",
+  }).format(at);
+  const monthShort = new Intl.DateTimeFormat("pt-BR", { timeZone: ACRE_TIME_ZONE, month: "short" })
+    .format(at)
+    .replace(".", "");
 
   const n = (v: number, d = 0) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
   const chips = metrics
@@ -201,16 +213,16 @@ export function DayDetailDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[220] grid place-items-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[11650] grid bg-slate-950/60 sm:place-items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="day-detail-title"
     >
-      <div className="nv-pop flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-        <header className="nv-dark relative isolate shrink-0 overflow-hidden bg-[#0b0e14] text-white">
+      <div className="nv-pop flex h-[var(--app-h,100dvh)] w-full max-w-5xl flex-col overflow-hidden bg-background shadow-2xl sm:h-auto sm:max-h-full sm:rounded-2xl sm:border sm:border-border">
+        <header className="nv-dark relative isolate shrink-0 overflow-hidden bg-[#14171d] pt-[env(safe-area-inset-top)] text-white sm:pt-0">
           <div
             aria-hidden
-            className="absolute inset-0 -z-10 bg-[radial-gradient(60%_120%_at_85%_10%,rgba(99,102,241,.35),transparent_60%),radial-gradient(50%_100%_at_10%_100%,rgba(14,165,233,.22),transparent_60%)]"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(70%_140%_at_100%_0%,rgba(52,211,153,.16),transparent_60%),radial-gradient(60%_120%_at_0%_100%,rgba(56,189,248,.14),transparent_60%)]"
           />
           <div
             aria-hidden
@@ -219,31 +231,40 @@ export function DayDetailDialog({
           <div className="flex items-center gap-3 px-3 pb-1.5 pt-2.5 sm:px-4">
             {metrics && <DayDial metrics={metrics} />}
             <div className="min-w-0 flex-1 xl:w-[19rem] xl:flex-none">
-              <p className="text-[11px] font-semibold text-white/60">
+              <p className="truncate text-[11px] font-semibold text-white/60">
                 {focus ? `${FOCUS_LABEL[focus]} · detalhes do dia` : "Seu dia completo · 24 horas"}
-                {day === today ? " · hoje" : ""}
               </p>
               <h2
                 id="day-detail-title"
-                className="font-display text-lg font-extrabold leading-tight tracking-tight first-letter:uppercase sm:text-xl"
+                className="flex items-baseline gap-2 font-display font-extrabold leading-tight tracking-tight"
               >
-                {title}
+                <span className="text-[1.35rem] tabular-nums sm:text-2xl">
+                  {dayNum} {monthShort}
+                </span>
+                <span className="truncate text-[13px] font-semibold text-white/70 first-letter:uppercase">
+                  {weekdayLabel}
+                  {day === today && (
+                    <span className="ml-1.5 rounded-full bg-emerald-400/20 px-1.5 py-px text-[10.5px] font-bold text-emerald-300">
+                      hoje
+                    </span>
+                  )}
+                </span>
               </h2>
+              <p className="sr-only">{dateLabel}</p>
               {metrics && (
-                <p className="mt-1 text-xs text-white/60">
+                <p className="mt-0.5 truncate text-[11.5px] text-white/60">
                   {(() => {
                     const met = metrics.goals.filter((g) => g.status === "atingida").length;
-                    const open = metrics.goals.filter((g) => g.status === "em_andamento").length;
                     return metrics.goals.length
-                      ? `${met} de ${metrics.goals.length} metas atingidas${open ? ` · ${open} em andamento` : ""}`
-                      : "Sem metas avaliadas neste dia.";
+                      ? `${met}/${metrics.goals.length} metas`
+                      : "Sem metas avaliadas";
                   })()}{" "}
                   ·{" "}
                   {metrics.water.length +
                     metrics.foods.length +
                     metrics.medication.taken +
                     metrics.supplements.taken}{" "}
-                  registros
+                  registros · {dateLabel.replace(/^\d+ de /, "")}
                 </p>
               )}
             </div>
