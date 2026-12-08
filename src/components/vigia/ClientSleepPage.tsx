@@ -1,3 +1,4 @@
+import { PillTabs } from "./PillTabs";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
@@ -935,19 +936,11 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           summary="Noite, volta a dormir e cochilos"
           bodyClassName="px-3.5 pb-3.5"
           action={
-            <div role="group" aria-label="Período" className="flex gap-px bg-border p-px">
-              {([7, 14, 30] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={range === v}
-                  onClick={() => setRange(v)}
-                  className={`h-8 px-3 text-xs font-semibold transition-colors ${range === v ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground"}`}
-                >
-                  {v} dias
-                </button>
-              ))}
-            </div>
+            <PillTabs
+              value={range}
+              onChange={setRange}
+              options={[7, 14, 30].map((n) => ({ value: n as 7 | 14 | 30, label: `${n} dias` }))}
+            />
           }
         >
           <div className="mt-1 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">

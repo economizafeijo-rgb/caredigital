@@ -1,3 +1,4 @@
+import { PillTabs } from "./PillTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -376,19 +377,11 @@ export function NutritionHabitsCard({
     >
       <header className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
         <strong className="text-sm font-bold">Hábitos ao longo dos dias</strong>
-        <span className="flex gap-1" role="group" aria-label="Período">
-          {([7, 14, 30] as const).map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={range === n}
-              onClick={() => setRange(n)}
-              className={`h-6 px-2 text-[11px] font-bold ${range === n ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-            >
-              {n} dias
-            </button>
-          ))}
-        </span>
+        <PillTabs
+          value={range}
+          onChange={setRange}
+          options={[7, 14, 30].map((n) => ({ value: n as 7 | 14 | 30, label: `${n} dias` }))}
+        />
       </header>
       {!data.loaded ? (
         <p className="text-xs text-muted-foreground">Carregando…</p>
