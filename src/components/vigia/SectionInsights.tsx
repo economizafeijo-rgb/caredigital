@@ -11,7 +11,6 @@ import {
   Trophy,
 } from "lucide-react";
 import { EvoChart } from "./EvoChart";
-import { clientSectionTheme } from "@/lib/client-section-theme";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
@@ -747,19 +746,16 @@ export function SectionInsights({
               modal &&
               typeof document !== "undefined" &&
               createPortal(
-                <div className="fixed inset-0 z-[11600] grid !max-h-none place-items-center bg-slate-950/60 p-4 backdrop-blur-sm">
+                <div
+                  className="fixed inset-0 z-[11600] grid !max-h-none place-items-end bg-slate-950/60 sm:place-items-center sm:p-4"
+                  onClick={(e) => e.target === e.currentTarget && setModal(false)}
+                >
                   <aside
                     role="dialog"
                     aria-modal="true"
                     aria-label="Detalhes do dia"
-                    className="relative flex !max-h-[85vh] w-full flex-col overflow-y-auto rounded-2xl border border-border bg-card p-4 pt-5 shadow-2xl"
-                    style={{
-                      maxWidth: 380,
-                      backgroundImage: `linear-gradient(180deg, rgb(6 12 26 / .45) 0%, var(--card) 130px), url(${(clientSectionTheme as any)[section]?.image ?? "/images/caredigital-hidratacao.webp"})`,
-                      backgroundSize: "100% 100%, 100% 170px",
-                      backgroundRepeat: "no-repeat",
-                      backgroundPosition: "top",
-                    }}
+                    className="nv-sheet-up relative flex !max-h-[85vh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 shadow-2xl sm:max-w-[400px] sm:rounded-2xl sm:pt-4"
+                    style={{ borderTop: `3px solid ${config.a.color}` }}
                     aria-live="polite"
                   >
                     <button
@@ -772,6 +768,10 @@ export function SectionInsights({
                     >
                       <X size={16} />
                     </button>
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto mb-2 block h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                    />
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
                       <CalendarDays size={13} style={{ color: config.a.color }} />
                       {selected ? "Dia selecionado" : "Hoje"}
@@ -803,8 +803,8 @@ export function SectionInsights({
                         const f = feel(t.max);
                         return (
                           <p
-                            className="mt-2 rounded-lg px-2 py-1 text-[11px]"
-                            style={{ background: `${f.color}18` }}
+                            className="mt-2.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] leading-snug text-foreground/85"
+                            style={{ background: `${f.color}12`, borderColor: `${f.color}40` }}
                           >
                             <b>Clima do dia:</b> {Math.round(t.min)}–{Math.round(t.max)} °C (média{" "}
                             {Math.round(t.avg)} °C, {f.label.toLowerCase()})
@@ -911,45 +911,17 @@ export function SectionInsights({
                       </div>
                     )}
                     {config.b && section !== "agenda" && (
-                      <div className="mt-2.5 min-h-0 flex-1">
-                        <p className="text-[11px] font-semibold text-muted-foreground">
-                          {section === "alimentacao" ? "Refeições do dia" : "Bebidas do dia"} (
-                          {data?.drinks.get(picked.day)?.length ?? 0})
-                        </p>
-                        {(data?.drinks.get(picked.day) ?? []).length === 0 ? (
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            {section === "alimentacao"
-                              ? "Nenhuma refeição registrada neste dia."
-                              : "Nenhuma bebida registrada neste dia."}
-                          </p>
-                        ) : (
-                          <ul className="mt-1 grid max-h-40 gap-1 overflow-y-auto text-xs">
-                            {(data?.drinks.get(picked.day) ?? [])
-                              .slice()
-                              .sort((x, y) => x.at.localeCompare(y.at))
-                              .map((line, i) => (
-                                <li
-                                  key={i}
-                                  className="flex items-center gap-2 rounded-lg bg-muted/50 px-2 py-1"
-                                >
-                                  <span className="font-mono font-bold">{clock(line.at)}</span>
-                                  <span className="min-w-0 flex-1 truncate" title={line.name}>
-                                    {line.name}
-                                  </span>
-                                  <span className="shrink-0 tabular-nums font-semibold">
-                                    {fmt(line.ml)} {line.unit ?? "ml"}
-                                  </span>
-                                </li>
-                              ))}
-                          </ul>
-                        )}
-                      </div>
+                      <DayComposition
+                        lines={data?.drinks.get(picked.day) ?? []}
+                        food={section === "alimentacao"}
+                        color={config.a.color}
+                      />
                     )}
                     <div className="mt-auto flex gap-1.5 pt-3">
                       <button
                         type="button"
                         onClick={() => setDetailDay(picked.day)}
-                        className="h-8 flex-1 rounded-lg text-xs font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98]"
+                        className="h-11 flex-1 rounded-xl text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98]"
                         style={{
                           background: `linear-gradient(135deg, ${config.a.color}, ${config.a.to})`,
                         }}
@@ -988,5 +960,131 @@ export function SectionInsights({
         onClose={() => setDetailDay(null)}
       />
     </section>
+  );
+}
+
+/** Composição do dia: do que foi feito o total (água x outras bebidas, ou refeições), agrupado
+ *  por nome, com barra empilhada; a lista completa por horário fica num bloco que abre e fecha. */
+const MIX = ["#38bdf8", "#a78bfa", "#f59e0b", "#34d399", "#f472b6", "#fb923c", "#94a3b8"];
+function DayComposition({
+  lines,
+  food,
+  color,
+}: {
+  lines: { at: string; name: string; ml: number; unit?: string }[];
+  food: boolean;
+  color: string;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!lines.length)
+    return (
+      <p className="mt-3 rounded-xl border border-dashed border-border p-3 text-center text-[12px] text-muted-foreground">
+        {food ? "Nenhuma refeição registrada neste dia." : "Nenhuma bebida registrada neste dia."}
+      </p>
+    );
+  const unit = lines[0].unit ?? "ml";
+  const groups = new Map<string, { ml: number; n: number }>();
+  for (const l of lines) {
+    const key = l.name.trim() || "Outro";
+    const g = groups.get(key) ?? { ml: 0, n: 0 };
+    g.ml += l.ml;
+    g.n += 1;
+    groups.set(key, g);
+  }
+  const list = [...groups.entries()]
+    .sort((x, y) => {
+      if (!food) {
+        const wx = /^água/i.test(x[0]) ? 1 : 0;
+        const wy = /^água/i.test(y[0]) ? 1 : 0;
+        if (wx !== wy) return wy - wx;
+      }
+      return y[1].ml - x[1].ml;
+    })
+    .map(([name, g], i) => ({
+      name,
+      ...g,
+      color: !food && /^água/i.test(name) ? "#38bdf8" : MIX[(i % (MIX.length - 1)) + 1],
+    }));
+  const total = list.reduce((a, g) => a + g.ml, 0) || 1;
+  const water = list.filter((g) => /^água/i.test(g.name)).reduce((a, g) => a + g.ml, 0);
+  const sorted = lines.slice().sort((x, y) => x.at.localeCompare(y.at));
+  const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
+  return (
+    <div className="mt-3 grid gap-2.5">
+      <div>
+        <p className="mb-1.5 flex items-baseline justify-between text-[12px] font-semibold">
+          {food ? "O que você comeu" : "Do que foi feito o total"}
+          {!food && (
+            <span className="text-[11px] font-medium text-muted-foreground">
+              água {Math.round((water / total) * 100)}% · outras{" "}
+              {100 - Math.round((water / total) * 100)}%
+            </span>
+          )}
+        </p>
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          {list.map((g) => (
+            <i
+              key={g.name}
+              className="block h-full border-r-2 border-card last:border-r-0"
+              style={{ width: `${(g.ml / total) * 100}%`, background: g.color }}
+            />
+          ))}
+        </div>
+      </div>
+      <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border">
+        {list.map((g) => (
+          <li key={g.name} className="flex items-center gap-2.5 px-3 py-2 text-[12.5px]">
+            <i className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold" title={g.name}>
+                {g.name}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {g.n} {g.n === 1 ? "vez" : "vezes"} · {Math.round((g.ml / total) * 100)}%
+              </span>
+            </span>
+            <b className="shrink-0 tabular-nums">
+              {n0(g.ml)}{" "}
+              <span className="text-[11px] font-medium text-muted-foreground">{unit}</span>
+            </b>
+          </li>
+        ))}
+      </ul>
+      <div className="overflow-hidden rounded-xl border border-border">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="flex w-full items-center justify-between px-3 py-2 text-[12.5px] font-semibold transition hover:bg-muted/50"
+        >
+          Todos os registros por horário ({lines.length})
+          <ChevronDown size={15} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        <div
+          className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        >
+          <ol className="overflow-hidden">
+            {sorted.map((l, i) => (
+              <li
+                key={i}
+                className="flex items-center gap-2.5 border-t border-border/60 px-3 py-1.5 text-[12px]"
+              >
+                <time className="w-11 shrink-0 font-semibold tabular-nums" style={{ color }}>
+                  {new Intl.DateTimeFormat("pt-BR", {
+                    timeZone: "America/Rio_Branco",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }).format(new Date(l.at))}
+                </time>
+                <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {n0(l.ml)} {l.unit ?? "ml"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
   );
 }

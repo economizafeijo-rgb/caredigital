@@ -5156,3 +5156,23 @@ nav[aria-label="Navegação rápida"] svg.lucide {
 .nv-dark {
   --nv-red: #e7787b;
 }
+
+/* Janela de detalhes do dia: sobe do rodapé no celular, aparece suave no computador. */
+@keyframes nv-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.nv-sheet-up {
+  animation: nv-sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-sheet-up {
+    animation: none;
+  }
+}

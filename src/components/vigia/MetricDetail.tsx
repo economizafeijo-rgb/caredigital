@@ -107,7 +107,7 @@ export function MetricDetail({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/70 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/70 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`${title}: registros e análise`}

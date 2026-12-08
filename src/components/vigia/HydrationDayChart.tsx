@@ -356,7 +356,7 @@ export function HydrationDayChart({
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[11600] grid !max-h-none place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[11600] grid !max-h-none place-items-end bg-slate-950/60 sm:place-items-center sm:p-4"
             onClick={(e) => e.target === e.currentTarget && setOpen(null)}
           >
             <div
@@ -364,7 +364,7 @@ export function HydrationDayChart({
               aria-modal="true"
               aria-label="Registros da hora"
               style={{ maxWidth: 380 }}
-              className="!max-h-[80vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-border bg-card p-4 shadow-2xl"
+              className="nv-sheet-up !max-h-[85vh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-4 pb-[max(env(safe-area-inset-bottom),1rem)] shadow-2xl sm:max-w-sm sm:rounded-2xl"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
