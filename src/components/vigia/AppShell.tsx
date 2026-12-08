@@ -653,8 +653,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         ? Math.max(window.screen.height, window.screen.width)
         : Math.min(window.screen.height, window.screen.width);
       const full = standalone && screenH > inner + 8 && screenH - inner < 260 ? screenH : inner;
+      let gap = Math.max(0, full - inner);
       root.style.setProperty("--app-h", `${full}px`);
-      root.style.setProperty("--app-gap", `${Math.max(0, full - inner)}px`);
+      root.style.setProperty("--app-gap", `${gap}px`);
+      // Confere onde a barra inferior realmente ficou: se sobrar faixa até o fim da tela, desce o que faltar.
+      if (standalone) {
+        const bar = document.querySelector<HTMLElement>(
+          'nav[aria-label="Navegação do painel"], nav[aria-label="Navegação rápida"]',
+        );
+        if (bar && getComputedStyle(bar).display !== "none") {
+          const drop = Math.round(screenH - bar.getBoundingClientRect().bottom);
+          if (drop > 2 && gap + drop <= 140) {
+            gap += drop;
+            root.style.setProperty("--app-gap", `${gap}px`);
+          }
+        }
+      }
     };
     apply();
     // O iPhone informa a altura certa só depois de abrir o app: mede de novo.
