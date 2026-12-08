@@ -179,7 +179,8 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   rapadura_banana: [2, 6, 20, 0.8, 360],
   rapadura_coco: [0, 0, 40, 2, 150],
   doce_melao: [4, 10, 8, 0.3, 90],
-  pamonha_salgada: [3, 10, 60, 0.4, 190],
+  pamonha_salgada: [3, 10, 5, 0.4, 190],
+  pamonha_coco: [3, 8, 6, 0.6, 210],
   acai_acucar: [1, 20, 30, 0.3, 110],
   abacatada: [5, 15, 55, 0.2, 170],
   suco_goiaba: [40, 15, 3, 0.1, 95],
@@ -600,7 +601,8 @@ const aliases: Array<[RegExp, string]> = [
   [/granola/, "granola"],
   [/neston/, "neston"],
   [/mucilon/, "mucilon"],
-  [/pamonha (salgada|de queijo|com queijo)/, "pamonha_salgada"],
+  [/pamonha_de_coco/, "pamonha_coco"],
+  [/pamonha (salgada|de sal|de queijo|com queijo)/, "pamonha_salgada"],
   [/pamonha/, "pamonha"],
   // No Norte/Nordeste "canjica" é o mingau de milho verde com leite; a de milho branco em grão é mungunzá.
   [/canjica (de )?milho branco|canjica branca|canjica de grão|canjica em grão/, "mungunza"],
@@ -966,6 +968,7 @@ const defaultPortion: Record<string, number> = {
   rapadura_coco: 30,
   doce_melao: 40,
   pamonha_salgada: 150,
+  pamonha_coco: 160,
   acai_acucar: 300,
   abacatada: 250,
   suco_goiaba: 250,
@@ -1233,8 +1236,16 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
       "refrigerante_zero",
     )
     .replace(/(mingau de [a-zà-ú]+) com leite/g, "$1")
+    // Pamonha com recheio de coco é um item só (o coco é o recheio, não um coco à parte).
+    .replace(
+      /pamonhas?( doce| salgada| de sal)? (com|de) (recheio de )?coco( ralado)?/g,
+      "pamonha_de_coco",
+    )
     // Canjica/mungunzá já é feita com leite: "com leite" não vira um segundo item.
-    .replace(/(canjica|mungunz[aá]|munguz[aá])( de milho)?( branc[ao])? com leite(?! condensado| de coco)/g, "$1$2$3")
+    .replace(
+      /(canjica|mungunz[aá]|munguz[aá])( de milho)?( branc[ao])? com leite(?! condensado| de coco)/g,
+      "$1$2$3",
+    )
     .replace(
       /(cereal|sucrilhos|flocos de milho|corn ?flakes)( de milho)? com leite/g,
       "cereal_com_leite",

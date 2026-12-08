@@ -137,7 +137,11 @@ const overrides: Record<string, [HealthLevel, string]> = {
   banana_frita_doce: ["ocasional", "Fritura mais açúcar adicionado: sobremesa, em porção pequena."],
   pamonha_salgada: [
     "moderacao",
-    "Milho com queijo e sal: bom, mas observe a porção se tem pressão alta.",
+    "Milho verde com sal, sem açúcar: boa opção; observe a porção se tem pressão alta.",
+  ],
+  pamonha_coco: [
+    "moderacao",
+    "O coco do recheio acrescenta gordura e calorias: 1 unidade por vez.",
   ],
   pe_moleque: ["ocasional", "Açúcar e gordura do amendoim: 1 unidade pequena por vez."],
   frango_molho: [
