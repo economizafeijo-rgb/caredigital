@@ -402,11 +402,11 @@ function Body({
                 x2={W - PAD.r}
                 y1={y(0.6)}
                 y2={y(0.6)}
-                stroke="#ef4444"
+                stroke="var(--nv-red)"
                 strokeDasharray="3 3"
                 strokeWidth="0.75"
               />
-              <text x={W - PAD.r - 2} y={y(0.6) - 2} textAnchor="end" fontSize="8.5" fill="#ef4444">
+              <text x={W - PAD.r - 2} y={y(0.6) - 2} textAnchor="end" fontSize="8.5" fill="var(--nv-red)">
                 0,6 g/L limite do crime de trânsito
               </text>
             </>

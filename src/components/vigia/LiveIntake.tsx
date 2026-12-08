@@ -237,7 +237,7 @@ export function LiveIntake({
           </p>
           <Meter
             pct={(cafMg / (cafLimit * n)) * 100}
-            color={cafMg > cafLimit * n ? "#ef4444" : "#fbbf24"}
+            color={cafMg > cafLimit * n ? "var(--nv-red)" : "#fbbf24"}
           />
         </button>
         <button
@@ -260,7 +260,7 @@ export function LiveIntake({
           </p>
           <Meter
             pct={(lacG / (lacLimit * n)) * 100}
-            color={lacG > lacLimit * n ? "#ef4444" : "#34d399"}
+            color={lacG > lacLimit * n ? "var(--nv-red)" : "#34d399"}
           />
         </button>
       </div>

@@ -78,14 +78,14 @@ function DemoIntro() {
   )}`;
 
   return (
-    <main className="min-h-full bg-[#0b1230] text-white">
+    <main className="min-h-full bg-[#12151c] text-white">
       <section className="relative overflow-hidden">
         <img
           src="/images/sobre-acre.webp"
           alt=""
           className="absolute inset-0 size-full object-cover opacity-30"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0b1230]/40 via-[#0b1230]/85 to-[#0b1230]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#12151c]/40 via-[#12151c]/85 to-[#12151c]" />
         <div className="relative mx-auto flex max-w-3xl flex-col gap-4 px-5 pb-8 pt-10 sm:pt-14">
           <p className="inline-flex w-fit items-center gap-1.5 border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-xs font-semibold text-cyan-200">
             <PlayCircle size={14} /> Demonstração guiada
@@ -148,7 +148,7 @@ function DemoIntro() {
                 type="button"
                 disabled={busy}
                 onClick={() => void enter()}
-                className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-emerald-500 text-base font-bold text-[#0b1230] transition hover:brightness-110 active:scale-[.98] disabled:opacity-60 sm:w-auto sm:px-8"
+                className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-emerald-500 text-base font-bold text-[#12151c] transition hover:brightness-110 active:scale-[.98] disabled:opacity-60 sm:w-auto sm:px-8"
               >
                 {busy ? <Loader2 size={18} className="animate-spin" /> : <PlayCircle size={18} />}
                 {busy ? "Preparando o exemplo…" : "Entrar na demonstração"}
@@ -177,7 +177,7 @@ function DemoIntro() {
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex h-11 items-center gap-2 bg-emerald-500 px-5 text-sm font-bold text-[#0b1230] hover:brightness-110"
+            className="mt-3 inline-flex h-11 items-center gap-2 bg-emerald-500 px-5 text-sm font-bold text-[#12151c] hover:brightness-110"
           >
             <MessageCircle size={17} /> Conversar no WhatsApp
           </a>

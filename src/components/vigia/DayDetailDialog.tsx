@@ -207,7 +207,7 @@ export function DayDetailDialog({
       aria-labelledby="day-detail-title"
     >
       <div className="nv-pop flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
-        <header className="nv-dark relative isolate shrink-0 overflow-hidden bg-[#070b1a] text-white">
+        <header className="nv-dark relative isolate shrink-0 overflow-hidden bg-[#0b0e14] text-white">
           <div
             aria-hidden
             className="absolute inset-0 -z-10 bg-[radial-gradient(60%_120%_at_85%_10%,rgba(99,102,241,.35),transparent_60%),radial-gradient(50%_100%_at_10%_100%,rgba(14,165,233,.22),transparent_60%)]"

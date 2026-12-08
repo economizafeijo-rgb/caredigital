@@ -36,7 +36,7 @@ export function NutrientDetailSheet({ info, onClose }: { info: DetailInfo; onClo
   const sum = byQty.reduce((a, i) => a + i.v, 0);
   const digits = info.unit === "g" ? 1 : 0;
   const left = info.target - info.total;
-  const tone = over ? "#ef4444" : info.color;
+  const tone = over ? "var(--nv-red)" : info.color;
   const shade = (idx: number) =>
     `color-mix(in srgb, ${tone} ${Math.max(28, 100 - idx * 14)}%, transparent)`;
   const R = 30;

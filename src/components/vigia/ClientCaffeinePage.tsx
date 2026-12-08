@@ -130,7 +130,7 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
   const over = total > limit;
   const R = 54;
   const C = 2 * Math.PI * R;
-  const ringColor = over ? "#ef4444" : pct > 75 ? "#f59e0b" : "#10b981";
+  const ringColor = over ? "var(--nv-red)" : pct > 75 ? "#f59e0b" : "#10b981";
   const peak = Math.max(50, ...hourly);
   const cw = 340;
   const ch = 150;

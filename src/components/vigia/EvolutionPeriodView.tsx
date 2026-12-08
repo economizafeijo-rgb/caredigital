@@ -187,14 +187,14 @@ function dayRows(days: DayMetrics[], tab: Tab, targets: Targets): Row[] {
         return { ...base, value: d.extras?.urine || null, target: null };
       case "cafeina": {
         const mg = d.extras?.caffeineMg || null;
-        return { ...base, value: mg, target: 400, color: mg && mg > 400 ? "#ef4444" : base.color };
+        return { ...base, value: mg, target: 400, color: mg && mg > 400 ? "var(--nv-red)" : base.color };
       }
       case "lactose":
         return { ...base, value: d.extras?.lactoseG || null, target: 18 };
       case "alcool": {
         const g = d.extras?.alcoholG || null;
         // Limite de baixo risco da OMS/Ministério da Saúde: até 2 doses (20 g) por dia.
-        return { ...base, value: g, target: 20, color: g && g > 20 ? "#ef4444" : base.color };
+        return { ...base, value: g, target: 20, color: g && g > 20 ? "var(--nv-red)" : base.color };
       }
       case "atividade":
         return { ...base, value: d.activityMinutes || null, target: 30 };
@@ -710,13 +710,13 @@ function BarPeriodChart({
               <ReferenceLine
                 yAxisId="left"
                 y={target}
-                stroke={isLimit ? "#ef4444" : "#10b981"}
+                stroke={isLimit ? "var(--nv-red)" : "#10b981"}
                 strokeDasharray="6 4"
                 strokeWidth={1.5}
                 label={{
                   value: `${isLimit ? "limite" : "meta"} ${nf(target, series.digits)}`,
                   position: "insideTopRight",
-                  fill: isLimit ? "#ef4444" : "#10b981",
+                  fill: isLimit ? "var(--nv-red)" : "#10b981",
                   fontSize: 10,
                   fontWeight: 700,
                 }}

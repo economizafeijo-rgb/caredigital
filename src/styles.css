@@ -87,22 +87,22 @@
 
 :root.dark {
   color-scheme: dark;
-  --background: #070b1a;
-  --foreground: #e9eefc;
-  --surface: #0c1226;
-  --card: #101932;
-  --card-foreground: #e9eefc;
-  --popover: #141d3b;
+  --background: #0b0e14;
+  --foreground: #e8ebf2;
+  --surface: #10131a;
+  --card: #151922;
+  --card-foreground: #e8ebf2;
+  --popover: #1a1e28;
   --popover-foreground: #e8eef1;
   --primary: #3fe0c8;
   --primary-foreground: #06201e;
-  --secondary: #17214a;
+  --secondary: #1d222d;
   --secondary-foreground: #e8eef1;
-  --muted: #151e40;
-  --muted-foreground: #98a6cc;
-  --accent: #0f3550;
+  --muted: #1b202a;
+  --muted-foreground: #9aa4b6;
+  --accent: #12302e;
   --accent-foreground: #b9f0e3;
-  --destructive: #ff9292;
+  --destructive: #f08a8a;
   --destructive-foreground: #2a0c0c;
   --success: #62dec0;
   --warning: #f2c779;
@@ -111,9 +111,9 @@
   --meal: #4ee0a9;
   --med: #b4a0ff;
   --activity: #ffa05a;
-  --sidebar: #060916;
-  --border: #222d59;
-  --input: #33427a;
+  --sidebar: #090b10;
+  --border: #262c38;
+  --input: #343b4a;
   --ring: #7df0dc;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.7);
   --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.75);
@@ -1290,22 +1290,22 @@ iframe[title*="Lovable" i][title*="badge" i] {
 /* Faixas escuras dentro do modo claro: herdam os tokens do tema escuro para texto, chips e bordas ficarem legíveis. */
 .nv-dark {
   color-scheme: dark;
-  --background: #070b1a;
-  --foreground: #e9eefc;
-  --surface: #0c1226;
-  --card: #101932;
-  --card-foreground: #e9eefc;
-  --popover: #141d3b;
+  --background: #0b0e14;
+  --foreground: #e8ebf2;
+  --surface: #10131a;
+  --card: #151922;
+  --card-foreground: #e8ebf2;
+  --popover: #1a1e28;
   --popover-foreground: #e8eef1;
   --primary: #3fe0c8;
   --primary-foreground: #06201e;
-  --secondary: #17214a;
+  --secondary: #1d222d;
   --secondary-foreground: #e8eef1;
-  --muted: #151e40;
-  --muted-foreground: #98a6cc;
-  --accent: #0f3550;
+  --muted: #1b202a;
+  --muted-foreground: #9aa4b6;
+  --accent: #12302e;
   --accent-foreground: #b9f0e3;
-  --destructive: #ff9292;
+  --destructive: #f08a8a;
   --destructive-foreground: #2a0c0c;
   --success: #62dec0;
   --warning: #f2c779;
@@ -1314,9 +1314,9 @@ iframe[title*="Lovable" i][title*="badge" i] {
   --meal: #4ee0a9;
   --med: #b4a0ff;
   --activity: #ffa05a;
-  --sidebar: #060916;
-  --border: #222d59;
-  --input: #33427a;
+  --sidebar: #090b10;
+  --border: #262c38;
+  --input: #343b4a;
   --ring: #7df0dc;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.7);
   --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.75);
@@ -4384,8 +4384,8 @@ html {
   --nv-glow-b: rgba(20, 184, 166, 0.09);
 }
 :root.dark {
-  --nv-glow-a: rgba(99, 102, 241, 0.2);
-  --nv-glow-b: rgba(20, 184, 166, 0.13);
+  --nv-glow-a: rgba(94, 234, 212, 0.05);
+  --nv-glow-b: rgba(129, 140, 248, 0.05);
 }
 body {
   background-image:
@@ -5148,4 +5148,13 @@ nav[aria-label="Navegação rápida"] svg.lucide {
     filter: blur(40px);
     animation: none !important;
   }
+}
+
+/* Vermelho de alerta: no escuro, coral suave (o vermelho puro "estoura" sobre o fundo). */
+:root {
+  --nv-red: #dc4b4b;
+}
+:root.dark,
+.nv-dark {
+  --nv-red: #e7787b;
 }

@@ -176,7 +176,7 @@ function Admin() {
       ) : (
         email && (
           <>
-            <section className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#070b1a] p-4 text-white shadow-card sm:p-5">
+            <section className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#0b0e14] p-4 text-white shadow-card sm:p-5">
               <div
                 aria-hidden
                 className="absolute inset-0 -z-10 bg-[radial-gradient(60%_120%_at_90%_0%,rgba(99,102,241,.35),transparent_60%),radial-gradient(50%_100%_at_0%_100%,rgba(16,185,129,.2),transparent_60%)]"

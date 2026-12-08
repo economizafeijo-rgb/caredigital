@@ -110,10 +110,10 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
             x2="320"
             y1={50 - (LIMIT_G / top) * 44}
             y2={50 - (LIMIT_G / top) * 44}
-            stroke="#ef4444"
+            stroke="var(--nv-red)"
             strokeDasharray="4 3"
           />
-          <text x="2" y={50 - (LIMIT_G / top) * 44 - 3} fontSize="7.5" fill="#ef4444">
+          <text x="2" y={50 - (LIMIT_G / top) * 44 - 3} fontSize="7.5" fill="var(--nv-red)">
             20 g · 2 doses
           </text>
           {days.map((d, i) => {
@@ -126,7 +126,7 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
                   width="17"
                   height={Math.max(h, 0)}
                   rx="2"
-                  fill={d.g > LIMIT_G ? "#ef4444" : "#7c3aed"}
+                  fill={d.g > LIMIT_G ? "var(--nv-red)" : "#7c3aed"}
                 >
                   <title>{`${d.k.slice(8)}/${d.k.slice(5, 7)}: ${nf(d.g, 1)} g de álcool`}</title>
                 </rect>

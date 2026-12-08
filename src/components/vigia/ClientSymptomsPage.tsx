@@ -247,7 +247,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
                         <Icon
                           size={20}
                           aria-hidden="true"
-                          style={on ? undefined : { color: s.red ? "#ef4444" : ACCENT }}
+                          style={on ? undefined : { color: s.red ? "var(--nv-red)" : ACCENT }}
                         />
                         <span className="line-clamp-2">{s.label}</span>
                       </button>

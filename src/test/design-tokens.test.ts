@@ -12,7 +12,7 @@ describe("NextVita semantic design tokens", () => {
   });
 
   it("defines a matching dark semantic theme", () => {
-    expect(styles).toMatch(/:root\.dark\s*\{[^}]*--background:\s*#070b1a/s);
+    expect(styles).toMatch(/:root\.dark\s*\{[^}]*--background:\s*#0b0e14/s);
     expect(styles).toMatch(/:root\.dark\s*\{[^}]*--primary:\s*#3fe0c8/s);
   });
 

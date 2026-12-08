@@ -118,7 +118,7 @@ export function IntakeDayBars({
                 x2={w - pad.r}
                 y1={y(limit)}
                 y2={y(limit)}
-                stroke="#ef4444"
+                stroke="var(--nv-red)"
                 strokeDasharray="6 4"
               />
               <text
@@ -126,7 +126,7 @@ export function IntakeDayBars({
                 y={y(limit) - 4}
                 textAnchor="end"
                 fontSize="10"
-                fill="#ef4444"
+                fill="var(--nv-red)"
                 fontWeight="700"
               >
                 {limitLabel ?? `limite ${fmt(limit)} ${unit}`}
@@ -150,7 +150,7 @@ export function IntakeDayBars({
                   width={bw}
                   height={Math.max(2, y(0) - y(i.value))}
                   rx={3}
-                  fill={over ? "#ef4444" : color}
+                  fill={over ? "var(--nv-red)" : color}
                   stroke={on ? "#fff" : "none"}
                   strokeWidth={1.5}
                 />

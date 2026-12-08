@@ -612,7 +612,7 @@ export function HealthChart({
                       width={Math.max(2, bw - 2)}
                       height={hh}
                       rx={Math.min(3, bw / 3)}
-                      fill={over ? "#ef4444" : s.color}
+                      fill={over ? "var(--nv-red)" : s.color}
                       opacity={cur === null || cur === i ? 1 : 0.45}
                     />
                   );

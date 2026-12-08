@@ -167,7 +167,7 @@ export function CellPhoto({ src, position = "center" }: { src: string; position?
         className="size-full object-cover opacity-[.16] saturate-[.8]"
         style={{ objectPosition: position }}
       />
-      <span className="absolute inset-0 bg-gradient-to-t from-[#0b1230] via-[#0b1230]/70 to-transparent" />
+      <span className="absolute inset-0 bg-gradient-to-t from-[#12151c] via-[#12151c]/70 to-transparent" />
     </span>
   );
 }
@@ -440,7 +440,7 @@ export function DayExtras({
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
                   <i
                     className="block h-full rounded-full transition-[width] duration-700"
-                    style={{ width: `${t.pct}%`, background: t.alert ? "#ef4444" : t.color }}
+                    style={{ width: `${t.pct}%`, background: t.alert ? "var(--nv-red)" : t.color }}
                   />
                 </span>
                 <span className="w-10 shrink-0 whitespace-nowrap text-right text-[11px] font-bold tabular-nums">

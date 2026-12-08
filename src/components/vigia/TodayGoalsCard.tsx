@@ -363,7 +363,7 @@ function GoalTabs({ groups, onPick }: { groups: GoalGroup[]; onPick: (r: Row) =>
                     className="block h-full rounded-full transition-[width] duration-700"
                     style={{
                       width: `${Math.min(100, ratio * 100)}%`,
-                      background: over ? "#ef4444" : r.c,
+                      background: over ? "var(--nv-red)" : r.c,
                     }}
                   />
                 </span>

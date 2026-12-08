@@ -306,7 +306,7 @@ export function NutritionGuardWatcher({
     >
       <div
         role="status"
-        className="nv-fade-in pointer-events-auto relative border border-white/15 bg-[#0b1230] p-3 text-white shadow-2xl"
+        className="nv-fade-in pointer-events-auto relative border border-white/15 bg-[#12151c] p-3 text-white shadow-2xl"
         style={{ borderLeft: `4px solid ${col}` }}
       >
         <button
@@ -443,7 +443,7 @@ export function NutritionHabitsCard({
                       className="h-full"
                       style={{
                         width: `${Math.min(100, pct)}%`,
-                        background: bad ? "#ef4444" : pct >= 80 ? "#f59e0b" : "#10b981",
+                        background: bad ? "var(--nv-red)" : pct >= 80 ? "#f59e0b" : "#10b981",
                       }}
                     />
                   </div>
