@@ -971,7 +971,10 @@ export function ClientHydrationTab({
           </button>
         </div>
       )}
-      <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div
+        id="nv-day-detail"
+        className="grid min-w-0 scroll-mt-24 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+      >
         <div className="min-w-0">
           {pastDay && (
             <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs">

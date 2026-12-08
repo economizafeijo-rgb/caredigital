@@ -935,7 +935,23 @@ export function SectionInsights({
                     <div className="mt-auto flex gap-1.5 pt-3">
                       <button
                         type="button"
-                        onClick={() => setDetailDay(picked.day)}
+                        onClick={() => {
+                          const day = picked.day;
+                          setModal(false);
+                          // Hidratação: o dia já aparece na área de detalhes da própria página; leva até lá.
+                          const area = isWater ? document.getElementById("nv-day-detail") : null;
+                          if (area) {
+                            window.dispatchEvent(
+                              new CustomEvent("nv-hydration-day", { detail: day }),
+                            );
+                            window.setTimeout(
+                              () => area.scrollIntoView({ behavior: "smooth", block: "start" }),
+                              60,
+                            );
+                          } else {
+                            window.setTimeout(() => setDetailDay(day), 60);
+                          }
+                        }}
                         className="h-11 flex-1 rounded-xl text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98]"
                         style={{
                           background: `linear-gradient(135deg, ${config.a.color}, ${config.a.to})`,
