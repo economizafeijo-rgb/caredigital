@@ -602,8 +602,9 @@ const aliases: Array<[RegExp, string]> = [
   [/mucilon/, "mucilon"],
   [/pamonha (salgada|de queijo|com queijo)/, "pamonha_salgada"],
   [/pamonha/, "pamonha"],
-  [/canjica (de )?milho( branco)?|canjica (branca|doce|com leite)|canjica$/, "mungunza"],
-  [/canjica|curau/, "canjica"],
+  // No Norte/Nordeste "canjica" é o mingau de milho verde com leite; a de milho branco em grão é mungunzá.
+  [/canjica (de )?milho branco|canjica branca|canjica de grão|canjica em grão/, "mungunza"],
+  [/canjica|curau|mingau de milho( verde)?/, "canjica"],
   [/mungunz[aá]|munguz[aá]|chá de burro/, "mungunza"],
   [
     /bananas?(-| )?(comprida |da terra )?verdes?(-| )?fritas?|chips de banana|tost[aã]o de banana/,
