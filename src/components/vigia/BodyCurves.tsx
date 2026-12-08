@@ -112,7 +112,7 @@ function DayChart({ tab, now, start }: { tab: Tab; now: number; start: number })
       <svg
         ref={ref}
         viewBox={`0 0 ${W} ${H}`}
-        className="mx-auto mt-1 h-auto max-h-[280px] w-full max-w-[860px] touch-pan-y select-none"
+        className="mx-auto mt-1 block h-[200px] w-full max-w-[720px] touch-pan-y select-none sm:h-[220px]"
         role="img"
         aria-label={`${tab.title} ao longo do dia`}
         onPointerMove={move}
@@ -501,20 +501,20 @@ export function BodyCurves({
         <>
           <DayChart tab={tab} now={now} start={start} />
           <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-            <div className="bg-muted/50 p-2">
+            <div className="rounded-xl bg-muted/50 p-2">
               <dt className="text-[10px] text-muted-foreground">Agora</dt>
               <dd className="font-display text-sm font-extrabold tabular-nums">
                 {tab.fmt(stats.nowV)}
               </dd>
             </div>
-            <div className="bg-muted/50 p-2">
+            <div className="rounded-xl bg-muted/50 p-2">
               <dt className="text-[10px] text-muted-foreground">Pico do dia</dt>
               <dd className="font-display text-sm font-extrabold tabular-nums">
                 {tab.fmt(stats.peak.v)}
               </dd>
               <dd className="text-[10px] text-muted-foreground">às {hhmm(stats.peak.t)}</dd>
             </div>
-            <div className="bg-muted/50 p-2">
+            <div className="rounded-xl bg-muted/50 p-2">
               <dt className="text-[10px] text-muted-foreground">
                 {stats.nowV < tab.low ? "Situação" : "Previsão"}
               </dt>
@@ -532,7 +532,13 @@ export function BodyCurves({
         <p className="mt-2 bg-muted/40 p-3 text-xs text-muted-foreground">{tab.empty}</p>
       )}
       {hasData && tab.extra}
-      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{tab.note}</p>
+      <details className="group mt-2 text-[11px] leading-snug text-muted-foreground">
+        <summary className="cursor-pointer list-none font-semibold text-foreground/70 hover:text-foreground">
+          <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span>
+          Como ler este gráfico
+        </summary>
+        <p className="mt-1.5">{tab.note}</p>
+      </details>
     </div>
   );
 }

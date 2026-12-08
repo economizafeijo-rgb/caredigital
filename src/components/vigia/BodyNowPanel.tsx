@@ -468,7 +468,7 @@ export function BodyNowPanel({ patientId, ownerId }: { patientId: string; ownerI
             now={now}
             start={start}
           />
-          <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+          <p className="mt-2 text-[11px] leading-snug text-muted-foreground/80">
             Estimativas educativas, recalculadas a cada registro: não são exames. Linha tracejada =
             projeção até o fim do dia; linha vertical = agora. Beber água ou urinar não tira gordura
             nem açúcar do sangue, por isso não mexem nesses dois cálculos; o exercício, sim. Idas

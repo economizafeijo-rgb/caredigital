@@ -295,7 +295,7 @@ function DayBoard({
           aria-label={`Pontuação ${score} de 100. ${status}.`}
           className="relative flex items-center gap-3 lg:flex-col lg:items-start lg:gap-3"
         >
-          <div className="relative size-[4.5rem] shrink-0 lg:size-[7.5rem]">
+          <div className="relative size-[4.5rem] shrink-0 lg:size-[6rem]">
             <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
               <defs>
                 <linearGradient id="nv-score-grad" x1="0" y1="0" x2="1" y2="1">
@@ -323,7 +323,7 @@ function DayBoard({
                 className="transition-[stroke-dasharray] duration-700"
               />
             </svg>
-            <p className="absolute inset-0 grid place-content-center text-center font-display text-2xl font-extrabold leading-none tabular-nums lg:text-4xl">
+            <p className="absolute inset-0 grid place-content-center text-center font-display text-2xl font-extrabold leading-none tabular-nums lg:text-3xl">
               {shownScore}
               <span className="mt-0.5 text-[10px] font-semibold text-slate-400 lg:text-[11px]">
                 de 100
@@ -375,7 +375,7 @@ function DayBoard({
               type="button"
               onClick={() => onOpen(c.k)}
               aria-label={c.empty ? `${m.label}: ${m.empty}` : `${m.label}: abrir detalhes`}
-              className={`group relative flex min-w-0 flex-col gap-2 p-3 text-left sm:gap-2.5 sm:p-4 transition-colors hover:bg-white/[.05] ${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
+              className={`group relative flex min-w-0 flex-col gap-2 p-3 text-left sm:gap-2 sm:p-3.5 transition-colors hover:bg-white/[.05] ${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
               style={{ ["--c" as string]: m.color }}
             >
               <CellPhoto src={PHOTO[c.k]} />
@@ -440,7 +440,7 @@ function DayBoard({
                     </span>
                   )}
                   <span
-                    className="relative mt-auto flex h-7 items-end gap-1 sm:h-10"
+                    className="relative mt-auto flex h-7 items-end gap-1 sm:h-8"
                     role="img"
                     aria-label={`${m.label} nos últimos 7 dias`}
                   >
