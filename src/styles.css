@@ -5059,8 +5059,8 @@ main {
   }
   .nv-apptabs,
   nav.fixed.inset-x-0.bottom-0 {
-    bottom: calc(-1 * var(--app-gap, 0px)) !important;
-    padding-bottom: max(env(safe-area-inset-bottom), 10px) !important;
+    bottom: 0 !important;
+    padding-bottom: var(--nav-pad, max(env(safe-area-inset-bottom), 6px)) !important;
   }
   div.fixed.inset-0[role="dialog"] {
     bottom: auto;

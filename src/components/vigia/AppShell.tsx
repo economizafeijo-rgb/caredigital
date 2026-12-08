@@ -652,23 +652,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       const screenH = portrait
         ? Math.max(window.screen.height, window.screen.width)
         : Math.min(window.screen.height, window.screen.width);
-      const full = standalone && screenH > inner + 8 && screenH - inner < 260 ? screenH : inner;
-      let gap = Math.max(0, full - inner);
-      root.style.setProperty("--app-h", `${full}px`);
-      root.style.setProperty("--app-gap", `${gap}px`);
-      // Confere onde a barra inferior realmente ficou: se sobrar faixa até o fim da tela, desce o que faltar.
-      if (standalone) {
-        const bar = document.querySelector<HTMLElement>(
-          'nav[aria-label="Navegação do painel"], nav[aria-label="Navegação rápida"]',
-        );
-        if (bar && getComputedStyle(bar).display !== "none") {
-          const drop = Math.round(screenH - bar.getBoundingClientRect().bottom);
-          if (drop > 2 && gap + drop <= 140) {
-            gap += drop;
-            root.style.setProperty("--app-gap", `${gap}px`);
-          }
-        }
-      }
+      // O iPhone às vezes entrega uma janela mais curta que a tela (a faixa de baixo fica fora do app).
+      // Não dá para desenhar ali: a barra fica no fim da janela e, nesse caso, sem a folga do indicador
+      // de gestos (que já está fora da janela), para não ficar alta.
+      const short = standalone && screenH - inner > 20;
+      root.style.setProperty("--app-h", `${inner}px`);
+      root.style.setProperty("--app-gap", "0px");
+      root.style.setProperty("--nav-pad", short ? "4px" : "max(env(safe-area-inset-bottom), 6px)");
     };
     apply();
     // O iPhone informa a altura certa só depois de abrir o app: mede de novo.
@@ -1019,7 +1009,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {showAppTabs && (
             <nav
               aria-label="Navegação do painel"
-              className="nv-apptabs fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,.35)] backdrop-blur xl:hidden"
+              className="nv-apptabs fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-surface/95 pt-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl xl:hidden"
             >
               <div className="mx-auto grid max-w-xl grid-cols-5">
                 {appTabs.map((it, i) => {
@@ -1031,14 +1021,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {...(it.hash ? { hash: it.hash } : {})}
                       aria-current={on ? "page" : undefined}
                       style={{ "--tc": tabColors[i % tabColors.length] } as CSSProperties}
-                      className="relative flex h-[4.25rem] items-center justify-center text-[11px] font-bold transition-colors active:scale-95"
+                      className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold tracking-tight transition-colors active:scale-95 ${on ? "text-[var(--tc)]" : "text-foreground/60"}`}
                     >
                       <span
-                        className={`flex w-[92%] max-w-[5.5rem] flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_18%,transparent)] text-[var(--tc)]" : "text-foreground/70"}`}
+                        className={`grid h-7 w-14 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_20%,transparent)]" : ""}`}
                       >
-                        <it.icon size={22} strokeWidth={on ? 2.5 : 2} />
-                        <span className="max-w-full truncate">{it.label}</span>
+                        <it.icon size={23} strokeWidth={on ? 2.3 : 1.8} />
                       </span>
+                      <span className="max-w-full truncate px-0.5 leading-tight">{it.label}</span>
                     </Link>
                   );
                 })}
@@ -1048,12 +1038,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-label="Abrir menu completo"
                   aria-expanded={menuOpen}
                   style={{ "--tc": tabColors[4] } as CSSProperties}
-                  className="flex h-[4.25rem] items-center justify-center text-[11px] font-bold text-foreground/70 transition-colors active:scale-95"
+                  className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold tracking-tight text-foreground/60 transition-colors active:scale-95"
                 >
-                  <span className="flex w-[92%] max-w-[5.5rem] flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5">
-                    <Menu size={22} strokeWidth={2} />
-                    Mais
+                  <span className="grid h-7 w-14 place-items-center rounded-full">
+                    <Menu size={23} strokeWidth={1.8} />
                   </span>
+                  <span className="leading-tight">Mais</span>
                 </button>
               </div>
             </nav>
@@ -1084,7 +1074,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         ? location.pathname === "/"
                         : location.pathname.startsWith(it.to)
                       : menuOpen;
-                  const cls = `nv-tab relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
+                  const cls = `nv-tab relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
                   const inner = (
                     <>
                       <it.icon
