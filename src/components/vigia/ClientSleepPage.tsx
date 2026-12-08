@@ -1,3 +1,4 @@
+import { InsightCard } from "./InsightCard";
 import { PillTabs } from "./PillTabs";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -943,6 +944,31 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
             />
           }
         >
+          {focus && (
+            <div className="mt-1 grid gap-2.5 sm:grid-cols-2">
+              <InsightCard
+                icon={<MoonStar size={16} />}
+                theme="#8b5cf6"
+                title="Sono"
+                headline={`A duração do seu sono foi de ${hm(nightH(focus))} e a pontuação foi de ${scoreOf(focus)} pts.`}
+                value={hm(nightH(focus))}
+                pct={(nightH(focus) / 10) * 100}
+                reference="duração do sono de 6 a 10 h, pontuação de 70 a 100 pts."
+              />
+              {avgScore > 0 && (
+                <InsightCard
+                  icon={<BedDouble size={16} />}
+                  theme="#6366f1"
+                  title="Pontuação do sono"
+                  headline={`Sua pontuação média nos últimos ${range} dias é ${avgScore >= 70 ? "boa" : "abaixo do ideal"}.`}
+                  value={String(avgScore)}
+                  unit="pts"
+                  pct={avgScore}
+                  reference="70 a 100 pts."
+                />
+              )}
+            </div>
+          )}
           <div className="mt-1 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
             {[
               [
