@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CalendarDays,
+  Coffee,
+  Cookie,
+  Moon,
+  MoonStar,
+  UtensilsCrossed,
   ChevronDown,
   X,
   Flame,
@@ -1007,6 +1012,46 @@ const AGENDA_TINT: Record<string, string> = {
   Suplementos: "#c084fc",
 };
 const MIX = ["#38bdf8", "#a78bfa", "#f59e0b", "#34d399", "#f472b6", "#fb923c", "#94a3b8"];
+const MEAL_SLOTS = [
+  { id: "cafe", label: "Café da manhã", from: 0, to: 10, color: "#f5c451", icon: Coffee },
+  { id: "almoco", label: "Almoço", from: 10, to: 14.5, color: "#34d399", icon: UtensilsCrossed },
+  { id: "lanche", label: "Lanche", from: 14.5, to: 18, color: "#f472b6", icon: Cookie },
+  { id: "jantar", label: "Jantar", from: 18, to: 22, color: "#818cf8", icon: Moon },
+  { id: "ceia", label: "Ceia", from: 22, to: 24, color: "#94a3b8", icon: MoonStar },
+] as const;
+const hourAcre = (iso: string) => {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Rio_Branco",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .format(new Date(iso))
+    .split(":")
+    .map(Number);
+  return h + m / 60;
+};
+const clockAcre = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Rio_Branco",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+
+type CompRow = {
+  id: string;
+  title: string;
+  sub: string;
+  ml: number;
+  n: number;
+  color: string;
+  icon: typeof Coffee;
+  tags: { label: string; tone: "good" | "warn" | "info" }[];
+};
+
+/** Composição do dia. Bebidas: agrupadas pelo tipo (ícone e cor do tipo). Refeições: agrupadas
+ *  pelo momento do dia (café, almoço, lanche, jantar). Passar o mouse ou tocar numa cor da barra
+ *  destaca a linha correspondente e mostra o que ela representa, e vice-versa. */
 function DayComposition({
   lines,
   food,
@@ -1017,6 +1062,7 @@ function DayComposition({
   color: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState<string | null>(null);
   if (!lines.length)
     return (
       <p className="mt-3 rounded-xl border border-dashed border-border p-3 text-center text-[12px] text-muted-foreground">
@@ -1024,146 +1070,220 @@ function DayComposition({
       </p>
     );
   const unit = lines[0].unit ?? "ml";
-  const groups = new Map<string, { ml: number; n: number }>();
-  for (const l of lines) {
-    const key = l.name.trim() || "Outro";
-    const g = groups.get(key) ?? { ml: 0, n: 0 };
-    g.ml += l.ml;
-    g.n += 1;
-    groups.set(key, g);
-  }
-  const list = [...groups.entries()]
-    .map(([name, g], i) => {
-      const k = drinkKind(name);
-      return {
-        name,
-        ...g,
-        kind: k,
-        tags: food ? [] : drinkTags(name),
-        color: food ? MIX[(i % (MIX.length - 1)) + 1] : k.color,
-      };
-    })
-    .sort((x, y) => {
-      if (!food) {
-        const wx = x.kind.id === "agua" ? 1 : 0;
-        const wy = y.kind.id === "agua" ? 1 : 0;
-        if (wx !== wy) return wy - wx;
-      }
-      return y.ml - x.ml;
-    });
-  const total = list.reduce((a, g) => a + g.ml, 0) || 1;
-  const water = list.filter((g) => g.kind.id === "agua").reduce((a, g) => a + g.ml, 0);
-  // Soma por tipo (Água, Café, Suco, Refrigerante…) para a barra e a legenda.
-  const byKind = [
-    ...list
-      .reduce((m, g) => {
-        const cur = m.get(g.kind.id) ?? { kind: g.kind, ml: 0 };
-        cur.ml += g.ml;
-        m.set(g.kind.id, cur);
-        return m;
-      }, new Map<string, { kind: ReturnType<typeof drinkKind>; ml: number }>())
-      .values(),
-  ];
-  const sorted = lines.slice().sort((x, y) => x.at.localeCompare(y.at));
   const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
+  const rows: CompRow[] = [];
+  if (food) {
+    for (const slot of MEAL_SLOTS) {
+      const items = lines.filter((l) => {
+        const h = hourAcre(l.at);
+        return h >= slot.from && h < slot.to;
+      });
+      if (!items.length) continue;
+      rows.push({
+        id: slot.id,
+        title: slot.label,
+        sub: items
+          .map((l) => `${clockAcre(l.at)} ${l.name.split(",")[0].replace(/^1 porção de /i, "")}`)
+          .join(" · "),
+        ml: items.reduce((a, l) => a + l.ml, 0),
+        n: items.length,
+        color: slot.color,
+        icon: slot.icon,
+        tags: [],
+      });
+    }
+  } else {
+    const byName = new Map<string, { ml: number; n: number }>();
+    for (const l of lines) {
+      const k = l.name.trim() || "Outro";
+      const g = byName.get(k) ?? { ml: 0, n: 0 };
+      g.ml += l.ml;
+      g.n += 1;
+      byName.set(k, g);
+    }
+    for (const [name, g] of byName) {
+      const k = drinkKind(name);
+      rows.push({
+        id: name,
+        title: name,
+        sub: `${k.label} · ${g.n} ${g.n === 1 ? "vez" : "vezes"}`,
+        ml: g.ml,
+        n: g.n,
+        color: k.color,
+        icon: k.icon,
+        tags: drinkTags(name),
+      });
+    }
+    rows.sort((x, y) => {
+      const wx = drinkKind(x.title).id === "agua" ? 1 : 0;
+      const wy = drinkKind(y.title).id === "agua" ? 1 : 0;
+      return wy - wx || y.ml - x.ml;
+    });
+  }
+  const total = rows.reduce((a, r) => a + r.ml, 0) || 1;
+  // Barra: refeições por momento; bebidas somadas por tipo (cada tipo uma cor).
+  const segs = food
+    ? rows.map((r) => ({
+        id: r.id,
+        label: r.title,
+        color: r.color,
+        icon: r.icon,
+        ml: r.ml,
+        rows: [r.id],
+      }))
+    : [
+        ...rows
+          .reduce((m, r) => {
+            const k = drinkKind(r.title);
+            const cur = m.get(k.id) ?? {
+              id: k.id,
+              label: k.label,
+              color: k.color,
+              icon: k.icon,
+              ml: 0,
+              rows: [] as string[],
+            };
+            cur.ml += r.ml;
+            cur.rows.push(r.id);
+            m.set(k.id, cur);
+            return m;
+          }, new Map<string, { id: string; label: string; color: string; icon: typeof Coffee; ml: number; rows: string[] }>())
+          .values(),
+      ];
+  const hot = segs.find((g) => g.id === hover || g.rows.includes(hover ?? ""));
+  const isHot = (rowId: string) => !hover || hot?.rows.includes(rowId);
+  let acc = 0;
+  const sorted = lines.slice().sort((x, y) => x.at.localeCompare(y.at));
   return (
-    <div className="mt-3 grid gap-2.5">
+    <div className="mt-3 grid gap-2.5" onMouseLeave={() => setHover(null)}>
       <div>
-        <p className="mb-1.5 flex items-baseline justify-between text-[12px] font-semibold">
-          {food ? "O que você comeu" : "Do que foi feito o total"}
-          {!food && (
-            <span className="text-[11px] font-medium text-muted-foreground">
-              água {Math.round((water / total) * 100)}% · outras{" "}
-              {100 - Math.round((water / total) * 100)}%
+        <p className="mb-1.5 text-[12px] font-semibold">
+          {food ? "Por refeição do dia" : "Por tipo de bebida"}
+        </p>
+        <div className="relative pt-7">
+          {hot && (
+            <span
+              className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-2 py-1 text-[11px] font-semibold shadow-pop"
+              style={{
+                left: `clamp(3.5rem, ${(() => {
+                  let x = 0;
+                  for (const g of segs) {
+                    if (g === hot) return x + (g.ml / total) * 50;
+                    x += (g.ml / total) * 100;
+                  }
+                  return 50;
+                })()}%, calc(100% - 3.5rem))`,
+              }}
+            >
+              <i
+                className="mr-1 inline-block size-2 rounded-full align-middle"
+                style={{ background: hot.color }}
+              />
+              {hot.label} · {n0(hot.ml)} {unit} · {Math.round((hot.ml / total) * 100)}%
             </span>
           )}
-        </p>
-        <div className="flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          {(food
-            ? list.map((g) => ({ id: g.name, color: g.color, ml: g.ml }))
-            : byKind.map((k) => ({ id: k.kind.id, color: k.kind.color, ml: k.ml }))
-          ).map((g) => (
-            <i
-              key={g.id}
-              className="block h-full border-r-2 border-card last:border-r-0"
-              style={{ width: `${(g.ml / total) * 100}%`, background: g.color }}
-            />
-          ))}
-        </div>
-        {!food && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {byKind.map(({ kind: k, ml }) => {
-              const KI = k.icon;
+          <div className="flex h-3.5 overflow-hidden rounded-full bg-muted">
+            {segs.map((g) => {
+              const w = (g.ml / total) * 100;
+              acc += w;
               return (
-                <span
-                  key={k.id}
-                  className="inline-flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 text-[11.5px] font-semibold"
-                  style={{ background: `color-mix(in srgb, ${k.color} 14%, transparent)` }}
-                >
-                  <span
-                    className="grid size-5 place-items-center rounded-full"
-                    style={{ background: k.color, color: "#0b0e14" }}
-                  >
-                    <KI size={12} strokeWidth={2.4} />
-                  </span>
-                  {k.label}
-                  <span className="tabular-nums text-muted-foreground">
-                    {Math.round((ml / total) * 100)}%
-                  </span>
-                </span>
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-label={`${g.label}: ${n0(g.ml)} ${unit}, ${Math.round(w)}%`}
+                  onMouseEnter={() => setHover(g.id)}
+                  onFocus={() => setHover(g.id)}
+                  onClick={() => setHover(hover === g.id ? null : g.id)}
+                  className="h-full border-r-2 border-card transition-opacity last:border-r-0 focus-visible:outline-none"
+                  style={{
+                    width: `${w}%`,
+                    background: g.color,
+                    opacity: !hover || hot === g ? 1 : 0.3,
+                  }}
+                />
               );
             })}
           </div>
-        )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {segs.map((g) => {
+            const GI = g.icon;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onMouseEnter={() => setHover(g.id)}
+                onClick={() => setHover(hover === g.id ? null : g.id)}
+                className="inline-flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 text-[11.5px] font-semibold transition"
+                style={{
+                  background: `color-mix(in srgb, ${g.color} ${hot === g ? 28 : 14}%, transparent)`,
+                  opacity: !hover || hot === g ? 1 : 0.5,
+                }}
+              >
+                <span
+                  className="grid size-5 place-items-center rounded-full"
+                  style={{ background: g.color, color: "#0b0e14" }}
+                >
+                  <GI size={12} strokeWidth={2.4} />
+                </span>
+                {g.label}
+                <span className="tabular-nums text-muted-foreground">
+                  {Math.round((g.ml / total) * 100)}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border">
-        {list.map((g) => (
-          <li key={g.name} className="flex items-center gap-3 px-3 py-2.5 text-[12.5px]">
-            {(() => {
-              const KI = g.kind.icon;
-              return food ? (
-                <i className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
-              ) : (
-                <span
-                  className="grid size-9 shrink-0 place-items-center rounded-xl"
-                  style={{
-                    background: `color-mix(in srgb, ${g.color} 18%, transparent)`,
-                    color: g.color,
-                  }}
-                  title={g.kind.label}
-                >
-                  <KI size={18} />
+        {rows.map((r) => {
+          const RI = r.icon;
+          return (
+            <li
+              key={r.id}
+              onMouseEnter={() => setHover(r.id)}
+              className="flex items-center gap-3 px-3 py-2.5 text-[12.5px] transition-opacity"
+              style={{ opacity: isHot(r.id) ? 1 : 0.4 }}
+            >
+              <span
+                className="grid size-9 shrink-0 place-items-center rounded-xl"
+                style={{
+                  background: `color-mix(in srgb, ${r.color} 18%, transparent)`,
+                  color: r.color,
+                }}
+              >
+                <RI size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold" title={r.title}>
+                  {r.title}
                 </span>
-              );
-            })()}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold" title={g.name}>
-                {g.name}
-              </span>
-              <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                {!food && <span>{g.kind.label} ·</span>}
-                {g.n} {g.n === 1 ? "vez" : "vezes"}
-                {g.tags.map((t) => (
-                  <span
-                    key={t.label}
-                    className={`rounded-full px-1.5 py-px text-[10.5px] font-bold ${t.tone === "good" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : t.tone === "warn" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}
-                  >
-                    {t.label}
+                <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                  <span className="line-clamp-1" title={r.sub}>
+                    {r.sub}
                   </span>
-                ))}
+                  {r.tags.map((t) => (
+                    <span
+                      key={t.label}
+                      className={`rounded-full px-1.5 py-px text-[10.5px] font-bold ${t.tone === "good" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : t.tone === "warn" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}
+                    >
+                      {t.label}
+                    </span>
+                  ))}
+                </span>
               </span>
-            </span>
-            <span className="shrink-0 text-right">
-              <b className="block tabular-nums">
-                {n0(g.ml)}{" "}
-                <span className="text-[11px] font-medium text-muted-foreground">{unit}</span>
-              </b>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
-                {Math.round((g.ml / total) * 100)}%
+              <span className="shrink-0 text-right">
+                <b className="block tabular-nums">
+                  {n0(r.ml)}{" "}
+                  <span className="text-[11px] font-medium text-muted-foreground">{unit}</span>
+                </b>
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {Math.round((r.ml / total) * 100)}%
+                </span>
               </span>
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       <div className="overflow-hidden rounded-xl border border-border">
         <button
@@ -1179,30 +1299,27 @@ function DayComposition({
           className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
         >
           <ol className="overflow-hidden">
-            {sorted.map((l, i) => (
-              <li
-                key={i}
-                className="flex items-center gap-2.5 border-t border-border/60 px-3 py-1.5 text-[12px]"
-              >
-                <time className="w-11 shrink-0 font-semibold tabular-nums" style={{ color }}>
-                  {new Intl.DateTimeFormat("pt-BR", {
-                    timeZone: "America/Rio_Branco",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }).format(new Date(l.at))}
-                </time>
-                {!food &&
-                  (() => {
-                    const k = drinkKind(l.name);
-                    const KI = k.icon;
-                    return <KI size={14} className="shrink-0" style={{ color: k.color }} />;
-                  })()}
-                <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {n0(l.ml)} {l.unit ?? "ml"}
-                </span>
-              </li>
-            ))}
+            {sorted.map((l, i) => {
+              const k = food ? null : drinkKind(l.name);
+              const KI = k?.icon;
+              return (
+                <li
+                  key={i}
+                  className="flex items-center gap-2.5 border-t border-border/60 px-3 py-1.5 text-[12px]"
+                >
+                  <time className="w-11 shrink-0 font-semibold tabular-nums" style={{ color }}>
+                    {clockAcre(l.at)}
+                  </time>
+                  {KI && <KI size={14} className="shrink-0" style={{ color: k!.color }} />}
+                  <span className="min-w-0 flex-1 truncate" title={l.name}>
+                    {l.name}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {n0(l.ml)} {l.unit ?? "ml"}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </div>
