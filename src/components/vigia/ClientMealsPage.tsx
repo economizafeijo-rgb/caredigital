@@ -568,97 +568,80 @@ function MealsDoneToday({ data }: { data: DailyNutrition }) {
     <section aria-label="Refeições realizadas hoje" className="grid min-w-0 gap-2">
       <h3 className="flex items-center justify-between text-sm font-bold">
         <span>Refeições realizadas hoje</span>
-        <span className="text-[11px] font-semibold text-muted-foreground">
-          {meals.length} registro(s)
+        <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+          {meals.length} {meals.length === 1 ? "registro" : "registros"} ·{" "}
+          {Math.round(meals.reduce((t, m) => t + mealNutrients(m).kcal, 0))} kcal
         </span>
       </h3>
-      <ul className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="min-w-0 divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card/40">
         {(all ? meals : meals.slice(0, 6)).map((e) => {
           const n = mealNutrients(e);
           const Icon = foodIcon(e.text || e.source);
-          const names = e.foods.map((f) => f.name.split(",")[0]).join(", ") || e.text || e.source;
-          const shown = e.foods.slice(0, 3);
+          const label = e.source && e.source !== "Refeição registrada" ? e.source : "Refeição";
+          const shown = e.foods.slice(0, 4);
           return (
-            <li key={e.entryId ?? e.at + e.text} className="group relative min-w-0">
+            <li key={e.entryId ?? e.at + e.text} className="min-w-0">
               <button
                 type="button"
                 onClick={() => setOpen(e)}
                 aria-haspopup="dialog"
-                className="flex w-full min-w-0 items-start gap-2.5 border border-emerald-500/30 bg-emerald-500/[.07] px-2.5 py-2 text-left transition hover:border-emerald-400/60 hover:bg-emerald-500/[.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                className="grid w-full min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left transition hover:bg-emerald-500/[.08] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400"
               >
-                <span className="grid size-8 shrink-0 place-items-center bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                  <Icon size={16} />
+                <span className="flex flex-col items-center gap-1">
+                  <span className="grid size-8 place-items-center rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                    <Icon size={16} />
+                  </span>
+                  <span className="text-[12px] font-bold tabular-nums leading-none">
+                    {reminderClock(e.at)}
+                  </span>
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold text-muted-foreground">
-                    {reminderClock(e.at)} · {e.source}
+                <span className="min-w-0">
+                  <span className="block truncate text-[11.5px] font-semibold text-muted-foreground">
+                    {label}
+                    {e.foods.length > 0 &&
+                      ` · ${e.foods.length} ${e.foods.length === 1 ? "item" : "itens"}`}
                   </span>
                   {e.foods.length ? (
-                    <span className="mt-0.5 grid gap-px">
+                    <span className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[13px] leading-snug">
                       {shown.map((f, i) => (
-                        <span key={i} className="flex min-w-0 items-baseline gap-1.5 text-[12.5px]">
-                          <span className="min-w-0 flex-1 truncate font-bold text-foreground">
-                            {f.name.split(",")[0]}
-                          </span>
-                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                        <span key={i} className="max-w-full truncate">
+                          <b className="font-semibold text-foreground">
+                            {f.name.split(",")[0].split(" (")[0]}
+                          </b>{" "}
+                          <span className="text-[11.5px] tabular-nums text-muted-foreground">
                             {Math.round(f.grams)} {measureUnit(f.id)}
                           </span>
                         </span>
                       ))}
                       {e.foods.length > shown.length && (
-                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          +{e.foods.length - shown.length} itens · toque para ver todos
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-300">
+                          +{e.foods.length - shown.length}
                         </span>
                       )}
                     </span>
                   ) : (
-                    <span className="line-clamp-2 break-words text-[13px] font-bold text-foreground">
-                      {names}
+                    <span className="mt-0.5 line-clamp-2 break-words text-[13px] font-semibold text-foreground">
+                      {e.text || e.source}
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
-                  {Math.round(n.kcal)} <span className="text-[10px] font-semibold">kcal</span>
+                <span className="grid justify-items-end gap-0.5 text-right">
+                  <span className="text-base font-extrabold tabular-nums leading-none text-emerald-600 dark:text-emerald-300">
+                    {Math.round(n.kcal)}
+                    <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">
+                      kcal
+                    </span>
+                  </span>
+                  <span className="flex gap-1.5 text-[10.5px] font-semibold tabular-nums">
+                    {MACRO_ROWS.map((m) => (
+                      <span key={m.key} style={{ color: m.color }}>
+                        {m.label.slice(0, 1)}
+                        {Math.round(n[m.key])}
+                      </span>
+                    ))}
+                  </span>
                 </span>
               </button>
-              {/* Resumo ao apontar o mouse (computador) ou focar com o teclado. */}
-              <div
-                role="tooltip"
-                className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1 w-[min(22rem,92vw)] translate-y-1 border border-border bg-popover p-2.5 text-popover-foreground opacity-0 shadow-xl transition duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 max-md:hidden"
-              >
-                <p className="flex items-baseline justify-between gap-2 text-[11px] font-semibold text-muted-foreground">
-                  <span>
-                    {reminderClock(e.at)} · {e.source}
-                  </span>
-                  <span className="tabular-nums">
-                    <b className="text-sm text-foreground">{Math.round(n.kcal)}</b> kcal
-                  </span>
-                </p>
-                <ul className="mt-1.5 grid gap-0.5 text-xs">
-                  {(e.foods.length ? e.foods : []).slice(0, 8).map((f, i) => (
-                    <li key={i} className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate">{f.name.split(",")[0]}</span>
-                      <span className="shrink-0 tabular-nums text-muted-foreground">
-                        {Math.round(f.grams)} {measureUnit(f.id)} · {Math.round(f.nutrients.kcal)}{" "}
-                        kcal
-                      </span>
-                    </li>
-                  ))}
-                  {!e.foods.length && <li className="text-muted-foreground">{e.text}</li>}
-                  {e.foods.length > 8 && (
-                    <li className="text-muted-foreground">+{e.foods.length - 8} itens</li>
-                  )}
-                </ul>
-                <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 border-t border-border/60 pt-1.5 text-[11px] font-semibold tabular-nums">
-                  {MACRO_ROWS.map((m) => (
-                    <span key={m.key} style={{ color: m.color }}>
-                      {m.label.slice(0, 1)} {g1(n[m.key])} g
-                    </span>
-                  ))}
-                  <span className="text-muted-foreground">Fibras {g1(n.fiber)} g</span>
-                </p>
-                <p className="mt-1 text-[10px] text-muted-foreground">Clique para ver detalhes</p>
-              </div>
             </li>
           );
         })}
