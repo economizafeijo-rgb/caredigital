@@ -1647,12 +1647,12 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
   },
   {
     id: "pamonha",
-    name: "Pamonha de milho verde (doce)",
+    name: "Pamonha de milho verde (doce, cozida na palha)",
     group: "cereais",
     protein: 2.6,
     kcal: 171,
     provenance: "TACO",
-    note: "Valor TACO da pamonha pré-cozida; a caseira varia com o açúcar e o queijo.",
+    note: "TACO: 171 kcal por 100 g. Mesma massa da canjica (milho verde ralado, leite e açúcar), mas cozida na palha até ficar firme: tem menos água, por isso é mais calórica por grama que a canjica (cerca de 140 kcal). A versão com queijo é registrada à parte como pamonha salgada.",
   },
   {
     id: "canjica",
