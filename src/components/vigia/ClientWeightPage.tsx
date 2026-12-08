@@ -1,3 +1,4 @@
+import { InsightCard } from "./InsightCard";
 import type { ReactNode } from "react";
 import { HowItWorks, weightHowTo } from "./HowItWorks";
 import { useEffect, useMemo, useState } from "react";
@@ -559,6 +560,18 @@ export function ClientWeightPage({
     <div className="flex flex-col gap-2.5" aria-label="Registro e evolução do peso">
       <WeightLossPlan patientId={patientId} currentWeight={last?.weight_kg ?? currentWeight} />
       <HowItWorks>{weightHowTo}</HowItWorks>
+      {last && bmi && category && (
+        <InsightCard
+          icon={<Scale size={16} />}
+          theme={category.color}
+          title="Peso e IMC"
+          headline={`Seu IMC é ${nf(bmi)} (${category.label.toLowerCase()})${delta !== null ? `, com variação de ${signed(delta)} kg no período` : ""}.`}
+          value={nf(last.weight_kg)}
+          unit="kg"
+          pct={((bmi - 15) / (40 - 15)) * 100}
+          reference="IMC de 18,5 a 24,9 para adultos."
+        />
+      )}
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <StatCard
           icon={Scale}
@@ -639,7 +652,8 @@ export function ClientWeightPage({
                     size={15}
                     className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     type="date"
                     max={acreDateKey()}
                     value={date}
@@ -841,7 +855,8 @@ export function ClientWeightPage({
                                 <span className="pb-2 text-xs font-semibold">{label}</span>
                                 <label className="text-[11px] font-semibold">
                                   Peso (kg)
-                                  <input autoComplete="off"
+                                  <input
+                                    autoComplete="off"
                                     inputMode="decimal"
                                     aria-label={`Novo peso de ${label}`}
                                     value={editing.weight}
@@ -853,7 +868,8 @@ export function ClientWeightPage({
                                 </label>
                                 <label className="text-[11px] font-semibold">
                                   Altura (cm)
-                                  <input autoComplete="off"
+                                  <input
+                                    autoComplete="off"
                                     inputMode="numeric"
                                     aria-label={`Nova altura de ${label}`}
                                     value={editing.height}

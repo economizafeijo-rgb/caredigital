@@ -1,3 +1,4 @@
+import { InsightCard } from "./InsightCard";
 import { Retractable } from "./Retractable";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -582,6 +583,19 @@ export function ClientHeartRate({
           </p>
         )}
       </section>
+
+      {history.length > 0 && (
+        <InsightCard
+          icon={<HeartPulse size={16} />}
+          theme="#f43f5e"
+          title="Frequência cardíaca"
+          headline={`Sua média nas últimas ${Math.min(history.length, 12)} sessões foi de ${Math.round(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length)} bpm, com mínima de ${Math.min(...history.map((h) => h.min_bpm))} e pico de ${Math.max(...history.map((h) => h.max_bpm))} bpm.`}
+          value={String(Math.round(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length))}
+          unit="bpm"
+          pct={(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length / 200) * 100}
+          reference="60 a 100 bpm em repouso (quem treina com frequência pode ter menos de 60 bpm)."
+        />
+      )}
 
       <Retractable
         id="bpm-sessoes"
