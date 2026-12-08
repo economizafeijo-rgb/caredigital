@@ -73,6 +73,11 @@ import { DialogProvider } from "@/lib/dialog";
 
 /** Cor de cada área no menu recolhido: cada ícone fica reconhecível mesmo sem o nome. */
 const RAIL_TINT: Record<string, string> = {
+  "visao-geral": "#818cf8",
+  agenda: "#60a5fa",
+  historico: "#94a3b8",
+  "minha-hidratacao": "#38bdf8",
+  cardapios: "#4ade80",
   medicacao: "#fb7185",
   suplementos: "#a78bfa",
   hidratacao: "#38bdf8",
@@ -723,7 +728,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sideLink = (item: NavItem) => {
     const active = isActive(item);
     const Icon = item.icon;
-    const theme = item.hash ? sectionThemeByHash[item.hash] : undefined;
+    const tint = (item.hash && RAIL_TINT[item.hash]) || "#34d399";
     return (
       <Link
         key={item.to + (item.hash ?? "")}
@@ -732,21 +737,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         activeOptions={{ exact: true, includeHash: true }}
         aria-current={active ? "page" : undefined}
         title={railOpen ? undefined : item.label}
-        className={`nv-rail-link group relative flex h-10 items-center gap-3 rounded-lg px-1.5 text-[14.5px] font-semibold transition-colors duration-200 ${active ? "bg-white/[.08] text-white" : "text-slate-400 hover:bg-white/[.05] hover:text-white"}`}
+        className={`nv-rail-link group relative flex h-11 items-center gap-3 rounded-xl px-1.5 text-[15px] font-semibold transition-colors duration-200 ${active ? "bg-white/[.08] text-white" : "text-slate-400 hover:bg-white/[.05] hover:text-white"}`}
       >
         <i
           aria-hidden="true"
           className={`absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,.8)] transition-all duration-300 ${active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"}`}
         />
         <span
-          className={`nv-rail-icon relative grid size-7 shrink-0 place-items-center rounded-md transition-all duration-300 ${active ? `${theme?.pill ?? "bg-primary"} text-white shadow-[0_8px_20px_-8px_rgba(16,185,129,.85),inset_0_1px_0_rgba(255,255,255,.35)]` : "text-slate-400 group-hover:text-white"}`}
+          className={`nv-rail-icon relative grid size-8 shrink-0 place-items-center rounded-[10px] transition-all duration-300 group-hover:scale-105 group-active:scale-95 ${active ? "text-white shadow-[0_8px_18px_-8px_var(--tint),inset_0_1px_0_rgba(255,255,255,.35)]" : ""}`}
           style={
-            !active && item.hash && RAIL_TINT[item.hash]
-              ? { color: RAIL_TINT[item.hash] }
-              : undefined
+            {
+              "--tint": tint,
+              background: active
+                ? `linear-gradient(145deg, ${tint}, color-mix(in srgb, ${tint} 70%, #000))`
+                : `color-mix(in srgb, ${tint} 16%, transparent)`,
+              color: active ? "#fff" : tint,
+            } as CSSProperties
           }
         >
-          <Icon size={18} strokeWidth={1.9} />
+          <Icon size={18} strokeWidth={active ? 2.3 : 2} />
         </span>
         <span className="truncate">{item.label}</span>
       </Link>
@@ -1127,7 +1136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen(false)}
               />
               <div
-                className={`nv-drawer absolute inset-y-0 left-0 flex flex-col overflow-hidden bg-sidebar pb-[env(safe-area-inset-bottom)] shadow-2xl ${internalPage ? "w-[min(18rem,85vw)]" : "w-[min(22rem,90vw)]"}`}
+                className={`nv-drawer absolute inset-y-0 left-0 flex flex-col overflow-hidden bg-sidebar pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl ${internalPage ? "w-[min(19rem,84vw)]" : "w-[min(22rem,90vw)]"}`}
               >
                 {!internalPage && (
                   <div
