@@ -372,7 +372,7 @@ export function UrinationTimeline({
                             textAnchor="middle"
                             fontSize={r >= 15 ? 11 : 9.5}
                             fontWeight="800"
-                            fill="#12151c"
+                            fill="#1a1d25"
                             pointerEvents="none"
                           >
                             {tp.ml}
