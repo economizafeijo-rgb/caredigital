@@ -272,35 +272,35 @@ export function ClientBodyMeasures({
           className="absolute -left-20 top-10 -z-10 size-80 rounded-full bg-cyan-500/20 blur-3xl"
         />
         <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-          <div className="relative isolate flex min-h-[24rem] flex-col justify-end overflow-hidden rounded-2xl">
-            <img
-              src="/images/hero-treinos.webp"
-              alt=""
-              aria-hidden
-              className="absolute inset-0 -z-20 size-full object-cover"
-            />
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-3">
+            <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-white/70">
+              Escolha a medida
+              <span className="text-[11px] font-medium text-white/45">em cm</span>
+            </p>
             <div
-              aria-hidden
-              className="absolute inset-0 -z-10 bg-gradient-to-t from-[#030b14] via-[#030b14]/80 to-[#030b14]/10"
-            />
-            <div className="p-3">
-              <p className="mb-2 text-[11px] font-semibold text-white/70">Escolha a medida</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {MEASURES.map((m) => (
+              className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]"
+              aria-label="Medidas"
+            >
+              {MEASURES.map((m) => {
+                const on = selected === m.key;
+                const v = values[m.key];
+                return (
                   <button
                     key={m.key}
                     type="button"
                     onClick={() => setSelected(m.key)}
-                    aria-pressed={selected === m.key}
-                    className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs backdrop-blur transition ${selected === m.key ? "border-cyan-300 bg-cyan-300/20 text-white" : "border-white/10 bg-black/30 text-white/80 hover:bg-white/10"}`}
+                    aria-pressed={on}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition active:scale-95 ${on ? "bg-cyan-300 text-slate-950 shadow-[0_6px_18px_-8px_rgba(103,232,249,.9)]" : "bg-white/[.06] text-white/80 ring-1 ring-white/10 hover:bg-white/10"}`}
                   >
-                    <span className="truncate font-semibold">{m.label}</span>
-                    <span className="shrink-0 font-bold tabular-nums">
-                      {values[m.key] ? nf(values[m.key]!) : "—"}
+                    {m.label}
+                    <span
+                      className={`tabular-nums ${on ? "font-extrabold" : v ? "font-bold text-cyan-200" : "text-white/35"}`}
+                    >
+                      {v ? nf(v) : "·"}
                     </span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           </div>
           <div className="flex min-w-0 flex-col">
@@ -483,7 +483,8 @@ export function ClientBodyMeasures({
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-semibold">
               Data
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="date"
                 max={today()}
                 value={extra.date}
@@ -493,7 +494,8 @@ export function ClientBodyMeasures({
             </label>
             <label className="text-xs font-semibold">
               Objetivo (opcional)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 value={extra.goal}
                 maxLength={60}
                 onChange={(e) => setExtra({ ...extra, goal: e.target.value })}
@@ -503,7 +505,8 @@ export function ClientBodyMeasures({
             </label>
             <label className="text-xs font-semibold">
               % de gordura (se souber)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 inputMode="decimal"
                 value={extra.fat}
                 onChange={(e) => setExtra({ ...extra, fat: e.target.value })}
@@ -524,7 +527,8 @@ export function ClientBodyMeasures({
                   >
                     {m.label}
                     <span className="relative mt-1 block">
-                      <input autoComplete="off"
+                      <input
+                        autoComplete="off"
                         inputMode="decimal"
                         value={form[m.key]}
                         onChange={(e) => setForm({ ...form, [m.key]: e.target.value })}
@@ -542,7 +546,8 @@ export function ClientBodyMeasures({
           ))}
           <label className="mt-3 block text-xs font-semibold">
             Observação
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               value={extra.notes}
               maxLength={280}
               onChange={(e) => setExtra({ ...extra, notes: e.target.value })}
