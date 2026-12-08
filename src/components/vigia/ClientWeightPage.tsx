@@ -662,7 +662,7 @@ export function ClientWeightPage({
                   />
                 </span>
               </label>
-              <div className="grid items-start gap-4 sm:col-span-3 sm:grid-cols-2">
+              <div className="grid items-start gap-2.5 sm:col-span-3 sm:grid-cols-2">
                 <NumberDial
                   label="Peso"
                   unit="kg"
@@ -674,7 +674,7 @@ export function ClientWeightPage({
                   digits={1}
                   color="#e879f9"
                   fallback={lastKg ?? 70}
-                  quick={[-1, -0.5, -0.1, 0.1, 0.5, 1]}
+                  quick={[-1, -0.1, 0.1, 1]}
                   hint={lastKg ? `último: ${nf(lastKg)} kg` : undefined}
                 />
                 <NumberDial
@@ -695,7 +695,7 @@ export function ClientWeightPage({
                 type="button"
                 disabled={saving}
                 onClick={() => void save()}
-                className="inline-flex h-10 items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-600 to-pink-500 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98] disabled:opacity-60 sm:col-span-3"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-pink-500 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98] disabled:opacity-60 sm:col-span-3"
               >
                 <Scale size={16} />
                 {saving ? "Salvando…" : "Inserir registro"}

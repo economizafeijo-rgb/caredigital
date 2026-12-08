@@ -251,7 +251,7 @@ export function WeightVariationPanel({
   points: { date: string; kg: number }[];
   onPick: (date: string) => void;
 }) {
-  const [show, setShow] = useState({ delta: true, cumulative: true });
+  const [show, setShow] = useState({ delta: true, cumulative: false });
   const { rows, summary } = useMemo(() => weightVariation(points), [points]);
   const chartRows = useMemo(
     () =>
@@ -412,41 +412,24 @@ export function WeightVariationPanel({
             <Tooltip
               isAnimationActive={false}
               cursor={{ fill: "rgba(148,163,184,0.14)" }}
+              position={{ y: 0 }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as (typeof chartRows)[number];
                 return (
-                  <div className="rounded-xl border border-border bg-card px-3 py-2.5 text-xs shadow-pop">
-                    <p className="font-bold">
-                      {longDate(row.date)} · {nf(row.kg)} kg
+                  <div className="pointer-events-none rounded-lg border border-border bg-popover/95 px-2.5 py-1.5 text-[11px] leading-tight shadow-pop">
+                    <p className="font-bold text-foreground">
+                      {shortDate(row.date)} · {nf(row.kg)} kg
                     </p>
-                    {row.first ? (
-                      <p className="mt-1 text-muted-foreground">Primeira medida do período</p>
-                    ) : (
-                      <>
-                        <p
-                          className="mt-1.5 flex items-center gap-1.5 font-semibold"
-                          style={{ color: row.delta <= 0 ? DOWN : UP }}
-                        >
-                          {row.delta <= 0 ? (
-                            <ArrowDownRight size={13} />
-                          ) : (
-                            <ArrowUpRight size={13} />
-                          )}{" "}
-                          {signed(row.delta)} kg{row.pct !== null ? ` (${signed(row.pct)}%)` : ""}{" "}
-                          em relação à anterior
-                        </p>
-                        <p className="flex items-center gap-1.5 text-muted-foreground">
-                          <CalendarClock size={12} /> {row.days} dia{row.days === 1 ? "" : "s"}{" "}
-                          depois
-                          {row.perWeek !== null ? ` · ${signed(row.perWeek, 2)} kg/semana` : ""}
-                        </p>
-                      </>
-                    )}
-                    <p className="mt-1 text-muted-foreground">
-                      Acumulado:{" "}
-                      <strong className="text-foreground">{signed(row.cumulative)} kg</strong>
+                    <p
+                      className="mt-0.5 font-semibold"
+                      style={{ color: row.first ? undefined : row.delta <= 0 ? DOWN : UP }}
+                    >
+                      {row.first
+                        ? "Primeira medida"
+                        : `${signed(row.delta)} kg vs. anterior (${row.days} d)`}
                     </p>
+                    <p className="text-muted-foreground">Total: {signed(row.cumulative)} kg</p>
                   </div>
                 );
               }}
@@ -521,13 +504,13 @@ export function WeightVariationPanel({
         <ToggleChip
           on={show.delta}
           color={DOWN}
-          label="Variação por medida"
+          label="Variação"
           onClick={() => setShow((v) => ({ ...v, delta: !v.delta }))}
         />
         <ToggleChip
           on={show.cumulative}
           color="#8b5cf6"
-          label="Acumulado desde a 1ª medida"
+          label="Acumulado"
           onClick={() => setShow((v) => ({ ...v, cumulative: !v.cumulative }))}
         />
         <span className="ml-auto inline-flex items-center gap-3 text-[11px] text-muted-foreground">
