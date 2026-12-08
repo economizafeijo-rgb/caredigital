@@ -998,7 +998,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {showAppTabs && (
             <nav
               aria-label="Navegação do painel"
-              className="nv-apptabs fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,.35)] backdrop-blur xl:hidden"
+              className="nv-apptabs fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,.35)] backdrop-blur xl:hidden"
             >
               <div className="mx-auto grid max-w-xl grid-cols-5">
                 {appTabs.map((it, i) => {
@@ -1010,14 +1010,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {...(it.hash ? { hash: it.hash } : {})}
                       aria-current={on ? "page" : undefined}
                       style={{ "--tc": tabColors[i % tabColors.length] } as CSSProperties}
-                      className={`relative flex h-[4.25rem] flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors active:scale-95 ${on ? "text-[var(--tc)]" : "text-foreground/75"}`}
+                      className="relative flex h-[4.25rem] items-center justify-center text-[11px] font-bold transition-colors active:scale-95"
                     >
                       <span
-                        className={`grid size-9 place-items-center rounded-lg border transition-all duration-200 ${on ? "-translate-y-0.5 border-transparent bg-[var(--tc)] text-slate-950 shadow-[0_6px_16px_-4px_var(--tc)]" : "border-[color-mix(in_srgb,var(--tc)_30%,transparent)] bg-[color-mix(in_srgb,var(--tc)_16%,transparent)] text-[var(--tc)]"}`}
+                        className={`flex w-[92%] max-w-[5.5rem] flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_18%,transparent)] text-[var(--tc)]" : "text-foreground/70"}`}
                       >
-                        <it.icon size={21} strokeWidth={on ? 2.5 : 2.1} />
+                        <it.icon size={22} strokeWidth={on ? 2.5 : 2} />
+                        <span className="max-w-full truncate">{it.label}</span>
                       </span>
-                      <span className="max-w-full truncate px-1">{it.label}</span>
                     </Link>
                   );
                 })}
@@ -1027,12 +1027,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-label="Abrir menu completo"
                   aria-expanded={menuOpen}
                   style={{ "--tc": tabColors[4] } as CSSProperties}
-                  className="flex h-[4.25rem] flex-col items-center justify-center gap-1 text-[11px] font-bold text-foreground/75 transition-colors active:scale-95"
+                  className="flex h-[4.25rem] items-center justify-center text-[11px] font-bold text-foreground/70 transition-colors active:scale-95"
                 >
-                  <span className="grid size-9 place-items-center rounded-lg border border-[color-mix(in_srgb,var(--tc)_30%,transparent)] bg-[color-mix(in_srgb,var(--tc)_16%,transparent)] text-[var(--tc)]">
-                    <Menu size={21} strokeWidth={2.1} />
+                  <span className="flex w-[92%] max-w-[5.5rem] flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5">
+                    <Menu size={22} strokeWidth={2} />
+                    Mais
                   </span>
-                  Mais
                 </button>
               </div>
             </nav>
