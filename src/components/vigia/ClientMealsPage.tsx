@@ -1,3 +1,4 @@
+import { Retractable } from "./Retractable";
 import { EnergyGaugeCard } from "./EnergyGaugeCard";
 import { DailyNutritionPanel, useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
 import { AreaMonthReport } from "./AreaMonthReport";
@@ -223,7 +224,17 @@ export function ClientMealsPage({
           />
         }
       />
-      <EnergyGaugeCard data={nutrition} onRegister={() => setIntakeSignal((v) => v + 1)} />
+      <Retractable
+        id="alim-balanco"
+        eyebrow="Hoje"
+        title="Balanço de calorias e refeições"
+        accent="#10b981"
+        defaultOpen={false}
+        summary={`${Math.round(nutrition.total.kcal).toLocaleString("pt-BR")} de ${Math.round(nutrition.target.kcal).toLocaleString("pt-BR")} kcal · toque para ver o medidor`}
+        bodyClassName="px-0 pb-0"
+      >
+        <EnergyGaugeCard data={nutrition} onRegister={() => setIntakeSignal((v) => v + 1)} />
+      </Retractable>
       {/* Refeições já realizadas hoje, em destaque logo abaixo da meta. */}
       <MealsDoneToday data={nutrition} />
       <DayLookup min={platformStart} onPick={setLookupDay} label="Ver refeições de outro dia" />
@@ -234,8 +245,28 @@ export function ClientMealsPage({
         minDay={platformStart}
         onClose={() => setLookupDay(null)}
       />
-      <NutritionGuardPanel data={nutrition} />
-      <NutritionHabitsCard patientId={patientId} ownerId={ownerId} revision={revision} />
+      <Retractable
+        id="alim-limites"
+        eyebrow="Saúde"
+        title="Sódio, açúcar e gorduras de hoje"
+        accent="#f59e0b"
+        defaultOpen={false}
+        summary="Toque em cada item para ver a explicação"
+        bodyClassName="px-2 pb-2"
+      >
+        <NutritionGuardPanel data={nutrition} />
+      </Retractable>
+      <Retractable
+        id="alim-habitos"
+        eyebrow="Tendência"
+        title="Hábitos ao longo dos dias"
+        accent="#6366f1"
+        defaultOpen={false}
+        summary="7, 14 ou 30 dias"
+        bodyClassName="px-2 pb-2"
+      >
+        <NutritionHabitsCard patientId={patientId} ownerId={ownerId} revision={revision} />
+      </Retractable>
       <Fold
         title="Detalhes nutricionais e registros do dia"
         icon={UtensilsCrossed}

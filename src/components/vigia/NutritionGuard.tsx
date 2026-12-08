@@ -2,6 +2,7 @@ import { PillTabs } from "./PillTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ChevronDown,
   Candy,
   Droplet,
   ShieldCheck,
@@ -91,6 +92,7 @@ const reading = (r: RiskInfo, kcal: number): string | null => {
 export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
   const risks = useNutritionRisks(data);
   const hazards = useMemo(() => hazardsFor(data.entries), [data.entries]);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const worst = risks.reduce<RiskLevel>(
     (a, r) => (levelRank[r.level] > levelRank[a] ? r.level : a),
     "ok",
@@ -117,59 +119,82 @@ export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
           {levelText[worst]}
         </span>
       </header>
-      <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-5">
+      <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border">
         {risks.map((r) => {
           const Icon = ICONS[r.key];
           const col = levelColor[r.level];
-          const nc = NUTRIENT_COLOR[ART[r.key]];
           const fill = Math.min(1.3, r.pct) / 1.3;
+          const isOpen = openKey === r.key;
+          const read = reading(r, data.total.kcal);
           return (
-            <article
+            <li
               key={r.key}
-              title={advice(r)}
-              className={`min-w-0 border border-border bg-background/40 px-2.5 py-2 ${r.level === "severe" ? "nv-due" : ""}`}
-              style={{ borderLeft: `3px solid ${nc}`, ["--due" as string]: col }}
+              className={r.level === "severe" ? "nv-due" : ""}
+              style={{ ["--due" as string]: col }}
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                  <Icon size={13} style={{ color: NUTRIENT_INK[ART[r.key]] }} />
-                  <span className="truncate">{r.label}</span>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpenKey(isOpen ? null : r.key)}
+                className="grid w-full grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2.5 px-3 py-2.5 text-left transition hover:bg-muted/50"
+              >
+                <span
+                  className="grid size-7 place-items-center rounded-lg"
+                  style={{
+                    background: `color-mix(in srgb, ${NUTRIENT_INK[ART[r.key]]} 16%, transparent)`,
+                  }}
+                >
+                  <Icon size={15} style={{ color: NUTRIENT_INK[ART[r.key]] }} />
                 </span>
-                <span className="shrink-0 tabular-nums">
-                  <b>{Math.round(r.value).toLocaleString("pt-BR")}</b>
-                  <span className="text-muted-foreground">
-                    /{Math.round(r.limit).toLocaleString("pt-BR")} {r.unit}
+                <span className="min-w-0">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[13px] font-semibold">{r.label}</span>
+                    <span className="shrink-0 text-[12.5px] tabular-nums">
+                      <b>{Math.round(r.value).toLocaleString("pt-BR")}</b>
+                      <span className="text-muted-foreground">
+                        /{Math.round(r.limit).toLocaleString("pt-BR")} {r.unit}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className="relative mt-1.5 block h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"
+                    role="meter"
+                    aria-label={`${r.label}: ${Math.round(r.pct * 100)}% do limite`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(r.pct * 100)}
+                  >
+                    <i
+                      className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
+                      style={{ width: `${fill * 100}%`, background: col }}
+                    />
                   </span>
                 </span>
-              </div>
-              <div
-                className="relative mt-1.5 h-1.5 bg-black/10 dark:bg-white/10"
-                role="meter"
-                aria-label={`${r.label}: ${Math.round(r.pct * 100)}% do limite`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(r.pct * 100)}
-              >
-                <i
-                  className="absolute inset-y-0 left-0 transition-[width] duration-700"
-                  style={{ width: `${fill * 100}%`, background: col }}
-                />
-              </div>
-              {reading(r, data.total.kcal) && (
-                <p className="mt-1 text-[10.5px] tabular-nums text-muted-foreground">
-                  {reading(r, data.total.kcal)}
-                </p>
-              )}
-              <p className="mt-1 flex items-center justify-between text-[10.5px]">
-                <b style={{ color: levelInk[r.level] }}>{levelText[r.level]}</b>
-                <span className="tabular-nums text-muted-foreground">
-                  {Math.round(r.pct * 100)}% do limite
+                <span className="grid justify-items-end">
+                  <b className="text-[13px] tabular-nums" style={{ color: levelInk[r.level] }}>
+                    {Math.round(r.pct * 100)}%
+                  </b>
+                  <ChevronDown
+                    size={14}
+                    className={`text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  />
                 </span>
-              </p>
-            </article>
+              </button>
+              <div
+                className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+              >
+                <div className="overflow-hidden">
+                  <div className="grid gap-1 px-3 pb-3 pl-[3.25rem] text-[12px] text-muted-foreground">
+                    <b style={{ color: levelInk[r.level] }}>{levelText[r.level]}</b>
+                    {read && <span className="tabular-nums">{read}</span>}
+                    <span>{advice(r)}</span>
+                  </div>
+                </div>
+              </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
       {hazards.length > 0 && (
         <details className="mt-1.5 text-xs">
           <summary style={{ cursor: "pointer" }} className="font-semibold text-muted-foreground">
