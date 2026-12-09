@@ -42,7 +42,13 @@ function Gauge({ ratio, over }: { ratio: number; over: boolean }) {
   const [nx, ny] = pt(t, r - 22);
   const [kx, ky] = pt(t, r + 14);
   return (
-    <svg viewBox="0 0 220 124" className="mx-auto h-auto w-full max-w-[300px]" aria-hidden="true">
+    <svg
+      viewBox="0 0 220 124"
+      width="240"
+      height="135"
+      style={{ width: "100%", maxWidth: 240, height: "auto", display: "block", margin: "0 auto" }}
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="nv-gauge" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#4fb89d" />
@@ -137,14 +143,14 @@ export function EnergyGaugeCard({
           {Math.round(ratio * 100)}% da meta
         </span>
       </div>
-      <div className="relative mt-2 text-foreground">
+      <div className="relative mx-auto mt-2 w-full max-w-[240px] text-foreground">
         <Gauge ratio={ratio} over={over} />
         <div className="absolute inset-x-0 bottom-0 grid justify-items-center leading-none">
           <span className="text-[11px] font-semibold text-muted-foreground">
             {over ? "Acima da meta" : "Ainda pode comer"}
           </span>
           <span
-            className={`mt-1 text-4xl font-extrabold tabular-nums ${over ? "text-rose-500" : ""}`}
+            className={`mt-0.5 text-3xl font-extrabold tabular-nums ${over ? "text-rose-500" : ""}`}
           >
             {over ? "+" : ""}
             {n0(Math.abs(diff))}
