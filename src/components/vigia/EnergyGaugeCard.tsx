@@ -44,9 +44,9 @@ function Gauge({ ratio, over }: { ratio: number; over: boolean }) {
   return (
     <svg
       viewBox="0 0 220 124"
-      width="240"
-      height="135"
-      style={{ width: "100%", maxWidth: 240, height: "auto", display: "block", margin: "0 auto" }}
+      width="150"
+      height="85"
+      style={{ width: "100%", maxWidth: 150, height: "auto", display: "block", margin: "0 auto" }}
       aria-hidden="true"
     >
       <defs>
@@ -135,91 +135,87 @@ export function EnergyGaugeCard({
   return (
     <section
       aria-label="Balanço de calorias de hoje"
-      className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+      className="min-w-0 rounded-2xl border border-border bg-card p-3.5"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-bold">Balanço de calorias</h3>
-        <span className="text-[11px] font-semibold text-muted-foreground">
-          {Math.round(ratio * 100)}% da meta
-        </span>
-      </div>
-      <div className="relative mx-auto mt-2 w-full max-w-[240px] text-foreground">
-        <Gauge ratio={ratio} over={over} />
-        <div className="absolute inset-x-0 bottom-0 grid justify-items-center leading-none">
-          <span className="text-[11px] font-semibold text-muted-foreground">
-            {over ? "Acima da meta" : "Ainda pode comer"}
-          </span>
-          <span
-            className={`mt-0.5 text-3xl font-extrabold tabular-nums ${over ? "text-rose-500" : ""}`}
-          >
-            {over ? "+" : ""}
-            {n0(Math.abs(diff))}
-            <span className="ml-1 text-sm font-semibold text-muted-foreground">kcal</span>
-          </span>
-        </div>
-      </div>
-      <dl className="mt-4 grid grid-cols-2 gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-            <UtensilsCrossed size={17} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <dt className="truncate text-[11.5px] font-semibold text-muted-foreground">
-              Consumidas
-            </dt>
-            <dd className="text-xl font-extrabold tabular-nums leading-tight">
-              {n0(eaten)} <span className="text-xs font-semibold text-muted-foreground">kcal</span>
-            </dd>
+      <div className="grid items-center gap-x-4 gap-y-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+        <div className="relative mx-auto w-[150px] text-foreground" style={{ maxWidth: 150 }}>
+          <Gauge ratio={ratio} over={over} />
+          <div className="absolute inset-x-0 bottom-0 grid justify-items-center leading-none">
+            <span className="text-[10px] font-semibold text-muted-foreground">
+              {over ? "Acima da meta" : "Ainda pode comer"}
+            </span>
+            <span
+              className={`mt-0.5 text-xl font-extrabold tabular-nums ${over ? "text-rose-500" : ""}`}
+            >
+              {over ? "+" : ""}
+              {n0(Math.abs(diff))}
+              <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">kcal</span>
+            </span>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300">
-            <Sun size={17} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <dt className="truncate text-[11.5px] font-semibold text-muted-foreground">
-              Meta do dia
-            </dt>
-            <dd className="text-xl font-extrabold tabular-nums leading-tight">
-              {n0(goal)} <span className="text-xs font-semibold text-muted-foreground">kcal</span>
-            </dd>
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-[13px] font-bold">Balanço de calorias</h3>
+            <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+              {Math.round(ratio * 100)}% da meta
+            </span>
           </div>
-        </div>
-      </dl>
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {bySlot.map((s) => {
-          const Icon = s.icon;
-          const done = s.count > 0;
-          return (
-            <li key={s.id} className="min-w-0">
-              <button
-                type="button"
-                onClick={onRegister}
-                className="flex h-full w-full min-w-0 flex-col items-start gap-1 rounded-xl bg-muted/60 px-3 py-2.5 text-left transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
-              >
-                <span className="flex w-full items-center justify-between">
-                  <span
-                    className={`grid size-8 place-items-center rounded-lg ${done ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300" : "bg-background text-muted-foreground"}`}
+          <dl className="mt-1.5 grid grid-cols-2 gap-2 text-[12px]">
+            <div className="rounded-xl bg-muted/50 px-2.5 py-1.5">
+              <dt className="flex items-center gap-1 font-semibold text-muted-foreground">
+                <UtensilsCrossed size={12} aria-hidden="true" /> Consumidas
+              </dt>
+              <dd className="text-base font-extrabold tabular-nums">
+                {n0(eaten)}{" "}
+                <span className="text-[10.5px] font-semibold text-muted-foreground">kcal</span>
+              </dd>
+            </div>
+            <div className="rounded-xl bg-muted/50 px-2.5 py-1.5">
+              <dt className="flex items-center gap-1 font-semibold text-muted-foreground">
+                <Sun size={12} aria-hidden="true" /> Meta do dia
+              </dt>
+              <dd className="text-base font-extrabold tabular-nums">
+                {n0(goal)}{" "}
+                <span className="text-[10.5px] font-semibold text-muted-foreground">kcal</span>
+              </dd>
+            </div>
+          </dl>
+          <ul className="mt-2 grid grid-cols-4 gap-1.5">
+            {bySlot.map((s) => {
+              const Icon = s.icon;
+              const done = s.count > 0;
+              return (
+                <li key={s.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={onRegister}
+                    title={
+                      done ? `${s.label}: ${n0(s.kcal)} kcal` : `Registrar ${s.label.toLowerCase()}`
+                    }
+                    className="flex w-full min-w-0 flex-col items-center gap-0.5 rounded-xl bg-muted/50 px-1 py-1.5 text-center transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
                   >
-                    <Icon size={16} aria-hidden="true" />
-                  </span>
-                  {!done && (
-                    <Plus
-                      size={18}
-                      className="text-emerald-600 dark:text-emerald-300"
-                      aria-hidden="true"
-                    />
-                  )}
-                </span>
-                <span className="w-full truncate text-[12.5px] font-bold">{s.label}</span>
-                <span className="text-[11.5px] tabular-nums text-muted-foreground">
-                  {done ? `${n0(s.kcal)} kcal` : "Registrar"}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                    <span
+                      className={`grid size-6 place-items-center rounded-md ${done ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}`}
+                    >
+                      {done ? (
+                        <Icon size={13} aria-hidden="true" />
+                      ) : (
+                        <Plus size={14} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="w-full truncate text-[10.5px] font-bold">
+                      {s.label.replace(" da manhã", "")}
+                    </span>
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {done ? `${n0(s.kcal)}` : "—"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }
