@@ -225,6 +225,8 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   pato_cru: [6, 24, 11, 2.4, 271],
   calabresa: [0, 0, 10, 1, 250],
   salsicha: [0, 0, 10, 1.2, 180],
+  molho_salsicha: [6, 25, 15, 1, 280],
+  pao_molho_salsicha: [4, 15, 30, 1.6, 220],
   abiu: [10, 0, 15, 0.3, 150],
   ameixa: [5, 15, 6, 0.1, 160],
   atemoia: [20, 0, 20, 0.3, 250],
@@ -530,6 +532,7 @@ const aliases: Array<[RegExp, string]> = [
   [/x.?tudo/, "x_tudo"],
   [/x.?(burguer|burger|salada|bacon|egg)|cheese.?burg/, "cheeseburger"],
   [/hamb[uú]rguer/, "hamburguer_sanduiche"],
+  [/pao_molho_salsicha/, "pao_molho_salsicha"],
   [/cachorro.quente|hot.?dog/, "cachorro_quente"],
   [/(macaxeira|mandioca|aipim) frita/, "mandioca_frita"],
   [/farofa (de|com|c\/) (charque|carne[- ]seca|carne de sol|jab[aá])/, "farofa_charque"],
@@ -696,6 +699,7 @@ const aliases: Array<[RegExp, string]> = [
   [/baixaria/, "baixaria"],
   [/carne mo[ií]da/, "carne_moida"],
   [/calabresa/, "calabresa"],
+  [/molho de salsicha|salsicha (no|ao|com) molho|salsicha refogada/, "molho_salsicha"],
   [/salsicha/, "salsicha"],
   [/lingui[cç]a/, "linguica"],
   [/pirarucu/, "pirarucu"],
@@ -1063,6 +1067,8 @@ const defaultPortion: Record<string, number> = {
   pato_cru: 150,
   calabresa: 60,
   salsicha: 50,
+  molho_salsicha: 100,
+  pao_molho_salsicha: 150,
   abiu: 100,
   ameixa: 70,
   atemoia: 150,
@@ -1236,6 +1242,11 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
       "refrigerante_zero",
     )
     .replace(/(mingau de [a-zà-ú]+) com leite/g, "$1")
+    // Pão com molho de salsicha é um lanche só (não pão + molho separados).
+    .replace(
+      /p(?:[aã]o|[aã]es)( franc[eê]s| de sal)? (com|de|no|na) molho de salsicha/g,
+      "pao_molho_salsicha",
+    )
     // Pamonha com recheio de coco é um item só (o coco é o recheio, não um coco à parte).
     .replace(
       /pamonhas?( doce| salgada| de sal)? (com|de) (recheio de )?coco( ralado)?/g,

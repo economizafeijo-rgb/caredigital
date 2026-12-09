@@ -37,6 +37,8 @@ const transShare = (id: string) => TRANS_SHARE.find(([re]) => re.test(id))?.[1] 
 
 /** Sódio (mg) por 100 g do alimento como é consumido. */
 export const sodiumPer100: Record<string, number> = {
+  molho_salsicha: 650,
+  pao_molho_salsicha: 650,
   isotonico: 45,
   energetico: 40,
   energetico_zero: 40,
