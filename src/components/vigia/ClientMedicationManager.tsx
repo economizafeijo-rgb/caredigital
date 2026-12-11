@@ -26,7 +26,8 @@ import { RecordInfo } from "./RecordInfo";
 import { NextUpClock } from "./NextUpClock";
 import { ExportPlanButton } from "./ExportPlanButton";
 import { KineticsChart } from "./KineticsChart";
-import { DRUGS, findCompound, type DosePoint } from "@/lib/drug-kinetics";
+import { DRUGS, SUPPLEMENTS, findCompound, type DosePoint } from "@/lib/drug-kinetics";
+import { supplementBenefits } from "@/lib/supplement-benefits";
 
 export type ClientMedication = {
   id: string;
@@ -207,6 +208,49 @@ export const medicationLibrary: Category[] = [
         times: ["08:00"],
         use: "Infecções bacterianas",
         tip: "Uma vez ao dia, pelo número de dias da receita.",
+      },
+    ],
+  },
+  {
+    key: "suplementos",
+    label: "Suplementos",
+    image: "/images/med-coracao.webp",
+    gradient: "from-emerald-600 to-teal-500",
+    meds: [
+      {
+        name: "Magnésio (glicinato)",
+        dose: "300 mg",
+        times: ["21:00"],
+        use: "Músculos, sono e redução do cansaço",
+        tip: "Prefira à noite; o excesso pode soltar o intestino. Limite de suplemento: 350 mg/dia.",
+      },
+      {
+        name: "Magnésio + vitamina B6",
+        dose: "300 mg",
+        times: ["21:00"],
+        use: "Músculos, sono e cansaço",
+        tip: "Não some com outro magnésio sem orientação.",
+      },
+      {
+        name: "Vitamina D3",
+        dose: "2000 UI",
+        times: ["08:00"],
+        use: "Ossos, imunidade e músculos",
+        tip: "Tome com a refeição que tem gordura.",
+      },
+      {
+        name: "Ômega 3",
+        dose: "1000 mg",
+        times: ["12:00"],
+        use: "Coração e triglicerídeos",
+        tip: "Com a refeição, para reduzir o refluxo de gosto.",
+      },
+      {
+        name: "Creatina",
+        dose: "3 g",
+        times: ["08:00"],
+        use: "Força e desempenho no treino",
+        tip: "Todo dia, também nos dias sem treino; beba água.",
       },
     ],
   },
@@ -543,14 +587,19 @@ function MedicationEffect({
     () =>
       meds
         .filter((m) => m.active)
-        .map((m) => ({ med: m, compound: findCompound(m.name, "medicamento") }))
+        .map((m) => ({
+          med: m,
+          compound: findCompound(m.name, "medicamento") ?? findCompound(m.name, "suplemento"),
+        }))
         .filter((x) => x.compound),
     [meds],
   );
   const [sel, setSel] = useState<string>("");
   const [explore, setExplore] = useState("dipirona");
+  const allCompounds = useMemo(() => [...DRUGS, ...SUPPLEMENTS], []);
   const current = mine.find((x) => x.med.id === sel) ?? mine[0] ?? null;
-  const compound = current?.compound ?? DRUGS.find((d) => d.key === explore) ?? DRUGS[0];
+  const compound = current?.compound ?? allCompounds.find((d) => d.key === explore) ?? DRUGS[0];
+  const benefits = supplementBenefits[compound.key];
   const curId = current?.med.id;
   useEffect(() => {
     if (!curId) return setHist([]);
@@ -781,7 +830,7 @@ function MedicationEffect({
             value={explore}
             onChange={(e) => setExplore(e.target.value)}
           >
-            {DRUGS.map((d) => (
+            {allCompounds.map((d) => (
               <option key={d.key} value={d.key}>
                 {d.label} · {d.group}
               </option>
@@ -795,6 +844,16 @@ function MedicationEffect({
           : "Cadastre seus medicamentos para ver a curva com os seus horários reais."}
       </p>
       <KineticsChart compound={compound} doses={points} now={now} accent="#e11d48" />
+      {benefits && (
+        <div className="mt-2 border border-border bg-muted/30 p-2.5 text-xs">
+          <p className="font-bold">Para que serve</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
+            {benefits.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {current && hist.length > 0 && (
         <ul className="mt-2 divide-y divide-border border border-border text-xs">
           {[...hist]

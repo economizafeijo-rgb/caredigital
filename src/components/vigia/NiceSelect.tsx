@@ -80,6 +80,11 @@ export function NiceSelect({
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
+    const startW = window.innerWidth;
+    const onResize = () => {
+      // Teclado do celular e barra de endereço só mudam a altura: não devem fechar a lista.
+      if (window.innerWidth !== startW) close();
+    };
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -87,13 +92,13 @@ export function NiceSelect({
         button.current?.focus();
       }
     };
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", onResize);
     window.addEventListener("keydown", onKey);
     if (!mobile) window.addEventListener("scroll", close, true);
     const previous = document.body.style.overflow;
     if (mobile) document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("resize", close);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", close, true);
       document.body.style.overflow = previous;
