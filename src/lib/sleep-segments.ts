@@ -15,7 +15,19 @@ export type SleepSegment = {
   end_at: string;
   notes: string | null;
 };
-type Night = { sleep_date: string; bed_at: string; wake_at: string };
+type Night = { sleep_date: string; bed_at: string; wake_at: string; notes?: string | null };
+
+/** Tempo acordado durante a noite, guardado ao fim das observações: "[acordado: 30 min]". */
+const AWAKE = /\s*\[acordado: (\d{1,3}) min\]\s*$/;
+export const awakeMinutes = (notes: string | null | undefined) =>
+  Number(notes?.match(AWAKE)?.[1] ?? 0);
+export const stripAwake = (notes: string | null | undefined) =>
+  (notes ?? "").replace(AWAKE, "").trim();
+export const withAwake = (notes: string | null, minutes: number) => {
+  const rest = stripAwake(notes);
+  if (!(minutes > 0)) return rest || null;
+  return `${rest} [acordado: ${Math.min(600, Math.round(minutes))} min]`.trim();
+};
 
 const ACRE = 5 * 3_600_000;
 export const BACK_WINDOW_H = 3;
@@ -84,7 +96,13 @@ export function dayTotals(
   segments: SleepSegment[],
   day: string,
 ): DayTotals {
-  const main = night ? (Date.parse(night.wake_at) - Date.parse(night.bed_at)) / 3_600_000 : 0;
+  const main = night
+    ? Math.max(
+        0,
+        (Date.parse(night.wake_at) - Date.parse(night.bed_at)) / 3_600_000 -
+          awakeMinutes(night.notes) / 60,
+      )
+    : 0;
   const mine = segments.filter((s) => s.sleep_date === day);
   const sum = (k: SegmentKind) =>
     mine.filter((s) => s.kind === k).reduce((a, s) => a + segMinutes(s) / 60, 0);

@@ -36,7 +36,14 @@ import { acreDateKey } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
 import { clientSectionTheme } from "@/lib/client-section-theme";
 import { classifySleep, planBedtime, sleepBand } from "@/lib/sleep-insights";
-import { dayTotals, type SegmentKind, type SleepSegment } from "@/lib/sleep-segments";
+import {
+  awakeMinutes,
+  dayTotals,
+  stripAwake,
+  withAwake,
+  type SegmentKind,
+  type SleepSegment,
+} from "@/lib/sleep-segments";
 import { SleepTimeline, SLEEP_COLORS, type TimelineDay } from "./SleepTimeline";
 import { NapPanel, SegmentDialog, useSleepSegments } from "./SleepSegments";
 
@@ -54,8 +61,12 @@ export type SleepLog = {
 };
 const GOAL_HOURS = 8;
 const tz = "America/Rio_Branco";
-const hours = (log: Pick<SleepLog, "bed_at" | "wake_at">) =>
-  (Date.parse(log.wake_at) - Date.parse(log.bed_at)) / 3_600_000;
+/** Horas de sono: da cama até acordar, menos o tempo acordado durante a noite. */
+const hours = (log: Pick<SleepLog, "bed_at" | "wake_at"> & { notes?: string | null }) =>
+  Math.max(
+    0,
+    (Date.parse(log.wake_at) - Date.parse(log.bed_at)) / 3_600_000 - awakeMinutes(log.notes) / 60,
+  );
 const hm = (h: number) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 const clock = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(
@@ -170,7 +181,7 @@ function SleepGauge({ hours, age }: { hours: number; age: number | null }) {
 
 /** Nota de 0 a 100: duração frente à meta (60), qualidade percebida (30) e despertares (10). */
 export function sleepScore(
-  log: Pick<SleepLog, "bed_at" | "wake_at" | "quality" | "awakenings">,
+  log: Pick<SleepLog, "bed_at" | "wake_at" | "quality" | "awakenings"> & { notes?: string | null },
   goal = GOAL_HOURS,
 ): number {
   const h = hours(log);
@@ -340,6 +351,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const [wake, setWake] = useState(() => defaultNight().wake);
   const [quality, setQuality] = useState(4);
   const [awakenings, setAwakenings] = useState(0);
+  const [awakeMin, setAwakeMin] = useState(0);
   const [notes, setNotes] = useState("");
   const [feeling, setFeeling] = useState<WakeFeeling | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -411,6 +423,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     if (!t.backCount) return sleepScore(log);
     return sleepScore({
       ...log,
+      notes: stripAwake(log.notes), // t.night já desconta o tempo acordado
       wake_at: new Date(Date.parse(log.bed_at) + t.night * 3_600_000).toISOString(),
       awakenings: log.awakenings + t.backCount,
     });
@@ -540,7 +553,13 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   async function save() {
     const bedAt = fromLocalInput(bed),
       wakeAt = fromLocalInput(wake);
-    const h = (wakeAt.getTime() - bedAt.getTime()) / 3_600_000;
+    const inBed = (wakeAt.getTime() - bedAt.getTime()) / 3_600_000;
+    const h = inBed - awakeMin / 60;
+    if (awakeMin < 0 || awakeMin / 60 >= inBed)
+      return setMessage({
+        ok: false,
+        text: "O tempo acordado precisa ser menor que o tempo na cama.",
+      });
     if (!(h > 0.5 && h <= 20))
       return setMessage({
         ok: false,
@@ -567,7 +586,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       avg_hr: sensorHr?.avg ?? null,
       min_hr: sensorHr?.min ?? null,
       source: sensorHr ? "sensor" : "manual",
-      notes: withFeeling(feeling, notes),
+      notes: withAwake(withFeeling(feeling, notes), awakeMin),
     };
     if (remote) {
       const r = await db
@@ -602,6 +621,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     setAwakenings(0);
     setSensorHr(null);
     setNotes("");
+    setAwakeMin(0);
     setFeeling(null);
     setReload((v) => v + 1);
   }
@@ -1487,6 +1507,22 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                   </div>
                 </div>
 
+                <label className="block text-[11px] font-semibold text-muted-foreground">
+                  Tempo acordado durante a noite (min)
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={600}
+                    step={5}
+                    value={awakeMin || ""}
+                    onChange={(e) =>
+                      setAwakeMin(Math.max(0, Math.min(600, Number(e.target.value) || 0)))
+                    }
+                    placeholder="0 (ex.: 30, como no relógio)"
+                    className={field + " mt-1"}
+                  />
+                </label>
                 <input
                   autoComplete="off"
                   aria-label="Observações (opcional)"
