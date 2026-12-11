@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 describe("observador de metas", () => {
-  it("registra a observação da meta não atingida de ontem uma única vez e mostra a animação", async () => {
+  it("registra a observação da meta não atingida de ontem uma única vez, sem abrir aviso ao abrir o app", async () => {
     mocks.load.mockResolvedValue(waterRaw("2026-11-16", 1200));
     const view = render(mount(0));
     await flush();
@@ -71,16 +71,14 @@ describe("observador de metas", () => {
         }),
       }),
     );
-    expect(screen.getByRole("status").textContent).toContain("Meta de hidratação não atingida");
-    expect(screen.getByRole("status").textContent).toContain(
-      "Observação registrada no seu histórico",
-    );
+    // Dia anterior: fica só no histórico, nenhum aviso aparece ao abrir o app.
+    expect(screen.queryByRole("status")).toBeNull();
 
-    // Uma nova atualização do painel não repete a gravação nem o aviso.
+    // Uma nova atualização do painel não repete a gravação.
     view.rerender(mount(1));
     await flush();
     expect(mocks.save).toHaveBeenCalledTimes(1);
-    expect(window.localStorage.getItem("nv-fx-miss:p1:2026-11-16|hidratacao")).toBe("1");
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("não grava de novo o que o banco já tem registrado", async () => {

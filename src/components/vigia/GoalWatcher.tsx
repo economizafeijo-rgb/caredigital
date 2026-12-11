@@ -7,6 +7,9 @@ import { goalFxItem, useGoalFx } from "./GoalFx";
 
 type Props = { patientId: string; ownerId: string; waterTarget: number | null; revision: number };
 
+/** Memória da sessão: garante o "uma vez só" mesmo se o navegador bloquear o armazenamento. */
+const missSeen = new Set<string>();
+
 const storage = {
   get(key: string): string | null {
     try {
@@ -104,18 +107,22 @@ export function GoalWatcher({ patientId, ownerId, waterTarget, revision }: Props
           fxRef.current.push(goalFxItem(goal, "hit", today));
         }
 
-        // Dia fechado: avisa as metas não atingidas do último dia fechado, uma vez por meta.
-        const lastClosed = [...days]
-          .reverse()
-          .find((day) => day.closed && day.day >= acreAddDays(today, -1));
-        let shown = 0;
-        for (const goal of lastClosed?.goals ?? []) {
-          if (goal.status !== "nao_atingida" || shown >= 3) continue;
-          const seenKey = `nv-fx-miss:${patientId}:${lastClosed!.day}|${goal.metric}`;
-          if (storage.get(seenKey)) continue;
+        // Dia fechado (depois das 22h): no máximo UM aviso por dia, só do dia de hoje.
+        // O resultado de cada meta já fica no histórico; o aviso nunca repete a cada abertura do app.
+        const closedToday = days.find((day) => day.day === today && day.closed);
+        const dayKey = `nv-fx-miss-day:${patientId}:${today}`;
+        let first = true;
+        for (const goal of closedToday?.goals ?? []) {
+          if (goal.status !== "nao_atingida") continue;
+          const seenKey = `nv-fx-miss:${patientId}:${today}|${goal.metric}`;
+          if (storage.get(seenKey) || missSeen.has(seenKey)) continue;
           storage.set(seenKey, "1");
-          shown += 1;
-          fxRef.current.push(goalFxItem(goal, "miss", lastClosed!.day));
+          missSeen.add(seenKey);
+          if (!first || storage.get(dayKey) || missSeen.has(dayKey)) continue;
+          first = false;
+          storage.set(dayKey, "1");
+          missSeen.add(dayKey);
+          fxRef.current.push(goalFxItem(goal, "miss", today));
         }
       } catch {
         /* sem rede ou tabela ausente: o observador tenta de novo na próxima atualização */

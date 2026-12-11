@@ -89,19 +89,7 @@ function useCountUp(value: number, ms = 1200) {
   return shown;
 }
 
-const CIRCUMFERENCE = 2 * Math.PI * 46;
-const PARTICLES = Array.from({ length: 16 }, (_, index) => {
-  const angle = (index / 16) * Math.PI * 2 + (index % 2 ? 0.2 : 0);
-  const distance = 62 + (index % 3) * 16;
-  return {
-    x: Math.round(Math.cos(angle) * distance),
-    y: Math.round(Math.sin(angle) * distance),
-    delay: 900 + (index % 4) * 40,
-    hue: index % 3,
-  };
-});
-
-/** Anel animado: enche até o percentual atingido; na meta cumprida desenha o "check" e solta partículas. */
+/** Aviso discreto de meta: enche até o percentual atingido; na meta cumprida desenha o "check" e solta partículas. */
 export function GoalCelebration({
   item,
   onClose,
@@ -112,8 +100,6 @@ export function GoalCelebration({
   onOpenHistory?: () => void;
 }) {
   const hit = item.kind === "hit";
-  const fill = Math.min(1, Math.max(0, item.pct / 100));
-  const finalOffset = CIRCUMFERENCE * (hit ? 0 : 1 - fill);
   const count = useCountUp(
     item.metric === "sono" ? Math.round(item.actual * 10) : Math.round(item.actual),
   );
@@ -125,7 +111,7 @@ export function GoalCelebration({
   closeRef.current = onClose;
 
   useEffect(() => {
-    const timer = window.setTimeout(() => closeRef.current(), hit ? 7500 : 10000);
+    const timer = window.setTimeout(() => closeRef.current(), hit ? 4500 : 7000);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current();
     };
@@ -136,161 +122,66 @@ export function GoalCelebration({
     };
   }, [hit, item.id]);
 
-  const tone = hit
-    ? {
-        head: "from-emerald-600 via-emerald-500 to-teal-400",
-        ring: "#10b981",
-        soft: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-      }
-    : {
-        head: "from-amber-600 via-amber-500 to-orange-400",
-        ring: "#f59e0b",
-        soft: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-      };
-  const particleColors = ["#34d399", "#fbbf24", "#38bdf8"];
+  const accent = hit ? "#10b981" : "#f59e0b";
+  const Icon = hit ? Sparkles : AlertTriangle;
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="nv-fx-card pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
+      className="nv-fx-card pointer-events-auto relative w-full max-w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
     >
-      <div
-        className={`flex items-center justify-between bg-gradient-to-r ${tone.head} px-4 py-2.5 text-white`}
-      >
-        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-          {hit ? <Sparkles size={15} /> : <AlertTriangle size={15} />}{" "}
-          {hit ? "Meta cumprida" : "Meta do dia"}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ background: accent }}
+      />
+      <div className="flex items-start gap-3 py-2.5 pl-4 pr-2">
+        <span
+          aria-hidden="true"
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg"
+          style={{ background: `${accent}22`, color: accent }}
+        >
+          <Icon size={16} />
         </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold leading-tight">{item.title}</p>
+          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+            <b className="text-foreground">{shownCount}</b>{" "}
+            {item.metric === "sono" ? "h" : item.unit} / {item.target.toLocaleString("pt-BR")}
+            {!hit && <> · {item.pct}% da meta</>}
+          </p>
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">{item.detail}</p>
+          {!hit && (
+            <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <ClipboardList size={12} aria-hidden="true" /> Observação registrada no seu
+                histórico
+              </span>
+              {onOpenHistory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenHistory();
+                    onClose();
+                  }}
+                  className="shrink-0 rounded-md border border-border px-2 py-0.5 font-semibold text-foreground hover:bg-muted"
+                >
+                  Ver
+                </button>
+              )}
+            </p>
+          )}
+        </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar aviso"
-          className="grid size-7 place-items-center rounded-lg text-white/90 hover:bg-white/20"
+          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       </div>
-      <div className="flex items-center gap-4 p-4">
-        <div className="relative grid size-28 shrink-0 place-items-center">
-          {hit && (
-            <i
-              aria-hidden="true"
-              className="nv-fx-glow absolute inset-1 rounded-full"
-              style={{ boxShadow: `0 0 0 2px ${tone.ring}` }}
-            />
-          )}
-          <div className={`absolute inset-0 ${hit ? "" : "nv-fx-shake"}`}>
-            <svg viewBox="0 0 120 120" aria-hidden="true" className="size-full -rotate-90">
-              <circle
-                cx="60"
-                cy="60"
-                r="46"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="11"
-                className="text-muted"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="46"
-                fill="none"
-                stroke={tone.ring}
-                strokeWidth="11"
-                strokeLinecap="round"
-                strokeDasharray={CIRCUMFERENCE}
-                className="nv-fx-ring"
-                style={{
-                  strokeDashoffset: finalOffset,
-                  ["--fx-from" as string]: CIRCUMFERENCE,
-                  ["--fx-to" as string]: finalOffset,
-                }}
-              />
-              {!hit && (
-                <circle
-                  cx="60"
-                  cy="14"
-                  r="5.5"
-                  fill="#fff"
-                  stroke={tone.ring}
-                  strokeWidth="3"
-                  className="nv-fx-marker"
-                />
-              )}
-            </svg>
-          </div>
-          {hit ? (
-            <svg viewBox="0 0 120 120" aria-hidden="true" className="relative size-full">
-              <path
-                d="M38 62 L54 78 L84 44"
-                fill="none"
-                stroke={tone.ring}
-                strokeWidth="9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray="80"
-                className="nv-fx-check"
-              />
-            </svg>
-          ) : (
-            <span className="relative text-center">
-              <b className="text-2xl tabular-nums text-amber-600 dark:text-amber-300">
-                {item.pct}%
-              </b>
-              <span className="block text-[10px] font-semibold text-muted-foreground">da meta</span>
-            </span>
-          )}
-          {hit &&
-            PARTICLES.map((p, i) => (
-              <i
-                key={i}
-                aria-hidden="true"
-                className="nv-fx-particle absolute left-1/2 top-1/2 size-2 rounded-full"
-                style={{
-                  background: particleColors[p.hue],
-                  animationDelay: `${p.delay}ms`,
-                  ["--x" as string]: `${p.x}px`,
-                  ["--y" as string]: `${p.y}px`,
-                }}
-              />
-            ))}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-extrabold leading-tight">{item.title}</p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums leading-none">
-            {shownCount}
-            <span className="ml-1 text-sm font-semibold text-muted-foreground">
-              {item.metric === "sono" ? "h" : item.unit}{" "}
-              <span className="text-muted-foreground/70">
-                / {item.target.toLocaleString("pt-BR")}
-              </span>
-            </span>
-          </p>
-          <p className="mt-2 text-xs leading-snug text-muted-foreground">{item.detail}</p>
-        </div>
-      </div>
-      {!hit && (
-        <div
-          className={`mx-4 mb-4 flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-xs font-semibold ${tone.soft}`}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <ClipboardList size={14} /> Observação registrada no seu histórico
-          </span>
-          {onOpenHistory && (
-            <button
-              type="button"
-              onClick={() => {
-                onOpenHistory();
-                onClose();
-              }}
-              className="rounded-lg bg-white/70 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-white dark:bg-black/30 dark:text-amber-100"
-            >
-              Ver
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -323,7 +214,7 @@ export function GoalFxProvider({
     <FxContext.Provider value={value}>
       {children}
       {current && (
-        <div className="pointer-events-none fixed inset-x-0 top-3 z-[700] flex justify-center px-3 sm:top-16">
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.75rem)] z-[700] flex justify-center px-3 sm:top-20 sm:justify-end sm:pr-5">
           <GoalCelebration
             key={current.id}
             item={current}
