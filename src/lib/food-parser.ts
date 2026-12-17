@@ -90,6 +90,11 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   almondega_carne: [0, 15, 30, 1.8, 180],
   azeitona: [0, 20, 52, 0.5, 40],
   esfirra_carne: [0, 2, 25, 1.5, 200],
+  bolo_aniversario_confeitado: [0, 30, 60, 0.7, 90],
+  salgadinho_festa_carne: [0, 2, 20, 1.3, 150],
+  salgadinho_festa_frango: [0, 4, 15, 0.8, 130],
+  esfirra_bolinha: [0, 2, 25, 1.5, 200],
+  salada_cenoura_beterraba: [4, 600, 20, 0.5, 280],
   coxinha_frango: [0, 4, 15, 1.2, 230],
   quibe_carne_frito: [0, 2, 20, 1.8, 220],
   bolo_trigo_confeitado: [20, 0, 40, 0.5, 70],
@@ -306,6 +311,17 @@ export const foodMicros: Record<string, [number, number, number, number, number]
 
 /** Palavras-chave → alimento do catálogo. Ordem importa: termos mais específicos primeiro. */
 const aliases: Array<[RegExp, string]> = [
+  [
+    /bolo (confeitado )?de anivers[aá]rio|bolo de festa de anivers[aá]rio/,
+    "bolo_aniversario_confeitado",
+  ],
+  [/salgadinho_festa_carne/, "salgadinho_festa_carne"],
+  [/salgadinho_festa_frango/, "salgadinho_festa_frango"],
+  [
+    /(bolinhas?|mini) (de )?esfi(r|h)r?as?|esfi(r|h)r?as? (em )?bolinhas?|bolinhas? esfi(r|h)r?a/,
+    "esfirra_bolinha",
+  ],
+  [/salada_cenoura_beterraba/, "salada_cenoura_beterraba"],
   [/doces? de mel[aã]o|mel[aã]o (em calda|doce)/, "doce_melao"],
   // Chá de cidreira (erva-cidreira, melissa, capim-cidreira) e cozido de carne: antes dos genéricos.
   [/cidreira|melissa/, "cha_cidreira"],
@@ -852,6 +868,11 @@ const defaultPortion: Record<string, number> = {
   frango_frito_oleo: 120,
   bife_frito_oleo: 100,
   esfirra_carne: 80,
+  bolo_aniversario_confeitado: 100,
+  salgadinho_festa_carne: 35,
+  salgadinho_festa_frango: 35,
+  esfirra_bolinha: 25,
+  salada_cenoura_beterraba: 100,
   coxinha_frango: 100,
   quibe_carne_frito: 80,
   bolo_trigo_confeitado: 80,
@@ -1225,6 +1246,19 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     )
     .replace(/nescaf[eé] com leite em p[oó]/g, "café com leite em pó")
     .replace(/nescaf[eé] com leite desnatado/g, "café com leite desnatado")
+    // Frases com "com/e/de" que são um prato só: viram um termo antes de dividir o texto.
+    .replace(
+      /salada de cenoura (com|e) beterraba|cenoura (com|e) beterraba/g,
+      "salada_cenoura_beterraba",
+    )
+    .replace(
+      /(salgadinhos?|salgados?)( de festa)? (com |de )?(recheio de |recheado (com|de) )?(carne( mo[ií]da)?)\b/g,
+      "salgadinho_festa_carne",
+    )
+    .replace(
+      /(salgadinhos?|salgados?)( de festa)? (com |de )?(recheio de |recheado (com|de) )?frango\b/g,
+      "salgadinho_festa_frango",
+    )
     .replace(/nescaf[eé] com leite/g, "café com leite")
     .replace(/caf[eé] com leite/g, "café_com_leite")
     .replace(/sop[aã]o (com|de) macarr[aã]o( e verduras?| e legumes)?/g, "sopao_macarrao_verdura")
