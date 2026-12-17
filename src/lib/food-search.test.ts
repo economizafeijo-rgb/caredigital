@@ -114,3 +114,24 @@ describe("carnes assadas", () => {
     expect(ids).toEqual(["carne_assada", "linguica", "frango_assado"]);
   });
 });
+
+describe("alimentos pedidos pelo usuário", () => {
+  it("acha e reconhece carne moída, bolinha, cozido, sopas, galinha caipira, farofa, macarronada e pão de forma", () => {
+    const cases: Array<[string, string]> = [
+      ["carne moída", "carne_moida"],
+      ["bolinha de carne moída", "almondega_carne"],
+      ["cozido de carne", "cozido_carne"],
+      ["sopa de carne", "sopao_carne"],
+      ["sopa de frango", "sopa_frango_legumes"],
+      ["galinha caipira", "galinha_caipira"],
+      ["farofa", "farofa"],
+      ["macarronada", "macarronada"],
+      ["pão de forma", "pao_forma"],
+    ];
+    for (const [query, id] of cases) {
+      expect(labels(query).length, query).toBeGreaterThan(0);
+      expect(parseFoodText(query).map((f) => f.id), query).toContain(id);
+    }
+    expect(parseFoodText("pão de forma integral").map((f) => f.id)).toEqual(["pao_integral"]);
+  });
+});
