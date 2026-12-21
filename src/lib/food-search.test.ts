@@ -135,3 +135,12 @@ describe("alimentos pedidos pelo usuário", () => {
     expect(parseFoodText("pão de forma integral").map((f) => f.id)).toEqual(["pao_integral"]);
   });
 });
+
+describe("purê de batata e vatapá", () => {
+  it("acha e reconhece os dois sem confundir purê com batata cozida", () => {
+    expect(labels("purê de batata")).toContain("pure de batata");
+    expect(parseFoodText("purê de batata").map((f) => f.id)).toEqual(["pure_batata"]);
+    expect(labels("vatapá")).toContain("vatapa");
+    expect(parseFoodText("vatapá").map((f) => f.id)).toEqual(["vatapa"]);
+  });
+});

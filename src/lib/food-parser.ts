@@ -288,6 +288,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   batata_doce_frita: [15, 700, 40, 0.8, 500],
   batata_assada: [10, 1, 15, 1, 535],
   batata_frita: [10, 0, 15, 0.8, 580],
+  pure_batata: [8, 2, 25, 0.4, 350],
   macaxeira_assada: [11, 1, 19, 0.1, 100],
   inhame_assado: [7, 5, 15, 0.4, 600],
   frango_grelhado: [0, 6, 9, 0.4, 260],
@@ -524,6 +525,7 @@ const aliases: Array<[RegExp, string]> = [
   [/batata.?doce frita/, "batata_doce_frita"],
   [/batata (inglesa )?(assada|grelhada|r[uú]stica|no forno|na airfryer)/, "batata_assada"],
   [/batata (inglesa )?frita|batatas fritas/, "batata_frita"],
+  [/pur[eê] de batata/, "pure_batata"],
   [/(macaxeira|mandioca|aipim) (assad|grelhad)[ao]/, "macaxeira_assada"],
   [/inhame (assado|grelhado)/, "inhame_assado"],
   [
@@ -1148,6 +1150,7 @@ const defaultPortion: Record<string, number> = {
   batata_doce_frita: 100,
   batata_assada: 130,
   batata_frita: 100,
+  pure_batata: 130,
   macaxeira_assada: 150,
   inhame_assado: 130,
   frango_grelhado: 120,
