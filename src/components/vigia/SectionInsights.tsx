@@ -1,3 +1,4 @@
+import { CountText } from "./CountText";
 import { revealElement } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -638,7 +639,7 @@ export function SectionInsights({
                   {label}
                 </dt>
                 <dd className="truncate text-base font-extrabold tabular-nums leading-tight">
-                  {value}
+                  <CountText>{String(value)}</CountText>
                 </dd>
                 <dd className={`truncate text-[11px] text-muted-foreground ${tone}`}>{note}</dd>
               </div>

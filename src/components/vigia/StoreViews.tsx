@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { growFromPhoto } from "@/lib/motion";
 import { createPortal } from "react-dom";
 import { shareProductLink } from "@/lib/share-product";
 import type React from "react";
@@ -157,6 +158,10 @@ export function ProductQuickViewHost() {
     document.addEventListener("click", on, true);
     return () => document.removeEventListener("click", on, true);
   }, [id]);
+  const photo = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    if (id) growFromPhoto(photo.current);
+  }, [id]);
   const p = products.find((x) => x.id === id);
   if (!p) return null;
   const v = vendorById(p.vendorId);
@@ -210,6 +215,7 @@ export function ProductQuickViewHost() {
               className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl md:hidden"
             />
             <img
+              ref={photo}
               src={p.img}
               alt={p.name}
               className="relative h-60 w-full object-contain min-[420px]:h-64 md:aspect-square md:h-auto md:object-cover"

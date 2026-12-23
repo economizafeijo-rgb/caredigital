@@ -186,7 +186,8 @@ function Goals({ client }: { client: boolean }) {
         {goals.map((g, i) => (
           <li
             key={g.key}
-            className="nv-rise flex w-[15.5rem] shrink-0 snap-start flex-col rounded-2xl border border-border p-2.5 xl:w-auto"
+            data-glow
+            className="nv-lift nv-rise flex w-[15.5rem] shrink-0 snap-start flex-col rounded-2xl border border-border p-2.5 xl:w-auto"
             style={{ ...wash(g.color, 13), animationDelay: `${i * 50}ms` }}
           >
             <div className="flex items-center gap-2.5">
