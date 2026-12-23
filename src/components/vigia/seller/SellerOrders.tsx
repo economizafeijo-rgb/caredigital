@@ -263,7 +263,7 @@ export function SellerOrders({
                     type="button"
                     onClick={() => void toggle(o.id)}
                     aria-expanded={expanded}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left max-sm:basis-full"
                   >
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
                       {o.fulfillment === "entrega" ? <Truck size={17} /> : <Store size={17} />}
@@ -285,7 +285,7 @@ export function SellerOrders({
                       className={`ml-auto shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
                     />
                   </button>
-                  <span className="w-24 text-right text-sm font-bold tabular-nums">
+                  <span className="w-24 text-right text-sm font-bold tabular-nums max-sm:mr-auto max-sm:text-left max-sm:text-base">
                     {money(o.total_cents)}
                   </span>
                   <div className="flex items-center gap-1.5">

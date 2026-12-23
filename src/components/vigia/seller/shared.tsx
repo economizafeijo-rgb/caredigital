@@ -451,7 +451,7 @@ export function Panel({
   return (
     <section className={`rounded-2xl border border-border bg-card ${className}`}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <h2 className="text-sm font-bold">{title}</h2>
           {action}
         </header>

@@ -1675,7 +1675,7 @@ export function ClientMedicationManager({
                     <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold">
                       <History size={15} className="text-rose-500" /> Esqueceu de confirmar doses
                       passadas?{" "}
-                      <span className="ml-auto text-xs text-primary group-open:hidden">
+                      <span className="ml-auto shrink-0 text-xs text-primary group-open:hidden">
                         Regularizar
                       </span>
                     </summary>

@@ -102,15 +102,17 @@ export function HomeToolAds({ client }: { client: boolean }) {
           </li>
         ))}
       </ul>
-      <ul className="mt-2 grid grid-cols-5 gap-2">
+      <ul className="mt-2 grid grid-cols-5 gap-2 max-sm:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] max-sm:gap-1.5">
         {more.map((f) => (
           <li key={f.label}>
             <a
               href={client ? f.client : f.to}
-              className="nv-prod h-full flex-col items-center gap-1 px-1 py-1.5 text-center text-xs font-semibold"
+              className="nv-prod h-full flex-col items-center gap-1 px-1 py-1.5 text-center text-xs font-semibold max-sm:px-0.5"
             >
               <MenuIcon name={f.icon} size={26} />
-              <span className="max-w-full truncate">{f.label}</span>
+              <span className="max-w-full !whitespace-nowrap max-sm:!text-[10.5px] max-sm:tracking-tighter max-[359px]:!text-[10px]">
+                {f.label}
+              </span>
             </a>
           </li>
         ))}

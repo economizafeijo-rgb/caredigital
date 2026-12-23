@@ -136,7 +136,7 @@ export function SellerCash({
                   type="button"
                   aria-pressed={range === r}
                   onClick={() => setRange(r)}
-                  className={`h-7 rounded-md px-2 text-xs font-semibold ${range === r ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`}
+                  className={`h-7 whitespace-nowrap rounded-md px-2 text-xs font-semibold ${range === r ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`}
                 >
                   {{ hoje: "Hoje", "7d": "7 dias", mes: "Mês", tudo: "Tudo" }[r]}
                 </button>
@@ -146,7 +146,10 @@ export function SellerCash({
         >
           <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto">
             {list.map((c) => (
-              <li key={c.id} className="group flex items-center gap-3 px-4 py-2.5 text-[13px]">
+              <li
+                key={c.id}
+                className="group flex items-center gap-3 px-4 py-2.5 text-[13px] max-sm:gap-2 max-sm:px-3 max-[359px]:[&>span:first-child]:hidden"
+              >
                 <span
                   className={`grid size-8 shrink-0 place-items-center rounded-lg ${c.kind === "entrada" ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300" : "bg-rose-500/12 text-rose-600 dark:text-rose-300"}`}
                 >
@@ -155,7 +158,10 @@ export function SellerCash({
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate font-semibold capitalize">{c.category}</strong>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {c.description ?? "—"} · {fmtDate(c.occurred_at)}
+                    {c.description ?? "Sem descrição"}
+                  </span>
+                  <span className="block text-xs tabular-nums text-muted-foreground">
+                    {fmtDate(c.occurred_at)}
                   </span>
                 </span>
                 <span
@@ -169,12 +175,12 @@ export function SellerCash({
                     type="button"
                     onClick={() => void remove(c)}
                     aria-label="Apagar lançamento"
-                    className={`${btn.icon} opacity-0 group-hover:opacity-100 focus:opacity-100`}
+                    className={`${btn.icon} [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100`}
                   >
                     <Trash2 size={14} />
                   </button>
                 ) : (
-                  <span className="w-8" title="Gerado pelo pedido" />
+                  <span className="w-8 max-sm:hidden" title="Gerado pelo pedido" />
                 )}
               </li>
             ))}
@@ -210,7 +216,8 @@ export function SellerCash({
             </div>
             <label className="text-[13px] font-semibold">
               Valor
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 className={inputCls}
                 inputMode="decimal"
                 value={amount}
@@ -234,7 +241,8 @@ export function SellerCash({
             </label>
             <label className="text-[13px] font-semibold">
               Descrição
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 className={inputCls}
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}

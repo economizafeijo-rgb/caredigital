@@ -1603,7 +1603,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
               </div>
             </div>
             <div className="mt-2.5 grid gap-3">
-              <div className="grid auto-rows-max grid-cols-3 content-start gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+              <div className="grid auto-rows-max grid-cols-2 content-start gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                 {supplementLibrary
                   .filter((item) => libCat === "Todos" || item.category === libCat)
                   .map((item, i) => {

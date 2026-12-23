@@ -885,10 +885,13 @@ iframe[title*="Lovable" i][title*="badge" i] {
   max-width: 100%;
 }
 #care-content :is(h1, h2, h3, h4, p, strong, span, td, th, li, label) {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-#care-content :is(.grid, .flex) > * {
-  min-width: 0;
+/* Na camada base: assim um "min-w-…" definido na tela continua valendo e a coluna não vira uma letra por linha. */
+@layer base {
+  :where(#care-content) :where(*) {
+    min-width: 0;
+  }
 }
 #care-content table {
   max-width: 100%;
@@ -1671,12 +1674,6 @@ body:has(.care-shell #care-client-tab-panel) {
 #care-content {
   width: 100%;
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
-}
-#care-content :where(*) {
-  min-width: 0;
-}
-#care-content :where(p, h1, h2, h3, h4, span) {
-  overflow-wrap: anywhere;
 }
 /* Web: usa toda a largura da janela */
 #care-content
@@ -6406,5 +6403,25 @@ body[data-site] {
   #care-content [role="group"][aria-label="Período"].grid > button {
     border-radius: 0.75rem !important;
     padding-inline: 0.25rem !important;
+  }
+}
+
+/* Celular: texto que cortava com "…" passa a ocupar até três linhas inteiras. */
+@media (max-width: 640px) {
+  #care-content .truncate {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  #care-content .truncate.hidden {
+    display: none;
+  }
+  /* Título ao lado de botões: se não couber, os botões descem; o texto nunca vira uma coluna de letras. */
+  #care-content .flex-wrap > .min-w-0.flex-1:not([class*="basis-"]) {
+    flex-basis: 10rem;
   }
 }

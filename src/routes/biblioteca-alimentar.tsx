@@ -357,8 +357,8 @@ function BibliotecaAlimentar() {
       aria-label="Central de nutrição"
     >
       <header className="shrink-0 border border-border bg-card text-foreground shadow-card">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 max-sm:gap-x-2 max-sm:gap-y-3 max-sm:px-3">
+          <div className="flex items-center gap-2.5 max-sm:flex-1 max-sm:basis-40">
             <span className="grid size-9 place-items-center border border-border bg-muted text-success">
               <Leaf size={18} />
             </span>
@@ -378,7 +378,7 @@ function BibliotecaAlimentar() {
           </div>
           <ul
             aria-label="Progresso de hoje"
-            className="grid min-w-[16rem] flex-1 grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4"
+            className="grid min-w-[16rem] flex-1 grid-cols-2 gap-x-4 gap-y-2 max-sm:order-last max-sm:basis-full sm:grid-cols-4"
           >
             {goalEntries.map((g, i) => {
               const current =

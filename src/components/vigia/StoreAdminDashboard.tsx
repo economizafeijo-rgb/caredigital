@@ -112,15 +112,17 @@ export function StoreAdminDashboard() {
   }, [orders]);
 
   const kpi = (Icon: typeof Store, label: string, value: string, tone: string) => (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-card">
-      <span className={`grid size-11 shrink-0 place-items-center rounded-xl text-white ${tone}`}>
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-card max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-3">
+      <span
+        className={`grid size-11 shrink-0 place-items-center rounded-xl text-white max-sm:size-9 ${tone}`}
+      >
         <Icon size={22} />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground max-sm:text-[12px] max-sm:normal-case max-sm:tracking-normal">
           {label}
         </p>
-        <strong className="block truncate text-xl font-extrabold">{value}</strong>
+        <strong className="block truncate text-lg font-extrabold sm:text-xl">{value}</strong>
       </div>
     </div>
   );

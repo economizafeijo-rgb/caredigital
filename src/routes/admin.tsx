@@ -194,7 +194,7 @@ function Admin() {
                     {ADMIN_TABS.find((t) => t.id === tab)?.title ?? "Visão geral"}
                   </h1>
                 </div>
-                <dl className="flex flex-wrap gap-2 text-sm">
+                <dl className="flex flex-wrap gap-2 text-sm max-sm:grid max-sm:w-full max-sm:grid-cols-2">
                   {[
                     ["Clientes", clientCount],
                     ["Lojas", vendorCount],
