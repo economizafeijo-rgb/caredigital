@@ -799,3 +799,12 @@ export const summaryTone: Record<DaySummary, { label: string; cell: string; dot:
     dot: "bg-transparent",
   },
 };
+
+/** Parte das metas do dia já cumprida (0 a 100), contando as que ainda estão abertas. */
+export function goalsMetPct(day: DayMetrics): number | null {
+  const goals = day.goals.filter((goal) => goal.target > 0);
+  if (!goals.some((goal) => goal.actual > 0)) return null;
+  return Math.round(
+    (goals.filter((goal) => goal.status === "atingida").length / goals.length) * 100,
+  );
+}

@@ -61,16 +61,18 @@ function ProductTile({ p, qty, onAdd }: { p: Product; qty: number; onAdd: (p: Pr
         type="button"
         onClick={() => openProduct(p.id)}
         aria-label={`Ver detalhes de ${p.name}`}
+        data-depth
         className="block overflow-hidden rounded-none bg-[#eceef0]"
       >
         <img
+          data-depth-layer
           src={p.img}
           alt={p.name}
           width={360}
           height={360}
           loading="lazy"
           decoding="async"
-          className="aspect-square w-full object-cover transition-transform duration-500 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
+          className="aspect-square w-full object-cover"
         />
       </button>
       <div className="flex flex-1 flex-col p-3">

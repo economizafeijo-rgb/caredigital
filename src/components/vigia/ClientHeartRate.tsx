@@ -416,7 +416,7 @@ export function ClientHeartRate({
                     type="button"
                     onClick={() => void connect()}
                     disabled={support !== "ok" || state === "conectando"}
-                    className={`${btn} bg-white text-slate-950 hover:bg-white/90 md:w-full`}
+                    className={`${btn} bg-primary text-primary-foreground hover:brightness-110 md:w-full`}
                   >
                     {state === "conectando" ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -439,7 +439,7 @@ export function ClientHeartRate({
                     type="button"
                     onClick={() => void save()}
                     disabled={saving || samples.length < 20 || state === "simulando"}
-                    className={`${btn} bg-white text-slate-950 hover:bg-white/90 md:w-full`}
+                    className={`${btn} bg-primary text-primary-foreground hover:brightness-110 md:w-full`}
                   >
                     <Save size={14} /> Salvar sessão
                   </button>

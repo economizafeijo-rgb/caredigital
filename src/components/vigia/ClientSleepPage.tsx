@@ -227,10 +227,10 @@ const toLocalInput = (date: Date) =>
   new Date(date.getTime() - 5 * 3_600_000).toISOString().slice(0, 16);
 const fromLocalInput = (value: string) => new Date(value + ":00-05:00");
 
-function ScoreRing({ score }: { score: number }) {
+function ScoreRing({ score }: { score: number | null }) {
   const r = 70,
     c = 2 * Math.PI * r,
-    color = scoreColor(score);
+    color = scoreColor(score ?? 0);
   return (
     <div className="relative size-[84px] shrink-0">
       <svg viewBox="0 0 176 176" className="size-full -rotate-90">
@@ -244,7 +244,7 @@ function ScoreRing({ score }: { score: number }) {
           stroke={color}
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - score / 100)}
+          strokeDashoffset={c * (1 - (score ?? 0) / 100)}
           style={{
             transition: "stroke-dashoffset 1s ease",
             filter: `drop-shadow(0 0 8px ${color})`,
@@ -254,9 +254,11 @@ function ScoreRing({ score }: { score: number }) {
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
           <strong className="block text-2xl font-extrabold tabular-nums leading-none">
-            {score}
+            {score ?? <BedDouble size={26} className="mx-auto" aria-hidden="true" />}
           </strong>
-          <span className="text-[9px] font-semibold text-white/70">{scoreLabel(score)}</span>
+          <span className="text-[9px] font-semibold text-white/70">
+            {score === null ? "Sem nota" : scoreLabel(score)}
+          </span>
         </div>
       </div>
     </div>
@@ -768,7 +770,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
             />
             <div className="relative flex flex-col gap-2.5">
               <div className="flex items-center gap-3">
-                <ScoreRing score={focus ? scoreOf(focus) : 0} />
+                <ScoreRing score={focus ? scoreOf(focus) : null} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-semibold text-white/70">
                     {selected ? "Noite selecionada" : "Última noite"}
@@ -938,7 +940,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 <button
                   type="button"
                   onClick={() => openForm()}
-                  className="nv-bump mt-2 inline-flex h-9 items-center gap-2 bg-white px-3.5 text-[13px] font-bold text-indigo-950 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
+                  className="nv-bump mt-2 inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-3.5 text-[13px] font-bold text-primary-foreground transition hover:brightness-110 active:scale-[.97]"
                 >
                   <BedDouble size={15} /> Registrar noite
                 </button>

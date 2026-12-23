@@ -99,7 +99,7 @@ export function Retractable({
         id={bodyId}
         className={`grid transition-[grid-template-rows] duration-[240ms] ease-[var(--ease-out)] motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
         aria-hidden={!open}
-        {...(open ? {} : { inert: "" as unknown as boolean })}
+        inert={!open}
       >
         <div className="min-h-0 overflow-hidden">
           <div className={`border-t border-border/70 p-3.5 ${bodyClassName}`}>{children}</div>

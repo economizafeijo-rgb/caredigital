@@ -47,8 +47,12 @@ export function ClientSectionHeader({
   const theme = clientSectionTheme[area];
   const Icon = theme.icon;
   return (
-    <header className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 !px-4 !py-3 text-white shadow-card [&_p]:!text-slate-200">
+    <header
+      data-depth
+      className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 !px-4 !py-3 text-white shadow-card [&_p]:!text-slate-200"
+    >
       <img
+        data-depth-layer
         key={area}
         src={theme.image}
         alt=""

@@ -1,3 +1,5 @@
+import { AreaPulse } from "./AreaPulse";
+import { CARE_CHANGED_EVENT, watchCareWrites } from "@/lib/care-sync";
 import { Pane, WindowDeck } from "./WindowDeck";
 import { SmartMetricsDashboard } from "@/components/vigia/SmartMetricsDashboard";
 import { DayTimeline } from "./OverviewCommandCenter";
@@ -194,6 +196,24 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
     void navigate({ to: "/cliente", hash: clientSectionHashes[section] });
   };
   const [tick, setTick] = useState(0);
+  // Todo registro gravado em qualquer área atualiza metas, gráficos e resumos; ao voltar para o
+  // app depois de um tempo, os dados de outro aparelho também entram.
+  useEffect(() => {
+    const stop = watchCareWrites();
+    const refresh = () => setTick((value) => value + 1);
+    let left = 0;
+    const back = () => {
+      if (document.hidden) left = Date.now();
+      else if (left && Date.now() - left > 60_000) refresh();
+    };
+    window.addEventListener(CARE_CHANGED_EVENT, refresh);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      stop();
+      window.removeEventListener(CARE_CHANGED_EVENT, refresh);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, []);
   const [clock, setClock] = useState<Date | null>(null);
   const [hydrationGoal, setHydrationGoal] = useState<{
     consumed_ml?: number;
@@ -817,6 +837,19 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
   const today = dateInAcre(clock ?? new Date());
   const dayPercent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
   const card = "rounded-2xl border border-border bg-card shadow-card";
+  const companion = client
+    ? (tab: number) => (
+        <AreaPulse
+          key={`${activeTab}-${tab}`}
+          area={activeTab}
+          start={tab}
+          patientId={client.id}
+          ownerId={client.owner_id}
+          waterTarget={hydrationTarget || null}
+          revision={tick}
+        />
+      )
+    : undefined;
   const supplement = (task: Task) => task.category === "outro";
 
   return (
@@ -937,7 +970,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                 data-client-page="hoje"
                 className="flex flex-col gap-3 overscroll-contain lg:pr-0.5"
               >
-                <WindowDeck key="hoje" id="hoje" label="Visão geral">
+                <WindowDeck key="hoje" id="hoje" label="Visão geral" companion={companion}>
                   <Pane tab="Painel">
                     <OverviewInsights
                       patientId={client.id}
@@ -1237,6 +1270,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                     key={activeTab}
                     id={activeTab}
                     label={clientSectionLabels[activeTab].title}
+                    companion={companion}
                   >
                     {activeTab === "agenda" && (
                       <Pane tab="Meu dia">
