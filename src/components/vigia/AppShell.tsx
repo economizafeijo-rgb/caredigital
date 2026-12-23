@@ -39,6 +39,7 @@ import { SiteSearch } from "./site/SiteSearch";
 import { MenuIcon, type MenuArt } from "./MenuIcon";
 import { DialogExit } from "./DialogExit";
 import { DepthMotion } from "./DepthMotion";
+import { SiteMotion } from "./SiteMotion";
 import { DialogProvider } from "@/lib/dialog";
 
 type NavItem = { to: string; hash?: string; label: string; icon: MenuArt };
@@ -232,10 +233,39 @@ function PublicTopNav({ pathname }: { pathname: string }) {
     };
   }, [open]);
   const resourceActive = resourceLinks.some((r) => r.to === pathname);
+  // Traço do menu: um só elemento, que desliza até o item sob o mouse e volta para a página atual.
+  const nav = useRef<HTMLElement>(null);
+  const ink = useRef<HTMLElement>(null);
+  const moveInk = (to?: Element | null) => {
+    const bar = ink.current;
+    const item = to ?? nav.current?.querySelector('[data-on="true"]');
+    if (!bar || !nav.current) return;
+    if (!item) {
+      bar.style.opacity = "0";
+      return;
+    }
+    const a = nav.current.getBoundingClientRect();
+    const b = item.getBoundingClientRect();
+    bar.style.opacity = "1";
+    bar.style.transform = `translateX(${b.left - a.left + 12}px) scaleX(${(b.width - 24) / 100})`;
+  };
+  useEffect(() => {
+    moveInk();
+    const again = () => moveInk();
+    window.addEventListener("resize", again);
+    void document.fonts?.ready.then(again);
+    return () => window.removeEventListener("resize", again);
+  }, [pathname, open]);
   const activeCls = { "data-on": "true" } as object;
   return (
     <nav
-      className="nv-site-nav hidden h-10 shrink-0 items-center border-b border-border bg-card px-3 lg:flex"
+      ref={nav}
+      onPointerOver={(e) => {
+        const item = (e.target as Element).closest("a, .nv-site-link");
+        if (e.pointerType === "mouse" && item && !item.closest(".nv-pop")) moveInk(item);
+      }}
+      onPointerLeave={() => moveInk()}
+      className="nv-site-nav relative hidden h-10 shrink-0 items-center border-b border-border bg-card px-3 lg:flex"
       aria-label="Navegação principal"
     >
       {primaryPublic.map((item) => (
@@ -295,6 +325,7 @@ function PublicTopNav({ pathname }: { pathname: string }) {
       <p className="ml-auto truncate pl-4 text-[13px] text-muted-foreground max-xl:hidden">
         5% de desconto no Pix e retirada na loja em Feijó
       </p>
+      <i ref={ink} aria-hidden="true" className="nv-nav-ink" />
     </nav>
   );
 }
@@ -323,6 +354,7 @@ function HeaderCart() {
     <div ref={wrap} className="relative">
       <button
         type="button"
+        data-cart-target
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`Carrinho, ${count} ${count === 1 ? "item" : "itens"}`}
@@ -739,6 +771,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ProductQuickViewHost />
         <TapGuard />
         <DepthMotion />
+        <SiteMotion
+          view={
+            location.pathname +
+            (location.pathname.startsWith("/cliente") ? String(location.hash ?? "") : "")
+          }
+        />
         <DialogExit />
         <ImageGuard />
         <div

@@ -2012,7 +2012,7 @@ body:has(.care-shell #care-client-tab-panel) {
     stroke-opacity: 0.16;
   }
 }
-@keyframes nv-shimmer {
+@keyframes nv-river-dash {
   to {
     stroke-dashoffset: -600;
   }
@@ -2046,7 +2046,7 @@ body:has(.care-shell #care-client-tab-panel) {
   animation: nv-contour 6s ease-in-out infinite;
 }
 .nv-river-shimmer {
-  animation: nv-shimmer 5s linear infinite;
+  animation: nv-river-dash 5s linear infinite;
 }
 .nv-orbit {
   transform-box: fill-box;
@@ -5588,10 +5588,10 @@ nav[aria-label="Navegação rápida"] svg.lucide {
     animation: nv-pane-in 260ms var(--ease-out);
   }
   .nv-pulse-col > i {
-    animation: nv-grow 420ms var(--ease-out) backwards;
+    animation: nv-pulse-grow 420ms var(--ease-out) backwards;
   }
 }
-@keyframes nv-grow {
+@keyframes nv-pulse-grow {
   from {
     transform: scaleY(0.1);
     opacity: 0;
@@ -5599,7 +5599,7 @@ nav[aria-label="Navegação rápida"] svg.lucide {
 }
 
 /* Gráficos: barras de sono que se abrem no lugar e linha de tendência que se desenha. */
-@keyframes nv-grow {
+@keyframes nv-sleep-grow {
   from {
     transform: scaleY(0);
     opacity: 0;
@@ -5617,17 +5617,17 @@ nav[aria-label="Navegação rápida"] svg.lucide {
     stroke-dashoffset: 0;
   }
 }
-.nv-grow {
+.nv-sleep-grow {
   transform-box: fill-box;
   transform-origin: center;
-  animation: nv-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: nv-sleep-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .nv-draw {
   stroke-dasharray: 1;
   animation: nv-draw 1.2s 0.3s ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .nv-grow,
+  .nv-sleep-grow,
   .nv-draw,
   .nv-bar,
   .nv-rise {
@@ -6224,14 +6224,17 @@ body[data-site] {
 .nv-site-nav [data-on="true"] {
   color: var(--foreground);
 }
-.nv-site-nav [data-on="true"]::after {
-  content: "";
+.nv-nav-ink {
   position: absolute;
-  inset-inline: 0.75rem;
+  left: 0;
   bottom: 0;
+  width: 100px;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--buy);
+  opacity: 0;
+  transform-origin: 0 50%;
+  pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .nv-site-nav a:hover,
@@ -6423,5 +6426,79 @@ body[data-site] {
   /* Título ao lado de botões: se não couber, os botões descem; o texto nunca vira uma coluna de letras. */
   #care-content .flex-wrap > .min-w-0.flex-1:not([class*="basis-"]) {
     flex-basis: 10rem;
+  }
+}
+
+/* ── Interações do site e do app ── */
+.nv-count {
+  position: relative;
+  display: inline-block;
+}
+/* Enquanto conta, o valor final guarda o lugar (e é o que o leitor de tela lê). */
+.nv-count[data-now] > span {
+  opacity: 0;
+}
+.nv-count[data-now]::after {
+  content: attr(data-now);
+  content: attr(data-now) / "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  white-space: nowrap;
+}
+.nv-lift {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nv-nav-ink {
+    transition:
+      transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 160ms ease;
+  }
+  .nv-btn > svg {
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Luz que acompanha o mouse: mostra qual cartão responde ao clique. */
+  :is(.nv-prod, [data-glow])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      200px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 70%
+    );
+    transition: opacity 200ms ease;
+  }
+  :is(.nv-prod, [data-glow]):hover::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nv-shelf > .nv-prod,
+    .nv-lift {
+      transition:
+        translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 220ms ease,
+        border-color 150ms ease;
+    }
+    .nv-shelf > .nv-prod:hover,
+    .nv-lift:hover {
+      translate: 0 -3px;
+      box-shadow: 0 10px 24px -14px rgb(6 40 24 / 0.45);
+    }
+    .nv-btn:hover > svg:first-child:last-child {
+      transform: scale(1.12);
+    }
+    .nv-btn:hover > svg:first-child:not(:last-child) {
+      transform: translateX(-2px);
+    }
+    .nv-btn:hover > svg:last-child:not(:first-child) {
+      transform: translateX(3px);
+    }
   }
 }

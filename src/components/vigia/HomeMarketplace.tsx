@@ -10,6 +10,7 @@ import {
   useCart,
   type Product,
 } from "@/lib/store";
+import { flyToCart } from "@/lib/motion";
 import { openProduct } from "./StoreViews";
 import { CartDrawer, Checkout } from "./StorePage";
 import { CampaignTeaser, useTicker } from "./store/StorePromos";
@@ -98,7 +99,10 @@ function ProductTile({
           {qty === 0 && (
             <button
               type="button"
-              onClick={() => onAdd(p)}
+              onClick={(e) => {
+                flyToCart(e.currentTarget);
+                onAdd(p);
+              }}
               aria-label={`Adicionar ${p.name} ao carrinho`}
               title="Adicionar ao carrinho"
               className="nv-btn nv-btn-buy !size-9 shrink-0 !p-0"
@@ -108,7 +112,10 @@ function ProductTile({
           )}
         </div>
         {qty > 0 && (
-          <div className="mt-1.5 flex h-9 items-center justify-between rounded-[var(--radius)] bg-tint">
+          <div
+            // Sobre a foto: adicionar um item não muda a altura da fileira.
+            className={`nv-fade-in absolute inset-x-2 top-[5.25rem] z-[2] flex h-9 items-center justify-between rounded-[var(--radius)] bg-tint shadow-md ${wide ? "sm:bottom-2 sm:right-auto sm:top-auto sm:w-[calc(46%-1rem)]" : ""}`}
+          >
             <button
               type="button"
               onClick={() => cart.setQty(p.id, qty - 1)}
@@ -327,6 +334,7 @@ export function HomeMarketplace() {
       {count > 0 && (
         <button
           type="button"
+          data-cart-target
           onClick={() => setCartOpen(true)}
           aria-label={`Abrir carrinho, ${count} ${count === 1 ? "item" : "itens"}`}
           className="nv-fab fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-[90] inline-flex size-12 items-center justify-center rounded-xl bg-buy text-buy-foreground shadow-xl sm:hidden"

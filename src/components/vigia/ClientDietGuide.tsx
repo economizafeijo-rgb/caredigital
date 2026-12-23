@@ -21,6 +21,7 @@ import {
 } from "@/lib/diet-guides";
 import { ingredientById, ingredients, portionNutrition } from "@/lib/nutrition-catalog";
 import { sodiumPer100, sugarPer100 } from "@/lib/nutrition-risk";
+import { CountText } from "./CountText";
 import { useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
 import { FoodThumb } from "./FoodArt";
 
@@ -100,7 +101,9 @@ function ScoreRing({ score, color }: { score: number | null; color: string }) {
         />
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center">
-        <strong className="font-display text-3xl font-extrabold tabular-nums">{score ?? "—"}</strong>
+        <strong className="font-display text-3xl font-extrabold tabular-nums">
+          <CountText>{String(score ?? "—")}</CountText>
+        </strong>
         <span className="text-[10px] font-semibold text-muted-foreground">hoje</span>
       </div>
     </div>

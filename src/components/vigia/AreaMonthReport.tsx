@@ -6,6 +6,7 @@ import { acreDateKey } from "@/lib/acre-time";
 import { buildDays, type DayMetrics } from "@/lib/day-metrics";
 import { lastMonths, monthLabel } from "@/lib/health-ranges";
 import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
+import { CountText } from "./CountText";
 import { DayDetailDialog } from "./DayDetailDialog";
 import { Retractable } from "./Retractable";
 
@@ -206,7 +207,9 @@ export function AreaMonthReport({
             ].map(([k, v, n]) => (
               <div key={k} className="border border-border px-3 py-2">
                 <dt className="text-[11px] font-semibold text-muted-foreground">{k}</dt>
-                <dd className="font-display text-lg font-extrabold tabular-nums">{v}</dd>
+                <dd className="font-display text-lg font-extrabold tabular-nums">
+                  <CountText>{v}</CountText>
+                </dd>
                 {n && <dd className="text-[11px] text-muted-foreground">{n}</dd>}
               </div>
             ))}

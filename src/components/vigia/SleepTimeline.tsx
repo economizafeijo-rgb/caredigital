@@ -214,7 +214,7 @@ export function SleepTimeline({
                   height={Math.max(5, y(p.b) - y(p.a) + 2)}
                   rx={Math.min(5, barW / 2 + 2)}
                   fill={SLEEP_COLORS[p.kind]}
-                  className="nv-grow transition-[filter] hover:brightness-125"
+                  className="nv-sleep-grow transition-[filter] hover:brightness-125"
                   fillOpacity={dim}
                   stroke="var(--card, #fff)"
                   strokeWidth={p.kind === "night" ? 2 : 3}
