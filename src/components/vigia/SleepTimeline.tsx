@@ -173,7 +173,8 @@ export function SleepTimeline({
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={700}
-                  className="fill-foreground tabular-nums"
+                  fill={d.total >= 7 ? "#10b981" : d.total >= 5 ? "#f59e0b" : "#f43f5e"}
+                  className="tabular-nums"
                 >
                   {hm(d.total)}
                 </text>
@@ -212,10 +213,11 @@ export function SleepTimeline({
                   height={Math.max(5, y(p.b) - y(p.a) + 2)}
                   rx={Math.min(5, barW / 2 + 2)}
                   fill={SLEEP_COLORS[p.kind]}
+                  className="nv-grow transition-[filter] hover:brightness-125"
                   fillOpacity={dim}
                   stroke="var(--card, #fff)"
                   strokeWidth={p.kind === "night" ? 2 : 3}
-                  style={{ cursor: "pointer" }}
+                  style={{ cursor: "pointer", animationDelay: `${i * 40}ms` }}
                   role="button"
                   aria-label={`${short(d.day)}: ${p.kind === "night" ? "noite" : p.kind === "back" ? "voltou a dormir" : "cochilo"}`}
                   onPointerEnter={() => setHover(i)}

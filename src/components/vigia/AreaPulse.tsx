@@ -203,6 +203,7 @@ const AREA: Record<ClientSection, Key[]> = {
   hidratacao: ["agua", "miccao", "cafeina"],
   alimentacao: ["calorias", "proteina", "carbo", "gordura"],
   cardapios: ["calorias", "proteina", "carbo", "gordura"],
+  guia: ["calorias", "proteina", "carbo", "gordura"],
   atividade: ["atividade", "distancia", "peso"],
   batimentos: ["atividade", "sono"],
   peso: ["peso", "calorias", "atividade"],

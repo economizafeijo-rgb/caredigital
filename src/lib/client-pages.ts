@@ -5,6 +5,7 @@ export type ClientSection =
   | "historico"
   | "alimentacao"
   | "cardapios"
+  | "guia"
   | "medicacao"
   | "atividade"
   | "peso"
@@ -47,6 +48,11 @@ export const clientSectionLabels: Record<
     title: "Alimentação",
     subtitle: "Refeições programadas e alimentos realmente registrados",
     tagline: "Diário alimentar",
+  },
+  guia: {
+    title: "Dietas e dicas",
+    subtitle: "Orientação por objetivo ou condição, ligada ao seu diário alimentar",
+    tagline: "Seu plano alimentar",
   },
   cardapios: {
     title: "Cardápios e dietas",
@@ -135,6 +141,7 @@ export const clientSectionHashes: Record<ClientSection, string> = {
   historico: "historico",
   alimentacao: "alimentacao",
   cardapios: "cardapios",
+  guia: "dietas-e-dicas",
   medicacao: "medicacao",
   atividade: "atividade",
   peso: "peso",

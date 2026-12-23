@@ -485,6 +485,10 @@ export function SectionInsights({
   const bOnAxis = Boolean(config.b) && sharesAxis(section);
 
   const isWater = section === "hidratacao";
+  // Calorias: a cor de cada barra diz como o dia ficou em relação à meta (±10%).
+  const byGoal = section === "alimentacao" && Boolean(data?.goal);
+  const goalColor = (v: number) =>
+    v > data!.goal! * 1.1 ? "#f59e0b" : v < data!.goal! * 0.9 ? "#38bdf8" : "#10b981";
   const bars = hidden.a
     ? []
     : rows.map((r) => ({
@@ -497,7 +501,7 @@ export function SectionInsights({
                 ...(!hidden.b ? [{ y: r.b, color: config.b.color, label: config.b.label }] : []),
               ]
             : [
-                { y: r.a, color: config.a.color, label: config.a.label },
+                { y: r.a, color: byGoal ? goalColor(r.a) : config.a.color, label: config.a.label },
                 // Pendentes empilhados sobre os feitos: a barra inteira é o total programado do dia.
                 ...(config.b && bOnAxis && !hidden.b
                   ? [{ y: r.b, color: config.b.color, label: config.b.label }]
@@ -665,6 +669,17 @@ export function SectionInsights({
                     {label}
                   </button>
                 ))}
+                {byGoal &&
+                  [
+                    ["#38bdf8", "Abaixo"],
+                    ["#10b981", "Na meta (±10%)"],
+                    ["#f59e0b", "Acima"],
+                  ].map(([c, l]) => (
+                    <span key={l} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <i className="size-2.5 rounded-[3px]" style={{ background: c }} />
+                      {l}
+                    </span>
+                  ))}
                 <span className="ml-auto text-[11px] text-muted-foreground">
                   {config.b && bOnAxis && !isWater
                     ? `Cada barra é um dia: ${config.a.label.toLowerCase()} embaixo, ${config.b.label.toLowerCase()} em cima. Toque para ver o dia.`

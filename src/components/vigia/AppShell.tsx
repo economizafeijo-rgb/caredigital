@@ -55,6 +55,7 @@ import {
   TrendingUp,
   PanelLeftClose,
   PanelLeftOpen,
+  Salad,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -163,6 +164,7 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
     {
       title: "Nutrição",
       items: [
+        section("guia", "Dietas e dicas", Salad),
         section("cardapios", "Cardápios e dietas", BookOpen),
         { to: "/biblioteca-alimentar", label: "Biblioteca alimentar", icon: Apple },
       ],

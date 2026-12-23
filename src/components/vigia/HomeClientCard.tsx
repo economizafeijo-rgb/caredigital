@@ -46,6 +46,7 @@ import { ClientHeartRate } from "./ClientHeartRate";
 import { ClientBodyMeasures } from "./ClientBodyMeasures";
 import { ClientDayPlanner } from "./ClientDayPlanner";
 import { ClientMealsPage } from "./ClientMealsPage";
+import { ClientDietGuide } from "./ClientDietGuide";
 import { ClientNutritionStudio } from "./ClientNutritionStudio";
 import { ClientActivityPage } from "./ClientActivityPage";
 import {
@@ -1340,6 +1341,15 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                           }
                         }}
                         onRecorded={() => setTick((value) => value + 1)}
+                      />
+                    )}
+                    {activeTab === "guia" && (
+                      <ClientDietGuide
+                        key={client.id}
+                        patientId={client.id}
+                        ownerId={client.owner_id}
+                        revision={tick}
+                        onLogged={() => setTick((v) => v + 1)}
                       />
                     )}
                     {activeTab === "cardapios" && (

@@ -12,6 +12,8 @@ import { NutritionGuardPanel, NutritionHabitsCard } from "./NutritionGuard";
 import { Fold } from "./Fold";
 import { MealMacroBars, NutritionDayChart, NutritionHero } from "./NutritionHero";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { clientSectionHashes } from "@/lib/client-pages";
 import { MealEditDialog, canEditMeal, mealIsLocked, useMealActions } from "./MealEditDialog";
 import {
   BarChart3,
@@ -28,6 +30,7 @@ import {
   Trash2,
   UtensilsCrossed,
   X,
+  Salad,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ClientQuickIntake } from "./ClientQuickIntake";
@@ -237,6 +240,22 @@ export function ClientMealsPage({
         >
           <EnergyGaugeCard data={nutrition} onRegister={() => setIntakeSignal((v) => v + 1)} />
         </Retractable>
+        <Link
+          to="/cliente"
+          hash={clientSectionHashes.guia}
+          className="group flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 transition hover:bg-emerald-500/15 active:scale-[.99]"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            <Salad size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-sm">Dietas e dicas para o seu objetivo</strong>
+            <span className="block text-xs text-muted-foreground">
+              Emagrecimento, gastrite, diabetes, massa magra e mais, com acompanhamento pelo diário
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 transition-transform group-hover:translate-x-1" />
+        </Link>
         {/* Refeições já realizadas hoje, em destaque logo abaixo da meta. */}
         <MealsDoneToday data={nutrition} />
         <DayLookup min={platformStart} onPick={setLookupDay} label="Ver refeições de outro dia" />
