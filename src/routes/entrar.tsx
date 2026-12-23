@@ -1,6 +1,7 @@
 import { FitPage } from "@/components/vigia/FitPage";
 import { endOtherSessions } from "@/components/vigia/SessionGuard";
 import { AuthStage, type AuthStatus } from "@/components/vigia/AuthStage";
+import { ArtTile } from "@/components/vigia/site/kit";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import {
@@ -11,7 +12,6 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  LockKeyhole,
   Mail,
   Phone,
   Ruler,
@@ -472,7 +472,7 @@ function Entrar() {
   return (
     <FitPage
       label="Acesso NextVita"
-      className="mx-auto grid w-full max-w-5xl items-stretch gap-5 py-1 max-lg:gap-0 max-lg:py-0 lg:grid-cols-[1.05fr_1fr]"
+      className="mx-auto grid w-full max-w-5xl items-stretch gap-2.5 max-lg:gap-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,36rem)] lg:content-center"
     >
       <AuthStage
         mode={mode}
@@ -494,27 +494,15 @@ function Entrar() {
           );
         }}
         onBlurCapture={() => setFocus(null)}
-        className="relative z-10 flex min-h-0 flex-col justify-center-safe overflow-y-auto overflow-x-hidden rounded-3xl border border-border bg-card shadow-pop [scrollbar-width:thin] max-lg:-mt-8 max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pb-20"
+        className="relative z-10 flex min-h-0 flex-col justify-center-safe overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-card [scrollbar-width:thin] max-lg:-mt-6 max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pb-20"
       >
-        <div aria-hidden="true" className="hidden" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-primary/10 blur-3xl"
-        />
-        <div className="relative flex items-center gap-3 px-4 pb-1 pt-5 sm:px-6">
-          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/12 text-primary">
-            <LockKeyhole size={20} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-muted-foreground">
-              NextVita · conta protegida
-            </p>
-            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-foreground">
-              {title}
-            </h1>
-          </div>
+        <div className="relative flex items-center gap-3 px-4 pt-4 sm:px-6 lg:pt-5">
+          <ArtTile icon="seguranca" color="#e0a100" size={44} />
+          <h1 className="min-w-0 font-display text-2xl font-extrabold leading-tight tracking-tight text-foreground">
+            {title}
+          </h1>
         </div>
-        <div className="relative space-y-3 p-4 sm:px-6 sm:py-5 lg:space-y-3">
+        <div className="relative space-y-3 p-4 sm:px-6 sm:pb-5">
           <p className="text-sm leading-relaxed text-muted-foreground">
             {mode === "login"
               ? "Entre com o e-mail e a senha cadastrados."

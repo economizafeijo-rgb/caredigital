@@ -1,19 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import {
-  AppWindow,
-  Check,
-  Code2,
-  Copy,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  ShoppingBag,
-  Smartphone,
-} from "lucide-react";
+import { Check, Copy, Mail, MessageCircle, Phone } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { useFitWindow } from "@/lib/use-fit-window";
-import { LiveSitePreview } from "./LiveSitePreview";
+import { MenuIcon, type MenuArt } from "./MenuIcon";
 
 const EMAIL = "aplicativosfj@gmail.com";
 const PHONE_LABEL = "(68) 99203-1340";
@@ -48,32 +37,32 @@ const story = [
   },
 ] as const;
 
-const services = [
+const services: { key: string; label: string; icon: MenuArt; text: string }[] = [
   {
     key: "sites",
     label: "Sites",
-    icon: AppWindow,
+    icon: "computador",
     text: "Sites rápidos e bonitos para apresentar o seu negócio e ser encontrado no Google.",
   },
   {
     key: "apps",
     label: "Aplicativos",
-    icon: Smartphone,
+    icon: "celular",
     text: "Apps que funcionam no celular e no computador, instaláveis na tela inicial.",
   },
   {
     key: "lojas",
     label: "Lojas virtuais",
-    icon: ShoppingBag,
+    icon: "loja",
     text: "Vitrine, carrinho e pedidos para vender pela internet com a sua marca.",
   },
   {
     key: "sistemas",
     label: "Sistemas",
-    icon: Code2,
+    icon: "gestao",
     text: "Painéis e sistemas sob medida para organizar clientes, agenda e vendas.",
   },
-] as const;
+];
 
 const mosaic: { src: string; label: string; tall?: boolean }[][] = [
   [
@@ -119,9 +108,6 @@ function AcreArt() {
                   className={`relative overflow-hidden rounded-2xl bg-[#e6e7e9] ring-1 ring-white/10 ${t.tall ? "aspect-[3/4]" : "aspect-square"}`}
                 >
                   <img src={t.src} alt="" loading="lazy" className="size-full object-cover" />
-                  <figcaption className="absolute bottom-2 left-2 rounded-full bg-slate-950/70 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
-                    {t.label}
-                  </figcaption>
                 </figure>
               ))}
             </div>
@@ -172,7 +158,7 @@ export function AboutPage() {
   return (
     <div
       ref={fitRef}
-      className="mx-auto grid w-full max-w-[1680px] gap-3 lg:grid-cols-[1.1fr_0.9fr] lg:grid-rows-[minmax(0,1fr)]"
+      className="grid w-full gap-2.5 max-lg:px-3 lg:grid-cols-[1.1fr_0.9fr] lg:grid-rows-[minmax(0,1fr)]"
     >
       {/* História: foto do Acre com paralaxe e linha do tempo interativa */}
       <div
@@ -182,19 +168,16 @@ export function AboutPage() {
           photo.current?.style.setProperty("--px", "0px");
           photo.current?.style.setProperty("--py", "0px");
         }}
-        className="nv-parallax nv-dark relative isolate flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-2xl bg-[#0b0e14] text-white lg:min-h-0"
+        className="nv-parallax nv-dark relative isolate flex min-h-[24rem] flex-col justify-end overflow-hidden rounded-2xl bg-[#0b3523] text-white lg:min-h-0"
       >
         <AcreArt />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-[#06150d] via-[#06150d]/80 to-[#06150d]/10"
         />
-        <div className="flex flex-col gap-4 p-5 lg:p-10">
-          <span className="nv-rise inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur">
-            <MapPin size={13} className="text-[#3fe0c8]" aria-hidden="true" /> Feijó, Acre, Brasil
-          </span>
+        <div className="flex flex-col gap-4 p-5 lg:p-7">
           <h1
-            className="nv-rise max-w-[20ch] text-balance font-display text-3xl font-extrabold leading-[1.06] tracking-tight xl:text-5xl"
+            className="nv-rise max-w-[26ch] text-balance font-display text-3xl font-extrabold leading-[1.06] tracking-tight xl:text-[2.6rem]"
             style={{ animationDelay: "60ms" }}
           >
             Saúde, loja e tecnologia em uma só plataforma, feita no Acre.
@@ -220,12 +203,12 @@ export function AboutPage() {
                     setHold(true);
                     setStep(i);
                   }}
-                  className={`relative overflow-hidden rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${i === step ? "bg-[#3fe0c8] text-[#06201c]" : "bg-white/10 text-white/80 hover:bg-white/20"}`}
+                  className={`relative h-9 overflow-hidden rounded-[0.625rem] px-3.5 text-[13px] font-semibold transition-colors ${i === step ? "bg-buy text-buy-foreground" : "bg-white/10 text-white/80 hover:bg-white/20"}`}
                 >
                   {s.label}
                   {i === step && !hold && (
                     <span
-                      className="nv-progress absolute inset-x-0 bottom-0 block h-0.5 bg-[#141821]/50"
+                      className="nv-progress absolute inset-x-0 bottom-0 block h-0.5 bg-buy-foreground/50"
                       style={{ animationDuration: "4200ms" }}
                     />
                   )}
@@ -235,7 +218,7 @@ export function AboutPage() {
             <p
               key={step}
               role="tabpanel"
-              className="nv-fade-in mt-3 min-h-[4.8em] text-[15px] leading-relaxed text-white/85"
+              className="nv-fade-in mt-3 min-h-[3.2em] text-[15px] leading-relaxed text-white/85"
             >
               {story[step].text}
             </p>
@@ -243,16 +226,12 @@ export function AboutPage() {
         </div>
       </div>
 
-      <div className="grid min-h-0 gap-3 lg:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="grid min-h-0 gap-2.5 lg:grid-rows-[minmax(0,1fr)_auto]">
         {/* Desenvolvedor, portfólio e serviços */}
         <section
           aria-label="O desenvolvedor e o portfólio"
-          className="relative flex min-h-0 flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-5"
+          className="relative flex min-h-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-border bg-card p-5"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 hidden"
-          />
           <div className="relative flex items-center gap-3">
             <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#141821]">
               <LogoMark size={34} />
@@ -266,17 +245,18 @@ export function AboutPage() {
               </p>
             </div>
           </div>
-          <div className="relative mx-auto w-full max-w-[30rem] pb-4">
-            <span className="absolute -left-2 -top-2 z-10 rounded-full bg-[#141821] px-2.5 py-1 text-[11px] font-bold text-[#3fe0c8] shadow">
-              Projeto em destaque: NextVita
-            </span>
+          <div className="relative mx-auto w-full max-w-[34rem] pb-4">
             <div className="rounded-xl bg-slate-900 p-1.5 shadow-xl">
               <div className="overflow-hidden rounded-md bg-white">
-                <LiveSitePreview src="/?embed=1" title="Página inicial da NextVita" />
+                <img
+                  src="/images/dev-nextvita-desktop.webp"
+                  alt="Página inicial da NextVita no computador"
+                  className="aspect-[16/9] w-full object-cover object-top"
+                />
               </div>
             </div>
             <div className="relative left-1/2 h-2 w-[110%] -translate-x-1/2 rounded-b-xl bg-gradient-to-b from-slate-400 to-slate-600" />
-            <div className="nv-float absolute -right-3 bottom-0 w-[19%] rounded-[14px] bg-slate-900 p-1 shadow-2xl">
+            <div className="absolute -right-3 bottom-0 w-[19%] rounded-[14px] bg-slate-900 p-1 shadow-2xl">
               <img
                 src="/images/dev-nextvita-mobile.webp"
                 alt="NextVita no celular"
@@ -295,10 +275,9 @@ export function AboutPage() {
                 aria-selected={i === service}
                 onClick={() => setService(i)}
                 onMouseEnter={() => setService(i)}
-                className={`nv-tile flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold ${i === service ? "border-primary bg-primary/10" : "border-border"}`}
-                style={{ ["--tile" as string]: "#4d7c0f" }}
+                className={`flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold transition-colors ${i === service ? "border-primary bg-accent text-accent-foreground" : "border-border"}`}
               >
-                <sv.icon size={17} className="nv-tile-icon text-primary" aria-hidden="true" />{" "}
+                <MenuIcon name={sv.icon} size={28} active={i === service} />
                 {sv.label}
               </button>
             ))}
@@ -315,7 +294,7 @@ export function AboutPage() {
         {/* Contato */}
         <section
           aria-label="Contato"
-          className="grid gap-2 rounded-2xl bg-[#141821] p-4 text-white lg:p-5"
+          className="grid gap-2 rounded-2xl border border-border bg-tint p-4"
         >
           <p className="font-display text-lg font-bold">Tem uma ideia? Vamos conversar.</p>
           <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
@@ -323,20 +302,16 @@ export function AboutPage() {
               href={WHATSAPP}
               target="_blank"
               rel="noopener noreferrer"
-              className="nv-cta inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#25d366] px-4 text-sm font-bold text-slate-950"
-              style={{ ["--area" as string]: "#25d366" }}
+              className="nv-btn nv-btn-main"
             >
               <MessageCircle size={17} aria-hidden="true" /> Chamar no WhatsApp
             </a>
-            <a
-              href={`tel:+${PHONE_DIGITS}`}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 px-4 text-sm font-semibold tabular-nums hover:bg-white/10"
-            >
-              <Phone size={16} className="text-[#3fe0c8]" aria-hidden="true" /> {PHONE_LABEL}
+            <a href={`tel:+${PHONE_DIGITS}`} className="nv-btn nv-btn-line tabular-nums">
+              <Phone size={16} className="text-primary" aria-hidden="true" /> {PHONE_LABEL}
             </a>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">
-            <Mail size={16} className="shrink-0 text-[#3fe0c8]" aria-hidden="true" />
+          <div className="flex items-center gap-2 rounded-[0.625rem] border border-border bg-card px-3 py-1.5 text-sm">
+            <Mail size={16} className="shrink-0 text-primary" aria-hidden="true" />
             <a href={`mailto:${EMAIL}`} className="min-w-0 flex-1 truncate hover:underline">
               {EMAIL}
             </a>
@@ -344,7 +319,7 @@ export function AboutPage() {
               type="button"
               onClick={() => void copyEmail()}
               aria-label="Copiar e-mail"
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/10 px-2.5 text-xs font-semibold hover:bg-white/20"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-muted px-2.5 text-xs font-semibold"
             >
               {copied ? (
                 <>

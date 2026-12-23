@@ -5,7 +5,7 @@ import { submitSellerRequest } from "@/lib/admin-stores";
 import { NiceSelect } from "./NiceSelect";
 
 const field =
-  "mt-1 block h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm font-normal";
+  "mt-1 block h-10 w-full rounded-[0.625rem] border border-input bg-surface px-3 text-sm font-normal";
 
 /**
  * Quem quer vender na NextVita envia uma solicitação. A administração avalia,
@@ -44,7 +44,7 @@ export function SellerRequestForm() {
 
   if (sent)
     return (
-      <section className="grid place-items-center gap-3 rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center">
+      <section className="grid place-items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center">
         <CheckCircle2 size={36} className="text-emerald-600 dark:text-emerald-400" />
         <h2 className="text-xl font-extrabold">Solicitação enviada</h2>
         <p className="max-w-md text-sm text-muted-foreground">
@@ -57,19 +57,19 @@ export function SellerRequestForm() {
   return (
     <section
       aria-labelledby="seller-request-title"
-      className="border border-border bg-card p-3.5 sm:p-4"
+      className="rounded-2xl border border-border bg-card p-3.5"
     >
       <h2 id="seller-request-title" className="text-lg font-extrabold tracking-tight">
         Quero vender na NextVita
       </h2>
-      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        Conte um pouco sobre o seu negócio. A administração avalia cada pedido, monta a sua loja e
-        envia o seu acesso. Não precisa criar conta agora.
+      <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+        A equipe avalia, monta a sua loja e envia o acesso. Não precisa criar conta agora.
       </p>
-      <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
-        <label className="text-[13px] font-semibold">
+      <form onSubmit={submit} className="mt-3 grid grid-cols-2 gap-2.5">
+        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
           Nome da loja ou do negócio
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             className={field}
             value={f.businessName}
             onChange={(e) => setF({ ...f, businessName: e.target.value })}
@@ -77,9 +77,10 @@ export function SellerRequestForm() {
             required
           />
         </label>
-        <label className="text-[13px] font-semibold">
+        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
           Seu nome
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             className={field}
             value={f.ownerName}
             onChange={(e) => setF({ ...f, ownerName: e.target.value })}
@@ -87,7 +88,7 @@ export function SellerRequestForm() {
             required
           />
         </label>
-        <label className="text-[13px] font-semibold">
+        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
           E-mail
           <input
             type="email"
@@ -97,9 +98,10 @@ export function SellerRequestForm() {
             required
           />
         </label>
-        <label className="text-[13px] font-semibold">
+        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
           WhatsApp (com DDD)
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             inputMode="tel"
             className={field}
             value={f.phone}
@@ -120,26 +122,28 @@ export function SellerRequestForm() {
         </div>
         <label className="text-[13px] font-semibold">
           Cidade
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             className={field}
             value={f.city}
             onChange={(e) => setF({ ...f, city: e.target.value })}
             required
           />
         </label>
-        <label className="text-[13px] font-semibold sm:col-span-2">
+        <label className="text-[13px] font-semibold col-span-2">
           Endereço da loja (opcional)
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             className={field}
             value={f.address}
             onChange={(e) => setF({ ...f, address: e.target.value })}
             maxLength={200}
           />
         </label>
-        <label className="text-[13px] font-semibold sm:col-span-2">
-          Conte sobre os seus produtos (opcional)
+        <label className="text-[13px] font-semibold col-span-2">
+          Seus produtos (opcional)
           <textarea
-            className="mt-1 block min-h-24 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm font-normal"
+            className="mt-1 block min-h-16 w-full rounded-[0.625rem] border border-input bg-surface px-3 py-2 text-sm font-normal"
             value={f.message}
             onChange={(e) => setF({ ...f, message: e.target.value })}
             maxLength={1000}
@@ -148,17 +152,13 @@ export function SellerRequestForm() {
         {err && (
           <p
             role="alert"
-            className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-300 sm:col-span-2"
+            className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-300 col-span-2"
           >
             {err}
           </p>
         )}
-        <div className="sm:col-span-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-extrabold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
-          >
+        <div className="col-span-2">
+          <button type="submit" disabled={busy} className="nv-btn nv-btn-main w-full">
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
             Enviar solicitação
           </button>

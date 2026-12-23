@@ -1,16 +1,6 @@
-import {
-  BadgeCheck,
-  Check,
-  Droplets,
-  LockKeyhole,
-  Megaphone,
-  Pill,
-  ShieldCheck,
-  Store,
-  Users,
-  UtensilsCrossed,
-} from "lucide-react";
-import { LogoMark } from "./Logo";
+import { Check, ShieldCheck } from "lucide-react";
+import { MenuIcon, type MenuArt } from "./MenuIcon";
+import { ArtRow } from "./site/kit";
 
 export type AuthStatus = "idle" | "busy" | "error" | "success";
 
@@ -33,18 +23,66 @@ const nameFrom = (email: string) => {
   return local ? local.charAt(0).toUpperCase() + local.slice(1).toLowerCase() : "";
 };
 
-const rows = [
-  { icon: Droplets, label: "Água", value: "1,8 de 2,5 L", pct: 72, color: "#38bdf8" },
-  { icon: UtensilsCrossed, label: "Refeições", value: "3 de 5", pct: 60, color: "#34d399" },
-  { icon: Pill, label: "Medicação", value: "2 de 3 doses", pct: 66, color: "#a78bfa" },
+type Row = { icon: MenuArt; color: string; title: string; text: string };
+
+const person: Row[] = [
+  {
+    icon: "lembretes",
+    color: "#e0a100",
+    title: "Lembretes no horário certo",
+    text: "Remédios, água, refeições e suplementos",
+  },
+  {
+    icon: "metricas",
+    color: "#2f7fd1",
+    title: "Gráficos da sua evolução",
+    text: "Peso, medidas, sono e treinos por dia, mês e ano",
+  },
+  {
+    icon: "compras",
+    color: "#e07a2f",
+    title: "Lojas de Feijó no mesmo lugar",
+    text: "Peça pelo app, retire ou receba em casa",
+  },
+];
+const vendor: Row[] = [
+  {
+    icon: "loja",
+    color: "#e07a2f",
+    title: "Vitrine própria",
+    text: "Endereço curto e QR Code para divulgar",
+  },
+  {
+    icon: "pedidos",
+    color: "#2f7fd1",
+    title: "Tudo num painel",
+    text: "Pedidos, estoque, caixa e chat com o cliente",
+  },
+  {
+    icon: "clientes",
+    color: "#2f8f4e",
+    title: "Público certo",
+    text: "Quem acompanha treino, dieta e rotina todos os dias",
+  },
+];
+const chips: { icon: MenuArt; label: string }[] = [
+  { icon: "hidratacao", label: "Água" },
+  { icon: "alimentacao", label: "Refeições" },
+  { icon: "medicacao", label: "Medicação" },
+  { icon: "loja", label: "Lojas" },
 ];
 
-/** Painel do acesso, discreto: a prévia do seu dia fica nítida conforme você entra. */
-export function AuthStage({ mode, email, password, status }: Props) {
-  const okEmail = emailOk(email);
-  const name = okEmail ? nameFrom(email) : "";
-  const progress =
-    status === "success" ? 1 : Math.min(1, (okEmail ? 0.5 : 0) + Math.min(password.length, 6) / 12);
+/** Lado visual do acesso: foto, saudação com o nome digitado e o que a pessoa encontra ao entrar. */
+export function AuthStage({ mode, email, status }: Props) {
+  const seller = mode === "vendor";
+  const name = !seller && emailOk(email) ? nameFrom(email) : "";
+  const title = seller
+    ? "Venda para quem já cuida da saúde."
+    : name
+      ? `Olá, ${name}.`
+      : mode === "signup"
+        ? "Cuide da rotina e compre de quem é daqui."
+        : "Sua rotina de saúde e as lojas de Feijó.";
   const caption =
     status === "success"
       ? "Acesso liberado. Abrindo o seu painel."
@@ -52,218 +90,47 @@ export function AuthStage({ mode, email, password, status }: Props) {
         ? "Validando o seu acesso…"
         : status === "error"
           ? "Confira o e-mail e a senha ao lado."
-          : mode !== "login"
-            ? "Crie sua conta e acompanhe a sua rotina num só lugar."
-            : "Seu dia aparece aqui assim que você entrar.";
-
-  if (mode === "vendor")
-    return (
-      <aside
-        aria-hidden="true"
-        className="nv-dark relative isolate flex min-h-[300px] flex-col justify-between gap-6 overflow-hidden rounded-3xl bg-[#0b0f1a] p-6 text-white shadow-pop lg:min-h-0 lg:p-8"
-      >
-        <img
-          src="/images/hero-suplementos.webp"
-          alt=""
-          className="nv-kenburns absolute inset-0 -z-30 size-full object-cover object-[70%_50%]"
-          style={{ animationDuration: "26s" }}
-        />
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(8,11,20,.55)_0%,rgba(8,11,20,.35)_40%,rgba(8,11,20,.94)_80%,#080b14_100%)]" />
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(90deg,rgba(8,11,20,.85)_0%,rgba(8,11,20,.2)_70%)]" />
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <LogoMark size={34} />
-            <span className="font-display text-lg font-extrabold">
-              NextVita <span className="text-amber-300">Parceiros</span>
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/85 backdrop-blur">
-            <ShieldCheck size={12} className="text-amber-300" /> Sem mensalidade para começar
-          </span>
-        </div>
-
-        {/* Prévia do painel da loja: pedido chegando e nota da loja */}
-        <div className="pointer-events-none absolute right-6 top-24 hidden flex-col items-end gap-2.5 lg:flex">
-          <span className="nv-float inline-flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 p-2 pr-3.5 text-xs backdrop-blur-md">
-            <img
-              src="/loja/v2/whey.webp"
-              alt=""
-              className="size-10 rounded-xl bg-white object-cover"
-            />
-            <span className="leading-tight">
-              <strong className="block font-semibold">Novo pedido · #128</strong>
-              <span className="text-white/65">Whey Protein · R$ 149,90</span>
-            </span>
-          </span>
-          <span
-            className="nv-float mr-8 inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold backdrop-blur-md"
-            style={{ animationDelay: "1.3s" }}
-          >
-            <span className="grid size-6 place-items-center rounded-lg bg-amber-300/25 text-amber-200">
-              <BadgeCheck size={13} />
-            </span>{" "}
-            Loja verificada · nota 4,8
-          </span>
-        </div>
-
-        <div className="max-w-sm">
-          <p className="font-display text-2xl font-extrabold leading-tight">
-            Apareça para quem já cuida da saúde todos os dias.
-          </p>
-          <ul className="mt-4 grid gap-2.5 text-sm text-white/85">
-            {[
-              [Store, "Vitrine própria com link e QR Code"],
-              [Megaphone, "Pedidos, estoque, caixa e chat num painel"],
-              [Users, "Público que acompanha treino, dieta e rotina"],
-            ].map(([I, t]) => {
-              const Icon = I as typeof Store;
-              return (
-                <li key={t as string} className="flex items-center gap-3">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-300/15 text-amber-200 ring-1 ring-amber-300/20">
-                    <Icon size={15} />
-                  </span>
-                  {t as string}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-5 flex items-center gap-2 text-xs text-white/55">
-            <ShieldCheck size={14} /> Cadastro analisado pela equipe NextVita.
-          </p>
-        </div>
-      </aside>
-    );
-
-  const mobileBand = (
-    <div
-      aria-hidden="true"
-      className="nv-dark relative isolate -mx-3 -mt-3 max-md:mx-0 max-md:-mt-1 overflow-hidden bg-[#0b0e14] pb-12 text-white lg:hidden"
-    >
-      <img
-        src="/images/caredigital-care-hero.webp"
-        alt=""
-        className="absolute inset-0 -z-30 size-full object-cover object-[75%_20%] opacity-60"
-      />
-      <span className="absolute inset-0 -z-20 bg-gradient-to-b from-[#06101f]/60 via-[#06101f]/70 to-[#06101f]" />
-      <span
-        className="absolute inset-0 -z-10"
-        style={{
-          background:
-            "radial-gradient(70% 60% at 100% 0%, rgba(99,102,241,.35), transparent 70%), radial-gradient(60% 50% at 0% 100%, rgba(63,224,200,.22), transparent 70%)",
-        }}
-      />
-      <div className="px-5 pt-5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
-          <ShieldCheck size={12} className="text-[#3fe0c8]" /> Conexão segura
-        </span>
-        <p className="mt-4 text-balance font-display text-[1.7rem] font-extrabold leading-[1.1] tracking-[-0.02em]">
-          {name
-            ? `Olá, ${name}.`
-            : mode === "signup"
-              ? "Cuide da sua rotina e compre de quem é daqui."
-              : "Sua rotina de saúde e as lojas de Feijó."}
-        </p>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {rows.map((r) => (
-            <li
-              key={r.label}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur"
-            >
-              <r.icon size={12} style={{ color: r.color }} /> {r.label}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-
+          : seller
+            ? "Cadastro analisado pela equipe NextVita."
+            : "Acesso individual e dados pessoais protegidos.";
   return (
-    <>
-      {mobileBand}
-      <aside
-        aria-hidden="true"
-        className="nv-dark relative isolate flex min-h-[320px] flex-col justify-between gap-6 overflow-hidden rounded-3xl bg-[#0b0e14] p-6 text-white shadow-pop max-lg:hidden lg:min-h-0 lg:p-8"
-      >
+    <aside
+      aria-hidden="true"
+      className="flex min-h-0 flex-col overflow-hidden border-border bg-card max-lg:-mt-1 lg:rounded-2xl lg:border"
+    >
+      <div className="relative isolate flex min-h-[9.5rem] flex-1 items-end bg-[#0b3523] p-4 pb-10 text-white lg:min-h-0 lg:p-5">
         <img
-          src="/images/caredigital-care-hero.webp"
+          src={seller ? "/images/hero-suplementos.webp" : "/images/caredigital-care-hero.webp"}
           alt=""
-          className="nv-kenburns absolute inset-0 -z-30 size-full object-cover object-[60%_30%]"
-          style={{ animationDuration: "24s" }}
+          className="absolute inset-0 -z-20 size-full object-cover object-[65%_25%]"
         />
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,rgba(3,18,14,.55)_0%,rgba(3,18,14,.25)_35%,rgba(3,18,14,.92)_78%,#03120e_100%)]" />
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(90deg,rgba(3,18,14,.75),transparent_60%)]" />
-
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <LogoMark size={34} />
-            <span className="font-display text-lg font-extrabold">
-              Next<span className="text-[#7ef0cc]">Vita</span>
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/85 backdrop-blur">
-            <i className="relative size-1.5 rounded-full bg-emerald-400">
-              <i className="absolute inset-0 animate-ping rounded-full bg-emerald-400" />
-            </i>{" "}
-            Conexão criptografada
-          </span>
-        </div>
-
-        <div className="w-full max-w-sm">
-          <p className="font-display text-2xl font-extrabold leading-tight transition-opacity duration-300">
-            {name ? `Olá, ${name}.` : "Sua saúde, organizada em um só lugar."}
+        <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b3523] via-[#0b3523]/45 to-transparent max-lg:via-[#0b3523]/70" />
+        <div>
+          <p className="max-w-[24ch] text-balance font-display text-2xl font-extrabold leading-[1.12] tracking-tight lg:text-3xl">
+            {title}
           </p>
-          <p className="mt-1 text-sm text-white/70">
-            {name
-              ? "Seu painel está a um passo."
-              : "Remédios, água, refeições, sono e movimento com lembretes no horário certo."}
-          </p>
-          <ul className="mt-5 grid gap-2.5">
-            {rows.map((r) => (
-              <li
-                key={r.label}
-                className="flex items-center gap-3 rounded-2xl border border-white/12 bg-black/35 p-3 backdrop-blur-xl"
-              >
-                <span
-                  className="grid size-10 shrink-0 place-items-center rounded-xl"
-                  style={{ background: `${r.color}26`, color: r.color }}
-                >
-                  <r.icon size={18} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex justify-between text-sm">
-                    <b className="font-semibold">{r.label}</b>
-                    <span className="tabular-nums text-white/65">{r.value}</span>
-                  </span>
-                  <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/10">
-                    <i
-                      className="block h-full rounded-full"
-                      style={{
-                        width: `${r.pct * Math.max(progress, 0.35)}%`,
-                        background: r.color,
-                        transition: "width .6s ease",
-                      }}
-                    />
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {status === "success" && (
-            <span className="nv-fade-in mt-3 inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-1 text-xs font-bold text-slate-950">
-              <Check size={13} /> Acesso liberado
-            </span>
+          {!seller && (
+            <ul className="mt-2.5 flex gap-3 text-xs font-semibold lg:hidden">
+              {chips.map((c) => (
+                <li key={c.label} className="flex items-center gap-1">
+                  <MenuIcon name={c.icon} size={18} active /> {c.label}
+                </li>
+              ))}
+            </ul>
           )}
-          <p
-            key={caption}
-            className={`nv-fade-in mt-3 text-sm ${status === "error" ? "text-rose-300" : "text-white/70"}`}
-          >
-            {caption}
-          </p>
-          <p className="mt-4 flex items-center gap-2 text-xs text-white/55">
-            <ShieldCheck size={14} /> Acesso individual e dados pessoais protegidos.
-          </p>
         </div>
-      </aside>
-    </>
+      </div>
+      <div className="grid shrink-0 gap-3 p-4 max-lg:hidden">
+        {(seller ? vendor : person).map((r) => (
+          <ArtRow key={r.title} {...r} />
+        ))}
+        <p
+          key={caption}
+          className={`nv-fade-in flex items-center gap-1.5 border-t border-border pt-3 text-[13px] ${status === "error" ? "font-semibold text-destructive" : status === "success" ? "font-semibold text-primary" : "text-muted-foreground"}`}
+        >
+          {status === "success" ? <Check size={15} /> : <ShieldCheck size={15} />} {caption}
+        </p>
+      </div>
+    </aside>
   );
 }

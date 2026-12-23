@@ -1,6 +1,15 @@
 import { LiveIntake } from "./LiveIntake";
 import { useWeightGoalVersion } from "@/lib/weight-goal";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { ConfirmActions, ConfirmCard, confirmArea, DialogFrame } from "./ConfirmCard";
 import { createPortal } from "react-dom";
 import {
@@ -187,19 +196,65 @@ const SCENE: Record<MetricKey, SceneKind> = {
   score: "rings",
   agua: "liquid",
   peso: "scale",
-  imc: "scale",
-  metapeso: "scale",
+  imc: "bmi",
+  metapeso: "climb",
   sono: "sky",
   exercicio: "run",
-  semana: "run",
+  semana: "bike",
   calorias: "food",
   proteina: "food",
   carbs: "food",
   gordura: "food",
   med: "pills",
   supl: "pills",
-  streak: "pulse",
+  streak: "fire",
 };
+/** Figura 3D de cada indicador. */
+const ART: Record<MetricKey, string> = {
+  score: "/icons/menu/indicadores.webp",
+  agua: "/icons/menu/hidratacao.webp",
+  peso: "/icons/menu/peso.webp",
+  imc: "/icons/menu/medidas.webp",
+  metapeso: "/icons/cenas/trofeu.webp",
+  sono: "/icons/menu/sono.webp",
+  exercicio: "/icons/cenas/tenis.webp",
+  semana: "/icons/cenas/bicicleta.webp",
+  calorias: "/icons/menu/alimentacao.webp",
+  proteina: "/icons/cenas/ovo.webp",
+  carbs: "/icons/cenas/pao.webp",
+  gordura: "/icons/cenas/abacate.webp",
+  med: "/icons/menu/medicacao.webp",
+  supl: "/icons/menu/suplementos.webp",
+  streak: "/icons/cenas/fogo.webp",
+};
+/** A figura do cartão acompanha o ponteiro, como um objeto virando na mão. */
+function lean(e: ReactPointerEvent<HTMLButtonElement>) {
+  const art = e.currentTarget.querySelector<HTMLElement>(".lv-art");
+  if (!art || e.pointerType === "touch") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  art.style.transform = `translate(${x * 10}px,${y * 8}px) rotate(${x * 16}deg) scale(1.12)`;
+}
+function rest(e: ReactPointerEvent<HTMLButtonElement>) {
+  const art = e.currentTarget.querySelector<HTMLElement>(".lv-art");
+  if (art) art.style.transform = "";
+}
+/** Ao tocar, a figura dá um salto. */
+function jump(e: ReactMouseEvent<HTMLButtonElement>) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  e.currentTarget
+    .querySelector<HTMLElement>(".lv-art img")
+    ?.animate?.(
+      [
+        { transform: "translateY(0) scale(1)" },
+        { transform: "translateY(-14%) scale(1.14) rotate(-7deg)", offset: 0.4 },
+        { transform: "translateY(0) scale(.96)", offset: 0.75 },
+        { transform: "none" },
+      ],
+      { duration: 420, easing: "cubic-bezier(.23,1,.32,1)" },
+    );
+}
 const RING_COLORS = ["#3fe0c8", "#38bdf8", "#fbbf24", "#a5b4fc", "#fb7185", "#c084fc", "#fb923c"];
 
 const LIVE_CSS = `
@@ -215,6 +270,11 @@ const LIVE_CSS = `
 .lv-tiles>li{min-width:0}
 @media (max-width:639px){.lv-tiles>li:last-child{grid-column:1/-1}}
 .lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid rgb(255 255 255/.09);background:#111827;text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
+.lv-tile{position:relative;overflow:hidden}
+.lv-art{position:absolute;right:.5rem;top:56%;width:clamp(2.75rem,32%,4.25rem);aspect-ratio:1;margin-top:calc(clamp(2.75rem,32%,4.25rem)/-2);pointer-events:none;transition:transform 220ms cubic-bezier(.23,1,.32,1);filter:drop-shadow(0 6px 8px rgb(0 0 0/.4))}
+.lv-art img{width:100%;height:100%;object-fit:contain}
+.lv-tile>:not(.lv-art){position:relative}
+.lv-tile>.lv-num{padding-right:clamp(2.75rem,32%,4.25rem)}
 .lv-tile:active{transform:scale(.97)}
 .lv-tile[aria-pressed=true]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,#111827)}
 .lv-bar{display:block;height:4px;overflow:hidden;border-radius:4px;background:rgb(255 255 255/.12)}
@@ -1365,26 +1425,27 @@ function LiveDashboard({
                 {TILE_ORDER.map((k, i) => {
                   const v = describe(k);
                   const p = progress[k];
-                  const Icon = v.meta.icon;
                   return (
                     <li key={k} className="lv-in" style={{ ["--i" as string]: i }}>
                       <button
                         type="button"
-                        onClick={() => setSelected(k)}
+                        onClick={(e) => {
+                          setSelected(k);
+                          jump(e);
+                        }}
+                        onPointerMove={lean}
+                        onPointerLeave={rest}
                         aria-pressed={selected === k}
                         aria-label={`${v.meta.title}: ${v.value}`}
                         className="lv-tile"
                       >
-                        <span className="flex items-center gap-1.5 text-[13px] font-medium text-white/70">
-                          <Icon
-                            size={15}
-                            aria-hidden="true"
-                            className="shrink-0"
-                            style={{ color: v.cfg.color }}
-                          />
-                          <span className="truncate">{v.meta.title}</span>
+                        <span className="lv-art" aria-hidden="true">
+                          <img src={ART[k]} alt="" draggable={false} decoding="async" />
                         </span>
-                        <span className="truncate text-xl font-extrabold leading-tight tracking-tight tabular-nums">
+                        <span className="truncate text-[13px] font-medium text-white/75">
+                          {v.meta.title}
+                        </span>
+                        <span className="lv-num truncate text-xl font-extrabold leading-tight tracking-tight tabular-nums">
                           {v.value === "—" ? (
                             <span className="text-sm font-semibold text-white/55">
                               Sem registro

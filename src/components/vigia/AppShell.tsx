@@ -15,7 +15,6 @@ import {
   Minimize,
   Moon,
   Settings2,
-  Sparkles,
   Sun,
   X,
   ShoppingBag,
@@ -36,6 +35,7 @@ import { money, STORE_LIVE, useCart } from "@/lib/store";
 import { LiveModeLauncher } from "./LiveMode";
 import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
+import { SiteSearch } from "./site/SiteSearch";
 import { MenuIcon, type MenuArt } from "./MenuIcon";
 import { DialogExit } from "./DialogExit";
 import { DepthMotion } from "./DepthMotion";
@@ -228,12 +228,10 @@ function PublicTopNav({ pathname }: { pathname: string }) {
     };
   }, [open]);
   const resourceActive = resourceLinks.some((r) => r.to === pathname);
-  const linkCls =
-    "nv-tab relative inline-flex h-14 items-center gap-2 px-3.5 text-sm font-semibold text-muted-foreground xl:px-5 transition-colors hover:text-foreground";
-  const activeCls = { className: "nv-tab-on !text-foreground" };
+  const activeCls = { "data-on": "true" } as object;
   return (
     <nav
-      className="mx-auto hidden items-center gap-1 self-stretch lg:flex"
+      className="nv-site-nav hidden h-10 shrink-0 items-center border-b border-border bg-card px-3 lg:flex"
       aria-label="Navegação principal"
     >
       {primaryPublic.map((item) => (
@@ -241,19 +239,19 @@ function PublicTopNav({ pathname }: { pathname: string }) {
           key={item.to}
           to={item.to}
           activeOptions={{ exact: item.to === "/" }}
-          className={linkCls}
           activeProps={activeCls}
         >
           {item.label}
         </Link>
       ))}
-      <div ref={wrap} className="relative">
+      <div ref={wrap} className="relative h-full">
         <button
           type="button"
           aria-expanded={open}
           aria-haspopup="true"
           onClick={() => setOpen((o) => !o)}
-          className={`${linkCls} ${resourceActive || open ? "nv-tab-on !text-foreground" : ""}`}
+          className="nv-site-link"
+          data-on={resourceActive || open || undefined}
         >
           Recursos{" "}
           <ChevronDown
@@ -263,12 +261,12 @@ function PublicTopNav({ pathname }: { pathname: string }) {
           />
         </button>
         {open && (
-          <div className="nv-pop absolute left-1/2 top-full z-40 mt-0 grid w-[30rem] -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface/95 p-2 shadow-pop backdrop-blur-xl">
+          <div className="nv-pop absolute left-0 top-full z-40 grid w-[30rem] grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-2 shadow-pop">
             {resourceLinks.map((r) => (
               <Link
                 key={r.to}
                 to={r.to}
-                className="group flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted"
+                className="!h-auto gap-3 rounded-xl !px-2.5 !py-2 !text-sm transition-colors hover:bg-muted"
                 activeProps={{ className: "!bg-accent !text-accent-foreground" }}
               >
                 <MenuIcon name={r.icon} size={30} />
@@ -278,18 +276,21 @@ function PublicTopNav({ pathname }: { pathname: string }) {
           </div>
         )}
       </div>
-      <Link to="/" hash="ofertas" className={`${linkCls} !text-foreground`}>
-        <ShoppingBag size={18} aria-hidden="true" className="text-primary" /> Loja
+      <Link to="/" hash="ofertas">
+        <ShoppingBag size={16} aria-hidden="true" className="text-primary" /> Loja
       </Link>
-      <Link to="/nossos-parceiros" className={linkCls} activeProps={activeCls}>
+      <Link to="/nossos-parceiros" activeProps={activeCls}>
         Parceiros
       </Link>
-      <Link to="/lojista" className={linkCls} activeProps={activeCls}>
+      <Link to="/lojista" activeProps={activeCls}>
         Seja lojista
       </Link>
-      <Link to="/sobre" className={linkCls} activeProps={activeCls}>
+      <Link to="/sobre" activeProps={activeCls}>
         Sobre
       </Link>
+      <p className="ml-auto truncate pl-4 text-[13px] text-muted-foreground max-xl:hidden">
+        5% de desconto no Pix e retirada na loja em Feijó
+      </p>
     </nav>
   );
 }
@@ -328,7 +329,7 @@ function HeaderCart() {
         {count > 0 && (
           <span
             key={count}
-            className="nv-heart-pop absolute -right-1 -top-1 grid min-w-[1.15rem] place-items-center rounded-full bg-emerald-400 px-1 text-[11px] font-extrabold leading-[1.15rem] text-slate-950 ring-2 ring-surface"
+            className="nv-heart-pop absolute -right-1 -top-1 grid min-w-[1.15rem] place-items-center rounded-full bg-buy px-1 text-[11px] font-extrabold leading-[1.15rem] text-buy-foreground"
           >
             {count}
           </span>
@@ -384,7 +385,7 @@ function HeaderCart() {
               to="/"
               hash="ofertas"
               onClick={() => setOpen(false)}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-sm font-bold text-slate-950 transition hover:brightness-110"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-buy text-sm font-bold text-buy-foreground transition hover:brightness-110"
             >
               {STORE_LIVE ? "Finalizar compra" : "Ver vitrine da loja"}
             </Link>
@@ -612,7 +613,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (internalPage) document.body.removeAttribute("data-bottom-nav");
     else document.body.setAttribute("data-bottom-nav", "");
-    return () => document.body.removeAttribute("data-bottom-nav");
+    // Janelas abertas a partir das páginas públicas usam as cores do site.
+    document.body.toggleAttribute("data-site", !internalPage);
+    return () => {
+      document.body.removeAttribute("data-bottom-nav");
+      document.body.removeAttribute("data-site");
+    };
   }, [internalPage]);
 
   const tools = (
@@ -646,7 +652,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const loginButton = (
     <Link
       to="/entrar"
-      className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary pl-3.5 pr-3 text-sm font-bold text-primary-foreground transition hover:brightness-110 active:scale-[.97]"
+      className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-buy pl-3.5 pr-3 text-sm font-bold text-buy-foreground transition hover:brightness-110 active:scale-[.97]"
     >
       <LogIn size={15} /> Entrar{" "}
       <ArrowRight size={14} className="-ml-0.5 transition-transform group-hover:translate-x-0.5" />
@@ -731,7 +737,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DepthMotion />
         <DialogExit />
         <ImageGuard />
-        <div className="care-shell flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
+        <div
+          className={`care-shell ${internalPage ? "" : "nv-site"} flex h-dvh min-h-0 overflow-hidden bg-background text-foreground`}
+        >
           {internalPage && !fullScreen && !lojistaArea && (
             <div
               className={`relative hidden shrink-0 transition-[width] duration-300 ease-out xl:block ${fullScreen ? "w-0" : sidebarPinned ? "w-60" : "w-14"}`}
@@ -819,9 +827,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </>
               ) : (
                 <>
-                  <Brand />
-                  <PublicTopNav pathname={location.pathname} />
-                  <span className="flex-1 lg:hidden" />
+                  <Brand onDark />
+                  <SiteSearch className="mx-auto hidden w-full max-w-2xl md:block" />
+                  <span className="flex-1 md:hidden" />
                 </>
               )}
               <div className="flex shrink-0 items-center gap-2">
@@ -885,6 +893,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </div>
             </header>
+            {!internalPage && (
+              <div className="shrink-0 border-b border-border bg-card px-2.5 py-1.5 md:hidden">
+                <SiteSearch />
+              </div>
+            )}
+            {!internalPage && <PublicTopNav pathname={location.pathname} />}
 
             {shellError && (
               <p
@@ -970,14 +984,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <div className="mx-auto grid max-w-md grid-cols-5">
                 {[
-                  { key: "home", label: "Início", icon: Home, to: "/" },
-                  { key: "menu", label: "Recursos", icon: LayoutDashboard },
-                  { key: "loja", label: "Ofertas", icon: ShoppingBag, to: "/", hash: "ofertas" },
-                  { key: "lojas", label: "Lojas", icon: Store, to: "/nossos-parceiros" },
+                  { key: "home", label: "Início", icon: "inicio", to: "/" },
+                  { key: "menu", label: "Recursos", icon: "integrada" },
+                  { key: "loja", label: "Ofertas", icon: "compras", to: "/", hash: "ofertas" },
+                  { key: "lojas", label: "Lojas", icon: "loja", to: "/nossos-parceiros" },
                   {
                     key: "conta",
                     label: signedIn ? "Painel" : "Entrar",
-                    icon: signedIn ? Settings2 : LogIn,
+                    icon: signedIn ? "indicadores" : "clientes",
                     to: panelHome ?? "/entrar",
                   },
                 ].map((it) => {
@@ -991,10 +1005,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   const cls = `nv-tab relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[12px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
                   const inner = (
                     <>
-                      <it.icon
-                        size={26}
-                        className={`transition-transform ${active ? "-translate-y-0.5 scale-110" : ""}`}
-                      />
+                      <MenuIcon name={it.icon as MenuArt} size={27} active={active} />
                       {it.label}
                       {active && (
                         <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
@@ -1041,30 +1052,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen(false)}
               />
               <div
-                className={`nv-drawer absolute inset-y-0 left-0 flex flex-col overflow-hidden bg-sidebar pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl ${internalPage ? "w-[min(19rem,84vw)]" : "w-[min(22rem,90vw)]"}`}
+                className={`nv-drawer absolute inset-y-0 left-0 flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl ${internalPage ? "w-[min(19rem,84vw)] bg-sidebar" : "w-[min(22rem,90vw)] bg-card"}`}
               >
-                {!internalPage && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-72 [mask-image:linear-gradient(to_bottom,#000_35%,transparent)]"
-                  >
-                    <img
-                      src="/images/caredigital-care-hero.webp"
-                      alt=""
-                      decoding="async"
-                      className="size-full object-cover object-[30%_25%] opacity-55 saturate-[.85]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/10" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/30 to-transparent" />
-                  </div>
-                )}
-                <div className="relative flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4">
+                <div
+                  className={`flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4 ${internalPage ? "" : "bg-[#0a4a2f] dark:bg-[#0b3523]"}`}
+                >
                   <Brand onDark />
                   <button
                     type="button"
                     onClick={() => setMenuOpen(false)}
                     aria-label="Fechar menu"
-                    className="grid size-8 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+                    className="grid size-10 place-items-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
                   >
                     <X size={18} />
                   </button>
@@ -1073,30 +1071,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                   sidebarBody
                 ) : (
                   <nav
-                    className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 text-white"
+                    className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3"
                     aria-label="Navegação principal"
                   >
                     <div className="grid grid-cols-2 gap-2">
-                      <a
-                        href="/entrar?mode=signup"
-                        className="inline-flex h-11 items-center justify-center rounded-xl bg-emerald-400 text-sm font-bold text-slate-950"
-                      >
+                      <a href="/entrar?mode=signup" className="nv-btn nv-btn-main !h-11">
                         Criar conta grátis
                       </a>
-                      <Link
-                        to="/entrar"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/20 text-sm font-semibold"
-                      >
+                      <Link to="/entrar" className="nv-btn nv-btn-line !h-11">
                         <LogIn size={16} /> Entrar
                       </Link>
                     </div>
                     <div>
-                      <p className="px-1 pb-2 text-xs font-semibold text-slate-400">Navegar</p>
+                      <p className="px-1 pb-2 text-sm font-bold">Navegar</p>
                       <div className="grid gap-1">
                         {[
                           { to: "/", label: "Início", icon: "inicio" },
                           { to: "/protocolos", label: "Como funciona", icon: "protocolos" },
                           { to: "/", hash: "ofertas", label: "Loja NextVita", icon: "compras" },
+                          { to: "/nossos-parceiros", label: "Parceiros", icon: "bairro" },
                           { to: "/lojista", label: "Seja lojista", icon: "loja" },
                           { to: "/sobre", label: "Sobre", icon: "sobre" },
                         ].map((it) => (
@@ -1105,8 +1098,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                             to={it.to}
                             hash={it.hash}
                             activeOptions={{ exact: it.to === "/", includeHash: Boolean(it.hash) }}
-                            className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-200 hover:bg-white/10"
-                            activeProps={{ className: "!bg-white/10 !text-white" }}
+                            className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold hover:bg-muted"
+                            activeProps={{ className: "!bg-accent !text-accent-foreground" }}
                           >
                             <MenuIcon name={it.icon as MenuArt} size={26} /> {it.label}
                           </Link>
@@ -1114,17 +1107,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </div>
                     </div>
                     <div>
-                      <p className="px-1 pb-2 text-xs font-semibold text-slate-400">
-                        Recursos gratuitos
-                      </p>
+                      <p className="px-1 pb-2 text-sm font-bold">Recursos gratuitos</p>
                       <div className="grid grid-cols-2 gap-2">
                         {resourceLinks.map((r, i) => (
                           <Link
                             key={r.to}
                             to={r.to}
-                            className="nv-drawer-item flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[.04] p-2.5 text-[13px] font-semibold text-slate-100"
+                            className="nv-drawer-item flex items-center gap-2.5 rounded-xl border border-border bg-tint p-2 text-[13px] font-semibold"
                             style={{ animationDelay: `${i * 35}ms` }}
-                            activeProps={{ className: "!border-emerald-300/50 !bg-emerald-400/10" }}
+                            activeProps={{ className: "!border-primary !bg-accent" }}
                           >
                             <MenuIcon name={r.icon} size={28} />
                             {r.label}
@@ -1136,13 +1127,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                       href="https://wa.me/5568992031340"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-auto flex items-center gap-3 rounded-xl border border-white/10 p-3 text-xs text-slate-300"
+                      className="mt-auto flex items-center gap-3 rounded-xl bg-tint p-3 text-xs text-muted-foreground"
                     >
-                      <span className="grid size-9 place-items-center rounded-lg bg-[#25d366]/20 text-[#25d366]">
-                        <Sparkles size={16} />
-                      </span>
+                      <MenuIcon name="conversa" size={30} active />
                       <span>
-                        <strong className="block text-sm text-white">Fale com a NextVita</strong>
+                        <strong className="block text-sm text-foreground">
+                          Fale com a NextVita
+                        </strong>
                         Dúvidas, parcerias e projetos pelo WhatsApp
                       </span>
                     </a>

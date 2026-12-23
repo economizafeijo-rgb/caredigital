@@ -61,6 +61,7 @@ export function LojistaPage() {
   // Novos lojistas não criam loja sozinhos: enviam uma solicitação para a administração.
   function start() {
     form.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    form.current?.querySelector("input")?.focus({ preventScroll: true });
   }
 
   if (state === "loading")
@@ -87,19 +88,19 @@ export function LojistaPage() {
     );
   }
   return (
-    <div className="grid gap-3">
+    <div className="grid items-start gap-3 max-md:px-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
       {state === "error" && (
         <p
           role="alert"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
+          className="col-span-full rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
         >
           Não foi possível consultar a sua loja. A atualização do banco para lojistas ainda precisa
           ser aplicada.
         </p>
       )}
-      <LojistaLanding onStart={start} fit={state !== "none"} />
+      <LojistaLanding onStart={start} />
       {(state === "none" || state === "out") && (
-        <div ref={form} id="cadastro" className="scroll-mt-20">
+        <div ref={form} id="cadastro" className="scroll-mt-4 lg:sticky lg:top-0">
           <SellerRequestForm />
           {state === "out" && (
             <p className="mt-3 text-center text-sm text-muted-foreground">
