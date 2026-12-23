@@ -101,19 +101,19 @@ function StatCard({
 }) {
   return (
     <div
-      className="flex items-center gap-2.5 border border-border bg-card p-2.5 shadow-card transition hover:-translate-y-px"
+      className="flex items-center gap-2.5 border border-border bg-card p-2.5 shadow-card max-sm:relative max-sm:items-start transition hover:-translate-y-px"
       style={{ ["--ca" as string]: color }}
     >
       <span
-        className="grid size-10 shrink-0 place-items-center"
+        className="grid size-10 shrink-0 place-items-center max-sm:size-8"
         style={{ background: `${color}26`, color }}
       >
         <Icon size={18} />
       </span>
       <div className="min-w-0 leading-tight">
-        <p className="truncate text-[11px] font-semibold text-muted-foreground">{label}</p>
+        <p className="text-[11px] font-semibold text-muted-foreground sm:truncate">{label}</p>
         <p className="font-display text-xl font-extrabold tabular-nums tracking-tight">{value}</p>
-        <p className="truncate text-[10px] text-muted-foreground">{note}</p>
+        <p className="text-[10px] text-muted-foreground sm:truncate">{note}</p>
       </div>
       {action && (
         <button
@@ -121,7 +121,7 @@ function StatCard({
           onClick={action.onClick}
           aria-label={action.label}
           title={action.label}
-          className="ml-auto grid size-9 shrink-0 place-items-center border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          className="ml-auto grid size-9 shrink-0 place-items-center border max-sm:absolute max-sm:right-1.5 max-sm:top-1.5 max-sm:!min-h-8 max-sm:size-8 border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
         >
           <Pencil size={15} />
         </button>
@@ -588,7 +588,7 @@ export function ClientWeightPage({
                   ? TrendingUp
                   : Minus
             }
-            label="Variação no período"
+            label="Variação"
             color={delta !== null && delta < 0 ? "#34d399" : "#fbbf24"}
             value={delta !== null ? `${signed(delta)} kg` : "—"}
             note={first ? `Desde ${longDate(first.recorded_on)}` : "Sem registros no período"}
@@ -610,7 +610,7 @@ export function ClientWeightPage({
                 ? Math.abs(toTarget) < 0.1
                   ? "Meta alcançada!"
                   : `${nf(Math.abs(toTarget))} kg ${toTarget > 0 ? "acima" : "abaixo"} da meta`
-                : "Toque em Ajustar meta para definir"
+                : "Toque no lápis para definir"
             }
             action={{
               label: target ? "Ajustar meta" : "Definir meta",

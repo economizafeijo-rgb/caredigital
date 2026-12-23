@@ -248,7 +248,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
                             aria-hidden="true"
                             style={on ? undefined : { color: s.red ? "var(--nv-red)" : ACCENT }}
                           />
-                          <span className="line-clamp-2">{s.label}</span>
+                          <span className="line-clamp-3">{s.label}</span>
                         </button>
                       );
                     })}
@@ -349,7 +349,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
                 />
               </label>
               <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-                Temperatura °C
+                Temp. °C
                 <input
                   autoComplete="off"
                   inputMode="decimal"

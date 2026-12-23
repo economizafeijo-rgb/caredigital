@@ -89,9 +89,9 @@ export function ActivityHero({
       >
         <path d="M0 60 Q50 20 100 45 T200 40 T300 30 T400 50 V80 H0Z" fill="currentColor" />
       </svg>
-      <div className="grid items-center gap-4 lg:grid-cols-[auto_minmax(0,1fr)_17rem] lg:gap-x-5">
+      <div className="grid items-center gap-4 max-sm:gap-3 lg:grid-cols-[auto_minmax(0,1fr)_17rem] lg:gap-x-5">
         <div
-          className="relative mx-auto size-24 shrink-0 lg:mx-0 lg:size-20"
+          className="relative mx-auto size-24 shrink-0 max-sm:absolute max-sm:right-3 max-sm:top-3 max-sm:size-[5.25rem] lg:mx-0 lg:size-20"
           role="img"
           aria-label={`${wMin} de ${WEEK_GOAL} minutos na semana`}
         >
@@ -124,7 +124,7 @@ export function ActivityHero({
           </div>
         </div>
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 max-sm:pr-24">
             <p className="text-2xl font-extrabold tabular-nums sm:text-3xl">
               {wMin}{" "}
               <span className="text-base font-semibold text-white/65">
@@ -140,14 +140,14 @@ export function ActivityHero({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-sm text-white/80">
+          <p className="mt-0.5 text-sm text-white/80 max-sm:pr-24">
             {!items.length
               ? "Registre uma caminhada, treino ou pedalada para começar."
               : wMin >= WEEK_GOAL
                 ? "Meta semanal alcançada. Mantenha o ritmo."
                 : `Faltam ${WEEK_GOAL - wMin} min nos últimos 7 dias (recomendação da OMS).`}
           </p>
-          <ul className="mt-2 grid grid-cols-3 gap-1.5">
+          <ul className="mt-2 grid max-sm:mt-3 grid-cols-3 gap-1.5">
             {stats.map((s) => (
               <li
                 key={s.label}
@@ -165,19 +165,25 @@ export function ActivityHero({
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-[1.25fr_1fr] max-sm:[&>*]:h-11 max-sm:[&>*]:justify-center max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:px-2">
             <button
               type="button"
               onClick={onStartGps}
               className="nv-bump inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-bold text-teal-900 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
             >
-              <Footprints size={16} /> {gpsLabel}
+              <Footprints size={16} />
+              <span>
+                <span className="max-sm:hidden">{gpsLabel}</span>
+                <span className="sm:hidden">Iniciar com GPS</span>
+              </span>
             </button>
             <a
               href="#nv-activity-form"
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-[13px] font-bold text-white backdrop-blur transition hover:bg-white/20"
             >
-              Registrar manualmente
+              <span>
+                Registrar<span className="max-sm:hidden"> manualmente</span>
+              </span>
             </a>
           </div>
         </div>

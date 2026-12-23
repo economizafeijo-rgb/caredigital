@@ -99,7 +99,7 @@ export function ClientOverviewIndicators({
         : bmi < 25
           ? "Faixa de referência"
           : bmi < 30
-            ? "Acima da faixa de referência"
+            ? "Acima da referência"
             : "Faixa elevada";
   const items = [
     {

@@ -303,8 +303,8 @@ export function ClientHeartRate({
             style={{ background: `linear-gradient(90deg, ${zone.color}, transparent 70%)` }}
           />
 
-          <div className="grid items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-            <div className="relative mx-auto grid size-28 place-items-center">
+          <div className="grid items-center gap-3 max-md:grid-cols-[6rem_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="relative mx-auto grid size-28 place-items-center max-md:size-24">
               {active && bpm > 0 && (
                 <span
                   className="nv-hr-ring absolute inset-0 rounded-full border"
@@ -359,7 +359,7 @@ export function ClientHeartRate({
                     color: zone.color,
                   }}
                 >
-                  <span className="size-1.5" style={{ background: zone.color }} />
+                  <span className="size-1.5 rounded-full" style={{ background: zone.color }} />
                   {active && bpm ? zone.label : "Sem leitura"}
                 </span>
                 {state === "simulando" && (
@@ -409,7 +409,7 @@ export function ClientHeartRate({
               )}
             </div>
 
-            <div className="flex flex-wrap gap-2 md:w-44 md:flex-col">
+            <div className="flex flex-wrap gap-2 max-md:col-span-2 max-md:[&>button]:h-11 max-md:[&>button]:flex-1 max-md:[&>button]:whitespace-nowrap max-md:[&>button]:px-2 md:w-44 md:flex-col">
               {!active ? (
                 <>
                   <button
@@ -455,7 +455,7 @@ export function ClientHeartRate({
             </div>
           </div>
 
-          <ul className="mt-3 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-5">
+          <ul className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 sm:grid-cols-5">
             {[
               [Timer, "Tempo", stats ? fmtClock(stats.secs) : "00:00:00"],
               [HeartPulse, "Média", stats ? `${stats.avg}` : "—"],
@@ -505,7 +505,7 @@ export function ClientHeartRate({
                       onFocus={() => setHoverZone(z.key)}
                       onBlur={() => setHoverZone(null)}
                       aria-label={`${z.label}: ${z.from} a ${z.to > 250 ? "mais" : z.to} bpm, ${share}% do tempo`}
-                      className="relative h-full transition-[filter,transform] duration-200 hover:brightness-125 focus-visible:outline-none"
+                      className="nv-tiny relative h-full first:rounded-l-full last:rounded-r-full rounded-[2px] transition-[filter,transform] duration-200 hover:brightness-125 focus-visible:outline-none"
                       style={{
                         flex: w,
                         background: z.color,

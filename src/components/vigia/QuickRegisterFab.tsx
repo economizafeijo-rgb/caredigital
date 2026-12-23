@@ -47,7 +47,8 @@ export function QuickRegisterFab({ patientId, area, onRecorded }: Props) {
       450,
     );
   }
-  const fab = "nv-btn nv-btn-glass !min-h-10 !rounded-xl px-3.5";
+  const fab =
+    "nv-btn nv-btn-glass !min-h-10 !rounded-xl px-3.5 max-sm:!min-h-11 max-sm:!border-transparent max-sm:!bg-primary max-sm:!text-sm max-sm:!text-primary-foreground";
   const chip =
     "inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-card px-3.5 text-[13px] font-bold text-foreground shadow-lg ring-1 ring-border transition hover:bg-muted active:scale-95";
   const label = both
@@ -58,7 +59,10 @@ export function QuickRegisterFab({ patientId, area, onRecorded }: Props) {
         ? "Registrar refeição"
         : jumpLabel;
   return (
-    <span className="relative inline-flex">
+    <span
+      // Suplementos e Atividade já têm o botão de registro no quadro principal logo abaixo.
+      className={`relative inline-flex ${area === "suplementos" || area === "atividade" ? "max-sm:!hidden" : ""}`}
+    >
       <span hidden>
         <ClientQuickIntake
           patientId={patientId}

@@ -55,18 +55,34 @@ export function ClientMobileNav({
   active: ClientSection;
   onOpen: (section: ClientSection) => void;
 }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    // Só a faixa rola (sem mexer na página), para a aba atual ficar no meio.
+    const center = () => {
+      const list = ref.current;
+      const el = list?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!list || !el) return;
+      const a = el.getBoundingClientRect();
+      const b = list.getBoundingClientRect();
+      list.scrollTo({
+        left: list.scrollLeft + a.left - b.left - (b.width - a.width) / 2,
+        behavior: "instant",
+      });
+    };
+    center();
+    // O roteador restaura a rolagem antiga logo depois de trocar o endereço; centraliza de novo.
+    const t = window.setTimeout(center, 60);
+    return () => window.clearTimeout(t);
   }, [active]);
   return (
     <nav
-      ref={ref}
       aria-label="Seções do meu acompanhamento"
       className="sticky -top-2 z-30 -mx-2 -mt-2 border-b border-border bg-background pt-2 lg:hidden"
     >
-      <ul className="flex gap-2 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul
+        ref={ref}
+        className="relative flex gap-2 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {ITEMS.map(([key, label, Icon]) => {
           const on = key === active;
           return (

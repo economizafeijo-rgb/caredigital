@@ -758,7 +758,7 @@ export function NutritionCalculator({
           <p className="mb-2 text-xs font-bold text-muted-foreground">Quanto você vai comer?</p>
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex flex-wrap gap-1 bg-muted p-1"
+              className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 max-sm:w-full max-sm:[&>button]:flex-auto max-sm:[&>button]:whitespace-nowrap"
               role="radiogroup"
               aria-label="Medida"
             >
@@ -788,7 +788,7 @@ export function NutritionCalculator({
                 </button>
               ))}
             </div>
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5 max-sm:ml-0">
               <button
                 type="button"
                 aria-label="Diminuir quantidade"
@@ -866,7 +866,7 @@ export function NutritionCalculator({
             ))}
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:px-2">
             <button
               type="button"
               onClick={() => void logNow()}

@@ -597,9 +597,10 @@ export function PatientActivityHistory({
       className="patient-history-workspace care-history-responsive flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden text-foreground"
     >
       <header className="patient-history-header flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs text-muted-foreground">
+        <p className="min-w-0 truncate text-xs text-muted-foreground max-sm:flex-1 max-sm:whitespace-normal">
           <strong className="font-semibold text-foreground">{dayItems.length} registros</strong> ·
-          consumos, refeições e cuidados · horário do Acre
+          consumos, refeições e cuidados
+          <span className="max-sm:hidden"> · horário do Acre</span>
         </p>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
@@ -615,7 +616,7 @@ export function PatientActivityHistory({
       </header>
 
       <div
-        className="patient-history-categories grid shrink-0 min-w-0 grid-cols-5 gap-1.5"
+        className="patient-history-categories grid min-w-0 shrink-0 grid-cols-5 gap-1.5 max-sm:-mx-0.5 max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-0.5 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0 max-sm:[&>button]:px-3"
         role="group"
         aria-label="Filtrar histórico por categoria"
       >

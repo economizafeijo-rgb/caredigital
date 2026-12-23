@@ -161,7 +161,7 @@ export function SleepInsightsPanel({
             <p className="mt-1 font-display text-lg font-extrabold tabular-nums" style={{ color }}>
               {value}
             </p>
-            <p className="truncate text-[10px] text-muted-foreground">{sub}</p>
+            <p className="text-[10px] leading-snug text-muted-foreground sm:truncate">{sub}</p>
           </div>
         ))}
       </div>
@@ -193,7 +193,7 @@ export function SleepInsightsPanel({
               return (
                 <li
                   key={label as string}
-                  className="flex items-center gap-2 border border-border px-2 py-1.5"
+                  className="flex flex-wrap items-center gap-x-2 rounded-xl border border-border px-2.5 py-2"
                 >
                   <I size={14} className="shrink-0 text-indigo-300" />
                   <span className="font-semibold">{label as string}</span>
@@ -206,8 +206,12 @@ export function SleepInsightsPanel({
                       {late ? " · tarde" : " ✓"}
                     </span>
                   )}
-                  <span className="ml-auto text-[10px] text-muted-foreground">ideal</span>
-                  <span className="font-display font-extrabold tabular-nums">{time as string}</span>
+                  <span className="ml-auto text-[10px] text-muted-foreground max-sm:sr-only">
+                    ideal
+                  </span>
+                  <span className="font-display font-extrabold tabular-nums max-sm:ml-auto">
+                    {time as string}
+                  </span>
                   <span className="hidden w-40 truncate text-right text-[10px] text-muted-foreground sm:inline">
                     {note as string}
                   </span>
@@ -248,10 +252,7 @@ export function SleepInsightsPanel({
           <p className="text-xs font-bold">Dicas para você</p>
           <ul className="mt-1.5 grid gap-1.5 text-xs">
             {tips.map((t) => (
-              <li
-                key={t}
-                className="flex gap-2 border-l-2 border-amber-400/70 bg-amber-400/5 px-2 py-1.5"
-              >
+              <li key={t} className="flex gap-2 rounded-xl bg-amber-400/10 px-3 py-2">
                 {t}
               </li>
             ))}

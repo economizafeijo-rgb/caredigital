@@ -407,7 +407,7 @@ export function NextUpClock({
             )}
             {when !== null && (
               <p
-                className="mt-0.5 truncate text-[10px] leading-snug text-white/60"
+                className="mt-0.5 text-[10px] leading-snug sm:truncate text-white/60"
                 title={detail ?? undefined}
               >
                 às {clockTime(when)}
