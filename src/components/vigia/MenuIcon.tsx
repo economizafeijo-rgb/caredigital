@@ -37,6 +37,22 @@ const MOVES = {
   propagandas: "shake",
   pagamentos: "tilt",
   gestao: "turn",
+  masculino: "swing",
+  feminino: "swing",
+  ervas: "swing",
+  promocoes: "swing",
+  destaques: "beat",
+  entrega: "run",
+  conversa: "hop",
+  massa: "beat",
+  casa: "hop",
+  celular: "shake",
+  pedidos: "hop",
+  presente: "shake",
+  seguranca: "hop",
+  lembretes: "shake",
+  bairro: "drip",
+  computador: "hop",
 } as const;
 export type MenuArt = keyof typeof MOVES;
 

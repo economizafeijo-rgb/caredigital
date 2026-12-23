@@ -4,10 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLiveStores } from "./LiveStores";
 import { money } from "@/lib/marketplace";
 import { ArrowRight } from "lucide-react";
-
-/** Botão de entrada do destaque, igual em lojas e anúncios. */
-const enter =
-  "mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-input px-5 text-sm font-bold transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground";
+import { SecHead } from "./site/kit";
 
 const KESSIA = "kessia-digital-store";
 
@@ -47,24 +44,20 @@ function ProductPages({ cards, tick }: Ctx) {
   for (let i = 0; i < cards.length; i += 4) pages.push(cards.slice(i, i + 4));
   const page = pages.length ? Math.floor(tick / 2) % pages.length : 0;
   const tile = (p: Card, on: boolean) => (
-    <a
-      href={p.href}
-      tabIndex={on ? 0 : -1}
-      className="group block overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-primary/50"
-    >
-      <span className="block aspect-square overflow-hidden">
+    <a href={p.href} tabIndex={on ? 0 : -1} className="nv-prod h-full bg-surface">
+      <span className="nv-prod-pic relative min-h-[8rem] flex-1">
         <img
           src={p.img}
           alt=""
           loading="lazy"
-          className="size-full object-cover transition-transform duration-500 ease-[var(--ease-out)] [@media(hover:hover)]:group-hover:scale-[1.04]"
+          className="absolute inset-0 size-full object-cover"
         />
       </span>
-      <span className="block p-2.5">
+      <span className="block px-2.5 py-2 leading-tight">
         <span className="block truncate text-[13px]">{p.name}</span>
         <span className="mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
-          <strong className="text-sm font-bold tabular-nums">{p.price}</strong>
-          {p.off > 0 && <span className="text-xs font-bold text-primary">-{p.off}%</span>}
+          <strong className="text-sm font-extrabold tabular-nums">{p.price}</strong>
+          {p.off > 0 && <span className="text-xs font-extrabold text-deal">-{p.off}%</span>}
         </span>
         {p.note && <span className="block text-xs text-muted-foreground">{p.note}</span>}
       </span>
@@ -72,19 +65,19 @@ function ProductPages({ cards, tick }: Ctx) {
   );
   return (
     <>
-      <ul className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden">
+      <ul className="flex snap-x gap-2 overflow-x-auto [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden">
         {cards.map((p) => (
           <li key={p.key} className="w-[8.5rem] shrink-0 snap-start">
             {tile(p, true)}
           </li>
         ))}
       </ul>
-      <div className="grid max-sm:hidden">
+      <div className="grid h-full max-sm:hidden">
         {pages.map((pg, k) => (
           <ul
             key={k}
             aria-hidden={k !== page}
-            className={`col-start-1 row-start-1 grid grid-cols-4 items-start gap-2.5 transition-opacity duration-500 ${k === page ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            className={`col-start-1 row-start-1 grid auto-cols-fr grid-flow-col gap-2 transition-opacity duration-500 ${k === page ? "opacity-100" : "pointer-events-none opacity-0"}`}
           >
             {pg.map((p) => (
               <li key={p.key} className="min-w-0">
@@ -127,23 +120,29 @@ function adSlide(a: AdRow): Slide {
   return {
     id: `ad-${a.id}`,
     render: () => (
-      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-8">
-        <div className="min-w-0">
+      <div className="grid h-full gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col justify-center gap-2">
           <p className="text-[13px] text-muted-foreground">Patrocinado</p>
-          <h2 className="mt-1 text-balance font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
+          <h3 className="text-balance font-display text-lg font-extrabold leading-tight">
             {a.title}
-          </h2>
-          {a.subtitle && <p className="mt-2 text-[15px] text-muted-foreground">{a.subtitle}</p>}
-          <a href={safeHref(a.link_url)} rel="sponsored noopener" className={enter}>
+          </h3>
+          {a.subtitle && <p className="text-sm text-muted-foreground">{a.subtitle}</p>}
+          <a
+            href={safeHref(a.link_url)}
+            rel="sponsored noopener"
+            className="nv-btn nv-btn-main sm:self-start"
+          >
             {a.cta_label || "Saiba mais"} <ArrowRight size={15} aria-hidden="true" />
           </a>
         </div>
-        <img
-          src={a.image_url || "/images/hero-alimentacao.webp"}
-          alt=""
-          loading="lazy"
-          className="h-44 w-full rounded-xl object-cover sm:h-56"
-        />
+        <span className="relative block min-h-[8rem] overflow-hidden rounded-xl">
+          <img
+            src={a.image_url || "/images/hero-alimentacao.webp"}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full object-cover"
+          />
+        </span>
       </div>
     ),
   };
@@ -164,37 +163,31 @@ function storeSlide(st: StoreSlideInput, cards: Card[], lines: string[]): Slide 
     lines,
     cards,
     render: (line, ctx) => (
-      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.6fr)] md:gap-8">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
+      <div className="grid h-full gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col justify-center gap-2.5">
+          <div className="flex items-center gap-2.5 sm:flex-col sm:items-start">
             {st.logo && (
               <img
                 src={st.logo}
                 alt=""
-                className="size-12 shrink-0 rounded-xl object-cover sm:size-14"
+                className="size-12 shrink-0 rounded-xl object-cover sm:size-16"
               />
             )}
             <div className="min-w-0">
-              <h2 className="text-balance font-display text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
+              <h3 className="text-balance font-display text-lg font-extrabold leading-tight tracking-tight">
                 {st.name}
-              </h2>
-              <p className="text-[13px] text-muted-foreground">Loja em destaque, {st.place}</p>
+              </h3>
+              <p className="text-[13px] text-muted-foreground">{st.place}</p>
             </div>
           </div>
-          <p
-            key={line}
-            className="nv-fade-in mt-3 min-h-[1.5rem] text-[15px] leading-snug sm:min-h-[2.75rem]"
-          >
+          <p key={line} className="nv-fade-in min-h-[2.5em] text-sm leading-snug max-sm:min-h-0">
             {line}
           </p>
-          <a href={st.href} className={`${enter} max-md:hidden`}>
+          <a href={st.href} className="nv-btn nv-btn-buy sm:self-start">
             Entrar na loja <ArrowRight size={15} aria-hidden="true" />
           </a>
         </div>
         <ProductPages {...ctx} />
-        <a href={st.href} className={`${enter} !mt-0 md:hidden`}>
-          Entrar na loja <ArrowRight size={15} aria-hidden="true" />
-        </a>
       </div>
     ),
   };
@@ -335,10 +328,36 @@ export function HomeKessiaAd() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-6"
+      className="flex h-full min-w-0 flex-col"
     >
+      <SecHead id="destaque-title" title="Loja em destaque">
+        {all.length > 1 && (
+          <div className="flex" role="group" aria-label="Escolher destaque">
+            {all.map((s, k) => {
+              const on = k === i % all.length;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-current={on ? "true" : undefined}
+                  aria-label={`Destaque ${k + 1}`}
+                  onClick={() => {
+                    setI(k);
+                    setTick(0);
+                  }}
+                  className="nv-tiny grid h-8 w-9 place-items-center"
+                >
+                  <span
+                    className={`block h-1.5 w-7 rounded-full transition-colors ${on ? "bg-primary" : "bg-input"}`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </SecHead>
       {/* Todos os destaques ocupam a mesma célula: a altura é a do maior e nunca muda na troca. */}
-      <div className="grid grid-cols-[minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] rounded-2xl border border-border bg-card p-3">
         {all.map((s, k) => {
           const on = k === i % all.length;
           const sl = s.lines ?? [""];
@@ -354,30 +373,6 @@ export function HomeKessiaAd() {
           );
         })}
       </div>
-      {all.length > 1 && (
-        <div className="mt-3 flex" role="group" aria-label="Escolher destaque">
-          {all.map((s, k) => {
-            const on = k === i % all.length;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                aria-current={on ? "true" : undefined}
-                aria-label={`Destaque ${k + 1}`}
-                onClick={() => {
-                  setI(k);
-                  setTick(0);
-                }}
-                className="grid h-8 w-10 place-items-center"
-              >
-                <span
-                  className={`block h-1 w-8 rounded-full transition-colors ${on ? "bg-primary" : "bg-input"}`}
-                />
-              </button>
-            );
-          })}
-        </div>
-      )}
     </section>
   );
 }

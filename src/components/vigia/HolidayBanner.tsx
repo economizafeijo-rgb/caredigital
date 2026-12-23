@@ -41,9 +41,9 @@ export function HolidayBanner() {
       <img
         src="/images/natal-ceia.webp"
         alt=""
-        className="h-12 w-12 shrink-0 object-cover object-right sm:w-32"
+        className="h-9 w-12 shrink-0 object-cover object-right sm:w-28"
       />
-      <p className="min-w-0 flex-1 truncate text-sm">
+      <p className="min-w-0 flex-1 truncate text-[13px]">
         <strong className="font-bold">Boas festas.</strong>{" "}
         <span className="text-muted-foreground max-sm:hidden">
           Monte um prato equilibrado e mantenha a água e o sono em dia.
@@ -51,7 +51,7 @@ export function HolidayBanner() {
       </p>
       <Link
         to="/dietas"
-        className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-primary hover:underline"
       >
         Ceia equilibrada <ArrowRight size={15} aria-hidden="true" />
       </Link>
@@ -59,7 +59,7 @@ export function HolidayBanner() {
         type="button"
         onClick={close}
         aria-label="Fechar aviso de boas festas"
-        className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="nv-tiny grid size-8 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <X size={16} />
       </button>

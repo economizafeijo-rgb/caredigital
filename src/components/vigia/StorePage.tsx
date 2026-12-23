@@ -310,7 +310,12 @@ export function Checkout({ onClose }: { onClose: () => void }) {
               </label>
               <label className="text-xs font-semibold">
                 Observações (opcional)
-                <input autoComplete="off" className={input} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                <input
+                  autoComplete="off"
+                  className={input}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </label>
             </div>
             <div className="grid content-start gap-3">
@@ -417,13 +422,13 @@ export function StorePage({ slug }: { slug?: string } = {}) {
         type="button"
         onClick={() => setCartOpen(true)}
         aria-label={`Abrir carrinho, ${count} itens`}
-        className="nv-fab fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-[90] inline-flex h-14 items-center gap-2 rounded-full bg-slate-950 px-5 text-sm font-extrabold text-white shadow-xl ring-4 ring-white/70 dark:ring-slate-900/70"
+        className="nv-fab fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-[90] inline-flex h-12 items-center gap-2 rounded-full bg-buy px-5 text-sm font-extrabold text-buy-foreground shadow-xl max-lg:bottom-[calc(5rem+env(safe-area-inset-bottom))]"
       >
         <ShoppingCart size={22} /> Carrinho
         {count > 0 && (
           <span
             key={count}
-            className="nv-heart-pop grid size-6 place-items-center rounded-full bg-emerald-400 text-xs text-slate-950"
+            className="nv-heart-pop grid size-6 place-items-center rounded-full bg-buy-foreground text-xs text-buy"
           >
             {count}
           </span>

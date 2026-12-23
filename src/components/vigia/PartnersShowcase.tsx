@@ -1,304 +1,208 @@
-import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, MapPin, Store } from "lucide-react";
-import { money } from "@/lib/marketplace";
+import { ArrowRight, BadgeCheck, Store } from "lucide-react";
+import { money, segmentLabel } from "@/lib/marketplace";
 import { useLiveStores } from "./LiveStores";
 import { StoreLed } from "./store/StoreLed";
+import { HomePartnerBand } from "./HomePartnerBand";
+import type { MenuArt } from "./MenuIcon";
+import { ArtRow, SecHead } from "./site/kit";
+import { productGrid } from "./site/StoreFrame";
 
-const FOREST = "#041f1d";
-const SAND = "#e7cfa6";
-
-const promises = [
+const promises: { icon: MenuArt; color: string; title: string; text: string }[] = [
   {
+    icon: "bairro",
+    color: "#d9485f",
     title: "Compre de quem é daqui",
-    text: "O dinheiro fica na cidade: com o comerciante que você encontra na rua e que emprega gente de Feijó.",
+    text: "O dinheiro fica com o comerciante que emprega gente de Feijó.",
   },
   {
+    icon: "celular",
+    color: "#2f7fd1",
     title: "Peça pelo celular",
-    text: "Escolha, monte o carrinho e acompanhe o pedido pelo app, sem fila e sem ligar para perguntar se tem.",
+    text: "Monte o carrinho e acompanhe o pedido pelo app, sem fila.",
   },
   {
+    icon: "entrega",
+    color: "#e07a2f",
     title: "Retire ou receba em casa",
-    text: "Cada loja informa se faz entrega, retirada ou os dois, e mostra na página se está aberta agora.",
+    text: "Cada loja informa se entrega, se tem retirada e se está aberta.",
   },
   {
-    title: "Cupons nas datas que importam",
-    text: "As lojas criam cupons e promoções para Dia das Mães, Natal, Black Friday e outras ocasiões.",
+    icon: "presente",
+    color: "#2f8f4e",
+    title: "Cupons nas datas especiais",
+    text: "Promoções no Dia das Mães, no Natal, na Black Friday e mais.",
   },
 ];
 
-const merchantBenefits = [
-  "Cadastro grátis, sem mensalidade no plano inicial",
-  "Vitrine própria com a sua logomarca e o selo de loja verificada",
-  "Painel de pedidos, estoque, clientes e caixa",
-  "Cupons e promoções para as datas comemorativas",
-];
-
-/** Página pública que apresenta as lojas parceiras da NextVita e convida a cidade a comprar local. */
+/** Página pública das lojas parceiras: por que comprar perto, as lojas, os produtos delas e o convite para vender. */
 export function PartnersShowcase() {
   const { vendors, products } = useLiveStores();
-
-  const cards = useMemo(
-    () =>
-      vendors.map((v) => ({
-        vendor: v,
-        items: products.filter((p) => p.vendor_id === v.id).slice(0, 3),
-      })),
-    [vendors, products],
-  );
-
+  const shelf = products.filter((p) => p.image_url).slice(0, 12);
   return (
-    <div className="grid gap-8 pb-10 max-md:px-3 max-md:pt-2">
-      {/* Abertura */}
-      <section
-        aria-labelledby="parceiros-titulo"
-        className="relative overflow-hidden rounded-3xl text-white"
-        style={{ background: "#141821" }}
-      >
-        <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:p-14">
-          <div className="flex flex-col justify-center">
-            <p
-              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 text-xs font-semibold"
-              style={{ color: SAND }}
-            >
-              <MapPin size={13} aria-hidden="true" /> Começamos em Feijó, no Acre
-            </p>
+    <div className="grid gap-4 max-md:px-3">
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section
+          aria-labelledby="parceiros-titulo"
+          className="relative isolate flex min-h-[13.5rem] items-center overflow-hidden rounded-2xl bg-[#0b3523] p-5 text-white sm:p-7"
+        >
+          <img
+            src="/images/sobre-acre.webp"
+            alt=""
+            className="absolute inset-0 -z-20 size-full object-cover"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0b3523] via-[#0b3523]/85 to-[#0b3523]/20"
+          />
+          <div>
             <h1
               id="parceiros-titulo"
-              className="mt-4 max-w-[16ch] font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl"
+              className="font-display text-[1.7rem] font-extrabold leading-[1.1] tracking-tight sm:text-4xl"
             >
               Quem é de Feijó compra de Feijó.
             </h1>
-            <p className="mt-5 max-w-[52ch] text-base leading-relaxed text-white/85 sm:text-lg">
-              A NextVita nasceu aqui. As lojas parceiras são do nosso chão: você escolhe pelo
-              celular, retira na loja ou recebe em casa, e quem vende é o vizinho que você conhece.
+            <p className="mt-2 max-w-[44ch] text-[15px] leading-snug text-white/90">
+              Escolha pelo celular, retire na loja ou receba em casa. Quem vende é o vizinho que
+              você conhece.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a
-                href="#lojas"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#3fe0c8] px-6 text-sm font-bold text-[#06201c] transition hover:brightness-110"
-              >
-                Ver as lojas parceiras <ArrowRight size={16} aria-hidden="true" />
-              </a>
-              <Link
-                to="/parceiros"
-                className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/40 px-6 text-sm font-semibold transition hover:bg-white/10"
-              >
-                Tenho uma loja em Feijó
-              </Link>
-            </div>
+            <a href="#lojas" className="nv-btn nv-btn-buy mt-4">
+              Ver as lojas <ArrowRight size={16} aria-hidden="true" />
+            </a>
           </div>
-
-          <div aria-hidden="true" className="relative hidden min-h-[22rem] lg:block">
-            <img
-              src="/loja/v2/conjunto-preto.webp"
-              alt=""
-              className="absolute right-0 top-0 h-60 w-48 rounded-2xl border border-white/20 object-cover shadow-2xl"
-            />
-            <img
-              src="/loja/v2/kit-whey-coqueteleira.webp"
-              alt=""
-              className="absolute bottom-0 left-2 h-56 w-56 rounded-2xl border border-white/20 object-cover shadow-2xl"
-            />
-            <img
-              src="/loja/v2/cha-camomila.webp"
-              alt=""
-              className="absolute bottom-10 right-6 h-36 w-36 rounded-2xl border border-white/20 object-cover shadow-2xl"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Comercial */}
-      <section aria-labelledby="porque-titulo" className="max-md:order-3">
-        <h2
-          id="porque-titulo"
-          className="max-w-[28ch] font-display text-2xl font-extrabold tracking-tight sm:text-4xl"
-        >
-          Comprar perto é cuidar da cidade e de você.
-        </h2>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        </section>
+        <ul className="grid content-between gap-3 rounded-2xl border border-border bg-tint p-3.5 sm:grid-cols-2 lg:grid-cols-1">
           {promises.map((p) => (
-            <li key={p.title} className="rounded-2xl border border-border bg-card p-5">
-              <h3 className="font-display text-base font-extrabold">{p.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.text}</p>
+            <li key={p.title}>
+              <ArtRow {...p} />
             </li>
           ))}
         </ul>
-      </section>
+      </div>
 
-      {/* Parceiros */}
-      <section id="lojas" aria-labelledby="lojas-titulo" className="scroll-mt-24 max-md:order-2">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2
-              id="lojas-titulo"
-              className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl"
-            >
-              Lojas parceiras
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {cards.length > 0
-                ? `${cards.length} ${cards.length === 1 ? "loja já está" : "lojas já estão"} na NextVita. Entre e confira a vitrine.`
-                : "Estamos abrindo as primeiras vitrines. Em breve elas aparecem aqui."}
-            </p>
-          </div>
-        </div>
-
-        {cards.length > 0 && (
-          <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {cards.map(({ vendor: v, items }) => (
-              <li key={v.id}>
+      <section id="lojas" aria-labelledby="lojas-titulo" className="scroll-mt-4">
+        <SecHead
+          id="lojas-titulo"
+          title="Lojas parceiras"
+          sub={
+            vendors.length
+              ? `${vendors.length} ${vendors.length === 1 ? "loja já vende" : "lojas já vendem"} aqui.`
+              : "As primeiras vitrines aparecem aqui em breve."
+          }
+        />
+        <ul className="grid gap-2.5 md:grid-cols-[repeat(auto-fit,minmax(24rem,1fr))]">
+          {vendors.map((v) => {
+            const items = products.filter((p) => p.vendor_id === v.id && p.image_url).slice(0, 4);
+            return (
+              <li key={v.id} className="min-w-0">
                 <Link
                   to="/loja"
                   search={{ loja: v.slug } as never}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-lg"
+                  className="nv-prod h-full gap-3 p-3"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-full"
-                    style={{ background: v.accent_hex ?? "#0e7a5f" }}
-                  />
-                  <span className="flex items-center gap-3 p-5 pb-3">
+                  <span className="flex items-center gap-3">
                     <span
                       className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl text-white"
-                      style={{ background: v.accent_hex ?? "#0e7a5f" }}
+                      style={{ background: v.accent_hex ?? "#0b6b41" }}
                     >
                       {v.logo_url ? (
-                        <img src={v.logo_url} alt="" className="size-full object-cover" />
+                        <img src={v.logo_url} alt="" className="size-full bg-white object-cover" />
                       ) : (
                         <Store size={20} aria-hidden="true" />
                       )}
                     </span>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-1.5 font-display text-base font-extrabold">
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <strong className="flex items-center gap-1.5 font-display text-base font-extrabold">
                         <span className="truncate">{v.name}</span>
                         {v.verified && (
                           <BadgeCheck
-                            size={15}
-                            className="shrink-0 text-sky-600"
+                            size={16}
+                            className="shrink-0 text-primary"
                             aria-label="Loja verificada"
                           />
                         )}
+                      </strong>
+                      <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                        {segmentLabel(v.segment)}, {v.city || "Feijó, AC"}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[13px]">
                         <StoreLed open={!!v.is_open} />
                         {v.is_open ? "Aberta agora" : "Fechada agora"}
-                        {v.opening_hours && <span>· {v.opening_hours}</span>}
+                        {v.opening_hours && (
+                          <span className="truncate text-muted-foreground">{v.opening_hours}</span>
+                        )}
                       </span>
                     </span>
+                    <span className="nv-btn nv-btn-line max-sm:hidden">
+                      Entrar <ArrowRight size={15} aria-hidden="true" />
+                    </span>
                   </span>
-
                   {items.length > 0 && (
-                    <span className="grid grid-cols-3 gap-2 px-5 pb-3">
+                    <span className="grid flex-1 auto-cols-fr grid-flow-col gap-2">
                       {items.map((p) => (
-                        <span key={p.id} className="block">
-                          <span className="block aspect-square overflow-hidden rounded-lg bg-muted">
-                            {p.image_url && (
-                              <img
-                                src={p.image_url}
-                                alt=""
-                                loading="lazy"
-                                className="size-full object-cover transition duration-500 group-hover:scale-105"
-                              />
-                            )}
+                        <span key={p.id} className="min-w-0">
+                          <span className="nv-prod-pic h-24 rounded-lg sm:h-28">
+                            <img
+                              src={p.image_url ?? ""}
+                              alt=""
+                              loading="lazy"
+                              className="size-full object-cover"
+                            />
                           </span>
-                          <span className="mt-1 block text-xs font-bold tabular-nums">
+                          <strong className="mt-1 block truncate text-[13px] font-extrabold tabular-nums">
                             {money(p.price_cents)}
-                          </span>
+                          </strong>
                         </span>
                       ))}
                     </span>
                   )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-                  <span className="mt-auto flex items-center justify-between border-t border-border px-5 py-3 text-sm font-semibold">
-                    <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <MapPin size={13} aria-hidden="true" /> {v.city || "Feijó, AC"}
+      {shelf.length > 0 && (
+        <section aria-labelledby="produtos-titulo">
+          <SecHead
+            id="produtos-titulo"
+            title="Produtos das lojas"
+            sub="Toque para abrir na vitrine de quem vende."
+          />
+          <ul className={productGrid(shelf.length)}>
+            {shelf.map((p) => (
+              <li key={p.id} className="min-w-0">
+                <Link
+                  to="/loja"
+                  search={{ loja: p.vendor.slug } as never}
+                  className="nv-prod h-full"
+                >
+                  <span className="nv-prod-pic">
+                    <img
+                      src={p.image_url ?? ""}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  </span>
+                  <span className="flex flex-1 flex-col p-2.5">
+                    <span className="truncate text-xs text-muted-foreground">{p.vendor.name}</span>
+                    <span className="line-clamp-2 text-sm font-semibold leading-tight">
+                      {p.name}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-foreground">
-                      Entrar na loja
-                      <ArrowRight
-                        size={15}
-                        aria-hidden="true"
-                        className="transition group-hover:translate-x-0.5"
-                      />
-                    </span>
+                    <strong className="mt-auto pt-1.5 text-base font-extrabold tabular-nums">
+                      {money(p.price_cents)}
+                    </strong>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Propaganda para lojistas */}
-      <section
-        aria-labelledby="venda-titulo"
-        className="grid gap-6 rounded-3xl border border-border bg-card p-6 max-md:order-4 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-      >
-        <div>
-          <h2
-            id="venda-titulo"
-            className="max-w-[20ch] font-display text-2xl font-extrabold tracking-tight sm:text-4xl"
-          >
-            Sua loja na frente de Feijó inteira.
-          </h2>
-          <p className="mt-3 max-w-[48ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Comércio, farmácia, academia, moda ou autônomo: abra sua vitrine na NextVita e venda
-            para quem já usa o app todos os dias para cuidar da saúde.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to="/parceiros"
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-primary-foreground transition hover:brightness-110"
-            >
-              Quero ser parceiro <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-            <Link
-              to="/lojista"
-              className="inline-flex h-12 items-center rounded-xl border border-border px-6 text-sm font-semibold transition hover:bg-muted"
-            >
-              Já tenho cadastro
-            </Link>
-          </div>
-        </div>
-        <ul className="grid content-center gap-3">
-          {merchantBenefits.map((b) => (
-            <li key={b} className="flex items-start gap-3 text-sm sm:text-base">
-              <BadgeCheck size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-              {b}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Fechamento */}
-      <section
-        className="rounded-3xl p-8 text-center text-white max-md:order-5 sm:p-12"
-        style={{ background: FOREST }}
-      >
-        <p className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
-          Feijó primeiro. Depois, o Acre.
-        </p>
-        <p className="mx-auto mt-3 max-w-[56ch] text-sm leading-relaxed text-white/80 sm:text-base">
-          Estamos começando pela nossa cidade e vamos crescendo junto com quem acredita no comércio
-          local. Se você é de Feijó, venha fazer parte.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <a
-            href="#lojas"
-            className="inline-flex h-12 items-center rounded-xl bg-white px-6 text-sm font-bold text-slate-950 hover:bg-emerald-50"
-          >
-            Conhecer as lojas
-          </a>
-          <Link
-            to="/parceiros"
-            className="inline-flex h-12 items-center rounded-xl border border-white/40 px-6 text-sm font-semibold hover:bg-white/10"
-          >
-            Quero vender na NextVita
-          </Link>
-        </div>
-      </section>
+      <HomePartnerBand />
     </div>
   );
 }

@@ -1,37 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BadgeCheck,
-  ChevronLeft,
-  ChevronRight,
-  Minus,
-  Plus,
-  ShoppingCart,
-  Zap,
-} from "lucide-react";
-import { HomeFold } from "./HomeFold";
-import { StoreLed } from "./store/StoreLed";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Minus, Plus, ShoppingCart, Zap } from "lucide-react";
 import {
   cart,
   categories,
+  categoryLabel,
   money,
   PIX_DISCOUNT,
   products,
   useCart,
-  vendors,
   type Product,
-  type StoreCategory,
 } from "@/lib/store";
-import { segmentLabel } from "@/lib/marketplace";
-import { useLiveStores } from "./LiveStores";
 import { openProduct } from "./StoreViews";
 import { CartDrawer, Checkout } from "./StorePage";
 import { CampaignTeaser, useTicker } from "./store/StorePromos";
 import { countdownParts, currentCampaign } from "@/lib/store-promos";
 import { PilotNotice } from "./store/PilotNotice";
+import { departments, SecHead } from "./site/kit";
+import { MenuIcon } from "./MenuIcon";
+import { onShopFilter, type ShopFilter } from "./site/shop-filter";
 
-type Filter = StoreCategory | "todos" | "promocoes";
+/** Espaços da vitrine: duas fileiras de seis no computador. */
+const SLOTS = 12;
 
 const pixPrice = (cents: number) => Math.round(cents * (1 - PIX_DISCOUNT));
 const offOf = (price: number, old?: number | null) =>
@@ -51,43 +40,75 @@ const bestSellers = [
   "vitamina-d",
 ];
 
-function ProductTile({ p, qty, onAdd }: { p: Product; qty: number; onAdd: (p: Product) => void }) {
+/** Produto na vitrine. O formato largo mostra também a descrição e ocupa dois espaços. */
+function ProductTile({
+  p,
+  qty,
+  wide,
+  onAdd,
+}: {
+  p: Product;
+  qty: number;
+  wide: boolean;
+  onAdd: (p: Product) => void;
+}) {
   const off = offOf(p.priceCents, p.oldPriceCents);
   const step =
-    "grid size-10 place-items-center rounded-xl transition-colors hover:bg-primary/15 disabled:opacity-40";
+    "grid size-9 place-items-center rounded-[var(--radius)] transition-colors hover:bg-primary/15 disabled:opacity-40";
   return (
-    <article className="group flex w-[10rem] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/50 sm:w-[12.5rem]">
+    <article data-wide={wide || undefined} className="nv-prod">
       <button
         type="button"
         onClick={() => openProduct(p.id)}
         aria-label={`Ver detalhes de ${p.name}`}
-        data-depth
-        className="block overflow-hidden rounded-none bg-[#eceef0]"
+        className={`nv-prod-pic h-32 w-full shrink-0 ${wide ? "sm:h-auto sm:min-h-[13rem] sm:w-[46%]" : ""}`}
       >
         <img
-          data-depth-layer
           src={p.img}
           alt={p.name}
-          width={360}
-          height={360}
+          width={320}
+          height={320}
           loading="lazy"
           decoding="async"
-          className="aspect-square w-full object-cover"
+          className="size-full object-cover"
         />
       </button>
-      <div className="flex flex-1 flex-col p-3">
-        <h3 className="line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-tight">
+      <div className="flex min-w-0 flex-1 flex-col p-2.5">
+        <p className="truncate text-xs text-muted-foreground">{categoryLabel[p.category]}</p>
+        <h3
+          className={`mt-0.5 line-clamp-2 min-h-[2.5em] font-semibold leading-tight ${wide ? "text-[13px] sm:text-base" : "text-[13px]"}`}
+        >
           {p.name}
         </h3>
-        <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
-          <strong className="text-base font-extrabold">{money(p.priceCents)}</strong>
-          {off > 0 && <span className="text-xs font-bold text-primary">-{off}%</span>}
-        </p>
-        <p className="mb-2.5 text-xs text-muted-foreground tabular-nums">
-          {money(pixPrice(p.priceCents))} no Pix
-        </p>
-        {qty > 0 ? (
-          <div className="mt-auto flex h-10 items-center justify-between rounded-xl bg-primary/10 text-foreground ring-1 ring-primary/40">
+        {wide && (
+          <p className="mt-1 line-clamp-3 text-[13px] leading-snug text-muted-foreground max-sm:hidden">
+            {p.text}
+          </p>
+        )}
+        <div className="mt-auto flex items-end justify-between gap-1 pt-1.5">
+          <p className="min-w-0 leading-tight tabular-nums">
+            <span className="flex flex-wrap items-baseline gap-x-1 whitespace-nowrap">
+              <strong className="text-[15px] font-extrabold">{money(p.priceCents)}</strong>
+              {off > 0 && <span className="text-xs font-extrabold text-deal">-{off}%</span>}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {money(pixPrice(p.priceCents))} no Pix
+            </span>
+          </p>
+          {qty === 0 && (
+            <button
+              type="button"
+              onClick={() => onAdd(p)}
+              aria-label={`Adicionar ${p.name} ao carrinho`}
+              title="Adicionar ao carrinho"
+              className="nv-btn nv-btn-buy !size-9 shrink-0 !p-0"
+            >
+              <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {qty > 0 && (
+          <div className="mt-1.5 flex h-9 items-center justify-between rounded-[var(--radius)] bg-tint">
             <button
               type="button"
               onClick={() => cart.setQty(p.id, qty - 1)}
@@ -111,216 +132,9 @@ function ProductTile({ p, qty, onAdd }: { p: Product; qty: number; onAdd: (p: Pr
               <Plus size={15} aria-hidden="true" />
             </button>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onAdd(p)}
-            className="mt-auto inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-input text-[13px] font-bold transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-          >
-            <ShoppingCart size={15} aria-hidden="true" /> Adicionar
-          </button>
         )}
       </div>
     </article>
-  );
-}
-
-function Rail({
-  label,
-  children,
-  railKey,
-}: {
-  label: string;
-  children: ReactNode;
-  railKey?: string;
-}) {
-  const rail = useRef<HTMLDivElement>(null);
-  const go = (dir: number) => {
-    const el = rail.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: reduce ? "auto" : "smooth" });
-  };
-  return (
-    <div className="relative">
-      <div
-        ref={rail}
-        key={railKey}
-        role="region"
-        aria-label={label}
-        tabIndex={0}
-        className="nv-fade-in flex snap-x snap-mandatory gap-2.5 overflow-x-auto [scrollbar-width:none] sm:gap-3 [&::-webkit-scrollbar]:hidden"
-      >
-        {children}
-      </div>
-      <button
-        type="button"
-        onClick={() => go(-1)}
-        aria-label="Ver produtos anteriores"
-        className="absolute left-2 top-[4.75rem] hidden size-10 place-items-center rounded-xl border border-border bg-card/95 text-foreground shadow-card transition-colors hover:border-primary/60 lg:grid"
-      >
-        <ChevronLeft size={18} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={() => go(1)}
-        aria-label="Ver mais produtos"
-        className="absolute right-2 top-[4.75rem] hidden size-10 place-items-center rounded-xl border border-border bg-card/95 text-foreground shadow-card transition-colors hover:border-primary/60 lg:grid"
-      >
-        <ChevronRight size={18} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-const STOP = new Set(["de", "da", "do", "das", "dos", "e", "&"]);
-const initialsOf = (name: string) => {
-  const w = name
-    .replace(/[^\p{L}\p{N}\s&]/gu, "")
-    .split(/\s+/)
-    .filter((x) => x && !STOP.has(x.toLowerCase()));
-  const two = w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2);
-  return two.toUpperCase();
-};
-
-type StoreCard = {
-  key: string;
-  name: string;
-  slug: string;
-  logo?: string | null;
-  meta: string;
-  open?: boolean;
-  verified?: boolean;
-  count: number;
-  thumbs: string[];
-};
-
-/** Lojas parceiras: logomarca, situação e prévia dos produtos em cartões que deslizam. */
-function PartnerStores() {
-  const { vendors: live, products: liveProducts } = useLiveStores();
-  const hasLive = live.length > 0;
-  const stores: StoreCard[] = hasLive
-    ? live.map((v) => {
-        const mine = liveProducts.filter((p) => p.vendor.id === v.id);
-        return {
-          key: v.id,
-          name: v.name,
-          slug: v.slug,
-          logo: v.logo_url,
-          meta: `${segmentLabel(v.segment)}, ${v.city.replace(", AC", "")}`,
-          open: !!v.is_open,
-          verified: !!v.verified,
-          count: mine.length,
-          thumbs: mine
-            .map((p) => p.image_url)
-            .filter((x): x is string => !!x)
-            .slice(0, 3),
-        };
-      })
-    : vendors.slice(0, 8).map((v) => ({
-        key: v.id,
-        name: v.name,
-        slug: v.id,
-        meta: `${v.sector}, ${v.city.replace(", AC", "")}`,
-        count: 0,
-        thumbs: products
-          .filter((p) => p.vendorId === v.id)
-          .slice(0, 3)
-          .map((p) => p.img),
-      }));
-  return (
-    <HomeFold
-      id="lojas"
-      title="Lojas parceiras"
-      sub={
-        hasLive
-          ? "Abra a vitrine e compre direto da loja."
-          : "Exemplos de como as lojas aparecem na plataforma."
-      }
-      action={
-        <Link
-          to="/nossos-parceiros"
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-[13px] font-semibold transition-colors hover:border-primary/60 max-sm:hidden"
-        >
-          Ver todas <ArrowRight size={14} aria-hidden="true" />
-        </Link>
-      }
-    >
-      <ul className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto [scrollbar-width:none] sm:gap-3 [&::-webkit-scrollbar]:hidden">
-        {stores.map((s) => (
-          <li key={s.key} className="w-[15.5rem] shrink-0 snap-start sm:w-[17rem]">
-            <Link
-              to="/loja"
-              search={{ loja: s.slug } as never}
-              aria-label={`Visitar a loja ${s.name}`}
-              className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-primary/50"
-            >
-              <span className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted text-sm font-bold">
-                  {s.logo ? (
-                    <img
-                      src={s.logo}
-                      alt=""
-                      loading="lazy"
-                      onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-                      className="size-full bg-white object-contain p-0.5"
-                    />
-                  ) : (
-                    initialsOf(s.name)
-                  )}
-                </span>
-                <span className="min-w-0 flex-1 leading-tight">
-                  <strong className="flex items-center gap-1 text-[15px] font-bold">
-                    <span className="truncate">{s.name}</span>
-                    {s.verified && (
-                      <BadgeCheck
-                        size={15}
-                        className="shrink-0 text-primary"
-                        aria-label="Loja verificada"
-                      />
-                    )}
-                  </strong>
-                  <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-                    {s.meta}
-                  </span>
-                </span>
-              </span>
-              {s.thumbs.length > 0 && (
-                <span className="grid grid-cols-3 gap-1.5">
-                  {s.thumbs.map((t, k) => (
-                    <img
-                      key={k}
-                      src={t}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-square w-full rounded-xl bg-[#e9ebee] object-cover"
-                    />
-                  ))}
-                </span>
-              )}
-              <span className="mt-auto flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                {s.open !== undefined && (
-                  <>
-                    <StoreLed open={s.open} />
-                    {s.open ? "Aberta" : "Fechada"}
-                  </>
-                )}
-                {s.count > 0 && (
-                  <span className={s.open !== undefined ? "border-l border-border pl-1.5" : ""}>
-                    {s.count} {s.count === 1 ? "produto" : "produtos"}
-                  </span>
-                )}
-                <ArrowRight
-                  size={16}
-                  aria-hidden="true"
-                  className="ml-auto shrink-0 text-primary transition-transform group-hover:translate-x-0.5"
-                />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </HomeFold>
   );
 }
 
@@ -333,9 +147,9 @@ function CampaignNote({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="inline-flex min-w-0 items-center gap-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+      className="nv-tiny inline-flex min-w-0 items-center gap-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:text-foreground"
     >
-      <Zap size={14} aria-hidden="true" className="shrink-0 text-primary" />
+      <Zap size={14} aria-hidden="true" className="shrink-0 text-deal" />
       <span className="truncate">
         <strong className="font-semibold text-foreground">{campaign.name}</strong>,{" "}
         {campaign.untilLabel.toLowerCase()}{" "}
@@ -348,12 +162,18 @@ function CampaignNote({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/** Vitrine completa da home: produtos com filtro, ferramentas e lojas parceiras. */
-export function HomeMarketplace({ middle }: { middle?: ReactNode }) {
-  const [filter, setFilter] = useState<Filter>("todos");
+/** Vitrine da home: doze espaços sempre preenchidos, com filtro por departamento e páginas. */
+export function HomeMarketplace() {
+  const [filter, setFilterState] = useState<ShopFilter>("todos");
+  const [page, setPage] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
+  const setFilter = (f: ShopFilter) => {
+    setFilterState(f);
+    setPage(0);
+  };
+  useEffect(() => onShopFilter(setFilter), []);
   // O link antigo das ofertas relâmpago (#relampago) abre a loja já nas promoções.
   useEffect(() => {
     const on = () => window.location.hash === "#relampago" && setFilter("promocoes");
@@ -363,92 +183,144 @@ export function HomeMarketplace({ middle }: { middle?: ReactNode }) {
   }, []);
   const { lines, count } = useCart();
   const qtyOf = (id: string) => lines.find((l) => l.id === id)?.qty ?? 0;
-  const shown = useMemo(() => {
-    if (filter === "promocoes")
-      return products
-        .filter((p) => p.oldPriceCents)
-        .sort(
-          (a, b) => offOf(b.priceCents, b.oldPriceCents) - offOf(a.priceCents, a.oldPriceCents),
-        );
-    if (filter !== "todos") return products.filter((p) => p.category === filter);
+
+  const { shown, wideCount, pages, matches } = useMemo(() => {
     const top = bestSellers.flatMap((id) => products.filter((p) => p.id === id));
-    return [...top, ...products.filter((p) => !bestSellers.includes(p.id))];
-  }, [filter]);
-  const filters: { key: Filter; label: string }[] = [
+    const all = [...top, ...products.filter((p) => !bestSellers.includes(p.id))];
+    if (filter === "todos") {
+      const n = Math.max(1, Math.ceil(all.length / SLOTS));
+      // A última página recua o necessário para não sobrar espaço vazio.
+      const start = Math.max(0, Math.min(page * SLOTS, all.length - SLOTS));
+      return {
+        shown: all.slice(start, start + SLOTS),
+        wideCount: 0,
+        pages: n,
+        matches: all.length,
+      };
+    }
+    const mine =
+      filter === "promocoes"
+        ? all
+            .filter((p) => p.oldPriceCents)
+            .sort(
+              (a, b) => offOf(b.priceCents, b.oldPriceCents) - offOf(a.priceCents, a.oldPriceCents),
+            )
+        : all.filter((p) => p.category === filter);
+    // Poucos itens ficam em formato largo; o resto da vitrine traz outras ofertas.
+    const wide = mine.length <= 6 ? mine.length : 0;
+    const used = mine.length + wide;
+    const rest = all.filter((p) => !mine.includes(p)).slice(0, Math.max(0, SLOTS - used));
+    return { shown: [...mine, ...rest], wideCount: wide, pages: 1, matches: mine.length };
+  }, [filter, page]);
+
+  const filters: { key: ShopFilter; label: string }[] = [
     { key: "todos", label: "Destaques" },
     { key: "promocoes", label: "Promoções" },
     ...categories.filter((c) => c.key !== "todos" && products.some((p) => p.category === c.key)),
   ];
+  const label = filters.find((f) => f.key === filter)?.label ?? "Destaques";
   const add = (p: Product) => {
     cart.add(p.id);
     setAnnouncement(`${p.name} adicionado ao carrinho.`);
   };
+  const arrow = "nv-btn nv-btn-line nv-tiny !size-9 !p-0";
 
   return (
-    <>
+    <section id="ofertas" aria-labelledby="ofertas-title" className="min-w-0 scroll-mt-3">
+      <span id="relampago" aria-hidden="true" />
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
 
-      <HomeFold
-        id="ofertas"
-        anchors={["ofertas", "relampago"]}
-        openOnMobile
+      <SecHead
+        id="ofertas-title"
         title="Ofertas da loja"
         sub="5% de desconto no Pix, até 3x no cartão, entrega ou retirada."
-        action={
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            aria-label={
-              count > 0
-                ? `Abrir o carrinho: ${count} ${count === 1 ? "item" : "itens"}`
-                : "Abrir o carrinho"
-            }
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-semibold transition-colors hover:border-primary/60 max-sm:hidden"
-          >
-            <ShoppingCart size={16} aria-hidden="true" /> Carrinho
-            {count > 0 && (
-              <span key={count} className="nv-bump font-bold text-primary tabular-nums">
-                {count}
-              </span>
-            )}
-          </button>
-        }
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div
-            role="group"
-            aria-label="Filtrar produtos por categoria"
-            className="flex min-w-0 gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {filters.map((c) => (
+        <CampaignNote onOpen={() => setFilter("promocoes")} />
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          aria-label={
+            count > 0
+              ? `Abrir o carrinho: ${count} ${count === 1 ? "item" : "itens"}`
+              : "Abrir o carrinho"
+          }
+          className="nv-btn nv-btn-line !h-9 !px-3 max-sm:!hidden"
+        >
+          <ShoppingCart size={16} aria-hidden="true" /> Carrinho
+          {count > 0 && (
+            <span key={count} className="nv-bump font-extrabold text-deal tabular-nums">
+              {count}
+            </span>
+          )}
+        </button>
+      </SecHead>
+
+      <div className="mb-2.5 flex items-center gap-2">
+        <div
+          role="group"
+          aria-label="Filtrar produtos por departamento"
+          className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {filters.map((c) => {
+            const on = filter === c.key;
+            return (
               <button
                 key={c.key}
                 type="button"
-                aria-pressed={filter === c.key}
+                aria-pressed={on}
                 onClick={() => setFilter(c.key)}
-                className={`h-9 shrink-0 rounded-xl px-3.5 text-[13px] font-semibold transition-colors ${filter === c.key ? "bg-primary/15 text-foreground ring-1 ring-primary/40" : "text-muted-foreground hover:text-foreground"}`}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-[13px] font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
               >
-                {c.label}
+                <MenuIcon name={departments[c.key].icon} size={20} /> {c.label}
               </button>
-            ))}
+            );
+          })}
+        </div>
+        {pages > 1 && (
+          <div className="flex shrink-0 gap-1.5 max-sm:hidden">
+            <button
+              type="button"
+              className={arrow}
+              disabled={page === 0}
+              onClick={() => setPage((n) => n - 1)}
+              aria-label="Ver produtos anteriores"
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={arrow}
+              disabled={page >= pages - 1}
+              onClick={() => setPage((n) => n + 1)}
+              aria-label="Ver mais produtos"
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
           </div>
-          <CampaignNote onOpen={() => setFilter("promocoes")} />
-        </div>
-        <Rail label="Produtos da loja" railKey={filter}>
-          {shown.map((p) => (
-            <ProductTile key={p.id} p={p} qty={qtyOf(p.id)} onAdd={add} />
-          ))}
-        </Rail>
-        <div className="mt-3">
-          <PilotNotice />
-        </div>
-      </HomeFold>
+        )}
+      </div>
 
-      {middle}
-
-      <PartnerStores />
+      <div
+        key={`${filter}-${page}`}
+        role="region"
+        tabIndex={0}
+        aria-label={`Produtos: ${label}`}
+        className="nv-shelf nv-fade-in [&::-webkit-scrollbar]:hidden"
+      >
+        {shown.map((p, i) => (
+          <ProductTile key={p.id} p={p} qty={qtyOf(p.id)} wide={i < wideCount} onAdd={add} />
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px] text-muted-foreground">
+          {filter === "todos"
+            ? `${matches} produtos na vitrine`
+            : `${matches} em ${label}${shown.length > matches ? ", seguidos de outras ofertas" : ""}`}
+        </p>
+        <PilotNotice className="!bg-card !py-1 !text-foreground !shadow-none !ring-0" />
+      </div>
 
       <CampaignTeaser />
 
@@ -457,7 +329,7 @@ export function HomeMarketplace({ middle }: { middle?: ReactNode }) {
           type="button"
           onClick={() => setCartOpen(true)}
           aria-label={`Abrir carrinho, ${count} ${count === 1 ? "item" : "itens"}`}
-          className="nv-fab fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-[90] inline-flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xl sm:hidden"
+          className="nv-fab fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-[90] inline-flex size-12 items-center justify-center rounded-xl bg-buy text-buy-foreground shadow-xl sm:hidden"
         >
           <ShoppingCart size={20} />
           <span
@@ -477,6 +349,6 @@ export function HomeMarketplace({ middle }: { middle?: ReactNode }) {
         }}
       />
       {checkout && <Checkout onClose={() => setCheckout(false)} />}
-    </>
+    </section>
   );
 }

@@ -80,12 +80,12 @@ export function SiteIntro() {
       aria-modal="true"
       aria-label="NextVita"
       onClick={skip}
-      className={`nv-sp fixed inset-0 z-[13000] grid place-items-center overflow-hidden bg-[#060b17] text-white ${phase === "out" ? "nv-sp-out" : ""}`}
+      className={`nv-sp fixed inset-0 z-[13000] grid place-items-center overflow-hidden bg-[#0a2c1d] text-white ${phase === "out" ? "nv-sp-out" : ""}`}
     >
       <style>{CSS}</style>
       <div
         aria-hidden
-        className="nv-sp-halo absolute left-1/2 top-[42%] size-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(63,224,200,.28),rgba(99,102,241,.14)_45%,transparent_70%)] blur-2xl"
+        className="nv-sp-halo absolute left-1/2 top-[42%] size-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(95,216,150,.28),rgba(255,180,40,.1)_45%,transparent_70%)] blur-2xl"
       />
       <div
         aria-hidden
@@ -116,17 +116,17 @@ export function SiteIntro() {
             />
             <defs>
               <linearGradient id="nv-sp-g" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0" stopColor="#3fe0c8" />
-                <stop offset="1" stopColor="#6366f1" />
+                <stop offset="0" stopColor="#5fd896" />
+                <stop offset="1" stopColor="#ffb428" />
               </linearGradient>
             </defs>
           </svg>
-          <span className="grid place-items-center rounded-[24px] bg-[#0a1226]/90 p-3 shadow-[0_0_60px_-10px_rgba(63,224,200,.6)] ring-1 ring-white/10">
+          <span className="grid place-items-center rounded-[24px] bg-[#0b3523]/90 p-3 shadow-[0_0_60px_-10px_rgba(95,216,150,.6)] ring-1 ring-white/10">
             <LogoMark size={58} />
           </span>
         </div>
         <h1 className="nv-sp-name mt-6 font-display text-[2.3rem] font-extrabold leading-none tracking-tight">
-          Next<span className="text-[#3fe0c8]">Vita</span>
+          Next<span className="text-[#5fd896]">Vita</span>
         </h1>
         <p className="nv-sp-tag mt-2.5 max-w-[24ch] text-balance text-[13px] text-white/60">
           Sua rotina de saúde, em um só lugar
@@ -138,9 +138,9 @@ export function SiteIntro() {
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)" }}
       >
         <div className="h-[3px] w-full max-w-[14rem] overflow-hidden rounded-full bg-white/10">
-          <div className="nv-sp-bar h-full rounded-full bg-gradient-to-r from-[#3fe0c8] to-[#6366f1]" />
+          <div className="nv-sp-bar h-full rounded-full bg-gradient-to-r from-[#5fd896] to-[#ffb428]" />
         </div>
-        <p className="text-[11px] text-white/40">Toque para entrar</p>
+        <p className="text-[11px] text-white/70">Toque para entrar</p>
       </div>
     </div>
   );

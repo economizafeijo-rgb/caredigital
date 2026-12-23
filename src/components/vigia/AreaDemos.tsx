@@ -16,15 +16,15 @@ function Frame({
   footer?: ReactNode;
 }) {
   return (
-    <div className="nv-banner-img w-[19rem] max-w-full rounded-2xl bg-white p-4 text-slate-900 shadow-2xl ring-1 ring-black/5 sm:w-80">
+    <div className="w-[21rem] max-w-full rounded-2xl bg-card p-4 text-foreground shadow-2xl ring-1 ring-black/5">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-bold">{title}</p>
-        <span className="rounded-full bg-[color-mix(in_srgb,var(--area)_14%,white)] px-2 py-0.5 text-[10px] font-bold text-[var(--area)]">
+        <span className="rounded-full bg-[color-mix(in_srgb,var(--area)_18%,var(--card))] px-2 py-0.5 text-[11px] font-bold text-foreground">
           Experimente
         </span>
       </div>
       <div className="mt-3">{children}</div>
-      <p className="mt-3 flex items-center justify-between text-[10px] text-slate-400">
+      <p className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
         <span>{footer}</span>
         <span>simulação</span>
       </p>
@@ -57,19 +57,21 @@ function MedicationDemo() {
               type="button"
               onClick={() => setDone((v) => v.map((x, k) => (k === i ? !x : x)))}
               aria-pressed={done[i]}
-              className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm transition-colors ${done[i] ? "border-emerald-200 bg-emerald-50" : "border-slate-200 hover:border-[var(--area)]"}`}
+              className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm transition-colors ${done[i] ? "border-emerald-500/40 bg-emerald-500/10" : "border-border hover:border-[var(--area)]"}`}
             >
               <span
-                className={`grid size-6 place-items-center rounded-full transition-all ${done[i] ? "nv-check bg-emerald-700 text-white" : "border-2 border-slate-300"}`}
+                className={`grid size-6 place-items-center rounded-full transition-all ${done[i] ? "nv-check bg-emerald-700 text-white" : "border-2 border-input"}`}
               >
                 {done[i] && <Check size={14} />}
               </span>
-              <span className={done[i] ? "text-slate-500 line-through" : "font-semibold"}>{d}</span>
+              <span className={done[i] ? "text-muted-foreground line-through" : "font-semibold"}>
+                {d}
+              </span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-950 px-3 py-2 text-white">
+      <div className="mt-3 flex items-center justify-between rounded-xl bg-[#0b3523] px-3 py-2 text-white">
         <span className="flex items-center gap-1.5 text-xs">
           <Pill size={14} className="text-[var(--area)]" />{" "}
           {next === -1 ? "Tudo tomado hoje" : `Próxima: ${doses[next].split(" · ")[1]}`}
@@ -99,7 +101,7 @@ function HydrationDemo() {
           <path
             d="M8 6 H52 L46 78 H14 Z"
             fill="none"
-            stroke="#cbd5e1"
+            stroke="var(--input)"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
@@ -124,8 +126,8 @@ function HydrationDemo() {
           <p className="text-3xl font-extrabold tabular-nums">
             {(ml / 1000).toFixed(2).replace(".", ",")} L
           </p>
-          <p className="text-xs text-slate-500">{Math.round(pct * 100)}% da meta</p>
-          <p className="mt-2 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-semibold text-sky-800">
+          <p className="text-xs text-muted-foreground">{Math.round(pct * 100)}% da meta</p>
+          <p className="mt-2 rounded-lg bg-sky-500/12 px-2 py-1 text-[11px] font-semibold text-foreground">
             {pct >= 1
               ? "Meta do dia alcançada"
               : `Próximo copo às ${String(Math.min(nextHour, 21)).padStart(2, "0")}:30`}
@@ -144,7 +146,7 @@ function HydrationDemo() {
           type="button"
           onClick={() => setMl(1250)}
           aria-label="Recomeçar"
-          className={`${btn} border border-slate-200`}
+          className={`${btn} border border-border`}
         >
           <RotateCcw size={14} />
         </button>
@@ -195,7 +197,7 @@ function DietDemo() {
               onClick={() =>
                 setPicked((v) => (on ? v.filter((x) => x !== f.name) : [...v, f.name]))
               }
-              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${on ? "border-transparent bg-[var(--area)] text-white" : "border-slate-200 hover:border-[var(--area)]"}`}
+              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${on ? "border-transparent bg-[var(--area)] text-white" : "border-border hover:border-[var(--area)]"}`}
             >
               {f.name}
             </button>
@@ -204,7 +206,7 @@ function DietDemo() {
       </div>
       <div className="mt-3 flex items-center gap-4">
         <svg viewBox="0 0 42 42" className="size-24 -rotate-90" aria-hidden="true">
-          <circle cx="21" cy="21" r="15.9" fill="none" stroke="#f1f5f9" strokeWidth="6" />
+          <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--muted)" strokeWidth="6" />
           {seg.map((s, i) => {
             const el = (
               <circle
@@ -227,7 +229,7 @@ function DietDemo() {
         </svg>
         <div className="text-xs">
           <p className="text-2xl font-extrabold tabular-nums">
-            {kcal} <span className="text-sm font-semibold text-slate-500">kcal</span>
+            {kcal} <span className="text-sm font-semibold text-muted-foreground">kcal</span>
           </p>
           <p>
             <span className="mr-1 inline-block size-2 rounded-full bg-[#059669]" />
@@ -263,7 +265,7 @@ function SupplementsDemo() {
   const next = items.findIndex((_, i) => !taken.includes(i));
   return (
     <Frame title="Suplementos de hoje" footer={`${taken.length} de 3 tomados`}>
-      <div className="rounded-xl bg-slate-950 p-3 text-center text-white">
+      <div className="rounded-xl bg-[#0b3523] p-3 text-center text-white">
         <p className="text-[11px] text-white/60">
           {next === -1 ? "Rotina completa" : `Próxima dose: ${items[next].n}`}
         </p>
@@ -279,10 +281,11 @@ function SupplementsDemo() {
           return (
             <li
               key={it.n}
-              className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+              className="flex items-center justify-between rounded-lg border border-border px-3 py-1.5 text-sm"
             >
               <span>
-                <strong>{it.n}</strong> <span className="text-xs text-slate-500">{it.d}</span>
+                <strong>{it.n}</strong>{" "}
+                <span className="text-xs text-muted-foreground">{it.d}</span>
               </span>
               <button
                 type="button"
@@ -327,7 +330,7 @@ function WeightDemo() {
           <span className="block font-bold text-emerald-600">
             {(w - log[0]).toFixed(1).replace(".", ",")} kg
           </span>
-          <span className="text-slate-500">IMC {imc.toFixed(1).replace(".", ",")}</span>
+          <span className="text-muted-foreground">IMC {imc.toFixed(1).replace(".", ",")}</span>
         </p>
       </div>
       <svg viewBox="0 0 280 100" className="mt-1 h-24 w-full" aria-hidden="true">
@@ -346,7 +349,7 @@ function WeightDemo() {
             cx={(i / (series.length - 1)) * 260 + 10}
             cy={90 - ((v - min) / (max - min)) * 80}
             r={i === series.length - 1 ? 5 : 3}
-            fill={i === series.length - 1 ? "var(--area)" : "#cbd5e1"}
+            fill={i === series.length - 1 ? "var(--area)" : "var(--input)"}
           />
         ))}
       </svg>
@@ -355,11 +358,12 @@ function WeightDemo() {
           type="button"
           onClick={() => setW((v) => +(v - 0.1).toFixed(1))}
           aria-label="Diminuir peso"
-          className={`${btn} border border-slate-200 px-2`}
+          className={`${btn} border border-border px-2`}
         >
           <Minus size={14} />
         </button>
-        <input autoComplete="off"
+        <input
+          autoComplete="off"
           type="range"
           min={70}
           max={95}
@@ -374,7 +378,7 @@ function WeightDemo() {
           type="button"
           onClick={() => setW((v) => +(v + 0.1).toFixed(1))}
           aria-label="Aumentar peso"
-          className={`${btn} border border-slate-200 px-2`}
+          className={`${btn} border border-border px-2`}
         >
           <Plus size={14} />
         </button>
@@ -412,7 +416,7 @@ function SleepDemo() {
       <div className="flex items-center gap-4">
         <div className="relative grid size-24 place-items-center">
           <svg viewBox="0 0 42 42" className="absolute inset-0 -rotate-90" aria-hidden="true">
-            <circle cx="21" cy="21" r="17" fill="none" stroke="#eef2ff" strokeWidth="5" />
+            <circle cx="21" cy="21" r="17" fill="none" stroke="var(--muted)" strokeWidth="5" />
             <circle
               cx="21"
               cy="21"
@@ -428,7 +432,7 @@ function SleepDemo() {
           </svg>
           <span className="text-center">
             <strong className="block text-2xl font-extrabold tabular-nums">{score}</strong>
-            <span className="text-[10px] text-slate-500">nota</span>
+            <span className="text-[11px] text-muted-foreground">nota</span>
           </span>
         </div>
         <div className="grid flex-1 gap-1 text-xs">
@@ -449,10 +453,11 @@ function SleepDemo() {
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
         <label className="grid gap-1">
-          <span className="flex items-center gap-1 text-slate-500">
+          <span className="flex items-center gap-1 text-muted-foreground">
             <Moon size={12} /> Dormir {fmt(bed)}
           </span>
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             type="range"
             min={20}
             max={26}
@@ -463,10 +468,11 @@ function SleepDemo() {
           />
         </label>
         <label className="grid gap-1">
-          <span className="flex items-center gap-1 text-slate-500">
+          <span className="flex items-center gap-1 text-muted-foreground">
             <Sun size={12} /> Acordar {fmt(wake)}
           </span>
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             type="range"
             min={4}
             max={10}
@@ -493,11 +499,11 @@ function TrainingDemo() {
   const prog = Math.min(1, sec / 1800);
   return (
     <Frame title="Corrida ao ar livre" footer="GPS ativo só durante o treino">
-      <svg viewBox="0 0 260 110" className="h-28 w-full rounded-xl bg-[#f1f5f4]" aria-hidden="true">
+      <svg viewBox="0 0 260 110" className="h-28 w-full rounded-xl bg-muted" aria-hidden="true">
         <path
           d="M10 95 C 40 30, 80 100, 120 55 S 190 10, 210 45 S 250 95, 252 20"
           fill="none"
-          stroke="#d1d5db"
+          stroke="var(--input)"
           strokeWidth="6"
           strokeLinecap="round"
         />
@@ -518,17 +524,17 @@ function TrainingDemo() {
           <strong className="block text-lg font-extrabold tabular-nums">
             {km.toFixed(2).replace(".", ",")}
           </strong>
-          <span className="text-[10px] text-slate-500">km</span>
+          <span className="text-[11px] text-muted-foreground">km</span>
         </p>
         <p>
           <strong className="block text-lg font-extrabold tabular-nums">
             {String(Math.floor(sec / 60)).padStart(2, "0")}:{String(sec % 60).padStart(2, "0")}
           </strong>
-          <span className="text-[10px] text-slate-500">tempo</span>
+          <span className="text-[11px] text-muted-foreground">tempo</span>
         </p>
         <p>
           <strong className="block text-lg font-extrabold">5&apos;48&quot;</strong>
-          <span className="text-[10px] text-slate-500">ritmo</span>
+          <span className="text-[11px] text-muted-foreground">ritmo</span>
         </p>
       </div>
       <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
@@ -554,7 +560,7 @@ function TrainingDemo() {
             setSec(0);
           }}
           aria-label="Zerar treino"
-          className={`${btn} border border-slate-200`}
+          className={`${btn} border border-border`}
         >
           <RotateCcw size={14} />
         </button>
@@ -585,7 +591,7 @@ function MetricsDemo() {
   const d = ranges[r];
   return (
     <Frame title="Suas métricas" footer={d.note}>
-      <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+      <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
         {(Object.keys(ranges) as (keyof typeof ranges)[]).map((k) => (
           <button
             key={k}
@@ -593,7 +599,7 @@ function MetricsDemo() {
             aria-selected={r === k}
             type="button"
             onClick={() => setR(k)}
-            className={`rounded-md py-1 text-xs font-bold transition-colors ${r === k ? "bg-white text-[var(--area)] shadow" : "text-slate-500"}`}
+            className={`rounded-md py-1 text-xs font-bold transition-colors ${r === k ? "bg-card text-[var(--area)] shadow" : "text-muted-foreground"}`}
           >
             {k}
           </button>
@@ -606,7 +612,7 @@ function MetricsDemo() {
               className="nv-bar w-full rounded-t-md bg-[var(--area)]"
               style={{ height: `${v}%`, animationDelay: `${i * 60}ms`, opacity: 0.55 + v / 250 }}
             />
-            <span className="text-[10px] text-slate-500">{d.labels[i]}</span>
+            <span className="text-[11px] text-muted-foreground">{d.labels[i]}</span>
           </div>
         ))}
       </div>
@@ -635,16 +641,16 @@ function ProtocolsDemo() {
             <button
               type="button"
               onClick={() => setI(k)}
-              className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${k === i ? "border-[var(--area)] bg-[color-mix(in_srgb,var(--area)_8%,white)]" : "border-slate-200"}`}
+              className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${k === i ? "border-[var(--area)] bg-[color-mix(in_srgb,var(--area)_12%,var(--card))]" : "border-border"}`}
             >
               <span
-                className={`grid size-6 place-items-center rounded-full text-[11px] font-bold ${k <= i ? "bg-[var(--area)] text-white" : "bg-slate-100 text-slate-500"}`}
+                className={`grid size-6 place-items-center rounded-full text-[11px] font-bold ${k <= i ? "bg-[var(--area)] text-white" : "bg-muted text-muted-foreground"}`}
               >
                 {k < i ? <Check size={12} /> : k + 1}
               </span>
               <span className="min-w-0">
                 <strong className="block text-sm">{s.t}</strong>
-                <span className="block text-[11px] text-slate-500">{s.d}</span>
+                <span className="block text-[11px] text-muted-foreground">{s.d}</span>
               </span>
             </button>
           </li>
@@ -652,7 +658,7 @@ function ProtocolsDemo() {
       </ol>
       <p
         key={i}
-        className="nv-fade-in mt-2 rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold text-white"
+        className="nv-fade-in mt-2 rounded-lg bg-[#0b3523] px-3 py-2 text-xs font-semibold text-white"
       >
         {steps[i].ui}
       </p>
