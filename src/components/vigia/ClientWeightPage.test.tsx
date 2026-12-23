@@ -60,6 +60,13 @@ function setup() {
     </DialogProvider>,
   );
 }
+/** O peso é digitado no mostrador: toque no número, escreva e saia do campo. */
+function typeWeight(value: string) {
+  fireEvent.click(screen.getByRole("button", { name: /^Peso.*Toque para digitar/ }));
+  const input = screen.getByRole("textbox", { name: /^Peso/ });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+}
 const callsOf = (method: string) =>
   mocks.calls.filter((call) => call.table === "care_body_measurements" && call.method === method);
 
@@ -76,7 +83,7 @@ describe("Registro de peso com cadeado", () => {
     setup();
     await screen.findByText("12/01/2026");
     fireEvent.change(screen.getByLabelText(/^Data/), { target: { value: "2026-01-12" } });
-    fireEvent.change(screen.getByPlaceholderText("75,5"), { target: { value: "70" } });
+    typeWeight("70");
     fireEvent.click(screen.getByRole("button", { name: /Inserir registro/ }));
     expect(await screen.findByText(/Já existe um registro em 12\/01\/2026/)).toBeTruthy();
     expect(callsOf("insert")).toHaveLength(0);
@@ -87,7 +94,7 @@ describe("Registro de peso com cadeado", () => {
     setup();
     await screen.findByText("12/01/2026");
     fireEvent.change(screen.getByLabelText(/^Data/), { target: { value: "2026-01-13" } });
-    fireEvent.change(screen.getByPlaceholderText("75,5"), { target: { value: "78,9" } });
+    typeWeight("78,9");
     fireEvent.click(screen.getByRole("button", { name: /Inserir registro/ }));
     expect(callsOf("insert")).toHaveLength(0); // antes de confirmar, nada é gravado
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar registro" }));

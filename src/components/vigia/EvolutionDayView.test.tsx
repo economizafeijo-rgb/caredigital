@@ -68,7 +68,7 @@ function mount(focus?: MetricFocus) {
 // Os painéis têm o título em <h3>; os nomes das metas ficam em <p>, então a busca pelo cabeçalho não se confunde.
 const has = (title: string) => screen.queryByRole("heading", { level: 3, name: title }) !== null;
 const goalNames = () =>
-  Array.from(document.querySelectorAll("p.text-sm.font-bold")).map((el) => el.textContent);
+  Array.from(document.querySelectorAll("[data-goal]")).map((el) => el.getAttribute("data-goal"));
 beforeAll(() => {
   (globalThis as any).ResizeObserver = class {
     observe() {}

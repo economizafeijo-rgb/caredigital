@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { Activity, Droplets, Flame, Scale, Wheat, Beef } from "lucide-react";
 import { EvolutionHub } from "./EvolutionHub";
 import { estimateActivityFactor, estimateObjectiveNutrition } from "@/lib/objective-nutrition";
@@ -180,33 +181,35 @@ export function ClientOverviewIndicators({
           </span>
         </div>
       )}
-      <div className="care-overview-indicator-grid">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <details
-              key={item.key}
-              className="care-overview-indicator"
-              style={{ "--ind": item.color } as React.CSSProperties}
-            >
-              <summary>
-                <span className="care-overview-indicator-icon">
-                  <Icon size={15} />
-                </span>
-                <span className="care-overview-indicator-copy">
-                  <span>{item.label}</span>
-                  <strong>
-                    {item.value}
-                    <small>{item.unit}</small>
-                  </strong>
-                  <em>{item.note}</em>
-                </span>
-              </summary>
-              <p>{item.detail}</p>
-            </details>
-          );
-        })}
-      </div>
+      <Pane tab="Metas">
+        <div className="care-overview-indicator-grid">
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <details
+                key={item.key}
+                className="care-overview-indicator"
+                style={{ "--ind": item.color } as React.CSSProperties}
+              >
+                <summary>
+                  <span className="care-overview-indicator-icon">
+                    <Icon size={15} />
+                  </span>
+                  <span className="care-overview-indicator-copy">
+                    <span>{item.label}</span>
+                    <strong>
+                      {item.value}
+                      <small>{item.unit}</small>
+                    </strong>
+                    <em>{item.note}</em>
+                  </span>
+                </summary>
+                <p>{item.detail}</p>
+              </details>
+            );
+          })}
+        </div>
+      </Pane>
       {(missing > 0 || approximate) && onCompleteProfile && (
         <button
           type="button"
@@ -219,16 +222,18 @@ export function ClientOverviewIndicators({
           <span aria-hidden="true">→</span>
         </button>
       )}
-      {full && patientId && ownerId && (
-        <div className="mt-3">
-          <EvolutionHub
-            patientId={patientId}
-            ownerId={ownerId}
-            waterTarget={waterTarget}
-            revision={revision}
-          />
-        </div>
-      )}
+      <Pane tab="Histórico">
+        {full && patientId && ownerId && (
+          <div className="mt-3">
+            <EvolutionHub
+              patientId={patientId}
+              ownerId={ownerId}
+              waterTarget={waterTarget}
+              revision={revision}
+            />
+          </div>
+        )}
+      </Pane>
     </section>
   );
 }

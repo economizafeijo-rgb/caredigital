@@ -19,16 +19,16 @@ const areaStyle: Record<
   ShowcaseKind,
   { layout: Layout; color: string; demo?: "agua" | "medicacao" | "sono" | "metricas" }
 > = {
-  protocols: { layout: "steps", color: "#0c8063" },
-  medication: { layout: "split", color: "#e11d48", demo: "medicacao" },
-  hydration: { layout: "stage", color: "#0369a1", demo: "agua" },
-  diet: { layout: "bento", color: "#047857" },
-  sports: { layout: "mirror", color: "#b45309" },
-  supplements: { layout: "mirror", color: "#7c3aed" },
-  weight: { layout: "steps", color: "#a21caf" },
-  sleep: { layout: "stage", color: "#4f46e5", demo: "sono" },
-  training: { layout: "bento", color: "#c2410c" },
-  metrics: { layout: "split", color: "#0f766e", demo: "metricas" },
+  protocols: { layout: "steps", color: "#0f8278" },
+  medication: { layout: "split", color: "#0f8278", demo: "medicacao" },
+  hydration: { layout: "stage", color: "#0f8278", demo: "agua" },
+  diet: { layout: "bento", color: "#0f8278" },
+  sports: { layout: "mirror", color: "#0f8278" },
+  supplements: { layout: "mirror", color: "#0f8278" },
+  weight: { layout: "steps", color: "#0f8278" },
+  sleep: { layout: "stage", color: "#0f8278", demo: "sono" },
+  training: { layout: "bento", color: "#0f8278" },
+  metrics: { layout: "split", color: "#0f8278", demo: "metricas" },
 };
 
 const menuOrder: ShowcaseKind[] = [
@@ -358,8 +358,8 @@ function MobileShowcase({ kind }: { kind: ShowcaseKind }) {
   const Icon = c.icon;
   const vars = { "--area": st.color } as CSSProperties;
   return (
-    <div style={vars} className="-mx-3 -mt-3 flex flex-col gap-6 pb-6">
-      <section className="relative isolate overflow-hidden rounded-b-[2rem] bg-slate-950 text-white">
+    <div style={vars} className="-mx-3 -mt-3 max-md:mx-0 max-md:-mt-1 flex flex-col gap-6 pb-6">
+      <section className="relative isolate overflow-hidden rounded-b-2xl bg-slate-950 text-white">
         <img
           src={img.src}
           alt=""
@@ -369,9 +369,9 @@ function MobileShowcase({ kind }: { kind: ShowcaseKind }) {
         />
         <span
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/55 to-[color-mix(in_srgb,var(--area)_30%,transparent)]"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/75 to-slate-950/45"
         />
-        <div className="flex min-h-[25rem] flex-col justify-between px-5 pb-7 pt-5">
+        <div className="flex min-h-[25rem] flex-col justify-between gap-4 px-5 pb-7 pt-5">
           <span className="inline-flex w-fit items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-xs font-semibold backdrop-blur">
             <span className="grid size-5 place-items-center rounded-full bg-[var(--area)]">
               <Icon size={12} aria-hidden="true" />
@@ -391,13 +391,13 @@ function MobileShowcase({ kind }: { kind: ShowcaseKind }) {
             <div className="mt-5 grid gap-2.5">
               <a
                 href="/entrar?mode=signup"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white text-[15px] font-bold text-slate-950 shadow-lg active:scale-[.98]"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#3fe0c8] text-[15px] font-bold text-[#06201c] active:scale-[.98]"
               >
                 <Gift size={17} aria-hidden="true" /> Criar conta grátis
               </a>
               <Link
                 to="/cliente"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/30 bg-white/10 text-[14px] font-semibold backdrop-blur active:scale-[.98]"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 bg-slate-950/50 text-[14px] font-semibold backdrop-blur active:scale-[.98]"
               >
                 <LockKeyhole size={16} aria-hidden="true" /> {c.cta}
               </Link>
@@ -440,7 +440,7 @@ function MobileShowcase({ kind }: { kind: ShowcaseKind }) {
           />
           {c.steps.map((s, i) => (
             <li key={s.name} className="relative flex items-center gap-4">
-              <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[var(--area)] text-sm font-bold text-white shadow-[0_0_0_5px_color-mix(in_srgb,var(--area)_18%,transparent)]">
+              <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[var(--area)] text-sm font-bold text-white">
                 {i + 1}
               </span>
               <span>

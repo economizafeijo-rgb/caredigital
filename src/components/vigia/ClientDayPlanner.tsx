@@ -1272,7 +1272,7 @@ export function ClientDayPlanner({
                 <p className="text-[11px] font-medium opacity-80">na hora</p>
               </div>
               <div
-                className={`rounded-2xl px-2 py-2 ring-1 ${late ? "bg-rose-500 text-white ring-rose-300" : "bg-rose-400/10 text-rose-200 ring-rose-300/15"}`}
+                className={`rounded-2xl px-2 py-2 ring-1 ${late ? "bg-rose-400/15 text-rose-200 ring-rose-300/40" : "bg-rose-400/10 text-rose-200 ring-rose-300/15"}`}
               >
                 <p className="text-lg font-black tabular-nums">{late}</p>
                 <p className="text-[11px] font-medium opacity-80">atrasados</p>
@@ -1684,8 +1684,7 @@ function Row({
             type="button"
             disabled={busy}
             onClick={primary.run}
-            className={`h-7 shrink-0 px-2.5 text-[11px] font-bold transition active:scale-95 disabled:opacity-50 ${hot ? "text-white shadow-sm" : "border border-border bg-card text-foreground hover:bg-muted"}`}
-            style={hot ? { background: k.color } : undefined}
+            className={`h-7 shrink-0 px-2.5 text-[11px] font-bold transition active:scale-95 disabled:opacity-50 ${hot ? "bg-primary text-primary-foreground" : "border border-border bg-card text-foreground hover:bg-muted"}`}
           >
             {busy ? "…" : primary.label}
           </button>
@@ -1915,7 +1914,7 @@ function ResolveSheet({
                 type="button"
                 disabled={!reason}
                 onClick={() => setStep("confirm")}
-                className="h-10 rounded-xl bg-rose-600 text-sm font-bold text-white shadow-sm transition hover:bg-rose-500 active:scale-95 disabled:opacity-40"
+                className="h-10 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-40"
               >
                 Continuar
               </button>
@@ -1944,7 +1943,7 @@ function ResolveSheet({
                 type="button"
                 disabled={busy}
                 onClick={() => onSkip(reason!, note)}
-                className="h-10 rounded-xl bg-rose-600 text-sm font-bold text-white shadow-sm transition hover:bg-rose-500 active:scale-95 disabled:opacity-50"
+                className="h-10 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-50"
               >
                 {busy ? "Salvando…" : "Confirmar"}
               </button>

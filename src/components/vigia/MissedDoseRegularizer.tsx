@@ -76,7 +76,8 @@ export function MissedDoseRegularizer({
         </div>
         <label className="text-sm font-semibold">
           A partir de (opcional)
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             type="date"
             value={since}
             onChange={(event) => setSince(event.target.value)}
@@ -87,7 +88,7 @@ export function MissedDoseRegularizer({
           type="button"
           disabled={busy}
           onClick={() => void run()}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-pink-500 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60"
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60"
         >
           {busy ? <Loader2 size={17} className="animate-spin" /> : <CalendarCheck2 size={17} />}{" "}
           Regularizar doses

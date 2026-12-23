@@ -190,7 +190,7 @@ export function ClientAgendaPage({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold">Seu dia</h3>
-            <span className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-3 py-1 text-sm font-bold text-white">
+            <span className="rounded-full bg-primary px-3 py-1 text-sm font-bold text-primary-foreground">
               {dayPct}%
             </span>
           </div>
@@ -308,7 +308,8 @@ export function ClientAgendaPage({
               size={15}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               aria-label="Pesquisar cuidado programado"
               type="search"
               value={query}

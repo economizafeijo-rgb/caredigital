@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { Retractable } from "./Retractable";
 import { EnergyGaugeCard } from "./EnergyGaugeCard";
 import { DailyNutritionPanel, useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
@@ -212,32 +213,34 @@ export function ClientMealsPage({
 
   return (
     <div className="care-page-meals care-premium-meals care-meals-responsive flex min-w-0 flex-col gap-3 pb-2">
-      <NutritionHero
-        data={nutrition}
-        onRegister={() => setIntakeSignal((v) => v + 1)}
-        actions={
-          <ClientQuickIntake
-            patientId={patientId}
-            mode="food"
-            openSignal={intakeSignal}
-            onRecorded={onRecorded}
-          />
-        }
-      />
-      <Retractable
-        id="alim-balanco"
-        eyebrow="Hoje"
-        title="Balanço de calorias e refeições"
-        accent="#10b981"
-        defaultOpen={false}
-        summary={`${Math.round(nutrition.total.kcal).toLocaleString("pt-BR")} de ${Math.round(nutrition.target.kcal).toLocaleString("pt-BR")} kcal · toque para ver o medidor`}
-        bodyClassName="px-0 pb-0"
-      >
-        <EnergyGaugeCard data={nutrition} onRegister={() => setIntakeSignal((v) => v + 1)} />
-      </Retractable>
-      {/* Refeições já realizadas hoje, em destaque logo abaixo da meta. */}
-      <MealsDoneToday data={nutrition} />
-      <DayLookup min={platformStart} onPick={setLookupDay} label="Ver refeições de outro dia" />
+      <Pane tab="Hoje">
+        <NutritionHero
+          data={nutrition}
+          onRegister={() => setIntakeSignal((v) => v + 1)}
+          actions={
+            <ClientQuickIntake
+              patientId={patientId}
+              mode="food"
+              openSignal={intakeSignal}
+              onRecorded={onRecorded}
+            />
+          }
+        />
+        <Retractable
+          id="alim-balanco"
+          eyebrow="Hoje"
+          title="Balanço de calorias e refeições"
+          accent="#10b981"
+          defaultOpen={false}
+          summary={`${Math.round(nutrition.total.kcal).toLocaleString("pt-BR")} de ${Math.round(nutrition.target.kcal).toLocaleString("pt-BR")} kcal · toque para ver o medidor`}
+          bodyClassName="px-0 pb-0"
+        >
+          <EnergyGaugeCard data={nutrition} onRegister={() => setIntakeSignal((v) => v + 1)} />
+        </Retractable>
+        {/* Refeições já realizadas hoje, em destaque logo abaixo da meta. */}
+        <MealsDoneToday data={nutrition} />
+        <DayLookup min={platformStart} onPick={setLookupDay} label="Ver refeições de outro dia" />
+      </Pane>
       <DayDetailDialog
         patientId={patientId}
         ownerId={ownerId}
@@ -245,317 +248,325 @@ export function ClientMealsPage({
         minDay={platformStart}
         onClose={() => setLookupDay(null)}
       />
-      <Retractable
-        id="alim-limites"
-        eyebrow="Saúde"
-        title="Sódio, açúcar e gorduras de hoje"
-        accent="#f59e0b"
-        defaultOpen={false}
-        summary="Toque em cada item para ver a explicação"
-        bodyClassName="px-2 pb-2"
-      >
-        <NutritionGuardPanel data={nutrition} />
-      </Retractable>
-      <Retractable
-        id="alim-habitos"
-        eyebrow="Tendência"
-        title="Hábitos ao longo dos dias"
-        accent="#6366f1"
-        defaultOpen={false}
-        summary="7, 14 ou 30 dias"
-        bodyClassName="px-2 pb-2"
-      >
-        <NutritionHabitsCard patientId={patientId} ownerId={ownerId} revision={revision} />
-      </Retractable>
-      <Fold
-        title="Detalhes nutricionais e registros do dia"
-        icon={UtensilsCrossed}
-        color="#d97706"
-        defaultOpen={false}
-        info="Todos os alimentos e bebidas do dia, com fibras, vitaminas, minerais e opções para editar ou excluir."
-      >
-        <div className="p-3 pt-1">
-          <DailyNutritionPanel data={nutrition} hideSummary />
-        </div>
-      </Fold>
+      <Pane tab="Nutrição">
+        <Retractable
+          id="alim-limites"
+          eyebrow="Saúde"
+          title="Sódio, açúcar e gorduras de hoje"
+          accent="#f59e0b"
+          defaultOpen={false}
+          summary="Toque em cada item para ver a explicação"
+          bodyClassName="px-2 pb-2"
+        >
+          <NutritionGuardPanel data={nutrition} />
+        </Retractable>
+        <Retractable
+          id="alim-habitos"
+          eyebrow="Tendência"
+          title="Hábitos ao longo dos dias"
+          accent="#6366f1"
+          defaultOpen={false}
+          summary="7, 14 ou 30 dias"
+          bodyClassName="px-2 pb-2"
+        >
+          <NutritionHabitsCard patientId={patientId} ownerId={ownerId} revision={revision} />
+        </Retractable>
+        <Fold
+          title="Detalhes nutricionais e registros do dia"
+          icon={UtensilsCrossed}
+          color="#d97706"
+          defaultOpen={false}
+          info="Todos os alimentos e bebidas do dia, com fibras, vitaminas, minerais e opções para editar ou excluir."
+        >
+          <div className="p-3 pt-1">
+            <DailyNutritionPanel data={nutrition} hideSummary />
+          </div>
+        </Fold>
+      </Pane>
       {/* Refeições programadas pela equipe: só aparece quando existem (os registros avulsos já estão no painel acima). */}
-      {meals.length > 0 && (
-        <>
-          <div className="flex shrink-0 items-end justify-between gap-2 pt-1">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-              <UtensilsCrossed size={17} className="text-emerald-600 dark:text-emerald-300" />{" "}
-              Refeições programadas
-            </h3>
-            <span className="text-[11px] text-muted-foreground">
-              {meals.length} programadas pela equipe
-            </span>
-          </div>
-          <div className="care-page-meals-filters flex shrink-0 flex-wrap items-center gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-1  border border-border bg-muted/35 p-1">
-              {(
-                [
-                  { key: "todos", label: "Todas" },
-                  { key: "confirmados", label: "Confirmadas" },
-                  { key: "pendentes", label: "Não confirmadas" },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  aria-pressed={filter === option.key}
-                  onClick={() => setStatus(option.key)}
-                  className={
-                    "min-w-0 flex-1  px-2 py-2 text-[11px] font-bold transition-colors sm:text-xs " +
-                    (filter === option.key
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-card")
-                  }
-                >
-                  {option.label}
-                </button>
-              ))}
+      <Pane tab="Programadas">
+        {meals.length > 0 && (
+          <>
+            <div className="flex shrink-0 items-end justify-between gap-2 pt-1">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <UtensilsCrossed size={17} className="text-emerald-600 dark:text-emerald-300" />{" "}
+                Refeições programadas
+              </h3>
+              <span className="text-[11px] text-muted-foreground">
+                {meals.length} programadas pela equipe
+              </span>
             </div>
-            <label className="relative block w-full min-w-[180px] flex-1 sm:max-w-[260px]">
-              <Search
-                size={14}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                autoComplete="off"
-                type="search"
-                aria-label="Buscar refeição ou alimento"
-                className="h-10 w-full  border border-border bg-card pl-8 pr-3 text-xs text-foreground"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(0);
-                }}
-                placeholder="Buscar alimento ou refeição…"
-              />
-            </label>
-          </div>
-          {detailsError && (
-            <div
-              role="status"
-              className="shrink-0  border border-amber-500/30 bg-amber-500/[.065] px-3 py-2 text-[11px] text-foreground"
-            >
-              A agenda foi carregada, mas as descrições das refeições não estão disponíveis no
-              momento.
+            <div className="care-page-meals-filters flex shrink-0 flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1  border border-border bg-muted/35 p-1">
+                {(
+                  [
+                    { key: "todos", label: "Todas" },
+                    { key: "confirmados", label: "Confirmadas" },
+                    { key: "pendentes", label: "Não confirmadas" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={filter === option.key}
+                    onClick={() => setStatus(option.key)}
+                    className={
+                      "min-w-0 flex-1  px-2 py-2 text-[11px] font-bold transition-colors sm:text-xs " +
+                      (filter === option.key
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-card")
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <label className="relative block w-full min-w-[180px] flex-1 sm:max-w-[260px]">
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  autoComplete="off"
+                  type="search"
+                  aria-label="Buscar refeição ou alimento"
+                  className="h-10 w-full  border border-border bg-card pl-8 pr-3 text-xs text-foreground"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(0);
+                  }}
+                  placeholder="Buscar alimento ou refeição…"
+                />
+              </label>
             </div>
-          )}
-          <div className="care-page-meals-list">
-            {false && filteredExtras.length > 0 && (
-              <section
-                className="mb-3"
-                aria-label="Refeições e lanches registrados fora da programação"
+            {detailsError && (
+              <div
+                role="status"
+                className="shrink-0  border border-amber-500/30 bg-amber-500/[.065] px-3 py-2 text-[11px] text-foreground"
               >
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold text-foreground">Consumos registrados hoje</h4>
-                  <span className=" bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    {filteredExtras.length} registros avulsos
-                  </span>
-                </div>
-                <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-                  {filteredExtras.map((entry) => {
-                    const Icon = foodIcon(entry.details?.title ?? "Refeição");
-                    return (
-                      <article
-                        key={entry.id}
-                        className="flex min-w-0 items-start gap-3  border border-emerald-500/25 bg-emerald-500/[.055] p-3"
-                      >
+                A agenda foi carregada, mas as descrições das refeições não estão disponíveis no
+                momento.
+              </div>
+            )}
+            <div className="care-page-meals-list">
+              {false && filteredExtras.length > 0 && (
+                <section
+                  className="mb-3"
+                  aria-label="Refeições e lanches registrados fora da programação"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-foreground">Consumos registrados hoje</h4>
+                    <span className=" bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {filteredExtras.length} registros avulsos
+                    </span>
+                  </div>
+                  <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
+                    {filteredExtras.map((entry) => {
+                      const Icon = foodIcon(entry.details?.title ?? "Refeição");
+                      return (
+                        <article
+                          key={entry.id}
+                          className="flex min-w-0 items-start gap-3  border border-emerald-500/25 bg-emerald-500/[.055] p-3"
+                        >
+                          <span className="grid size-10 shrink-0 place-items-center  bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                            <Icon size={20} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <h5 className="text-xs font-bold text-foreground">
+                              {entry.details?.title ?? "Consumo avulso"}
+                            </h5>
+                            <p className="mt-1 text-[11px] text-muted-foreground">
+                              {reminderClock(entry.happened_at)} · Registrado fora da programação
+                            </p>
+                            <p className="mt-1 break-words text-xs text-foreground">
+                              {entry.details?.description ?? "Descrição não informada"}
+                            </p>
+                          </div>
+                          <CheckCircle2 size={17} className="shrink-0 text-emerald-600" />
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+              {extraError && (
+                <p
+                  role="status"
+                  className="mb-2  border border-amber-500/25 p-2 text-xs text-muted-foreground"
+                >
+                  Não foi possível carregar os consumos avulsos. Consulte o histórico completo.
+                </p>
+              )}
+              <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
+                {visible.map((meal) => {
+                  const Icon = foodIcon(meal.title);
+                  const detail = byTask.get(meal.id);
+                  const status = careReminderState(meal, now);
+                  const confirmedMeal = Boolean(meal.completed_at);
+                  const response = resolved[meal.id];
+                  return (
+                    <article
+                      key={meal.id}
+                      data-food-category={mealKind(meal.title)}
+                      className={
+                        "care-meal-record care-premium-meal-card flex min-w-0 flex-col gap-2  border p-3 " +
+                        (confirmedMeal
+                          ? "border-emerald-500/25 bg-emerald-500/[.05]"
+                          : "border-border bg-card/90")
+                      }
+                    >
+                      <div className="flex min-w-0 items-start gap-2">
                         <span className="grid size-10 shrink-0 place-items-center  bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                           <Icon size={20} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <h5 className="text-xs font-bold text-foreground">
-                            {entry.details?.title ?? "Consumo avulso"}
-                          </h5>
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            {reminderClock(entry.happened_at)} · Registrado fora da programação
-                          </p>
-                          <p className="mt-1 break-words text-xs text-foreground">
-                            {entry.details?.description ?? "Descrição não informada"}
+                          <h4 className="text-xs font-bold leading-snug text-foreground">
+                            {meal.title}
+                          </h4>
+                          <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+                            <Clock3 size={12} className="mr-1 inline" />
+                            {reminderClock(meal.scheduled_at)} · Horário programado
                           </p>
                         </div>
-                        <CheckCircle2 size={17} className="shrink-0 text-emerald-600" />
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-            {extraError && (
-              <p
-                role="status"
-                className="mb-2  border border-amber-500/25 p-2 text-xs text-muted-foreground"
-              >
-                Não foi possível carregar os consumos avulsos. Consulte o histórico completo.
-              </p>
-            )}
-            <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-              {visible.map((meal) => {
-                const Icon = foodIcon(meal.title);
-                const detail = byTask.get(meal.id);
-                const status = careReminderState(meal, now);
-                const confirmedMeal = Boolean(meal.completed_at);
-                const response = resolved[meal.id];
-                return (
-                  <article
-                    key={meal.id}
-                    data-food-category={mealKind(meal.title)}
-                    className={
-                      "care-meal-record care-premium-meal-card flex min-w-0 flex-col gap-2  border p-3 " +
-                      (confirmedMeal
-                        ? "border-emerald-500/25 bg-emerald-500/[.05]"
-                        : "border-border bg-card/90")
-                    }
-                  >
-                    <div className="flex min-w-0 items-start gap-2">
-                      <span className="grid size-10 shrink-0 place-items-center  bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                        <Icon size={20} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-bold leading-snug text-foreground">
-                          {meal.title}
-                        </h4>
-                        <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
-                          <Clock3 size={12} className="mr-1 inline" />
-                          {reminderClock(meal.scheduled_at)} · Horário programado
-                        </p>
+                        {confirmedMeal && (
+                          <CheckCircle2
+                            size={18}
+                            className="shrink-0 text-emerald-600 dark:text-emerald-300"
+                          />
+                        )}
                       </div>
-                      {confirmedMeal && (
-                        <CheckCircle2
-                          size={18}
-                          className="shrink-0 text-emerald-600 dark:text-emerald-300"
-                        />
-                      )}
-                    </div>
-                    <div className="min-h-[40px]  border border-border/50 bg-background/50 px-3 py-2">
-                      {confirmedMeal && detail?.description ? (
-                        <p className="line-clamp-3 break-words text-[11px] leading-snug text-foreground">
-                          {detail.description}
-                        </p>
-                      ) : confirmedMeal ? (
-                        <p className="text-[11px] text-muted-foreground">
-                          Refeição confirmada; descrição não informada.
-                        </p>
-                      ) : (
-                        <p className="text-[11px] text-muted-foreground">
-                          Aguardando o registro dos alimentos consumidos.
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex min-h-8 flex-wrap items-center justify-between gap-1.5 border-t border-border/60 pt-2">
-                      <span
-                        className={
-                          "text-[11px] font-semibold " +
-                          (confirmedMeal
-                            ? "text-emerald-700 dark:text-emerald-300"
-                            : status === "unconfirmed"
-                              ? "text-amber-700 dark:text-amber-300"
-                              : "text-muted-foreground")
-                        }
-                      >
-                        {confirmedMeal
-                          ? "Confirmada às " + reminderClock(meal.completed_at!)
-                          : response === "cancelado"
-                            ? "Cancelada · resposta registrada"
-                            : response === "nao_cumprido"
-                              ? "Não comi · resposta registrada"
+                      <div className="min-h-[40px]  border border-border/50 bg-background/50 px-3 py-2">
+                        {confirmedMeal && detail?.description ? (
+                          <p className="line-clamp-3 break-words text-[11px] leading-snug text-foreground">
+                            {detail.description}
+                          </p>
+                        ) : confirmedMeal ? (
+                          <p className="text-[11px] text-muted-foreground">
+                            Refeição confirmada; descrição não informada.
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-muted-foreground">
+                            Aguardando o registro dos alimentos consumidos.
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex min-h-8 flex-wrap items-center justify-between gap-1.5 border-t border-border/60 pt-2">
+                        <span
+                          className={
+                            "text-[11px] font-semibold " +
+                            (confirmedMeal
+                              ? "text-emerald-700 dark:text-emerald-300"
                               : status === "unconfirmed"
-                                ? "Sem confirmação no prazo"
-                                : status === "due"
-                                  ? "Disponível para registrar"
-                                  : "Aguardando horário"}
-                      </span>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onView(meal)}
-                          className=" border border-border bg-background px-2.5 py-1.5 text-[11px] font-bold text-foreground"
+                                ? "text-amber-700 dark:text-amber-300"
+                                : "text-muted-foreground")
+                          }
                         >
-                          Ver detalhes
-                        </button>
-                        {!confirmedMeal && !response && status !== "waiting" && (
+                          {confirmedMeal
+                            ? "Confirmada às " + reminderClock(meal.completed_at!)
+                            : response === "cancelado"
+                              ? "Cancelada · resposta registrada"
+                              : response === "nao_cumprido"
+                                ? "Não comi · resposta registrada"
+                                : status === "unconfirmed"
+                                  ? "Sem confirmação no prazo"
+                                  : status === "due"
+                                    ? "Disponível para registrar"
+                                    : "Aguardando horário"}
+                        </span>
+                        <div className="flex gap-1.5">
                           <button
                             type="button"
-                            onClick={() => onConfirm(meal)}
-                            className=" bg-primary px-2.5 py-1.5 text-[11px] font-bold text-primary-foreground"
+                            onClick={() => onView(meal)}
+                            className=" border border-border bg-background px-2.5 py-1.5 text-[11px] font-bold text-foreground"
                           >
-                            Registrar
+                            Ver detalhes
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onDelete(meal)}
-                          title="Excluir com confirmação e registro de auditoria"
-                          aria-label={"Excluir " + meal.title}
-                          className=" border border-destructive/25 px-2 py-1.5 text-destructive hover:bg-destructive/5"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                          {!confirmedMeal && !response && status !== "waiting" && (
+                            <button
+                              type="button"
+                              onClick={() => onConfirm(meal)}
+                              className=" bg-primary px-2.5 py-1.5 text-[11px] font-bold text-primary-foreground"
+                            >
+                              Registrar
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onDelete(meal)}
+                            title="Excluir com confirmação e registro de auditoria"
+                            aria-label={"Excluir " + meal.title}
+                            className=" border border-destructive/25 px-2 py-1.5 text-destructive hover:bg-destructive/5"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-            {!visible.length && (
-              <div className=" border border-dashed border-border p-5 text-center">
-                <CalendarDays size={18} className="mx-auto text-muted-foreground" />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Nenhuma refeição registrada ainda. Use “Registrar refeição” quando fizer sua
-                  refeição.
-                </p>
+                    </article>
+                  );
+                })}
               </div>
-            )}
-          </div>
-          <nav
-            aria-label="Paginação das refeições"
-            className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 pt-2"
-          >
-            <button
-              type="button"
-              disabled={current === 0}
-              onClick={() => setPage((n) => Math.max(0, n - 1))}
-              className="inline-flex h-8 items-center gap-1  border border-border px-2 text-[11px] font-bold text-foreground disabled:opacity-40"
+              {!visible.length && (
+                <div className=" border border-dashed border-border p-5 text-center">
+                  <CalendarDays size={18} className="mx-auto text-muted-foreground" />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Nenhuma refeição registrada ainda. Use “Registrar refeição” quando fizer sua
+                    refeição.
+                  </p>
+                </div>
+              )}
+            </div>
+            <nav
+              aria-label="Paginação das refeições"
+              className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 pt-2"
             >
-              <ChevronLeft size={14} />
-              Anterior
-            </button>
-            <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
-              Página {current + 1} de {count}
-            </span>
-            <button
-              type="button"
-              disabled={current === count - 1}
-              onClick={() => setPage((n) => Math.min(count - 1, n + 1))}
-              className="inline-flex h-8 items-center gap-1  border border-border px-2 text-[11px] font-bold text-foreground disabled:opacity-40"
-            >
-              Próxima
-              <ChevronRight size={14} />
-            </button>
-          </nav>
-        </>
-      )}
+              <button
+                type="button"
+                disabled={current === 0}
+                onClick={() => setPage((n) => Math.max(0, n - 1))}
+                className="inline-flex h-8 items-center gap-1  border border-border px-2 text-[11px] font-bold text-foreground disabled:opacity-40"
+              >
+                <ChevronLeft size={14} />
+                Anterior
+              </button>
+              <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+                Página {current + 1} de {count}
+              </span>
+              <button
+                type="button"
+                disabled={current === count - 1}
+                onClick={() => setPage((n) => Math.min(count - 1, n + 1))}
+                className="inline-flex h-8 items-center gap-1  border border-border px-2 text-[11px] font-bold text-foreground disabled:opacity-40"
+              >
+                Próxima
+                <ChevronRight size={14} />
+              </button>
+            </nav>
+          </>
+        )}
+      </Pane>
       {/* Área secundária: métricas e gráficos, recolhidos para não competir com o registro. */}
-      <Fold
-        title="Métricas e gráficos do dia"
-        icon={BarChart3}
-        color="#0d9488"
-        defaultOpen={false}
-        info="Evolução das calorias e dos nutrientes ao longo do dia, e a contribuição de cada refeição."
-      >
-        <div className="grid min-w-0 content-start gap-3 p-3 pt-1">
-          <NutritionDayChart data={nutrition} />
-          <MealMacroBars data={nutrition} />
-        </div>
-      </Fold>
-      <p className="shrink-0 text-[11px] text-muted-foreground">
-        As descrições são registros informados pelo paciente. A confirmação do sistema não avalia o
-        valor nutricional da refeição.
-      </p>
-      <AreaMonthReport patientId={patientId} ownerId={ownerId} area="alimentacao" />
+      <Pane tab="Nutrição">
+        <Fold
+          title="Métricas e gráficos do dia"
+          icon={BarChart3}
+          color="#0d9488"
+          defaultOpen={false}
+          info="Evolução das calorias e dos nutrientes ao longo do dia, e a contribuição de cada refeição."
+        >
+          <div className="grid min-w-0 content-start gap-3 p-3 pt-1">
+            <NutritionDayChart data={nutrition} />
+            <MealMacroBars data={nutrition} />
+          </div>
+        </Fold>
+      </Pane>
+      <Pane tab="Mês">
+        <p className="shrink-0 text-[11px] text-muted-foreground">
+          As descrições são registros informados pelo paciente. A confirmação do sistema não avalia
+          o valor nutricional da refeição.
+        </p>
+        <AreaMonthReport patientId={patientId} ownerId={ownerId} area="alimentacao" />
+      </Pane>
     </div>
   );
 }

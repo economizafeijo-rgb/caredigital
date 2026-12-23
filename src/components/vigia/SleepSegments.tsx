@@ -314,7 +314,7 @@ export function SegmentDialog({
             type="button"
             disabled={busy}
             onClick={() => void save()}
-            className="h-11 bg-indigo-600 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
+            className="h-11 bg-primary text-sm font-bold text-primary-foreground hover:brightness-110 disabled:opacity-60"
           >
             {busy ? "Salvando…" : "Salvar registro"}
           </button>

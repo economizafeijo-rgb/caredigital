@@ -156,7 +156,9 @@ export function EvolutionDayView({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <Icon size={14} className={`shrink-0 ${style.text}`} />
-                        <p className="truncate text-[13.5px] font-bold">{goal.label}</p>
+                        <p data-goal={goal.label} className="truncate text-[13.5px] font-bold">
+                          {goal.label}
+                        </p>
                         <StatusBadge status={goal.status} />
                       </div>
                       <p className="mt-0.5 text-[12.5px] font-semibold tabular-nums">

@@ -14,7 +14,6 @@ export function Retractable({
   title,
   summary,
   action,
-  accent = "#14b8a6",
   defaultOpen = true,
   className = "",
   bodyClassName = "",
@@ -25,6 +24,7 @@ export function Retractable({
   title: string;
   summary?: ReactNode;
   action?: ReactNode;
+  /** Mantido por compatibilidade: a cor agora fica só nos dados. */
   accent?: string;
   defaultOpen?: boolean;
   className?: string;
@@ -60,16 +60,8 @@ export function Retractable({
     <section
       aria-label={title}
       data-retract={open ? "open" : "closed"}
-      className={`relative flex min-w-0 flex-col overflow-hidden border border-border bg-card ${className}`}
-      style={{
-        backgroundImage: `linear-gradient(180deg, ${accent}10, transparent 3.5rem)`,
-      }}
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card ${className}`}
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-[3px]"
-        style={{ background: `linear-gradient(${accent}, ${accent}33)` }}
-      />
       <div className="flex items-center gap-2 py-1.5 pl-3.5 pr-2">
         <button
           type="button"
@@ -80,9 +72,7 @@ export function Retractable({
         >
           <span className="min-w-0 flex-1">
             {eyebrow ? (
-              <span className="block text-[11px] font-semibold" style={{ color: accent }}>
-                {eyebrow}
-              </span>
+              <span className="block text-[11px] font-medium text-muted-foreground">{eyebrow}</span>
             ) : null}
             <span className="block truncate text-sm font-bold leading-tight">{title}</span>
           </span>
@@ -107,7 +97,7 @@ export function Retractable({
       </div>
       <div
         id={bodyId}
-        className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        className={`grid transition-[grid-template-rows] duration-[240ms] ease-[var(--ease-out)] motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
         aria-hidden={!open}
         {...(open ? {} : { inert: "" as unknown as boolean })}
       >
@@ -123,28 +113,21 @@ export function Retractable({
 export function RetractAllBar() {
   const fire = (v: boolean) =>
     window.dispatchEvent(new CustomEvent<boolean>(RETRACT_ALL_EVENT, { detail: v }));
+  const [open, setOpen] = useState(true);
   const cls =
     "grid size-10 shrink-0 place-items-center rounded-xl border border-white/30 bg-slate-950/60 text-white shadow-md backdrop-blur-md transition hover:bg-slate-900/85 active:scale-95";
   return (
-    <>
-      <button
-        type="button"
-        className={cls}
-        onClick={() => fire(false)}
-        aria-label="Recolher blocos"
-        title="Recolher blocos"
-      >
-        <ChevronsDownUp size={17} />
-      </button>
-      <button
-        type="button"
-        className={cls}
-        onClick={() => fire(true)}
-        aria-label="Expandir blocos"
-        title="Expandir blocos"
-      >
-        <ChevronsUpDown size={17} />
-      </button>
-    </>
+    <button
+      type="button"
+      className={cls}
+      onClick={() => {
+        fire(!open);
+        setOpen(!open);
+      }}
+      aria-label={open ? "Recolher blocos" : "Expandir blocos"}
+      title={open ? "Recolher blocos" : "Expandir blocos"}
+    >
+      {open ? <ChevronsDownUp size={17} /> : <ChevronsUpDown size={17} />}
+    </button>
   );
 }

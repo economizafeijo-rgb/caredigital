@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { Retractable } from "./Retractable";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { type LivePoint } from "./LiveWorkoutVisual";
@@ -1084,333 +1085,336 @@ export function ClientActivityPage({
           </button>
         </div>
       )}
-      <ActivityHero
-        items={items}
-        onStartGps={startGps}
-        gpsLabel={type === "corrida" ? "Iniciar corrida com GPS" : "Iniciar caminhada com GPS"}
-      />
+      <Pane tab="Hoje">
+        <ActivityHero
+          items={items}
+          onStartGps={startGps}
+          gpsLabel={type === "corrida" ? "Iniciar corrida com GPS" : "Iniciar caminhada com GPS"}
+        />
 
-      <div className="grid shrink-0 gap-3 lg:grid-cols-[minmax(300px,.85fr)_minmax(0,1.15fr)]">
-        <section
-          id="nv-activity-form"
-          data-register-target="Registrar atividade"
-          className="scroll-mt-4 rounded-2xl border border-border bg-card p-3 sm:p-4"
-        >
-          <div className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
-              <Plus size={18} />
-            </span>
-            <div>
-              <h3 className="text-sm font-bold">Registrar atividade</h3>
-              <p className="text-[11px] text-muted-foreground">
-                O horário real é salvo automaticamente.
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+        <div className="grid shrink-0 gap-3 lg:grid-cols-[minmax(300px,.85fr)_minmax(0,1.15fr)]">
+          <section
+            id="nv-activity-form"
+            data-register-target="Registrar atividade"
+            className="scroll-mt-4 rounded-2xl border border-border bg-card p-3 sm:p-4"
+          >
             <div className="flex items-center gap-2">
-              <MapPin size={17} className="text-primary" />
+              <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Plus size={18} />
+              </span>
               <div>
-                <p className="text-xs font-bold">Caminhada e corrida com GPS</p>
+                <h3 className="text-sm font-bold">Registrar atividade</h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Tempo {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} ·{" "}
-                  {routeDistance.toFixed(2)} km
+                  O horário real é salvo automaticamente.
                 </p>
               </div>
             </div>
-            <div className="mt-2 flex gap-2">
-              {!tracking ? (
-                <button
-                  type="button"
-                  onClick={startGps}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
-                >
-                  <Play size={14} /> Começar
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setPaused((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold"
-                  >
-                    {paused ? <Play size={14} /> : <Pause size={14} />}{" "}
-                    {paused ? "Retomar" : "Pausar"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void stopGps()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-2 text-xs font-bold text-white"
-                  >
-                    <Square size={14} /> Parar
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {activityOptions.map((option) => {
-              const Icon = option.icon;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setType(option.value)}
-                  aria-pressed={type === option.value}
-                  className={`flex min-h-10 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${type === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}
-                >
-                  <Icon size={15} />
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="text-xs font-semibold">
-              Duração (min)
-              <input
-                autoComplete="off"
-                type="number"
-                min="1"
-                max="1440"
-                step="1"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className="field mt-1 w-full"
-              />
-            </label>
-            <label className="text-xs font-semibold">
-              Distância (km)
-              <input
-                autoComplete="off"
-                type="text"
-                inputMode="decimal"
-                value={distance}
-                onChange={(e) => setDistance(e.target.value)}
-                placeholder="Opcional"
-                className="field mt-1 w-full"
-              />
-            </label>
-            <label className="col-span-2 text-xs font-semibold">
-              Intensidade
-              <NiceSelect
-                className="mt-1"
-                ariaLabel="Intensidade"
-                value={intensity}
-                onChange={setIntensity}
-                options={[
-                  { value: "leve", label: "Leve" },
-                  { value: "moderada", label: "Moderada" },
-                  { value: "intensa", label: "Intensa" },
-                ]}
-              />
-            </label>
-            <label className="col-span-2 text-xs font-semibold">
-              Observações
-              <textarea
-                rows={2}
-                maxLength={500}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Percurso, sensação ou detalhes (opcional)"
-                className="field mt-1 w-full resize-y"
-              />
-            </label>
-          </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void save()}
-            className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
-          >
-            {saving ? "Salvando…" : "Salvar atividade"}
-          </button>
-          {error && (
-            <p role="alert" className="mt-2 text-xs text-destructive">
-              {error}
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="mt-2 text-xs text-emerald-600">
-              {notice}
-            </p>
-          )}
-        </section>
-
-        <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <ActivityDaysChart items={items} />
-          <Retractable
-            id="ativ-historico"
-            defaultOpen={false}
-            eyebrow="Registros"
-            title="Histórico de atividades"
-            accent="#f97316"
-            summary="Últimos 90 dias"
-          >
-            <section className="flex min-h-0 flex-1 flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+              <div className="flex items-center gap-2">
+                <MapPin size={17} className="text-primary" />
                 <div>
+                  <p className="text-xs font-bold">Caminhada e corrida com GPS</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Registros reais dos últimos 90 dias
+                    Tempo {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} ·{" "}
+                    {routeDistance.toFixed(2)} km
                   </p>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs">
-                  <Search size={14} />
-                  <NiceSelect
-                    className="h-9 min-w-[9rem]"
-                    ariaLabel="Filtrar atividades"
-                    value={filter}
-                    onChange={setFilter}
-                    options={[
-                      { value: "todos", label: "Todas" },
-                      ...activityOptions.map((option) => ({
-                        value: option.value,
-                        label: option.label,
-                      })),
-                    ]}
-                  />
-                </label>
               </div>
-              <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-                {loading ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">
-                    Carregando atividades…
-                  </p>
-                ) : filtered.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border p-6 text-center">
-                    <Activity className="mx-auto text-muted-foreground" size={22} />
-                    <p className="mt-2 text-xs font-semibold">
-                      Nenhuma atividade registrada neste filtro.
-                    </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      Seus registros aparecerão aqui depois de salvar uma atividade.
-                    </p>
-                  </div>
+              <div className="mt-2 flex gap-2">
+                {!tracking ? (
+                  <button
+                    type="button"
+                    onClick={startGps}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
+                  >
+                    <Play size={14} /> Começar
+                  </button>
                 ) : (
-                  filtered.map((item) => {
-                    const detail = item.details ?? {};
-                    const option = activityOptions.find(
-                      (entry) => entry.value === detail.activity_type,
-                    );
-                    const Icon = option?.icon ?? Activity;
-                    return (
-                      <article
-                        key={item.id}
-                        className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/20 p-3"
-                      >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                          <Icon size={17} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-1">
-                            <strong className="text-xs">
-                              {detail.title ?? option?.label ?? "Atividade"}
-                            </strong>
-                            <span className="flex items-center gap-1.5">
-                              <time className="text-[11px] text-muted-foreground">
-                                {formatDate(item.happened_at)}
-                              </time>
-                              <RecordInfo
-                                title={detail.title ?? option?.label ?? "Atividade"}
-                                at={item.happened_at}
-                                category="Atividade física"
-                                color="#0d9488"
-                                rows={[
-                                  {
-                                    label: "Atividade",
-                                    value: option?.label ?? detail.activity_type ?? "Atividade",
-                                  },
-                                  {
-                                    label: "Duração",
-                                    value: `${detail.duration_minutes ?? "—"} min`,
-                                  },
-                                  ...(detail.distance_km != null
-                                    ? [
-                                        {
-                                          label: "Distância",
-                                          value: `${Number(detail.distance_km).toLocaleString("pt-BR")} km`,
-                                        },
-                                      ]
-                                    : []),
-                                  ...(detail.distance_km && detail.duration_minutes
-                                    ? [
-                                        {
-                                          label: "Ritmo médio",
-                                          value: `${(Number(detail.duration_minutes) / Number(detail.distance_km)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min/km`,
-                                        },
-                                      ]
-                                    : []),
-                                  {
-                                    label: "Intensidade",
-                                    value: detail.intensity ?? "não informada",
-                                  },
-                                ]}
-                                description={detail.notes}
-                              />
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            <Clock3 className="mr-1 inline" size={12} />
-                            {detail.duration_minutes ?? "—"} min
-                            {detail.distance_km != null
-                              ? ` · ${Number(detail.distance_km).toLocaleString("pt-BR")} km`
-                              : ""}{" "}
-                            · Intensidade {detail.intensity ?? "não informada"}
-                          </p>
-                          {detail.metrics && Object.keys(detail.metrics).length > 0 && (
-                            <div className="mt-2 flex items-start gap-3">
-                              <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
-                                {metricRows(detail.metrics).map(([k, v]) => (
-                                  <div key={k} className="min-w-0">
-                                    <dt className="truncate text-[10.5px] text-muted-foreground">
-                                      {k}
-                                    </dt>
-                                    <dd className="truncate text-xs font-bold tabular-nums">{v}</dd>
-                                  </div>
-                                ))}
-                              </dl>
-                              {detail.metrics.route && detail.metrics.route.length > 1 && (
-                                <RouteMini
-                                  route={detail.metrics.route}
-                                  className="hidden w-28 shrink-0 sm:block"
-                                />
-                              )}
-                            </div>
-                          )}
-                          {detail.notes && !detail.notes.startsWith("Percurso GPS:") && (
-                            <p className="mt-1 text-xs">{detail.notes}</p>
-                          )}
-                          {detail.notes?.startsWith("Percurso GPS:") && (
-                            <a
-                              href={detail.notes.replace("Percurso GPS: ", "")}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="mt-1 inline-block text-[11px] font-semibold text-primary underline"
-                            >
-                              Abrir percurso no Google Maps
-                            </a>
-                          )}
-                          <div className="mt-2 flex justify-end">
-                            <button
-                              type="button"
-                              disabled={deleting === item.id}
-                              onClick={() => void removeItem(item)}
-                              aria-label={`Excluir registro de ${detail.title ?? "atividade"}`}
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
-                            >
-                              <Trash2 size={13} /> {deleting === item.id ? "Excluindo…" : "Excluir"}
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPaused((v) => !v)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold"
+                    >
+                      {paused ? <Play size={14} /> : <Pause size={14} />}{" "}
+                      {paused ? "Retomar" : "Pausar"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void stopGps()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-2 text-xs font-bold text-white"
+                    >
+                      <Square size={14} /> Parar
+                    </button>
+                  </>
                 )}
               </div>
-            </section>
-          </Retractable>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {activityOptions.map((option) => {
+                const Icon = option.icon;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setType(option.value)}
+                    aria-pressed={type === option.value}
+                    className={`flex min-h-10 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${type === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <Icon size={15} />
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <label className="text-xs font-semibold">
+                Duração (min)
+                <input
+                  autoComplete="off"
+                  type="number"
+                  min="1"
+                  max="1440"
+                  step="1"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  className="field mt-1 w-full"
+                />
+              </label>
+              <label className="text-xs font-semibold">
+                Distância (km)
+                <input
+                  autoComplete="off"
+                  type="text"
+                  inputMode="decimal"
+                  value={distance}
+                  onChange={(e) => setDistance(e.target.value)}
+                  placeholder="Opcional"
+                  className="field mt-1 w-full"
+                />
+              </label>
+              <label className="col-span-2 text-xs font-semibold">
+                Intensidade
+                <NiceSelect
+                  className="mt-1"
+                  ariaLabel="Intensidade"
+                  value={intensity}
+                  onChange={setIntensity}
+                  options={[
+                    { value: "leve", label: "Leve" },
+                    { value: "moderada", label: "Moderada" },
+                    { value: "intensa", label: "Intensa" },
+                  ]}
+                />
+              </label>
+              <label className="col-span-2 text-xs font-semibold">
+                Observações
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Percurso, sensação ou detalhes (opcional)"
+                  className="field mt-1 w-full resize-y"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void save()}
+              className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {saving ? "Salvando…" : "Salvar atividade"}
+            </button>
+            {error && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {error}
+              </p>
+            )}
+            {notice && (
+              <p role="status" className="mt-2 text-xs text-emerald-600">
+                {notice}
+              </p>
+            )}
+          </section>
+
+          <div className="flex min-h-0 min-w-0 flex-col gap-3">
+            <ActivityDaysChart items={items} />
+          </div>
         </div>
-      </div>
+      </Pane>
+      <Pane tab="Histórico">
+        <Retractable
+          id="ativ-historico"
+          eyebrow="Registros"
+          title="Histórico de atividades"
+          accent="#f97316"
+          summary="Últimos 90 dias"
+        >
+          <section className="flex min-h-0 flex-1 flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] text-muted-foreground">
+                  Registros reais dos últimos 90 dias
+                </p>
+              </div>
+              <label className="flex items-center gap-1.5 text-xs">
+                <Search size={14} />
+                <NiceSelect
+                  className="h-9 min-w-[9rem]"
+                  ariaLabel="Filtrar atividades"
+                  value={filter}
+                  onChange={setFilter}
+                  options={[
+                    { value: "todos", label: "Todas" },
+                    ...activityOptions.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                    })),
+                  ]}
+                />
+              </label>
+            </div>
+            <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+              {loading ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  Carregando atividades…
+                </p>
+              ) : filtered.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border p-6 text-center">
+                  <Activity className="mx-auto text-muted-foreground" size={22} />
+                  <p className="mt-2 text-xs font-semibold">
+                    Nenhuma atividade registrada neste filtro.
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Seus registros aparecerão aqui depois de salvar uma atividade.
+                  </p>
+                </div>
+              ) : (
+                filtered.map((item) => {
+                  const detail = item.details ?? {};
+                  const option = activityOptions.find(
+                    (entry) => entry.value === detail.activity_type,
+                  );
+                  const Icon = option?.icon ?? Activity;
+                  return (
+                    <article
+                      key={item.id}
+                      className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/20 p-3"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                        <Icon size={17} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <strong className="text-xs">
+                            {detail.title ?? option?.label ?? "Atividade"}
+                          </strong>
+                          <span className="flex items-center gap-1.5">
+                            <time className="text-[11px] text-muted-foreground">
+                              {formatDate(item.happened_at)}
+                            </time>
+                            <RecordInfo
+                              title={detail.title ?? option?.label ?? "Atividade"}
+                              at={item.happened_at}
+                              category="Atividade física"
+                              color="#0d9488"
+                              rows={[
+                                {
+                                  label: "Atividade",
+                                  value: option?.label ?? detail.activity_type ?? "Atividade",
+                                },
+                                {
+                                  label: "Duração",
+                                  value: `${detail.duration_minutes ?? "—"} min`,
+                                },
+                                ...(detail.distance_km != null
+                                  ? [
+                                      {
+                                        label: "Distância",
+                                        value: `${Number(detail.distance_km).toLocaleString("pt-BR")} km`,
+                                      },
+                                    ]
+                                  : []),
+                                ...(detail.distance_km && detail.duration_minutes
+                                  ? [
+                                      {
+                                        label: "Ritmo médio",
+                                        value: `${(Number(detail.duration_minutes) / Number(detail.distance_km)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min/km`,
+                                      },
+                                    ]
+                                  : []),
+                                {
+                                  label: "Intensidade",
+                                  value: detail.intensity ?? "não informada",
+                                },
+                              ]}
+                              description={detail.notes}
+                            />
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          <Clock3 className="mr-1 inline" size={12} />
+                          {detail.duration_minutes ?? "—"} min
+                          {detail.distance_km != null
+                            ? ` · ${Number(detail.distance_km).toLocaleString("pt-BR")} km`
+                            : ""}{" "}
+                          · Intensidade {detail.intensity ?? "não informada"}
+                        </p>
+                        {detail.metrics && Object.keys(detail.metrics).length > 0 && (
+                          <div className="mt-2 flex items-start gap-3">
+                            <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+                              {metricRows(detail.metrics).map(([k, v]) => (
+                                <div key={k} className="min-w-0">
+                                  <dt className="truncate text-[10.5px] text-muted-foreground">
+                                    {k}
+                                  </dt>
+                                  <dd className="truncate text-xs font-bold tabular-nums">{v}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            {detail.metrics.route && detail.metrics.route.length > 1 && (
+                              <RouteMini
+                                route={detail.metrics.route}
+                                className="hidden w-28 shrink-0 sm:block"
+                              />
+                            )}
+                          </div>
+                        )}
+                        {detail.notes && !detail.notes.startsWith("Percurso GPS:") && (
+                          <p className="mt-1 text-xs">{detail.notes}</p>
+                        )}
+                        {detail.notes?.startsWith("Percurso GPS:") && (
+                          <a
+                            href={detail.notes.replace("Percurso GPS: ", "")}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-block text-[11px] font-semibold text-primary underline"
+                          >
+                            Abrir percurso no Google Maps
+                          </a>
+                        )}
+                        <div className="mt-2 flex justify-end">
+                          <button
+                            type="button"
+                            disabled={deleting === item.id}
+                            onClick={() => void removeItem(item)}
+                            aria-label={`Excluir registro de ${detail.title ?? "atividade"}`}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
+                          >
+                            <Trash2 size={13} /> {deleting === item.id ? "Excluindo…" : "Excluir"}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        </Retractable>
+      </Pane>
     </section>
   );
 }

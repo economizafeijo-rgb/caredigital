@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, Droplets, Trash2, Info, Lock, Pencil, Thermometer, X } from "lucide-react";
@@ -177,77 +178,85 @@ export function ClientUrinationPage({
       <h2 id="urina-title" className="sr-only">
         Registro de micção
       </h2>
-      <div className="grid gap-1.5 md:grid-cols-[12rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              setEditId(null);
-              setWhen(acreDateTimeInput());
-              setOpen(true);
-            }}
-            className="inline-flex min-h-10 w-full flex-1 items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.97] hover:bg-sky-500"
-          >
-            <Droplets size={16} aria-hidden="true" /> Registrar xixi agora
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditId(null);
-              setWhen(acreDateTimeInput(Date.now() - 30 * 60_000));
-              setOpen(true);
-            }}
-            className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-sky-500/40 text-[11px] font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
-          >
-            <Clock size={12} aria-hidden="true" /> Outro dia ou horário
-          </button>
-          {!remote && loaded && (
-            <span className="text-xs text-muted-foreground">
-              Salvo só neste aparelho por enquanto.
-            </span>
-          )}
+      <Pane tab="Hoje">
+        <div className="grid gap-1.5 md:grid-cols-[12rem_minmax(0,1fr)]">
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setEditId(null);
+                setWhen(acreDateTimeInput());
+                setOpen(true);
+              }}
+              className="inline-flex min-h-10 w-full flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-bold text-primary-foreground shadow-sm transition active:scale-[0.97] hover:brightness-110"
+            >
+              <Droplets size={16} aria-hidden="true" /> Registrar xixi agora
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditId(null);
+                setWhen(acreDateTimeInput(Date.now() - 30 * 60_000));
+                setOpen(true);
+              }}
+              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-sky-500/40 text-[11px] font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
+            >
+              <Clock size={12} aria-hidden="true" /> Outro dia ou horário
+            </button>
+            {!remote && loaded && (
+              <span className="text-xs text-muted-foreground">
+                Salvo só neste aparelho por enquanto.
+              </span>
+            )}
+          </div>
+          <dl className="grid grid-cols-4 gap-1.5">
+            {(() => {
+              const sc = sel && sel.label !== "hoje" ? sel : null;
+              const count = sc ? sc.count : todayLogs.length;
+              const liq = sc ? sc.liquidMl : liquidToday;
+              const urine = sc ? sc.urineMl : urineMlToday;
+              const itv = sc ? sc.intervalMin : interval;
+              const days = sc ? sc.days : 1;
+              const pl =
+                liq > 0 && count ? (count / (liq / 1000)).toFixed(1).replace(".", ",") : "–";
+              const tag = sc ? sc.label : "hoje";
+              const fmtL = (ml: number) =>
+                ml >= 1000
+                  ? `${(ml / 1000).toFixed(1).replace(".", ",")} L`
+                  : `${Math.round(ml)} ml`;
+              const rows: [string, string, string?][] = [
+                [
+                  `Idas · ${tag}`,
+                  String(count),
+                  days > 1 ? `${(count / days).toFixed(1).replace(".", ",")}/dia` : undefined,
+                ],
+                [
+                  "Intervalo",
+                  itv ? `${Math.floor(itv / 60)}h${String(itv % 60).padStart(2, "0")}` : "–",
+                ],
+                [
+                  `Ingeridos · ${tag}`,
+                  fmtL(liq),
+                  urine ? `−${Math.round(urine)} ml urinados` : undefined,
+                ],
+                ["Idas/litro", pl],
+              ];
+              return rows.map(([k, v, sub]) => (
+                <div
+                  key={k}
+                  className="min-w-0 rounded-lg border border-border bg-card px-2 py-1.5"
+                >
+                  <dt className="truncate text-[10px] leading-tight text-muted-foreground">{k}</dt>
+                  <dd className="mt-0.5 truncate text-[15px] font-extrabold leading-tight tabular-nums">
+                    {v}
+                  </dd>
+                  {sub && <dd className="truncate text-[10px] text-muted-foreground">{sub}</dd>}
+                </div>
+              ));
+            })()}
+          </dl>
         </div>
-        <dl className="grid grid-cols-4 gap-1.5">
-          {(() => {
-            const sc = sel && sel.label !== "hoje" ? sel : null;
-            const count = sc ? sc.count : todayLogs.length;
-            const liq = sc ? sc.liquidMl : liquidToday;
-            const urine = sc ? sc.urineMl : urineMlToday;
-            const itv = sc ? sc.intervalMin : interval;
-            const days = sc ? sc.days : 1;
-            const pl = liq > 0 && count ? (count / (liq / 1000)).toFixed(1).replace(".", ",") : "–";
-            const tag = sc ? sc.label : "hoje";
-            const fmtL = (ml: number) =>
-              ml >= 1000 ? `${(ml / 1000).toFixed(1).replace(".", ",")} L` : `${Math.round(ml)} ml`;
-            const rows: [string, string, string?][] = [
-              [
-                `Idas · ${tag}`,
-                String(count),
-                days > 1 ? `${(count / days).toFixed(1).replace(".", ",")}/dia` : undefined,
-              ],
-              [
-                "Intervalo",
-                itv ? `${Math.floor(itv / 60)}h${String(itv % 60).padStart(2, "0")}` : "–",
-              ],
-              [
-                `Ingeridos · ${tag}`,
-                fmtL(liq),
-                urine ? `−${Math.round(urine)} ml urinados` : undefined,
-              ],
-              ["Idas/litro", pl],
-            ];
-            return rows.map(([k, v, sub]) => (
-              <div key={k} className="min-w-0 rounded-lg border border-border bg-card px-2 py-1.5">
-                <dt className="truncate text-[10px] leading-tight text-muted-foreground">{k}</dt>
-                <dd className="mt-0.5 truncate text-[15px] font-extrabold leading-tight tabular-nums">
-                  {v}
-                </dd>
-                {sub && <dd className="truncate text-[10px] text-muted-foreground">{sub}</dd>}
-              </div>
-            ));
-          })()}
-        </dl>
-      </div>
+      </Pane>
 
       {done && (
         <p
@@ -424,7 +433,7 @@ export function ClientUrinationPage({
                 type="button"
                 disabled={saving}
                 onClick={() => void save()}
-                className="h-10 rounded-lg bg-sky-600 text-[13px] font-bold text-white disabled:opacity-60"
+                className="h-10 rounded-lg bg-primary text-[13px] font-bold text-primary-foreground disabled:opacity-60"
               >
                 {saving ? "Salvando…" : editId ? "Salvar alteração" : "Confirmar"}
               </button>
@@ -438,28 +447,30 @@ export function ClientUrinationPage({
         </p>
       )}
 
-      <Collapsible
-        title="Ritmo de hidratação"
-        summary={insight.title}
-        icon={<span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />}
-      >
-        <p className="flex items-center gap-1.5 text-sm font-bold">
-          <span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />
-          {insight.title}
-        </p>
-        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{insight.text}</p>
-        {plan && (
-          <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
-            <b className="text-foreground">Ritmo para o resto do dia:</b> faltam {plan.remainingMl}{" "}
-            ml. Beba cerca de {plan.cupMl} ml a cada {plan.everyMin} min ({plan.cups} copos), até{" "}
-            {plan.stopAt}, e evite beber muito de uma vez.
+      <Pane tab="Ritmo">
+        <Collapsible
+          title="Ritmo de hidratação"
+          summary={insight.title}
+          icon={<span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />}
+        >
+          <p className="flex items-center gap-1.5 text-sm font-bold">
+            <span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />
+            {insight.title}
           </p>
-        )}
-        <p className="mt-2 flex gap-1.5 border-t border-border pt-2 text-[11.5px] leading-snug text-muted-foreground">
-          <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {MEDICAL_NOTE}
-        </p>
-      </Collapsible>
+          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{insight.text}</p>
+          {plan && (
+            <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+              <b className="text-foreground">Ritmo para o resto do dia:</b> faltam{" "}
+              {plan.remainingMl} ml. Beba cerca de {plan.cupMl} ml a cada {plan.everyMin} min (
+              {plan.cups} copos), até {plan.stopAt}, e evite beber muito de uma vez.
+            </p>
+          )}
+          <p className="mt-2 flex gap-1.5 border-t border-border pt-2 text-[11.5px] leading-snug text-muted-foreground">
+            <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {MEDICAL_NOTE}
+          </p>
+        </Collapsible>
+      </Pane>
 
       <div className="grid gap-3">
         <ClientHealthHub
@@ -469,93 +480,97 @@ export function ClientUrinationPage({
           onUrineSummary={setSel}
         />
 
-        <Collapsible
-          title="Água × micção"
-          summary="Quanto você bebeu e foi ao banheiro, dia a dia"
-          icon={<Droplets size={16} className="text-cyan-500" />}
-        >
-          <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
-        </Collapsible>
+        <Pane tab="Ritmo">
+          <Collapsible
+            title="Água × micção"
+            summary="Quanto você bebeu e foi ao banheiro, dia a dia"
+            icon={<Droplets size={16} className="text-cyan-500" />}
+          >
+            <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
+          </Collapsible>
+        </Pane>
 
-        <Collapsible
-          title={`Registros ${range === "dia" ? "de hoje" : "dos últimos 7 dias"}`}
-          summary={`${scope.length} ${scope.length === 1 ? "ida" : "idas"}`}
-          icon={<Droplets size={16} className="text-sky-500" />}
-          defaultOpen
-        >
-          {!scope.length ? (
-            <EmptyState
-              icon={Droplets}
-              tone="#eab308"
-              compact
-              title="Nenhum registro ainda"
-              text="Toque em “Registrar xixi agora” quando for ao banheiro."
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {scope.map((l) => (
-                <li key={l.id} className="flex items-center gap-3 py-2 text-sm">
-                  <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
-                    {range === "semana"
-                      ? new Date(l.at).toLocaleDateString("pt-BR", {
-                          timeZone: "America/Rio_Branco",
-                          day: "2-digit",
-                          month: "2-digit",
-                        }) + " "
-                      : ""}
-                    {acreTimeLabel(l.at)}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {VOLUME_LABEL[l.volume]}
-                    {l.ml ? ` · ${l.ml} ml` : ""}
-                    {l.notes ? ` · ${l.notes}` : ""}
-                  </span>
-                  {(l.temp_c ?? wx.at(l.at)) !== null ? (
-                    <span
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
-                      style={{
-                        background: `${feel((l.temp_c ?? wx.at(l.at))!).color}22`,
-                        color: feel((l.temp_c ?? wx.at(l.at))!).color,
-                      }}
-                      title={`Temperatura na hora do registro: ${feel((l.temp_c ?? wx.at(l.at))!).label}`}
-                    >
-                      <Thermometer size={11} /> {Math.round((l.temp_c ?? wx.at(l.at))!)}°
+        <Pane tab="Registros">
+          <Collapsible
+            title={`Registros ${range === "dia" ? "de hoje" : "dos últimos 7 dias"}`}
+            summary={`${scope.length} ${scope.length === 1 ? "ida" : "idas"}`}
+            icon={<Droplets size={16} className="text-sky-500" />}
+            defaultOpen
+          >
+            {!scope.length ? (
+              <EmptyState
+                icon={Droplets}
+                tone="#eab308"
+                compact
+                title="Nenhum registro ainda"
+                text="Toque em “Registrar xixi agora” quando for ao banheiro."
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {scope.map((l) => (
+                  <li key={l.id} className="flex items-center gap-3 py-2 text-sm">
+                    <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
+                      {range === "semana"
+                        ? new Date(l.at).toLocaleDateString("pt-BR", {
+                            timeZone: "America/Rio_Branco",
+                            day: "2-digit",
+                            month: "2-digit",
+                          }) + " "
+                        : ""}
+                      {acreTimeLabel(l.at)}
                     </span>
-                  ) : null}
-                  {lock.isLocked(l.at) ? (
-                    <button
-                      type="button"
-                      aria-label="Registro trancado: liberar com a senha"
-                      onClick={() => void lock.unlock()}
-                      className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                    >
-                      <Lock size={15} />
-                    </button>
-                  ) : (
-                    <>
+                    <span className="min-w-0 flex-1 truncate">
+                      {VOLUME_LABEL[l.volume]}
+                      {l.ml ? ` · ${l.ml} ml` : ""}
+                      {l.notes ? ` · ${l.notes}` : ""}
+                    </span>
+                    {(l.temp_c ?? wx.at(l.at)) !== null ? (
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                        style={{
+                          background: `${feel((l.temp_c ?? wx.at(l.at))!).color}22`,
+                          color: feel((l.temp_c ?? wx.at(l.at))!).color,
+                        }}
+                        title={`Temperatura na hora do registro: ${feel((l.temp_c ?? wx.at(l.at))!).label}`}
+                      >
+                        <Thermometer size={11} /> {Math.round((l.temp_c ?? wx.at(l.at))!)}°
+                      </span>
+                    ) : null}
+                    {lock.isLocked(l.at) ? (
                       <button
                         type="button"
-                        aria-label="Editar registro"
-                        onClick={() => void startEdit(l)}
-                        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-sky-500"
+                        aria-label="Registro trancado: liberar com a senha"
+                        onClick={() => void lock.unlock()}
+                        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
                       >
-                        <Pencil size={15} />
+                        <Lock size={15} />
                       </button>
-                      <button
-                        type="button"
-                        aria-label="Excluir registro"
-                        onClick={() => void askRemove(l)}
-                        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Collapsible>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Editar registro"
+                          onClick={() => void startEdit(l)}
+                          className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-sky-500"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Excluir registro"
+                          onClick={() => void askRemove(l)}
+                          className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Collapsible>
+        </Pane>
       </div>
     </section>
   );

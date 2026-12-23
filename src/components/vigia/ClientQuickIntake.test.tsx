@@ -77,7 +77,7 @@ describe("registro de consumo por área", () => {
     fireEvent.change(screen.getByPlaceholderText("Buscar bebida…"), {
       target: { value: "cerveja" },
     });
-    expect(screen.getByRole("button", { name: /Escolher Cerveja/ })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Escolher Cerveja/ }).length).toBeGreaterThan(0);
   });
 
   it("Relógio da refeição: abre pelo sinal e pede confirmação com Cancelar", async () => {

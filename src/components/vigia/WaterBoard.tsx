@@ -542,7 +542,7 @@ export function WaterBoard({
         <button
           type="submit"
           disabled={saving || ml < MIN_ML}
-          className="inline-flex items-center justify-center gap-1.5 bg-sky-500 px-3 py-2.5 text-xs font-bold text-white shadow-md shadow-sky-900/30 transition hover:bg-sky-400 active:scale-[.98] disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-[.98] disabled:opacity-50"
         >
           <Save size={15} />
           {saving

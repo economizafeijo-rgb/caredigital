@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { Retractable } from "./Retractable";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useEffect, useMemo, useState } from "react";
@@ -262,135 +263,140 @@ export function ClientBodyMeasures({
   return (
     <section className="flex min-w-0 flex-col gap-3" aria-label="Medidas do corpo">
       {/* Painel principal */}
-      <div className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#030b14] text-white shadow-card">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 opacity-[.12] [background-image:linear-gradient(rgba(103,232,249,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,.6)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(circle_at_30%_50%,#000,transparent_75%)]"
-        />
-        <div
-          aria-hidden
-          className="absolute -left-20 top-10 -z-10 size-80 rounded-full bg-cyan-500/20 blur-3xl"
-        />
-        <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-3">
-            <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-white/70">
-              Escolha a medida
-              <span className="text-[11px] font-medium text-white/45">em cm</span>
-            </p>
-            <div
-              className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]"
-              aria-label="Medidas"
-            >
-              {MEASURES.map((m) => {
-                const on = selected === m.key;
-                const v = values[m.key];
-                return (
-                  <button
-                    key={m.key}
-                    type="button"
-                    onClick={() => setSelected(m.key)}
-                    aria-pressed={on}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition active:scale-95 ${on ? "bg-cyan-300 text-slate-950 shadow-[0_6px_18px_-8px_rgba(103,232,249,.9)]" : "bg-white/[.06] text-white/80 ring-1 ring-white/10 hover:bg-white/10"}`}
-                  >
-                    {m.label}
-                    <span
-                      className={`tabular-nums ${on ? "font-extrabold" : v ? "font-bold text-cyan-200" : "text-white/35"}`}
-                    >
-                      {v ? nf(v) : "·"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-col">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold text-cyan-200/80">Medida selecionada</p>
-                <h2 className="text-2xl font-extrabold">{sel.label}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={openNew}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-slate-950 shadow-[0_8px_24px_-8px_rgba(103,232,249,.8)] transition hover:bg-cyan-200 active:scale-[.97]"
+      <Pane tab="Medidas">
+        <div className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#030b14] text-white shadow-card">
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 opacity-[.12] [background-image:linear-gradient(rgba(103,232,249,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,.6)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(circle_at_30%_50%,#000,transparent_75%)]"
+          />
+          <div
+            aria-hidden
+            className="absolute -left-20 top-10 -z-10 size-80 rounded-full bg-cyan-500/20 blur-3xl"
+          />
+          <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-3">
+              <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-white/70">
+                Escolha a medida
+                <span className="text-[11px] font-medium text-white/45">em cm</span>
+              </p>
+              <div
+                className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]"
+                aria-label="Medidas"
               >
-                <Plus size={16} /> Registrar medidas
-              </button>
+                {MEASURES.map((m) => {
+                  const on = selected === m.key;
+                  const v = values[m.key];
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => setSelected(m.key)}
+                      aria-pressed={on}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition active:scale-95 ${on ? "bg-cyan-300 text-slate-950 shadow-[0_6px_18px_-8px_rgba(103,232,249,.9)]" : "bg-white/[.06] text-white/80 ring-1 ring-white/10 hover:bg-white/10"}`}
+                    >
+                      {m.label}
+                      <span
+                        className={`tabular-nums ${on ? "font-extrabold" : v ? "font-bold text-cyan-200" : "text-white/35"}`}
+                      >
+                        {v ? nf(v) : "·"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {[
-                ["Atual", selLast !== null ? `${nf(selLast)} cm` : "—", ""],
-                [
-                  "Desde a anterior",
-                  selLast !== null && selPrev !== null
-                    ? `${selLast - selPrev > 0 ? "+" : ""}${nf(selLast - selPrev)} cm`
-                    : "—",
-                  "",
-                ],
-                [
-                  "Desde o início",
-                  delta !== null ? `${delta > 0 ? "+" : ""}${nf(delta)} cm` : "—",
-                  good === null ? "" : good ? "text-emerald-300" : "text-amber-300",
-                ],
-              ].map(([l, v, c]) => (
-                <div key={l} className="rounded-xl border border-white/10 bg-white/[.05] px-3 py-2">
-                  <p className="text-[11px] text-white/55">{l}</p>
-                  <p className={`text-lg font-extrabold tabular-nums ${c}`}>{v}</p>
+            <div className="flex min-w-0 flex-col">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-cyan-200/80">Medida selecionada</p>
+                  <h2 className="text-2xl font-extrabold">{sel.label}</h2>
                 </div>
-              ))}
+                <button
+                  type="button"
+                  onClick={openNew}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-slate-950 shadow-[0_8px_24px_-8px_rgba(103,232,249,.8)] transition hover:bg-cyan-200 active:scale-[.97]"
+                >
+                  <Plus size={16} /> Registrar medidas
+                </button>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {[
+                  ["Atual", selLast !== null ? `${nf(selLast)} cm` : "—", ""],
+                  [
+                    "Desde a anterior",
+                    selLast !== null && selPrev !== null
+                      ? `${selLast - selPrev > 0 ? "+" : ""}${nf(selLast - selPrev)} cm`
+                      : "—",
+                    "",
+                  ],
+                  [
+                    "Desde o início",
+                    delta !== null ? `${delta > 0 ? "+" : ""}${nf(delta)} cm` : "—",
+                    good === null ? "" : good ? "text-emerald-300" : "text-amber-300",
+                  ],
+                ].map(([l, v, c]) => (
+                  <div
+                    key={l}
+                    className="rounded-xl border border-white/10 bg-white/[.05] px-3 py-2"
+                  >
+                    <p className="text-[11px] text-white/55">{l}</p>
+                    <p className={`text-lg font-extrabold tabular-nums ${c}`}>{v}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 min-h-[12rem] flex-1 rounded-xl border border-white/10 bg-white/[.03] p-2">
+                {series.length >= 2 ? (
+                  <EvoChart
+                    height={200}
+                    yAuto
+                    ariaLabel={`Evolução de ${sel.label}`}
+                    xMin={series[0].x - 86_400_000}
+                    xMax={series.at(-1)!.x + 86_400_000}
+                    xTicks={series
+                      .filter(
+                        (_, i) =>
+                          series.length <= 6 ||
+                          i % Math.ceil(series.length / 6) === 0 ||
+                          i === series.length - 1,
+                      )
+                      .map((p) => ({
+                        x: p.x,
+                        label: br(new Date(p.x).toISOString().slice(0, 10)).slice(0, 5),
+                      }))}
+                    formatX={(x) => br(new Date(x).toISOString().slice(0, 10))}
+                    formatY={(v) => `${nf(v, Number.isInteger(v) ? 0 : 1)} cm`}
+                    series={[
+                      {
+                        id: "m",
+                        label: sel.label,
+                        color: "#22d3ee",
+                        area: true,
+                        dots: true,
+                        live: true,
+                        points: series,
+                      },
+                    ]}
+                  />
+                ) : (
+                  <p className="grid h-full min-h-[11rem] place-items-center px-4 text-center text-sm text-white/60">
+                    {series.length === 1
+                      ? "Registre a próxima medida para ver a linha de evolução."
+                      : "Nenhuma medida de " +
+                        sel.label.toLowerCase() +
+                        " ainda. Toque em Registrar medidas."}
+                  </p>
+                )}
+              </div>
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-white/65">
+                <Ruler size={14} className="mt-0.5 shrink-0 text-cyan-300" />{" "}
+                <span>
+                  <strong className="text-white/85">Como medir:</strong> {sel.how}
+                </span>
+              </p>
             </div>
-            <div className="mt-3 min-h-[12rem] flex-1 rounded-xl border border-white/10 bg-white/[.03] p-2">
-              {series.length >= 2 ? (
-                <EvoChart
-                  height={200}
-                  yAuto
-                  ariaLabel={`Evolução de ${sel.label}`}
-                  xMin={series[0].x - 86_400_000}
-                  xMax={series.at(-1)!.x + 86_400_000}
-                  xTicks={series
-                    .filter(
-                      (_, i) =>
-                        series.length <= 6 ||
-                        i % Math.ceil(series.length / 6) === 0 ||
-                        i === series.length - 1,
-                    )
-                    .map((p) => ({
-                      x: p.x,
-                      label: br(new Date(p.x).toISOString().slice(0, 10)).slice(0, 5),
-                    }))}
-                  formatX={(x) => br(new Date(x).toISOString().slice(0, 10))}
-                  formatY={(v) => `${nf(v, Number.isInteger(v) ? 0 : 1)} cm`}
-                  series={[
-                    {
-                      id: "m",
-                      label: sel.label,
-                      color: "#22d3ee",
-                      area: true,
-                      dots: true,
-                      live: true,
-                      points: series,
-                    },
-                  ]}
-                />
-              ) : (
-                <p className="grid h-full min-h-[11rem] place-items-center px-4 text-center text-sm text-white/60">
-                  {series.length === 1
-                    ? "Registre a próxima medida para ver a linha de evolução."
-                    : "Nenhuma medida de " +
-                      sel.label.toLowerCase() +
-                      " ainda. Toque em Registrar medidas."}
-                </p>
-              )}
-            </div>
-            <p className="mt-2 flex items-start gap-1.5 text-xs text-white/65">
-              <Ruler size={14} className="mt-0.5 shrink-0 text-cyan-300" />{" "}
-              <span>
-                <strong className="text-white/85">Como medir:</strong> {sel.how}
-              </span>
-            </p>
           </div>
         </div>
-      </div>
+      </Pane>
 
       {notice && (
         <p
@@ -402,62 +408,64 @@ export function ClientBodyMeasures({
       )}
 
       {/* Indicadores */}
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {[
-          {
-            l: "Cintura / quadril",
-            v: whr ? nf(whr.value, 2) : "—",
-            n: whr
-              ? whr.risk
-                ? `acima de ${nf(whr.limit, 2)} · atenção`
-                : `abaixo de ${nf(whr.limit, 2)} · adequado`
-              : "meça cintura e quadril",
-            bad: whr?.risk,
-          },
-          {
-            l: "Cintura / altura",
-            v: whtr ? nf(whtr.value, 2) : "—",
-            n: whtr
-              ? whtr.risk
-                ? "acima de 0,50 · atenção"
-                : "até 0,50 · adequado"
-              : heightCm
-                ? "meça a cintura"
-                : "informe a altura no cadastro",
-            bad: whtr?.risk,
-          },
-          {
-            l: "Gordura corporal",
-            v: fat !== null ? `${nf(fat)}%` : "—",
-            n:
-              fatInformed !== null
-                ? "informado por você"
-                : fatNavy !== null
-                  ? "estimada (método da Marinha)"
-                  : "meça pescoço e cintura",
-            bad: false,
-          },
-          {
-            l: "Tronco desde o início",
-            v:
-              lostTrunk !== null
-                ? `${lostTrunk > 0 ? "−" : "+"}${nf(Math.abs(lostTrunk))} cm`
-                : "—",
-            n: lostTrunk !== null ? "cintura + abdômen + quadril" : "precisa de 2 registros",
-            bad: lostTrunk !== null && lostTrunk < 0,
-          },
-        ].map((c) => (
-          <div key={c.l} className="rounded-2xl border border-border bg-card p-3">
-            <p className="text-[11px] font-semibold text-muted-foreground">{c.l}</p>
-            <p
-              className={`text-xl font-extrabold tabular-nums ${c.bad ? "text-amber-600 dark:text-amber-400" : ""}`}
-            >
-              {c.v}
-            </p>
-            <p className="truncate text-[11px] text-muted-foreground">{c.n}</p>
-          </div>
-        ))}
-      </div>
+      <Pane tab="Medidas">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {[
+            {
+              l: "Cintura / quadril",
+              v: whr ? nf(whr.value, 2) : "—",
+              n: whr
+                ? whr.risk
+                  ? `acima de ${nf(whr.limit, 2)} · atenção`
+                  : `abaixo de ${nf(whr.limit, 2)} · adequado`
+                : "meça cintura e quadril",
+              bad: whr?.risk,
+            },
+            {
+              l: "Cintura / altura",
+              v: whtr ? nf(whtr.value, 2) : "—",
+              n: whtr
+                ? whtr.risk
+                  ? "acima de 0,50 · atenção"
+                  : "até 0,50 · adequado"
+                : heightCm
+                  ? "meça a cintura"
+                  : "informe a altura no cadastro",
+              bad: whtr?.risk,
+            },
+            {
+              l: "Gordura corporal",
+              v: fat !== null ? `${nf(fat)}%` : "—",
+              n:
+                fatInformed !== null
+                  ? "informado por você"
+                  : fatNavy !== null
+                    ? "estimada (método da Marinha)"
+                    : "meça pescoço e cintura",
+              bad: false,
+            },
+            {
+              l: "Tronco desde o início",
+              v:
+                lostTrunk !== null
+                  ? `${lostTrunk > 0 ? "−" : "+"}${nf(Math.abs(lostTrunk))} cm`
+                  : "—",
+              n: lostTrunk !== null ? "cintura + abdômen + quadril" : "precisa de 2 registros",
+              bad: lostTrunk !== null && lostTrunk < 0,
+            },
+          ].map((c) => (
+            <div key={c.l} className="rounded-2xl border border-border bg-card p-3">
+              <p className="text-[11px] font-semibold text-muted-foreground">{c.l}</p>
+              <p
+                className={`text-xl font-extrabold tabular-nums ${c.bad ? "text-amber-600 dark:text-amber-400" : ""}`}
+              >
+                {c.v}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">{c.n}</p>
+            </div>
+          ))}
+        </div>
+      </Pane>
 
       {/* Formulário */}
       {formOpen && (
@@ -584,120 +592,124 @@ export function ClientBodyMeasures({
       )}
 
       {/* Comparação e histórico */}
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <Retractable
-          id="med-antes-agora"
-          eyebrow="Comparação"
-          title="Antes e agora"
-          accent="#06b6d4"
-        >
-          <div className="">
-            {!first || first === last ? (
-              <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                Com dois ou mais registros, aparece aqui a comparação de cada medida.
+      <Pane tab="Histórico">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <Retractable
+            id="med-antes-agora"
+            eyebrow="Comparação"
+            title="Antes e agora"
+            accent="#06b6d4"
+          >
+            <div className="">
+              {!first || first === last ? (
+                <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                  Com dois ou mais registros, aparece aqui a comparação de cada medida.
+                </p>
+              ) : (
+                <ul className="mt-3 grid gap-1.5">
+                  {MEASURES.filter((m) => first[m.key] != null && last![m.key] != null).map((m) => {
+                    const d = Number(last![m.key]) - Number(first[m.key]);
+                    const ok = m.lowerIsBetter ? d <= 0 : d >= 0;
+                    return (
+                      <li key={m.key}>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(m.key)}
+                          className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-muted/60 ${selected === m.key ? "bg-muted/70" : ""}`}
+                        >
+                          <span className="font-semibold">{m.label}</span>
+                          <span className="tabular-nums text-muted-foreground">
+                            {nf(Number(first[m.key]))} →{" "}
+                            <strong className="text-foreground">{nf(Number(last![m.key]))}</strong>
+                          </span>
+                          <span
+                            className={`inline-flex min-w-[4.5rem] items-center justify-end gap-1 font-bold tabular-nums ${d === 0 ? "text-muted-foreground" : ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
+                          >
+                            {d < 0 ? (
+                              <TrendingDown size={12} />
+                            ) : d > 0 ? (
+                              <TrendingUp size={12} />
+                            ) : null}
+                            {d > 0 ? "+" : ""}
+                            {nf(d)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                De {first ? br(first.measured_on) : "—"} a {last ? br(last.measured_on) : "—"}.
+                Verde: na direção desejada (menos cintura, mais braço e perna).
               </p>
-            ) : (
-              <ul className="mt-3 grid gap-1.5">
-                {MEASURES.filter((m) => first[m.key] != null && last![m.key] != null).map((m) => {
-                  const d = Number(last![m.key]) - Number(first[m.key]);
-                  const ok = m.lowerIsBetter ? d <= 0 : d >= 0;
-                  return (
-                    <li key={m.key}>
+            </div>
+          </Retractable>
+          <Retractable
+            id="med-historico"
+            eyebrow="Registros"
+            title="Histórico de medições"
+            accent="#06b6d4"
+          >
+            <div className="">
+              {!rows ? (
+                <div className="mt-3 h-24 animate-pulse rounded-xl bg-muted" />
+              ) : !list.length ? (
+                <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                  Nenhuma medição ainda. Registre as primeiras medidas para começar a acompanhar.
+                </p>
+              ) : (
+                <ul className="mt-2 grid max-h-[18rem] gap-1.5 overflow-y-auto pr-1">
+                  {[...list].reverse().map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cyan-500/12 text-cyan-600 dark:text-cyan-300">
+                        <Ruler size={16} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block text-sm">
+                          {br(r.measured_on)}
+                          {r.goal_label ? (
+                            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                              {r.goal_label}
+                            </span>
+                          ) : null}
+                        </strong>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {MEASURES.filter((m) => r[m.key] != null)
+                            .map((m) => `${m.label} ${nf(Number(r[m.key]))}`)
+                            .join(" · ")}
+                          {r.body_fat_pct != null
+                            ? ` · gordura ${nf(Number(r.body_fat_pct))}%`
+                            : ""}
+                        </span>
+                      </span>
                       <button
                         type="button"
-                        onClick={() => setSelected(m.key)}
-                        className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-muted/60 ${selected === m.key ? "bg-muted/70" : ""}`}
+                        onClick={() => openEdit(r)}
+                        title="Editar"
+                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                       >
-                        <span className="font-semibold">{m.label}</span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {nf(Number(first[m.key]))} →{" "}
-                          <strong className="text-foreground">{nf(Number(last![m.key]))}</strong>
-                        </span>
-                        <span
-                          className={`inline-flex min-w-[4.5rem] items-center justify-end gap-1 font-bold tabular-nums ${d === 0 ? "text-muted-foreground" : ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
-                        >
-                          {d < 0 ? (
-                            <TrendingDown size={12} />
-                          ) : d > 0 ? (
-                            <TrendingUp size={12} />
-                          ) : null}
-                          {d > 0 ? "+" : ""}
-                          {nf(d)}
-                        </span>
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void remove(r)}
+                        title="Excluir"
+                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
+                      >
+                        <Trash2 size={14} />
                       </button>
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              De {first ? br(first.measured_on) : "—"} a {last ? br(last.measured_on) : "—"}. Verde:
-              na direção desejada (menos cintura, mais braço e perna).
-            </p>
-          </div>
-        </Retractable>
-        <Retractable
-          id="med-historico"
-          eyebrow="Registros"
-          title="Histórico de medições"
-          accent="#06b6d4"
-        >
-          <div className="">
-            {!rows ? (
-              <div className="mt-3 h-24 animate-pulse rounded-xl bg-muted" />
-            ) : !list.length ? (
-              <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                Nenhuma medição ainda. Registre as primeiras medidas para começar a acompanhar.
-              </p>
-            ) : (
-              <ul className="mt-2 grid max-h-[18rem] gap-1.5 overflow-y-auto pr-1">
-                {[...list].reverse().map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2"
-                  >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cyan-500/12 text-cyan-600 dark:text-cyan-300">
-                      <Ruler size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block text-sm">
-                        {br(r.measured_on)}
-                        {r.goal_label ? (
-                          <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                            {r.goal_label}
-                          </span>
-                        ) : null}
-                      </strong>
-                      <span className="block truncate text-[11px] text-muted-foreground">
-                        {MEASURES.filter((m) => r[m.key] != null)
-                          .map((m) => `${m.label} ${nf(Number(r[m.key]))}`)
-                          .join(" · ")}
-                        {r.body_fat_pct != null ? ` · gordura ${nf(Number(r.body_fat_pct))}%` : ""}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(r)}
-                      title="Editar"
-                      className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void remove(r)}
-                      title="Excluir"
-                      className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Retractable>
-      </div>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Retractable>
+        </div>
+      </Pane>
       <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
         <Info size={13} className="mt-0.5 shrink-0" /> Indicadores de referência (OMS e método da
         Marinha dos EUA). São estimativas e não substituem a avaliação de um profissional.

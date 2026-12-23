@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { useMemo, useState } from "react";
 import { Info, Lock, Milk, Sparkles, Trash2 } from "lucide-react";
 import { acreDateKey, acreTimeLabel } from "@/lib/acre-time";
@@ -142,211 +143,219 @@ export function ClientLactosePage({ patientId, ownerId }: { patientId: string; o
         Gestão de lactose
       </h2>
 
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs text-muted-foreground">Lactose hoje</p>
-            <p className="text-3xl font-black tabular-nums" style={{ color: status.c }}>
-              {todayG} <span className="text-base font-semibold">g</span>
-            </p>
+      <Pane tab="Hoje">
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">Lactose hoje</p>
+              <p className="text-3xl font-black tabular-nums" style={{ color: status.c }}>
+                {todayG} <span className="text-base font-semibold">g</span>
+              </p>
+            </div>
+            <div className="text-right text-xs text-muted-foreground">
+              <p>Limite do dia: {limit} g</p>
+              <p>
+                Maior refeição: {biggest} g (ideal até {T.perMealOk} g)
+              </p>
+            </div>
           </div>
-          <div className="text-right text-xs text-muted-foreground">
-            <p>Limite do dia: {limit} g</p>
-            <p>
-              Maior refeição: {biggest} g (ideal até {T.perMealOk} g)
-            </p>
-          </div>
-        </div>
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
-          role="img"
-          aria-label={`${todayG} de ${limit} gramas`}
-        >
           <div
-            className="h-full rounded-full"
-            style={{ width: `${Math.min(100, (todayG / limit) * 100)}%`, background: status.c }}
-          />
+            className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+            role="img"
+            aria-label={`${todayG} de ${limit} gramas`}
+          >
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${Math.min(100, (todayG / limit) * 100)}%`, background: status.c }}
+            />
+          </div>
+          <p className="mt-2 text-sm font-medium">{status.t}</p>
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Lock size={12} aria-hidden="true" />{" "}
+            {limits.lactoseIntolerant
+              ? `Limite de ${limit} g por dia e ${mealLimit} g por refeição, calculado do seu perfil.`
+              : "Sem intolerância no perfil: valores de referência, sem limite pessoal."}
+          </p>
         </div>
-        <p className="mt-2 text-sm font-medium">{status.t}</p>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock size={12} aria-hidden="true" />{" "}
-          {limits.lactoseIntolerant
-            ? `Limite de ${limit} g por dia e ${mealLimit} g por refeição, calculado do seu perfil.`
-            : "Sem intolerância no perfil: valores de referência, sem limite pessoal."}
-        </p>
-      </div>
 
-      <Collapsible
-        title="Lactose de hoje, hora a hora"
-        summary={`${todayRecs.length} ${todayRecs.length === 1 ? "registro" : "registros"} · ${todayG} g`}
-        icon={<Milk size={16} className="text-emerald-500" />}
-        defaultOpen
-      >
-        <IntakeDayBars
-          items={todayRecs.map((r) => ({ at: r.at, value: r.g, label: r.label }))}
-          unit="g"
-          color="#10b981"
-          limit={mealLimit}
-          limitLabel={`até ${mealLimit} g por vez`}
-          empty="Nenhum laticínio registrado hoje. Leite, queijo, iogurte, requeijão e doces com leite entram sozinhos ao registrar refeições e bebidas."
-        />
-      </Collapsible>
+        <Collapsible
+          title="Lactose de hoje, hora a hora"
+          summary={`${todayRecs.length} ${todayRecs.length === 1 ? "registro" : "registros"} · ${todayG} g`}
+          icon={<Milk size={16} className="text-emerald-500" />}
+          defaultOpen
+        >
+          <IntakeDayBars
+            items={todayRecs.map((r) => ({ at: r.at, value: r.g, label: r.label }))}
+            unit="g"
+            color="#10b981"
+            limit={mealLimit}
+            limitLabel={`até ${mealLimit} g por vez`}
+            empty="Nenhum laticínio registrado hoje. Leite, queijo, iogurte, requeijão e doces com leite entram sozinhos ao registrar refeições e bebidas."
+          />
+        </Collapsible>
+      </Pane>
 
       <ClientHealthHub patientId={patientId} ownerId={ownerId} only="lactose" />
 
-      <Collapsible
-        title="Como você se sentiu?"
-        summary="Registre sintomas ou que passou bem"
-        icon={<Sparkles size={16} />}
-        defaultOpen={false}
-      >
-        <div>
-          <div className="flex flex-wrap gap-1.5">
-            {SYMPTOMS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={sel.includes(s)}
-                onClick={() =>
-                  setSel((v) => (v.includes(s) ? v.filter((x) => x !== s) : [...v, s]))
-                }
-                className={`rounded-full border px-3 py-1 text-xs ${sel.includes(s) ? "border-emerald-500 bg-emerald-500/10 font-semibold" : "border-border"}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            Intensidade
-            {[1, 2, 3].map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={sev === n}
-                onClick={() => setSev(n)}
-                className={`h-8 rounded-lg px-3 ${sev === n ? "bg-emerald-600 font-bold text-white" : "border border-border"}`}
-              >
-                {SEVERITY[n]}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={saving || !sel.length}
-              onClick={() => void saveSymptom(false)}
-              className="h-10 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
-            >
-              Registrar sintomas
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void saveSymptom(true)}
-              className="h-10 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted disabled:opacity-60"
-            >
-              Passei bem
-            </button>
-          </div>
-          {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
-          {!remote && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Salvando neste aparelho até a tabela ser ativada.
-            </p>
-          )}
-          <p className="mt-3 text-sm">
-            {personal.nBad + personal.nOk < 2
-              ? "Registre como se sentiu depois de laticínios. Com alguns registros o app estima a dose que o seu corpo tolera."
-              : personal.bad !== null && personal.ok !== null
-                ? `Quando passou bem, a maior refeição antes foi de ~${personal.ok} g; com sintomas, ~${personal.bad} g. ${personal.bad > personal.ok ? `Seu limite por refeição deve ficar perto de ${personal.ok} g.` : "Não há diferença clara de dose: outros alimentos podem pesar."}`
-                : personal.bad !== null
-                  ? `Seus sintomas apareceram após refeições de ~${personal.bad} g de lactose. Teste doses menores.`
-                  : `Você passou bem com refeições de ~${personal.ok} g de lactose.`}
-          </p>
-        </div>
-      </Collapsible>
-
-      <Collapsible
-        title={`Laticínios registrados${range > 1 ? ` (${range} dias)` : " hoje"}`}
-        summary={`${listRecs.length} ${listRecs.length === 1 ? "registro" : "registros"}`}
-        icon={<Milk size={16} className="text-emerald-500" />}
-      >
-        {!listRecs.length ? (
-          <p className="text-sm text-muted-foreground">
-            Leite, iogurte, queijo e derivados registrados em qualquer tela aparecem aqui sozinhos,
-            com a lactose calculada.
-          </p>
-        ) : (
-          <ul className="max-h-64 divide-y divide-border overflow-y-auto">
-            {listRecs.map((r) => (
-              <li key={r.id} className="flex items-center gap-2 py-1.5 text-sm">
-                <span className="w-[4.5rem] shrink-0 tabular-nums text-muted-foreground">
-                  {range > 1
-                    ? `${acreDateKey(r.at).slice(8)}/${acreDateKey(r.at).slice(5, 7)} `
-                    : ""}
-                  {acreTimeLabel(r.at)}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {r.label} · {r.amount} {r.origin === "porcao" ? "g" : "ml/g"}
-                </span>
-                <TempChip temp={wx.at(r.at)} />
-                <span
-                  className={`w-16 shrink-0 text-right font-semibold tabular-nums ${r.free ? "text-emerald-600" : ""}`}
+      <Pane tab="Como me senti">
+        <Collapsible
+          title="Como você se sentiu?"
+          summary="Registre sintomas ou que passou bem"
+          icon={<Sparkles size={16} />}
+          defaultOpen={false}
+        >
+          <div>
+            <div className="flex flex-wrap gap-1.5">
+              {SYMPTOMS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={sel.includes(s)}
+                  onClick={() =>
+                    setSel((v) => (v.includes(s) ? v.filter((x) => x !== s) : [...v, s]))
+                  }
+                  className={`rounded-full border px-3 py-1 text-xs ${sel.includes(s) ? "border-emerald-500 bg-emerald-500/10 font-semibold" : "border-border"}`}
                 >
-                  {r.free ? "sem lactose" : `${r.g} g`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {items.length > 0 && (
-          <>
-            <h4 className="mb-1 mt-3 text-xs font-bold">Sintomas registrados</h4>
-            <ul className="divide-y divide-border">
-              {items.slice(0, 8).map((s) => (
-                <li key={s.id} className="flex items-center gap-2 py-1.5 text-sm">
-                  <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
-                    {acreDateKey(s.at).slice(8)}/{acreDateKey(s.at).slice(5, 7)}{" "}
-                    {acreTimeLabel(s.at)}
+                  {s}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              Intensidade
+              {[1, 2, 3].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={sev === n}
+                  onClick={() => setSev(n)}
+                  className={`h-8 rounded-lg px-3 ${sev === n ? "bg-emerald-600 font-bold text-white" : "border border-border"}`}
+                >
+                  {SEVERITY[n]}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={saving || !sel.length}
+                onClick={() => void saveSymptom(false)}
+                className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:brightness-110 disabled:opacity-50"
+              >
+                Registrar sintomas
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void saveSymptom(true)}
+                className="h-10 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted disabled:opacity-60"
+              >
+                Passei bem
+              </button>
+            </div>
+            {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
+            {!remote && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Salvando neste aparelho até a tabela ser ativada.
+              </p>
+            )}
+            <p className="mt-3 text-sm">
+              {personal.nBad + personal.nOk < 2
+                ? "Registre como se sentiu depois de laticínios. Com alguns registros o app estima a dose que o seu corpo tolera."
+                : personal.bad !== null && personal.ok !== null
+                  ? `Quando passou bem, a maior refeição antes foi de ~${personal.ok} g; com sintomas, ~${personal.bad} g. ${personal.bad > personal.ok ? `Seu limite por refeição deve ficar perto de ${personal.ok} g.` : "Não há diferença clara de dose: outros alimentos podem pesar."}`
+                  : personal.bad !== null
+                    ? `Seus sintomas apareceram após refeições de ~${personal.bad} g de lactose. Teste doses menores.`
+                    : `Você passou bem com refeições de ~${personal.ok} g de lactose.`}
+            </p>
+          </div>
+        </Collapsible>
+      </Pane>
+
+      <Pane tab="Registros">
+        <Collapsible
+          title={`Laticínios registrados${range > 1 ? ` (${range} dias)` : " hoje"}`}
+          summary={`${listRecs.length} ${listRecs.length === 1 ? "registro" : "registros"}`}
+          icon={<Milk size={16} className="text-emerald-500" />}
+        >
+          {!listRecs.length ? (
+            <p className="text-sm text-muted-foreground">
+              Leite, iogurte, queijo e derivados registrados em qualquer tela aparecem aqui
+              sozinhos, com a lactose calculada.
+            </p>
+          ) : (
+            <ul className="max-h-64 divide-y divide-border overflow-y-auto">
+              {listRecs.map((r) => (
+                <li key={r.id} className="flex items-center gap-2 py-1.5 text-sm">
+                  <span className="w-[4.5rem] shrink-0 tabular-nums text-muted-foreground">
+                    {range > 1
+                      ? `${acreDateKey(r.at).slice(8)}/${acreDateKey(r.at).slice(5, 7)} `
+                      : ""}
+                    {acreTimeLabel(r.at)}
                   </span>
                   <span className="min-w-0 flex-1 truncate">
-                    {SEVERITY[s.severity]}
-                    {s.symptoms ? ` · ${s.symptoms}` : ""}
+                    {r.label} · {r.amount} {r.origin === "porcao" ? "g" : "ml/g"}
                   </span>
-                  <button
-                    type="button"
-                    aria-label="Excluir registro"
-                    onClick={() => void guardedRemove(s)}
-                    className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
+                  <TempChip temp={wx.at(r.at)} />
+                  <span
+                    className={`w-16 shrink-0 text-right font-semibold tabular-nums ${r.free ? "text-emerald-600" : ""}`}
                   >
-                    <Trash2 size={15} />
-                  </button>
+                    {r.free ? "sem lactose" : `${r.g} g`}
+                  </span>
                 </li>
               ))}
             </ul>
-          </>
-        )}
-      </Collapsible>
+          )}
+          {items.length > 0 && (
+            <>
+              <h4 className="mb-1 mt-3 text-xs font-bold">Sintomas registrados</h4>
+              <ul className="divide-y divide-border">
+                {items.slice(0, 8).map((s) => (
+                  <li key={s.id} className="flex items-center gap-2 py-1.5 text-sm">
+                    <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
+                      {acreDateKey(s.at).slice(8)}/{acreDateKey(s.at).slice(5, 7)}{" "}
+                      {acreTimeLabel(s.at)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {SEVERITY[s.severity]}
+                      {s.symptoms ? ` · ${s.symptoms}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Excluir registro"
+                      onClick={() => void guardedRemove(s)}
+                      className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Collapsible>
+      </Pane>
 
-      <Collapsible
-        title="Dicas para conviver com a lactose"
-        summary={`${TIPS.length} dicas`}
-        icon={<Info size={16} className="text-sky-500" />}
-      >
-        <ul className="grid gap-2 text-sm">
-          {TIPS.map((t) => (
-            <li key={t} className="rounded-xl bg-muted/50 p-3">
-              {t}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[12px] text-muted-foreground">
-          Valores médios educativos (NIDDK, revisão sistemática em Annals of Internal Medicine,
-          tabelas de composição). A lactose real varia por marca. Não é diagnóstico: sintomas
-          fortes, sangue nas fezes ou perda de peso pedem avaliação médica. Alergia ao leite é
-          diferente de intolerância e exige acompanhamento.
-        </p>
-      </Collapsible>
+      <Pane tab="Dicas">
+        <Collapsible
+          title="Dicas para conviver com a lactose"
+          summary={`${TIPS.length} dicas`}
+          icon={<Info size={16} className="text-sky-500" />}
+        >
+          <ul className="grid gap-2 text-sm">
+            {TIPS.map((t) => (
+              <li key={t} className="rounded-xl bg-muted/50 p-3">
+                {t}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[12px] text-muted-foreground">
+            Valores médios educativos (NIDDK, revisão sistemática em Annals of Internal Medicine,
+            tabelas de composição). A lactose real varia por marca. Não é diagnóstico: sintomas
+            fortes, sangue nas fezes ou perda de peso pedem avaliação médica. Alergia ao leite é
+            diferente de intolerância e exige acompanhamento.
+          </p>
+        </Collapsible>
+      </Pane>
     </section>
   );
 }

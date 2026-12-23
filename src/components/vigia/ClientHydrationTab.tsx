@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { HydrationWeather } from "./HydrationWeather";
 import { AreaMonthReport } from "./AreaMonthReport";
 import { WeatherHydrationCard } from "./WeatherHydrationCard";
@@ -671,151 +672,155 @@ export function ClientHydrationTab({
       className="care-premium-hydration care-hydration-responsive flex min-h-0 w-full min-w-0 flex-col gap-2"
       aria-label="Programa personalizado de hidratação"
     >
-      <header className="nv-dark relative isolate overflow-hidden rounded-xl bg-gradient-to-br from-[#04263a] via-[#06374f] to-[#0b5f7a] p-2.5 text-white shadow-card sm:px-3.5 sm:py-3">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-cyan-300/15 blur-3xl"
-        />
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-16 w-full opacity-30"
-          viewBox="0 0 400 40"
-          preserveAspectRatio="none"
-        >
-          <path
-            className="nv-hydro-wave"
-            d="M0 20 Q 50 5 100 20 T 200 20 T 300 20 T 400 20 T 500 20 T 600 20 V40 H0Z"
-            fill="#38bdf8"
+      <Pane tab="Hoje">
+        <header className="nv-dark relative isolate overflow-hidden rounded-xl bg-gradient-to-br from-[#04263a] via-[#06374f] to-[#0b5f7a] p-2.5 text-white shadow-card sm:px-3.5 sm:py-3">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-cyan-300/15 blur-3xl"
           />
-        </svg>
-        {/* Celular: copo + litros lado a lado, atalhos de volume em 3 colunas, depois os outros registros.
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-16 w-full opacity-30"
+            viewBox="0 0 400 40"
+            preserveAspectRatio="none"
+          >
+            <path
+              className="nv-hydro-wave"
+              d="M0 20 Q 50 5 100 20 T 200 20 T 300 20 T 400 20 T 500 20 T 600 20 V40 H0Z"
+              fill="#38bdf8"
+            />
+          </svg>
+          {/* Celular: copo + litros lado a lado, atalhos de volume em 3 colunas, depois os outros registros.
             Computador: copo | números e atalhos | próximo copo. */}
-        <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-x-4">
-          <div className="flex items-center gap-3.5 lg:contents">
-            <WaterGauge
-              percent={rawPercent}
-              className="size-[5.5rem] shrink-0 sm:size-20 lg:row-span-2"
-            />
-            <div className="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:self-end">
-              <p className="text-[1.75rem] font-extrabold leading-none tabular-nums sm:text-3xl">
-                {(intake / 1000).toFixed(2).replace(".", ",")} L
-                <span className="ml-1.5 text-sm font-semibold text-white/65 sm:text-base">
-                  {goal ? `de ${(goal / 1000).toFixed(1).replace(".", ",")} L` : "meta a definir"}
-                </span>
-              </p>
-              <p className="mt-1 text-[0.8125rem] leading-snug text-white/80">
-                {remaining === 0 && goal && overPercent > 0
-                  ? `Meta superada em ${overPercent}% (+${overMl.toLocaleString("pt-BR")} ml acima da meta).`
-                  : remaining === 0 && goal
-                    ? "Meta de hoje atingida. Ótimo trabalho!"
-                    : goal
-                      ? `Faltam ${remaining.toLocaleString("pt-BR")} ml para a meta de hoje.`
-                      : "Defina sua meta para receber sugestões de horário."}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid min-w-0 gap-1.5 lg:col-start-2 lg:row-start-2 lg:self-start">
-            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
-              {[150, 250, 500].map((ml) => (
-                <button
-                  key={ml}
-                  type="button"
-                  disabled={Boolean(action)}
-                  onClick={() => void quickDrink(ml)}
-                  aria-label={`Registrar ${ml} ml de água`}
-                  className="nv-water-chip group relative inline-flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-white px-2.5 text-[13px] font-bold text-sky-900 shadow-lg shadow-sky-950/30 transition active:scale-95 disabled:opacity-60 sm:h-9"
-                >
-                  <span className="grid size-5 place-items-center rounded-full bg-sky-100 text-sky-600 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110">
-                    <Droplets size={13} />
+          <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-x-4">
+            <div className="flex items-center gap-3.5 lg:contents">
+              <WaterGauge
+                percent={rawPercent}
+                className="size-[5.5rem] shrink-0 sm:size-20 lg:row-span-2"
+              />
+              <div className="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:self-end">
+                <p className="text-[1.75rem] font-extrabold leading-none tabular-nums sm:text-3xl">
+                  {(intake / 1000).toFixed(2).replace(".", ",")} L
+                  <span className="ml-1.5 text-sm font-semibold text-white/65 sm:text-base">
+                    {goal ? `de ${(goal / 1000).toFixed(1).replace(".", ",")} L` : "meta a definir"}
                   </span>
-                  +{ml} ml
-                </button>
-              ))}
+                </p>
+                <p className="mt-1 text-[0.8125rem] leading-snug text-white/80">
+                  {remaining === 0 && goal && overPercent > 0
+                    ? `Meta superada em ${overPercent}% (+${overMl.toLocaleString("pt-BR")} ml acima da meta).`
+                    : remaining === 0 && goal
+                      ? "Meta de hoje atingida. Ótimo trabalho!"
+                      : goal
+                        ? `Faltam ${remaining.toLocaleString("pt-BR")} ml para a meta de hoje.`
+                        : "Defina sua meta para receber sugestões de horário."}
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="min-w-0 flex-1 sm:flex-none [&_button]:!h-10 [&_button]:!w-full [&_button]:!justify-center [&_button]:!rounded-lg [&_button]:!border [&_button]:!border-white/25 [&_button]:!bg-white/10 [&_button]:!px-2 [&_button]:!text-xs [&_button]:!whitespace-nowrap [&_button]:!text-white [&_button]:!shadow-none [&_button]:backdrop-blur hover:[&_button]:!bg-white/20 sm:[&_button]:!h-9 sm:[&_button]:!w-auto">
-                <ClientQuickIntake
-                  patientId={patientId}
-                  mode="water"
-                  label="Outra quantidade"
-                  onRecorded={() => {
-                    setReload((n) => n + 1);
-                    onRecorded();
-                  }}
-                />
-              </span>
-              <span className="min-w-0 flex-1 sm:flex-none [&_button]:!h-10 [&_button]:!w-full [&_button]:!justify-center [&_button]:!rounded-lg [&_button]:!border [&_button]:!border-white/25 [&_button]:!bg-white/10 [&_button]:!px-2 [&_button]:!text-xs [&_button]:!whitespace-nowrap [&_button]:!text-white [&_button]:!shadow-none [&_button]:backdrop-blur hover:[&_button]:!bg-white/20 sm:[&_button]:!h-9 sm:[&_button]:!w-auto">
-                <ClientQuickIntake
-                  patientId={patientId}
-                  mode="drink"
-                  label="Outra bebida"
-                  onRecorded={() => {
-                    setReload((n) => n + 1);
-                    onRecorded();
-                  }}
-                />
-              </span>
-              <button
-                type="button"
-                aria-expanded={editing}
-                aria-label={editing ? "Fechar ajuste da meta" : "Ajustar meta"}
-                title={editing ? "Fechar ajuste da meta" : "Ajustar meta"}
-                onClick={() => setEditing((value) => !value)}
-                className={`grid size-10 shrink-0 place-items-center rounded-lg border border-white/25 backdrop-blur transition hover:bg-white/20 sm:size-9 ${editing ? "bg-white text-sky-900" : "bg-white/10 text-white"}`}
-              >
-                <SlidersHorizontal size={17} />
-              </button>
-            </div>
-          </div>
 
-          <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:w-60">
-            <NextUpClock
-              compact
-              alertKey="agua"
-              silent
-              title="Próximo copo"
-              color="#22d3ee"
-              target={
-                remaining === 0 ||
-                dayClosed ||
-                !nextPlan ||
-                !nextHydrationAt ||
-                nextHydrationAt > cutoffUtc
-                  ? null
-                  : nextHydrationAt
-              }
-              from={lastWater ? Date.parse(lastWater.recorded_at) : null}
-              detail={nextPlan ? `~${nextPlan.suggestedMl} ml` : undefined}
-              emptyText={
-                remaining === 0 && goal
-                  ? "Meta atingida"
-                  : dayClosed
-                    ? `Ideal beber até as ${WATER_LAST_RECOMMENDED_HOUR}h`
-                    : "Registre quando beber"
-              }
-              actionLabel={nextPlan ? `Bebi ${nextPlan.suggestedMl} ml` : "Registrar"}
-              onAction={nextPlan ? () => void quickDrink(nextPlan.suggestedMl) : undefined}
-            />
+            <div className="grid min-w-0 gap-1.5 lg:col-start-2 lg:row-start-2 lg:self-start">
+              <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
+                {[150, 250, 500].map((ml) => (
+                  <button
+                    key={ml}
+                    type="button"
+                    disabled={Boolean(action)}
+                    onClick={() => void quickDrink(ml)}
+                    aria-label={`Registrar ${ml} ml de água`}
+                    className="nv-water-chip group relative inline-flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-white px-2.5 text-[13px] font-bold text-sky-900 shadow-lg shadow-sky-950/30 transition active:scale-95 disabled:opacity-60 sm:h-9"
+                  >
+                    <span className="grid size-5 place-items-center rounded-full bg-sky-100 text-sky-600 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110">
+                      <Droplets size={13} />
+                    </span>
+                    +{ml} ml
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="min-w-0 flex-1 sm:flex-none [&_button]:!h-10 [&_button]:!w-full [&_button]:!justify-center [&_button]:!rounded-lg [&_button]:!border [&_button]:!border-white/25 [&_button]:!bg-white/10 [&_button]:!px-2 [&_button]:!text-xs [&_button]:!whitespace-nowrap [&_button]:!text-white [&_button]:!shadow-none [&_button]:backdrop-blur hover:[&_button]:!bg-white/20 sm:[&_button]:!h-9 sm:[&_button]:!w-auto">
+                  <ClientQuickIntake
+                    patientId={patientId}
+                    mode="water"
+                    label="Outra quantidade"
+                    onRecorded={() => {
+                      setReload((n) => n + 1);
+                      onRecorded();
+                    }}
+                  />
+                </span>
+                <span className="min-w-0 flex-1 sm:flex-none [&_button]:!h-10 [&_button]:!w-full [&_button]:!justify-center [&_button]:!rounded-lg [&_button]:!border [&_button]:!border-white/25 [&_button]:!bg-white/10 [&_button]:!px-2 [&_button]:!text-xs [&_button]:!whitespace-nowrap [&_button]:!text-white [&_button]:!shadow-none [&_button]:backdrop-blur hover:[&_button]:!bg-white/20 sm:[&_button]:!h-9 sm:[&_button]:!w-auto">
+                  <ClientQuickIntake
+                    patientId={patientId}
+                    mode="drink"
+                    label="Outra bebida"
+                    onRecorded={() => {
+                      setReload((n) => n + 1);
+                      onRecorded();
+                    }}
+                  />
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={editing}
+                  aria-label={editing ? "Fechar ajuste da meta" : "Ajustar meta"}
+                  title={editing ? "Fechar ajuste da meta" : "Ajustar meta"}
+                  onClick={() => setEditing((value) => !value)}
+                  className={`grid size-10 shrink-0 place-items-center rounded-lg border border-white/25 backdrop-blur transition hover:bg-white/20 sm:size-9 ${editing ? "bg-white text-sky-900" : "bg-white/10 text-white"}`}
+                >
+                  <SlidersHorizontal size={17} />
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:w-60">
+              <NextUpClock
+                compact
+                alertKey="agua"
+                silent
+                title="Próximo copo"
+                color="#22d3ee"
+                target={
+                  remaining === 0 ||
+                  dayClosed ||
+                  !nextPlan ||
+                  !nextHydrationAt ||
+                  nextHydrationAt > cutoffUtc
+                    ? null
+                    : nextHydrationAt
+                }
+                from={lastWater ? Date.parse(lastWater.recorded_at) : null}
+                detail={nextPlan ? `~${nextPlan.suggestedMl} ml` : undefined}
+                emptyText={
+                  remaining === 0 && goal
+                    ? "Meta atingida"
+                    : dayClosed
+                      ? `Ideal beber até as ${WATER_LAST_RECOMMENDED_HOUR}h`
+                      : "Registre quando beber"
+                }
+                actionLabel={nextPlan ? `Bebi ${nextPlan.suggestedMl} ml` : "Registrar"}
+                onAction={nextPlan ? () => void quickDrink(nextPlan.suggestedMl) : undefined}
+              />
+            </div>
           </div>
-        </div>
-      </header>
-      {dayPlan && dayPlan.doses.length > 0 && (
-        <p
-          role="note"
-          className={`rounded-xl px-3 py-2 text-xs leading-relaxed ${dayPlan.reachable ? "bg-sky-500/10 text-foreground" : "bg-amber-500/10 text-foreground"}`}
-        >
-          <strong>Plano até as {WATER_LAST_RECOMMENDED_HOUR}h:</strong> {dayPlan.doses.length}{" "}
-          {dayPlan.doses.length === 1 ? "dose" : "doses"} de cerca de{" "}
-          {Math.round(
-            dayPlan.doses.reduce((sum, dose) => sum + dose.ml, 0) / dayPlan.doses.length / 10,
-          ) * 10}{" "}
-          ml, com no máximo 500 ml por hora para poupar os rins.
-          {!dayPlan.reachable &&
-            ` Não compense o atraso de uma vez: só cabem cerca de ${dayPlan.safeRemainingMl} ml com segurança até lá e o restante fica para amanhã.`}
-        </p>
-      )}
-      <HowItWorks>{hydrationHowTo}</HowItWorks>
+        </header>
+        {dayPlan && dayPlan.doses.length > 0 && (
+          <p
+            role="note"
+            className={`rounded-xl px-3 py-2 text-xs leading-relaxed ${dayPlan.reachable ? "bg-sky-500/10 text-foreground" : "bg-amber-500/10 text-foreground"}`}
+          >
+            <strong>Plano até as {WATER_LAST_RECOMMENDED_HOUR}h:</strong> {dayPlan.doses.length}{" "}
+            {dayPlan.doses.length === 1 ? "dose" : "doses"} de cerca de{" "}
+            {Math.round(
+              dayPlan.doses.reduce((sum, dose) => sum + dose.ml, 0) / dayPlan.doses.length / 10,
+            ) * 10}{" "}
+            ml, com no máximo 500 ml por hora para poupar os rins.
+            {!dayPlan.reachable &&
+              ` Não compense o atraso de uma vez: só cabem cerca de ${dayPlan.safeRemainingMl} ml com segurança até lá e o restante fica para amanhã.`}
+          </p>
+        )}
+      </Pane>
+      <Pane tab="Guia">
+        <HowItWorks>{hydrationHowTo}</HowItWorks>
+      </Pane>
       {editing && (
         <div className="rounded-xl border border-border bg-muted/30 p-2.5">
           <p className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
@@ -971,293 +976,300 @@ export function ClientHydrationTab({
           </button>
         </div>
       )}
-      <div
-        id="nv-day-detail"
-        className="grid min-w-0 scroll-mt-24 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
-      >
-        <div className="min-w-0">
-          {pastDay && (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs">
-              <span>
-                Mostrando{" "}
-                <strong>
-                  {pastDay.slice(8, 10)}/{pastDay.slice(5, 7)}
-                </strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setPastDay(null);
-                  window.dispatchEvent(new CustomEvent("nv-hydration-day", { detail: null }));
-                }}
-                style={{ cursor: "pointer" }}
-                className="rounded-md px-2 py-1 font-semibold text-primary hover:bg-muted"
-              >
-                Voltar para hoje
-              </button>
-            </div>
-          )}
-          <HydrationDayChart
-            entries={
-              pastDay
-                ? pastEntries
-                : [
-                    ...drinks.map((d) => ({ ...d, source: "water" as const })),
-                    ...otherDrinks.map((d) => ({ ...d, source: "beverage" as const })),
-                  ]
-            }
-            goal={goal}
-            nowMs={pastDay ? acreEndOfDay(pastDay).getTime() - 1 : clock}
-            lastHour={WATER_LAST_RECOMMENDED_HOUR}
-            note={
-              !pastDay && !loading && dailyGoal && dailyGoal.status !== "sem_meta"
-                ? goalSummary
-                : null
-            }
-          />
-        </div>
-        {drinks.length + otherDrinks.length > 0 ? (
-          <HydrationEntries
-            patientId={patientId}
-            water={drinks}
-            beverages={otherDrinks}
-            goal={goal}
-            onChanged={() => setReload((v) => v + 1)}
-          />
-        ) : (
-          <div className="grid place-items-center rounded-2xl border border-dashed border-sky-500/30 bg-sky-500/[.04] p-4 text-center">
-            <span>
-              <Droplets className="mx-auto mb-2 text-sky-500" size={26} />
-              <strong className="block text-sm">Nenhum registro hoje</strong>
-              <span className="text-xs text-muted-foreground">
-                Use +150, +250 ou +500 ml acima para começar.
-              </span>
-            </span>
-          </div>
-        )}
-      </div>
-      {!planValid && (
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="rounded-lg border border-amber-300/30 bg-amber-500/5 px-2 py-1.5 text-left text-[11px] text-foreground"
+      <Pane tab="Hoje">
+        <div
+          id="nv-day-detail"
+          className="grid min-w-0 scroll-mt-24 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
         >
-          Defina uma meta em <strong>Ajustar meta</strong> para calcular volumes sugeridos. Os
-          registros reais continuam disponíveis.
-        </button>
-      )}
-      {!loading && !dailyGoal && goal > 0 && (
-        <p className="text-[11px] text-muted-foreground">
-          Meta do dia (24 h). O resumo automático não está disponível no momento.
-        </p>
-      )}
-      <Retractable
-        id="hid-clima"
-        eyebrow="Clima"
-        title="Hidratação e temperatura"
-        accent="#f97316"
-        summary="Quanto você bebe no calor e no frio"
-        defaultOpen={false}
-        bodyClassName="px-3 pb-3"
-      >
-        <HydrationWeather patientId={patientId} ownerId={ownerId} goal={goal} />
-      </Retractable>
-      {schedule.length > 0 && (
-        <Retractable
-          id="hid-horarios"
-          eyebrow="Agenda"
-          title="Horários programados"
-          accent="#0ea5e9"
-          summary={`${schedule.length} horários`}
-        >
-          <div>
-            <div className="mb-2 flex min-w-0 items-center justify-between gap-2 border-b border-border/70 pb-2">
-              <div>
-                <p className="text-[11px] text-muted-foreground">
-                  Toque em um registro confirmado para consultar ou corrigir
-                </p>
-              </div>
-              <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-semibold tabular-nums text-foreground">
-                {schedule.length} horários
-              </span>
-            </div>
-            <div className="space-y-1.5">
-              {pageTasks.map((task) => {
-                const i = schedule.findIndex((item) => item.id === task.id);
-                const answered = skipped.get(task.id);
-                const status = task.completed_at
-                  ? "done"
-                  : answered
-                    ? "skipped"
-                    : getCareScheduleState(task, clock) === "missed"
-                      ? "missed"
-                      : "pending";
-                const available = canConfirmCare(task, clock);
-                const correcting = correctingTaskId === task.id;
-                const backend = suggestedByTask[task.id];
-                const suggested = backend?.suggested_ml ?? (portions[i] || 0);
-                const defaultVolume = volumeByTask[task.id] ?? (suggested > 0 ? suggested : 200);
-                return (
-                  <article
-                    key={task.id}
-                    className={`care-premium-hydration-event flex min-w-0 flex-col gap-1.5 rounded-lg border px-2 py-1.5 ${status === "done" ? "border-emerald-500/25 bg-emerald-500/[.055]" : status === "skipped" ? "border-amber-500/30 bg-amber-500/[.04]" : "border-border/75 bg-muted/25"}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`grid size-7 shrink-0 place-items-center rounded-lg ${status === "done" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" : "bg-sky-500/10 text-sky-600 dark:text-sky-300"}`}
-                      >
-                        {status === "done" ? <CheckCircle2 size={16} /> : <Droplets size={16} />}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-1 text-[11px] font-bold text-foreground">
-                          <span className="tabular-nums">{time(task.scheduled_at)}</span>
-                          <span>· Água</span>
-                          {suggested > 0 && !task.completed_at && (
-                            <span className="rounded bg-sky-500/10 px-1 text-[11px] text-sky-700 dark:text-sky-300">
-                              ~{suggested} ml
-                            </span>
-                          )}
-                        </p>
-                        {backend?.reason === "restante_supera_capacidade" && !task.completed_at && (
-                          <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                            Meta restante exige fracionamento adicional; não tente beber tudo de uma
-                            vez.
-                          </p>
-                        )}
-                        <p className="truncate text-[11px] text-muted-foreground">
-                          {status === "done"
-                            ? `Bebi · confirmado em ${time(task.completed_at!)}`
-                            : status === "skipped"
-                              ? `Não bebi · resposta às ${time(answered!)}`
-                              : available
-                                ? "Informe se bebeu ou não bebeu"
-                                : `Programado · disponível a partir de ${time(task.scheduled_at)}`}
-                        </p>
-                      </div>
-                      {status === "done" ? (
-                        <button
-                          type="button"
-                          onClick={() => setDetailTask(task)}
-                          title="Consultar e corrigir volume"
-                          className="shrink-0 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
-                        >
-                          Ver registro
-                        </button>
-                      ) : status === "skipped" ? (
-                        <button
-                          type="button"
-                          disabled={Boolean(action)}
-                          onClick={() => setCorrectingTaskId(correcting ? null : task.id)}
-                          className="shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-50"
-                        >
-                          {correcting ? "Fechar" : "Corrigir"}
-                        </button>
-                      ) : available ? (
-                        <span className="shrink-0 rounded-md bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                          Responder
-                        </span>
-                      ) : (
-                        <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-                          Aguardando
-                        </span>
-                      )}
-                    </div>
-                    {((available && !answered) || correcting) && status !== "done" && (
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-9">
-                        <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                          <span>Volume</span>
-                          <input
-                            autoComplete="off"
-                            aria-label={`Volume de água às ${time(task.scheduled_at)} em ml`}
-                            type="number"
-                            min={10}
-                            max={1500}
-                            step={10}
-                            value={defaultVolume}
-                            onChange={(e) =>
-                              setVolumeByTask((prev) => ({
-                                ...prev,
-                                [task.id]: Number(e.target.value),
-                              }))
-                            }
-                            className="h-8 w-[65px] rounded-md border border-border bg-background px-1.5 text-center text-[11px] font-semibold text-foreground"
-                          />
-                          <span>ml</span>
-                        </label>
-                        <button
-                          type="button"
-                          disabled={Boolean(action)}
-                          onClick={() => void confirmGlass(task, defaultVolume)}
-                          className="h-8 rounded-lg bg-primary px-2.5 text-[11px] font-bold text-primary-foreground disabled:opacity-50"
-                        >
-                          {action === task.id ? "Salvando…" : "Bebi"}
-                        </button>
-                        {correcting ? (
-                          <button
-                            type="button"
-                            disabled={Boolean(action)}
-                            onClick={() => void undoNo(task)}
-                            className="h-8 rounded-lg border border-border px-2 text-[11px] font-semibold text-foreground disabled:opacity-50"
-                          >
-                            Desfazer “Não bebi”
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={Boolean(action)}
-                            onClick={() => void markNo(task)}
-                            className="h-8 rounded-lg border border-border px-2.5 text-[11px] font-semibold text-foreground disabled:opacity-50"
-                          >
-                            Não bebi
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {!available && !task.completed_at && !answered && (
-                      <p className="text-[11px] text-muted-foreground sm:pl-9">
-                        Se bebeu antes deste horário, use “Registrar água” para salvar agora sem
-                        antecipar a programação.
-                      </p>
-                    )}
-                  </article>
-                );
-              })}
-              {!pageTasks.length && (
-                <p className="rounded-lg bg-muted/30 p-2 text-xs text-muted-foreground">
-                  Nenhum horário de hidratação programado. Você ainda pode usar{" "}
-                  <strong>Registrar água</strong>.
-                </p>
-              )}
-            </div>
-            {pageCount > 1 && (
-              <nav
-                aria-label="Páginas dos horários de hidratação"
-                className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2"
-              >
-                <button
-                  type="button"
-                  disabled={activePage === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] font-semibold text-foreground disabled:opacity-35"
-                >
-                  <ChevronLeft size={13} /> Anterior
-                </button>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
-                  Página {activePage + 1} de {pageCount}
+          <div className="min-w-0">
+            {pastDay && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs">
+                <span>
+                  Mostrando{" "}
+                  <strong>
+                    {pastDay.slice(8, 10)}/{pastDay.slice(5, 7)}
+                  </strong>
                 </span>
                 <button
                   type="button"
-                  disabled={activePage >= pageCount - 1}
-                  onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] font-semibold text-foreground disabled:opacity-35"
+                  onClick={() => {
+                    setPastDay(null);
+                    window.dispatchEvent(new CustomEvent("nv-hydration-day", { detail: null }));
+                  }}
+                  style={{ cursor: "pointer" }}
+                  className="rounded-md px-2 py-1 font-semibold text-primary hover:bg-muted"
                 >
-                  Próxima <ChevronRight size={13} />
+                  Voltar para hoje
                 </button>
-              </nav>
+              </div>
             )}
+            <HydrationDayChart
+              entries={
+                pastDay
+                  ? pastEntries
+                  : [
+                      ...drinks.map((d) => ({ ...d, source: "water" as const })),
+                      ...otherDrinks.map((d) => ({ ...d, source: "beverage" as const })),
+                    ]
+              }
+              goal={goal}
+              nowMs={pastDay ? acreEndOfDay(pastDay).getTime() - 1 : clock}
+              lastHour={WATER_LAST_RECOMMENDED_HOUR}
+              note={
+                !pastDay && !loading && dailyGoal && dailyGoal.status !== "sem_meta"
+                  ? goalSummary
+                  : null
+              }
+            />
           </div>
+          {drinks.length + otherDrinks.length > 0 ? (
+            <HydrationEntries
+              patientId={patientId}
+              water={drinks}
+              beverages={otherDrinks}
+              goal={goal}
+              onChanged={() => setReload((v) => v + 1)}
+            />
+          ) : (
+            <div className="grid place-items-center rounded-2xl border border-dashed border-sky-500/30 bg-sky-500/[.04] p-4 text-center">
+              <span>
+                <Droplets className="mx-auto mb-2 text-sky-500" size={26} />
+                <strong className="block text-sm">Nenhum registro hoje</strong>
+                <span className="text-xs text-muted-foreground">
+                  Use +150, +250 ou +500 ml acima para começar.
+                </span>
+              </span>
+            </div>
+          )}
+        </div>
+        {!planValid && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="rounded-lg border border-amber-300/30 bg-amber-500/5 px-2 py-1.5 text-left text-[11px] text-foreground"
+          >
+            Defina uma meta em <strong>Ajustar meta</strong> para calcular volumes sugeridos. Os
+            registros reais continuam disponíveis.
+          </button>
+        )}
+        {!loading && !dailyGoal && goal > 0 && (
+          <p className="text-[11px] text-muted-foreground">
+            Meta do dia (24 h). O resumo automático não está disponível no momento.
+          </p>
+        )}
+      </Pane>
+      <Pane tab="Clima">
+        <Retractable
+          id="hid-clima"
+          eyebrow="Clima"
+          title="Hidratação e temperatura"
+          accent="#f97316"
+          summary="Quanto você bebe no calor e no frio"
+          defaultOpen={false}
+          bodyClassName="px-3 pb-3"
+        >
+          <HydrationWeather patientId={patientId} ownerId={ownerId} goal={goal} />
         </Retractable>
-      )}
+      </Pane>
+      <Pane tab="Horários">
+        {schedule.length > 0 && (
+          <Retractable
+            id="hid-horarios"
+            eyebrow="Agenda"
+            title="Horários programados"
+            accent="#0ea5e9"
+            summary={`${schedule.length} horários`}
+          >
+            <div>
+              <div className="mb-2 flex min-w-0 items-center justify-between gap-2 border-b border-border/70 pb-2">
+                <div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Toque em um registro confirmado para consultar ou corrigir
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-semibold tabular-nums text-foreground">
+                  {schedule.length} horários
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {pageTasks.map((task) => {
+                  const i = schedule.findIndex((item) => item.id === task.id);
+                  const answered = skipped.get(task.id);
+                  const status = task.completed_at
+                    ? "done"
+                    : answered
+                      ? "skipped"
+                      : getCareScheduleState(task, clock) === "missed"
+                        ? "missed"
+                        : "pending";
+                  const available = canConfirmCare(task, clock);
+                  const correcting = correctingTaskId === task.id;
+                  const backend = suggestedByTask[task.id];
+                  const suggested = backend?.suggested_ml ?? (portions[i] || 0);
+                  const defaultVolume = volumeByTask[task.id] ?? (suggested > 0 ? suggested : 200);
+                  return (
+                    <article
+                      key={task.id}
+                      className={`care-premium-hydration-event flex min-w-0 flex-col gap-1.5 rounded-lg border px-2 py-1.5 ${status === "done" ? "border-emerald-500/25 bg-emerald-500/[.055]" : status === "skipped" ? "border-amber-500/30 bg-amber-500/[.04]" : "border-border/75 bg-muted/25"}`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`grid size-7 shrink-0 place-items-center rounded-lg ${status === "done" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" : "bg-sky-500/10 text-sky-600 dark:text-sky-300"}`}
+                        >
+                          {status === "done" ? <CheckCircle2 size={16} /> : <Droplets size={16} />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-center gap-1 text-[11px] font-bold text-foreground">
+                            <span className="tabular-nums">{time(task.scheduled_at)}</span>
+                            <span>· Água</span>
+                            {suggested > 0 && !task.completed_at && (
+                              <span className="rounded bg-sky-500/10 px-1 text-[11px] text-sky-700 dark:text-sky-300">
+                                ~{suggested} ml
+                              </span>
+                            )}
+                          </p>
+                          {backend?.reason === "restante_supera_capacidade" &&
+                            !task.completed_at && (
+                              <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                                Meta restante exige fracionamento adicional; não tente beber tudo de
+                                uma vez.
+                              </p>
+                            )}
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            {status === "done"
+                              ? `Bebi · confirmado em ${time(task.completed_at!)}`
+                              : status === "skipped"
+                                ? `Não bebi · resposta às ${time(answered!)}`
+                                : available
+                                  ? "Informe se bebeu ou não bebeu"
+                                  : `Programado · disponível a partir de ${time(task.scheduled_at)}`}
+                          </p>
+                        </div>
+                        {status === "done" ? (
+                          <button
+                            type="button"
+                            onClick={() => setDetailTask(task)}
+                            title="Consultar e corrigir volume"
+                            className="shrink-0 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                          >
+                            Ver registro
+                          </button>
+                        ) : status === "skipped" ? (
+                          <button
+                            type="button"
+                            disabled={Boolean(action)}
+                            onClick={() => setCorrectingTaskId(correcting ? null : task.id)}
+                            className="shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] font-bold text-foreground disabled:opacity-50"
+                          >
+                            {correcting ? "Fechar" : "Corrigir"}
+                          </button>
+                        ) : available ? (
+                          <span className="shrink-0 rounded-md bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                            Responder
+                          </span>
+                        ) : (
+                          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                            Aguardando
+                          </span>
+                        )}
+                      </div>
+                      {((available && !answered) || correcting) && status !== "done" && (
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5 pl-0 sm:pl-9">
+                          <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <span>Volume</span>
+                            <input
+                              autoComplete="off"
+                              aria-label={`Volume de água às ${time(task.scheduled_at)} em ml`}
+                              type="number"
+                              min={10}
+                              max={1500}
+                              step={10}
+                              value={defaultVolume}
+                              onChange={(e) =>
+                                setVolumeByTask((prev) => ({
+                                  ...prev,
+                                  [task.id]: Number(e.target.value),
+                                }))
+                              }
+                              className="h-8 w-[65px] rounded-md border border-border bg-background px-1.5 text-center text-[11px] font-semibold text-foreground"
+                            />
+                            <span>ml</span>
+                          </label>
+                          <button
+                            type="button"
+                            disabled={Boolean(action)}
+                            onClick={() => void confirmGlass(task, defaultVolume)}
+                            className="h-8 rounded-lg bg-primary px-2.5 text-[11px] font-bold text-primary-foreground disabled:opacity-50"
+                          >
+                            {action === task.id ? "Salvando…" : "Bebi"}
+                          </button>
+                          {correcting ? (
+                            <button
+                              type="button"
+                              disabled={Boolean(action)}
+                              onClick={() => void undoNo(task)}
+                              className="h-8 rounded-lg border border-border px-2 text-[11px] font-semibold text-foreground disabled:opacity-50"
+                            >
+                              Desfazer “Não bebi”
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={Boolean(action)}
+                              onClick={() => void markNo(task)}
+                              className="h-8 rounded-lg border border-border px-2.5 text-[11px] font-semibold text-foreground disabled:opacity-50"
+                            >
+                              Não bebi
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {!available && !task.completed_at && !answered && (
+                        <p className="text-[11px] text-muted-foreground sm:pl-9">
+                          Se bebeu antes deste horário, use “Registrar água” para salvar agora sem
+                          antecipar a programação.
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+                {!pageTasks.length && (
+                  <p className="rounded-lg bg-muted/30 p-2 text-xs text-muted-foreground">
+                    Nenhum horário de hidratação programado. Você ainda pode usar{" "}
+                    <strong>Registrar água</strong>.
+                  </p>
+                )}
+              </div>
+              {pageCount > 1 && (
+                <nav
+                  aria-label="Páginas dos horários de hidratação"
+                  className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2"
+                >
+                  <button
+                    type="button"
+                    disabled={activePage === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] font-semibold text-foreground disabled:opacity-35"
+                  >
+                    <ChevronLeft size={13} /> Anterior
+                  </button>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    Página {activePage + 1} de {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={activePage >= pageCount - 1}
+                    onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] font-semibold text-foreground disabled:opacity-35"
+                  >
+                    Próxima <ChevronRight size={13} />
+                  </button>
+                </nav>
+              )}
+            </div>
+          </Retractable>
+        )}
+      </Pane>
       {loading && drinks.length === 0 && (
         <p role="status" className="text-[11px] text-muted-foreground">
           Carregando registros de água…
@@ -1273,42 +1285,44 @@ export function ClientHydrationTab({
           {notice}
         </p>
       )}
-      <details className="group rounded-lg border border-border/60 bg-muted/20 px-2 py-1.5 text-[11px] text-muted-foreground">
-        <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-foreground">
-          <Info size={13} /> Orientações e referências
-        </summary>
-        <p className="mt-2 leading-relaxed">
-          Você pode registrar água a qualquer hora: todo registro do dia (00h às 24h, horário do
-          Acre) conta na meta e aparece no relatório. A referência de líquidos segue a EFSA (2010):
-          cerca de 2,0 L para homens e 1,6 L para mulheres adultos, menos para crianças, pois ~20%
-          da água vem dos alimentos. Não há um horário de relógio único: o ideal é beber ao longo do
-          dia e reduzir líquidos de 2 a 4 horas antes de dormir (padrão: concluir até as 20h) para
-          evitar despertares para urinar. A necessidade varia com peso, idade, atividade física,
-          calor e orientação médica; a meta é estimativa, não obrigação. Evite grandes volumes de
-          uma só vez e respeite qualquer restrição prescrita.
-        </p>
-        <p className="mt-1">
-          Referências:{" "}
-          <a
-            className="underline"
-            href="https://www.nationalacademies.org/read/10925/chapter/6"
-            target="_blank"
-            rel="noreferrer"
-          >
-            National Academies
-          </a>{" "}
-          ·{" "}
-          <a
-            className="underline"
-            href="https://pubmed.ncbi.nlm.nih.gov/17277604/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            ACSM
-          </a>
-          .
-        </p>
-      </details>
+      <Pane tab="Guia">
+        <details className="group rounded-lg border border-border/60 bg-muted/20 px-2 py-1.5 text-[11px] text-muted-foreground">
+          <summary className="flex cursor-pointer items-center gap-1.5 font-semibold text-foreground">
+            <Info size={13} /> Orientações e referências
+          </summary>
+          <p className="mt-2 leading-relaxed">
+            Você pode registrar água a qualquer hora: todo registro do dia (00h às 24h, horário do
+            Acre) conta na meta e aparece no relatório. A referência de líquidos segue a EFSA
+            (2010): cerca de 2,0 L para homens e 1,6 L para mulheres adultos, menos para crianças,
+            pois ~20% da água vem dos alimentos. Não há um horário de relógio único: o ideal é beber
+            ao longo do dia e reduzir líquidos de 2 a 4 horas antes de dormir (padrão: concluir até
+            as 20h) para evitar despertares para urinar. A necessidade varia com peso, idade,
+            atividade física, calor e orientação médica; a meta é estimativa, não obrigação. Evite
+            grandes volumes de uma só vez e respeite qualquer restrição prescrita.
+          </p>
+          <p className="mt-1">
+            Referências:{" "}
+            <a
+              className="underline"
+              href="https://www.nationalacademies.org/read/10925/chapter/6"
+              target="_blank"
+              rel="noreferrer"
+            >
+              National Academies
+            </a>{" "}
+            ·{" "}
+            <a
+              className="underline"
+              href="https://pubmed.ncbi.nlm.nih.gov/17277604/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              ACSM
+            </a>
+            .
+          </p>
+        </details>
+      </Pane>
       <CareTaskRecordModal
         task={detailTask}
         onClose={() => setDetailTask(null)}
@@ -1317,16 +1331,20 @@ export function ClientHydrationTab({
           onRecorded();
         }}
       />
-      <Retractable
-        id="agua-clima"
-        title="Clima e hidratação"
-        summary="Temperatura de hoje e quanto você bebe no calor"
-        accent="#f59e0b"
-        defaultOpen={false}
-      >
-        <WeatherHydrationCard patientId={patientId} ownerId={ownerId} />
-      </Retractable>
-      <AreaMonthReport patientId={patientId} ownerId={ownerId} area="agua" />
+      <Pane tab="Clima">
+        <Retractable
+          id="agua-clima"
+          title="Clima e hidratação"
+          summary="Temperatura de hoje e quanto você bebe no calor"
+          accent="#f59e0b"
+          defaultOpen={false}
+        >
+          <WeatherHydrationCard patientId={patientId} ownerId={ownerId} />
+        </Retractable>
+      </Pane>
+      <Pane tab="Mês">
+        <AreaMonthReport patientId={patientId} ownerId={ownerId} area="agua" />
+      </Pane>
     </section>
   );
 }

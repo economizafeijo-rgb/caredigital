@@ -161,7 +161,7 @@ export function WeightExplorer({
                 type="button"
                 aria-pressed={range === v}
                 onClick={() => setRange(v)}
-                className={`h-7 px-2.5 text-xs font-semibold transition ${range === v ? "bg-fuchsia-500 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                className={`h-7 px-2.5 text-xs font-semibold transition ${range === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {l}
               </button>
@@ -251,7 +251,7 @@ export function WeightExplorer({
           />
         </div>
         <aside className="grid content-start gap-2 sm:grid-cols-2 xl:grid-cols-1">
-          <div className="bg-gradient-to-br from-fuchsia-600 to-pink-500 p-3 text-white sm:col-span-2 xl:col-span-1">
+          <div className="nv-dark border border-white/10 bg-[image:var(--hero)] p-3 text-white sm:col-span-2 xl:col-span-1">
             <p className="text-xs font-bold uppercase tracking-[.14em] text-white/75">
               {picked ? "Dia selecionado" : "Último registro"}
             </p>

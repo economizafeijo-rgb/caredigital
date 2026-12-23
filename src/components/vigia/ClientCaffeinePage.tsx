@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { Pane } from "./WindowDeck";
 import { useMemo, useState } from "react";
 import { Coffee, Info, Lock, Moon, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -161,241 +162,260 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
         Cafeína e sono
       </h2>
 
-      <SleepGuardCard
-        todayLogs={todayLogs}
-        alcohol={auto.alcohol.filter((a) => acreDateKey(a.at) === today)}
-        bedHour={bedHour}
-        dayLeftMg={left}
-      />
+      <Pane tab="Hoje">
+        <SleepGuardCard
+          todayLogs={todayLogs}
+          alcohol={auto.alcohol.filter((a) => acreDateKey(a.at) === today)}
+          bedHour={bedHour}
+          dayLeftMg={left}
+        />
 
-      <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-amber-500/15 via-card to-card p-4">
-        <div className="flex items-center gap-4">
-          <div className="relative size-32 shrink-0">
-            <svg viewBox="0 0 130 130" className="size-full -rotate-90" aria-hidden="true">
-              <circle cx="65" cy="65" r={R} fill="none" strokeWidth="11" className="stroke-muted" />
-              <circle
-                cx="65"
-                cy="65"
-                r={R}
-                fill="none"
-                strokeWidth="11"
-                strokeLinecap="round"
-                stroke={ringColor}
-                strokeDasharray={C}
-                strokeDashoffset={C * (1 - pct / 100)}
-                style={{ transition: "stroke-dashoffset 600ms cubic-bezier(0.23,1,0.32,1)" }}
-              />
-            </svg>
-            <div className="absolute inset-0 grid place-items-center text-center">
+        <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-amber-500/15 via-card to-card p-4">
+          <div className="flex items-center gap-4">
+            <div className="relative size-32 shrink-0">
+              <svg viewBox="0 0 130 130" className="size-full -rotate-90" aria-hidden="true">
+                <circle
+                  cx="65"
+                  cy="65"
+                  r={R}
+                  fill="none"
+                  strokeWidth="11"
+                  className="stroke-muted"
+                />
+                <circle
+                  cx="65"
+                  cy="65"
+                  r={R}
+                  fill="none"
+                  strokeWidth="11"
+                  strokeLinecap="round"
+                  stroke={ringColor}
+                  strokeDasharray={C}
+                  strokeDashoffset={C * (1 - pct / 100)}
+                  style={{ transition: "stroke-dashoffset 600ms cubic-bezier(0.23,1,0.32,1)" }}
+                />
+              </svg>
+              <div className="absolute inset-0 grid place-items-center text-center">
+                <div>
+                  <p className="text-3xl font-black leading-none tabular-nums">{total}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">de {limit} mg</p>
+                </div>
+              </div>
+            </div>
+            <div className="grid min-w-0 flex-1 gap-2">
               <div>
-                <p className="text-3xl font-black leading-none tabular-nums">{total}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">de {limit} mg</p>
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                  <Coffee size={12} /> Hoje
+                </p>
+                <p className="text-sm font-bold">
+                  {over ? "Acima do limite" : left <= 0 ? "No limite" : `Restam ${left} mg`}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {totalMl(todayLogs)} ml de bebida
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground">
+                  No organismo agora
+                </p>
+                <p className="text-sm font-bold tabular-nums">{residualMg(todayLogs, nowMs)} mg</p>
+              </div>
+              <div>
+                <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                  <Moon size={11} /> Última dose até
+                </p>
+                <p className="text-sm font-bold tabular-nums">{fmtHour(cutoff)}</p>
               </div>
             </div>
           </div>
-          <div className="grid min-w-0 flex-1 gap-2">
-            <div>
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                <Coffee size={12} /> Hoje
-              </p>
-              <p className="text-sm font-bold">
-                {over ? "Acima do limite" : left <= 0 ? "No limite" : `Restam ${left} mg`}
-              </p>
-              <p className="text-[11px] text-muted-foreground">{totalMl(todayLogs)} ml de bebida</p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold text-muted-foreground">No organismo agora</p>
-              <p className="text-sm font-bold tabular-nums">{residualMg(todayLogs, nowMs)} mg</p>
-            </div>
-            <div>
-              <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-                <Moon size={11} /> Última dose até
-              </p>
-              <p className="text-sm font-bold tabular-nums">{fmtHour(cutoff)}</p>
-            </div>
-          </div>
+          <p
+            className={`mt-3 rounded-2xl p-3 text-[13px] leading-snug ${over || pastCutoff ? "bg-amber-500/15" : "bg-muted/50"}`}
+          >
+            {left <= 0
+              ? "Você chegou ao limite de hoje; evite mais cafeína."
+              : `Até ${suggestMg} mg por vez, de preferência até ${fmtHour(cutoff)}.`}
+            {pastCutoff && " Já passou do horário de corte: pode atrapalhar o sono."}
+          </p>
+          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <Lock size={11} aria-hidden="true" /> Limite calculado do seu perfil. A cafeína é
+            detectada sozinha ao registrar bebidas e refeições.
+          </p>
         </div>
-        <p
-          className={`mt-3 rounded-2xl p-3 text-[13px] leading-snug ${over || pastCutoff ? "bg-amber-500/15" : "bg-muted/50"}`}
-        >
-          {left <= 0
-            ? "Você chegou ao limite de hoje; evite mais cafeína."
-            : `Até ${suggestMg} mg por vez, de preferência até ${fmtHour(cutoff)}.`}
-          {pastCutoff && " Já passou do horário de corte: pode atrapalhar o sono."}
-        </p>
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Lock size={11} aria-hidden="true" /> Limite calculado do seu perfil. A cafeína é
-          detectada sozinha ao registrar bebidas e refeições.
-        </p>
-      </div>
+      </Pane>
 
-      <Collapsible
-        title="Cafeína no corpo hoje"
-        summary={`${residualMg(todayLogs, nowMs)} mg agora · toque no gráfico para ler cada horário`}
-        icon={<Coffee size={16} />}
-        defaultOpen
-      >
-        <CaffeineDayChart doses={all.map((l) => ({ at: l.at, mg: l.mg, label: l.source }))} />
-      </Collapsible>
+      <Pane tab="No corpo">
+        <Collapsible
+          title="Cafeína no corpo hoje"
+          summary={`${residualMg(todayLogs, nowMs)} mg agora · toque no gráfico para ler cada horário`}
+          icon={<Coffee size={16} />}
+          defaultOpen
+        >
+          <CaffeineDayChart doses={all.map((l) => ({ at: l.at, mg: l.mg, label: l.source }))} />
+        </Collapsible>
+      </Pane>
 
       <ClientHealthHub patientId={patientId} ownerId={ownerId} only="cafeina" />
 
-      <Collapsible
-        title="Registros de hoje"
-        summary={`${todayLogs.length} ${todayLogs.length === 1 ? "registro" : "registros"} · ${total} mg`}
-        icon={<Coffee size={16} className="text-amber-500" />}
-        defaultOpen
-      >
-        {!todayLogs.length ? (
-          <p className="text-sm text-muted-foreground">
-            Nada hoje. Registre bebidas ou refeições e a cafeína entra sozinha.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {todayLogs.map((l) => (
-              <li key={l.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className="w-12 shrink-0 tabular-nums text-muted-foreground">
-                  {acreTimeLabel(l.at)}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {l.source}
-                  {l.ml ? ` · ${l.ml} ml` : ""} · {l.mg} mg
-                </span>
-                <TempChip temp={wx.at(l.at)} />
-                {l.id.includes("-c-") ? (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                    automático
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label="Excluir registro"
-                    onClick={() => void guardedRemove(l)}
-                    className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Collapsible>
-
-      <Collapsible
-        title="Registrar manualmente"
-        summary="Só para fontes que o app não reconhece"
-        icon={<Coffee size={16} className="text-muted-foreground" />}
-      >
-        <div className="grid gap-2 sm:grid-cols-[1fr_6rem_6rem_auto]">
-          <input
-            autoComplete="off"
-            aria-label="Nome da fonte"
-            placeholder="Fonte"
-            value={custom.source}
-            onChange={(e) => setCustom({ ...custom, source: e.target.value })}
-            className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
-          />
-          <input
-            autoComplete="off"
-            aria-label="Cafeína em mg"
-            inputMode="numeric"
-            placeholder="mg"
-            value={custom.mg}
-            onChange={(e) => setCustom({ ...custom, mg: e.target.value.replace(/\D/g, "") })}
-            className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
-          />
-          <input
-            autoComplete="off"
-            aria-label="Volume em ml"
-            inputMode="numeric"
-            placeholder="ml"
-            value={custom.ml}
-            onChange={(e) => setCustom({ ...custom, ml: e.target.value.replace(/\D/g, "") })}
-            className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
-          />
-          <button
-            type="button"
-            disabled={saving || !custom.mg}
-            onClick={() => void addCustom()}
-            className="h-11 rounded-xl bg-amber-600 px-4 text-sm font-bold text-white disabled:opacity-50"
-          >
-            Registrar
-          </button>
-        </div>
-        {!remote && loaded && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Salvo só neste aparelho por enquanto.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-red-500">
-            {error}
-          </p>
-        )}
-      </Collapsible>
-
-      <Collapsible
-        title="Cafeína e sono"
-        summary={
-          corr.rows.length < 3
-            ? "Precisa de 3 noites com dados"
-            : corr.late.quality !== null && corr.calm.quality !== null
-              ? `Qualidade ${fmtCmp(corr.late.quality)} com cafeína tarde, ${fmtCmp(corr.calm.quality)} nas demais`
-              : "Comparação das suas noites"
-        }
-        icon={<Moon size={16} className="text-violet-500" />}
-      >
-        {corr.rows.length < 3 ? (
-          <p className="text-sm text-muted-foreground">
-            Registre cafeína e o sono por alguns dias para ver se há relação.
-          </p>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[22rem] text-left text-sm">
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
-                    <th className="py-1 pr-3 font-medium">Noites</th>
-                    <th className="pr-3 font-medium">Nº</th>
-                    <th className="pr-3 font-medium">Qualidade</th>
-                    <th className="pr-3 font-medium">Horas</th>
-                    <th className="font-medium">Despertares</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-t border-border">
-                    <td className="py-1.5 pr-3">Cafeína tarde ou alta</td>
-                    <td className="pr-3">{corr.late.n}</td>
-                    <td className="pr-3">{fmtCmp(corr.late.quality)}</td>
-                    <td className="pr-3">{fmtCmp(corr.late.hours, " h")}</td>
-                    <td>{fmtCmp(corr.late.awakenings)}</td>
-                  </tr>
-                  <tr className="border-t border-border">
-                    <td className="py-1.5 pr-3">Demais noites</td>
-                    <td className="pr-3">{corr.calm.n}</td>
-                    <td className="pr-3">{fmtCmp(corr.calm.quality)}</td>
-                    <td className="pr-3">{fmtCmp(corr.calm.hours, " h")}</td>
-                    <td>{fmtCmp(corr.calm.awakenings)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-2 text-[12px] text-muted-foreground">
-              “Tarde ou alta” = última dose depois das 16h ou mais de 300 mg no dia. Comparação
-              simples; outros fatores também afetam o sono.
+      <Pane tab="Registros">
+        <Collapsible
+          title="Registros de hoje"
+          summary={`${todayLogs.length} ${todayLogs.length === 1 ? "registro" : "registros"} · ${total} mg`}
+          icon={<Coffee size={16} className="text-amber-500" />}
+          defaultOpen
+        >
+          {!todayLogs.length ? (
+            <p className="text-sm text-muted-foreground">
+              Nada hoje. Registre bebidas ou refeições e a cafeína entra sozinha.
             </p>
-          </>
-        )}
-      </Collapsible>
+          ) : (
+            <ul className="divide-y divide-border">
+              {todayLogs.map((l) => (
+                <li key={l.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="w-12 shrink-0 tabular-nums text-muted-foreground">
+                    {acreTimeLabel(l.at)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {l.source}
+                    {l.ml ? ` · ${l.ml} ml` : ""} · {l.mg} mg
+                  </span>
+                  <TempChip temp={wx.at(l.at)} />
+                  {l.id.includes("-c-") ? (
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                      automático
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label="Excluir registro"
+                      onClick={() => void guardedRemove(l)}
+                      className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Collapsible>
 
-      <Collapsible
-        title="Sobre a cafeína"
-        summary="Como o limite é calculado"
-        icon={<Info size={16} className="text-sky-500" />}
-      >
-        <p className="text-[12.5px] leading-snug text-muted-foreground">{CAFFEINE_NOTE}</p>
-      </Collapsible>
+        <Collapsible
+          title="Registrar manualmente"
+          summary="Só para fontes que o app não reconhece"
+          icon={<Coffee size={16} className="text-muted-foreground" />}
+        >
+          <div className="grid gap-2 sm:grid-cols-[1fr_6rem_6rem_auto]">
+            <input
+              autoComplete="off"
+              aria-label="Nome da fonte"
+              placeholder="Fonte"
+              value={custom.source}
+              onChange={(e) => setCustom({ ...custom, source: e.target.value })}
+              className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
+            />
+            <input
+              autoComplete="off"
+              aria-label="Cafeína em mg"
+              inputMode="numeric"
+              placeholder="mg"
+              value={custom.mg}
+              onChange={(e) => setCustom({ ...custom, mg: e.target.value.replace(/\D/g, "") })}
+              className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
+            />
+            <input
+              autoComplete="off"
+              aria-label="Volume em ml"
+              inputMode="numeric"
+              placeholder="ml"
+              value={custom.ml}
+              onChange={(e) => setCustom({ ...custom, ml: e.target.value.replace(/\D/g, "") })}
+              className="h-11 rounded-xl border border-border bg-background px-3 text-sm"
+            />
+            <button
+              type="button"
+              disabled={saving || !custom.mg}
+              onClick={() => void addCustom()}
+              className="h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
+            >
+              Registrar
+            </button>
+          </div>
+          {!remote && loaded && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Salvo só neste aparelho por enquanto.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-red-500">
+              {error}
+            </p>
+          )}
+        </Collapsible>
+      </Pane>
+
+      <Pane tab="Sono e guia">
+        <Collapsible
+          title="Cafeína e sono"
+          summary={
+            corr.rows.length < 3
+              ? "Precisa de 3 noites com dados"
+              : corr.late.quality !== null && corr.calm.quality !== null
+                ? `Qualidade ${fmtCmp(corr.late.quality)} com cafeína tarde, ${fmtCmp(corr.calm.quality)} nas demais`
+                : "Comparação das suas noites"
+          }
+          icon={<Moon size={16} className="text-violet-500" />}
+        >
+          {corr.rows.length < 3 ? (
+            <p className="text-sm text-muted-foreground">
+              Registre cafeína e o sono por alguns dias para ver se há relação.
+            </p>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[22rem] text-left text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr>
+                      <th className="py-1 pr-3 font-medium">Noites</th>
+                      <th className="pr-3 font-medium">Nº</th>
+                      <th className="pr-3 font-medium">Qualidade</th>
+                      <th className="pr-3 font-medium">Horas</th>
+                      <th className="font-medium">Despertares</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-t border-border">
+                      <td className="py-1.5 pr-3">Cafeína tarde ou alta</td>
+                      <td className="pr-3">{corr.late.n}</td>
+                      <td className="pr-3">{fmtCmp(corr.late.quality)}</td>
+                      <td className="pr-3">{fmtCmp(corr.late.hours, " h")}</td>
+                      <td>{fmtCmp(corr.late.awakenings)}</td>
+                    </tr>
+                    <tr className="border-t border-border">
+                      <td className="py-1.5 pr-3">Demais noites</td>
+                      <td className="pr-3">{corr.calm.n}</td>
+                      <td className="pr-3">{fmtCmp(corr.calm.quality)}</td>
+                      <td className="pr-3">{fmtCmp(corr.calm.hours, " h")}</td>
+                      <td>{fmtCmp(corr.calm.awakenings)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[12px] text-muted-foreground">
+                “Tarde ou alta” = última dose depois das 16h ou mais de 300 mg no dia. Comparação
+                simples; outros fatores também afetam o sono.
+              </p>
+            </>
+          )}
+        </Collapsible>
+
+        <Collapsible
+          title="Sobre a cafeína"
+          summary="Como o limite é calculado"
+          icon={<Info size={16} className="text-sky-500" />}
+        >
+          <p className="text-[12.5px] leading-snug text-muted-foreground">{CAFFEINE_NOTE}</p>
+        </Collapsible>
+      </Pane>
     </section>
   );
 }

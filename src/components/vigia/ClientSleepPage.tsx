@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { InsightCard } from "./InsightCard";
 import { PillTabs } from "./PillTabs";
 import { ensureUnlocked } from "@/lib/record-lock";
@@ -751,420 +752,431 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           </p>
         )}
       </div>
-      <div className="grid items-stretch gap-2.5 xl:grid-cols-[19.5rem_minmax(0,1fr)]">
-        <section
-          className="nv-dark relative overflow-hidden border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
-          aria-label="Resumo do sono"
-        >
-          <div
-            aria-hidden="true"
-            className="nv-stars pointer-events-none absolute inset-0 opacity-70"
-            style={{
-              backgroundImage:
-                "radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 38% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 64% 30%, #fff, transparent), radial-gradient(1px 1px at 84% 16%, #fff, transparent), radial-gradient(1px 1px at 74% 62%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 70%, #fff, transparent)",
-            }}
-          />
-          <div className="relative flex flex-col gap-2.5">
-            <div className="flex items-center gap-3">
-              <ScoreRing score={focus ? scoreOf(focus) : 0} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold text-white/70">
-                  {selected ? "Noite selecionada" : "Última noite"}
-                  {focus ? ` · ${short(focus.sleep_date)}` : ""}
-                </p>
-                <p className="text-2xl font-extrabold leading-tight tabular-nums">
-                  {focus ? hm(nightH(focus)) : "—"}
-                  <span className="ml-1.5 text-sm font-semibold text-white/70">de sono</span>
-                </p>
-                {focusTotals && focusTotals.backCount > 0 && (
-                  <p className="text-[11px] leading-tight text-white/75">
-                    {hm(focusTotals.main)} da noite + {hm(focusTotals.back)} ao voltar a dormir
+      <Pane tab="Hoje">
+        <div className="grid items-stretch gap-2.5 xl:grid-cols-[19.5rem_minmax(0,1fr)]">
+          <section
+            className="nv-dark relative overflow-hidden border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
+            aria-label="Resumo do sono"
+          >
+            <div
+              aria-hidden="true"
+              className="nv-stars pointer-events-none absolute inset-0 opacity-70"
+              style={{
+                backgroundImage:
+                  "radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 38% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 64% 30%, #fff, transparent), radial-gradient(1px 1px at 84% 16%, #fff, transparent), radial-gradient(1px 1px at 74% 62%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 70%, #fff, transparent)",
+              }}
+            />
+            <div className="relative flex flex-col gap-2.5">
+              <div className="flex items-center gap-3">
+                <ScoreRing score={focus ? scoreOf(focus) : 0} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold text-white/70">
+                    {selected ? "Noite selecionada" : "Última noite"}
+                    {focus ? ` · ${short(focus.sleep_date)}` : ""}
                   </p>
-                )}
-              </div>
-            </div>
-            <div className="min-w-0">
-              {focus && (
-                <NightBar
-                  log={focus}
-                  segs={seg.segments.filter(
-                    (x) => x.sleep_date === focus.sleep_date && x.kind === "back",
+                  <p className="text-2xl font-extrabold leading-tight tabular-nums">
+                    {focus ? hm(nightH(focus)) : "—"}
+                    <span className="ml-1.5 text-sm font-semibold text-white/70">de sono</span>
+                  </p>
+                  {focusTotals && focusTotals.backCount > 0 && (
+                    <p className="text-[11px] leading-tight text-white/75">
+                      {hm(focusTotals.main)} da noite + {hm(focusTotals.back)} ao voltar a dormir
+                    </p>
                   )}
-                />
-              )}
-              {focus && (
-                <div className="mt-2 grid auto-cols-fr grid-flow-col gap-px bg-white/10 text-xs">
-                  {[
-                    [Moon, "Dormiu", clock(focus.bed_at)],
-                    [Sunrise, "Acordou", clock(focus.wake_at)],
-                    [
-                      AlarmClock,
-                      "Despertares",
-                      String(focus.awakenings + (focusTotals?.backCount ?? 0)),
-                    ],
-                    ...(focus.avg_hr ? [[HeartPulse, "FC média", `${focus.avg_hr} bpm`]] : []),
-                  ].map(([Icon, label, value]: any) => (
-                    <span
-                      key={label}
-                      className="flex min-w-0 flex-col gap-0.5 bg-[#1b1650] px-2 py-1.5 transition-colors hover:bg-[#25206a]"
-                    >
-                      <span className="flex items-center gap-1 whitespace-nowrap text-[10px] text-white/70">
-                        <Icon size={11} /> {label}
-                      </span>
-                      <strong className="whitespace-nowrap text-sm tabular-nums">{value}</strong>
-                    </span>
-                  ))}
                 </div>
-              )}
-              {focus &&
-                focusTotals &&
-                (focusTotals.backCount > 0 || focusTotals.napCount > 0) &&
-                (() => {
-                  const daySegs = seg.segments
-                    .filter((x) => x.sleep_date === focus.sleep_date)
-                    .sort((x, y) => x.start_at.localeCompare(y.start_at));
-                  const backs = daySegs.filter((x) => x.kind === "back");
-                  const naps = daySegs.filter((x) => x.kind === "nap");
-                  const rows: {
-                    c?: string;
-                    label: string;
-                    time: string;
-                    value: string;
-                    muted?: boolean;
-                  }[] = [
-                    {
-                      c: SLEEP_COLORS.night,
-                      label: "Noite principal",
-                      time: `${clock(focus.bed_at)}–${clock(focus.wake_at)}`,
-                      value: hm(focusTotals.main),
-                    },
-                  ];
-                  let prevEnd = focus.wake_at;
-                  for (const x of backs) {
-                    const gap = Math.round((Date.parse(x.start_at) - Date.parse(prevEnd)) / 60_000);
-                    if (gap > 0)
+              </div>
+              <div className="min-w-0">
+                {focus && (
+                  <NightBar
+                    log={focus}
+                    segs={seg.segments.filter(
+                      (x) => x.sleep_date === focus.sleep_date && x.kind === "back",
+                    )}
+                  />
+                )}
+                {focus && (
+                  <div className="mt-2 grid auto-cols-fr grid-flow-col gap-px bg-white/10 text-xs">
+                    {[
+                      [Moon, "Dormiu", clock(focus.bed_at)],
+                      [Sunrise, "Acordou", clock(focus.wake_at)],
+                      [
+                        AlarmClock,
+                        "Despertares",
+                        String(focus.awakenings + (focusTotals?.backCount ?? 0)),
+                      ],
+                      ...(focus.avg_hr ? [[HeartPulse, "FC média", `${focus.avg_hr} bpm`]] : []),
+                    ].map(([Icon, label, value]: any) => (
+                      <span
+                        key={label}
+                        className="flex min-w-0 flex-col gap-0.5 bg-[#1b1650] px-2 py-1.5 transition-colors hover:bg-[#25206a]"
+                      >
+                        <span className="flex items-center gap-1 whitespace-nowrap text-[10px] text-white/70">
+                          <Icon size={11} /> {label}
+                        </span>
+                        <strong className="whitespace-nowrap text-sm tabular-nums">{value}</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {focus &&
+                  focusTotals &&
+                  (focusTotals.backCount > 0 || focusTotals.napCount > 0) &&
+                  (() => {
+                    const daySegs = seg.segments
+                      .filter((x) => x.sleep_date === focus.sleep_date)
+                      .sort((x, y) => x.start_at.localeCompare(y.start_at));
+                    const backs = daySegs.filter((x) => x.kind === "back");
+                    const naps = daySegs.filter((x) => x.kind === "nap");
+                    const rows: {
+                      c?: string;
+                      label: string;
+                      time: string;
+                      value: string;
+                      muted?: boolean;
+                    }[] = [
+                      {
+                        c: SLEEP_COLORS.night,
+                        label: "Noite principal",
+                        time: `${clock(focus.bed_at)}–${clock(focus.wake_at)}`,
+                        value: hm(focusTotals.main),
+                      },
+                    ];
+                    let prevEnd = focus.wake_at;
+                    for (const x of backs) {
+                      const gap = Math.round(
+                        (Date.parse(x.start_at) - Date.parse(prevEnd)) / 60_000,
+                      );
+                      if (gap > 0)
+                        rows.push({
+                          label: "Acordado (não conta)",
+                          time: `${clock(prevEnd)}–${clock(x.start_at)}`,
+                          value: `${gap} min`,
+                          muted: true,
+                        });
                       rows.push({
-                        label: "Acordado (não conta)",
-                        time: `${clock(prevEnd)}–${clock(x.start_at)}`,
-                        value: `${gap} min`,
-                        muted: true,
+                        c: SLEEP_COLORS.back,
+                        label: "Voltou a dormir",
+                        time: `${clock(x.start_at)}–${clock(x.end_at)}`,
+                        value: `+${hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}`,
                       });
-                    rows.push({
-                      c: SLEEP_COLORS.back,
-                      label: "Voltou a dormir",
-                      time: `${clock(x.start_at)}–${clock(x.end_at)}`,
-                      value: `+${hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}`,
-                    });
-                    prevEnd = x.end_at;
-                  }
-                  return (
-                    <div className="mt-2 border border-white/10 text-[11.5px]">
-                      <p className="bg-white/[.06] px-2 py-1 text-[10px] font-bold text-white/70">
-                        Como esta noite foi contada
-                      </p>
-                      {rows.map((r, i) => (
-                        <p
-                          key={i}
-                          className={`flex items-center gap-1.5 px-2 py-1 ${r.muted ? "text-white/45" : ""}`}
-                        >
-                          <i
-                            className="size-2 shrink-0 rounded-sm"
-                            style={{
-                              background: r.c ?? "transparent",
-                              outline: r.c ? undefined : "1px dashed rgba(255,255,255,.35)",
-                            }}
-                          />
-                          <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                          <span className="tabular-nums text-white/60">{r.time}</span>
-                          <strong className="w-12 text-right tabular-nums">{r.value}</strong>
+                      prevEnd = x.end_at;
+                    }
+                    return (
+                      <div className="mt-2 border border-white/10 text-[11.5px]">
+                        <p className="bg-white/[.06] px-2 py-1 text-[10px] font-bold text-white/70">
+                          Como esta noite foi contada
                         </p>
-                      ))}
-                      <p className="flex items-center gap-1.5 border-t border-white/15 bg-white/[.05] px-2 py-1">
-                        <span className="flex-1 font-bold">Sono da noite</span>
-                        <span className="text-[10px] text-white/55">vale para nota e médias</span>
-                        <strong className="w-12 text-right tabular-nums">
-                          {hm(focusTotals.night)}
-                        </strong>
-                      </p>
-                      {naps.length > 0 && (
-                        <>
-                          {naps.map((x) => (
-                            <p key={x.id} className="flex items-center gap-1.5 px-2 py-1">
-                              <i
-                                className="size-2 shrink-0 rounded-sm"
-                                style={{ background: SLEEP_COLORS.nap }}
-                              />
-                              <span className="min-w-0 flex-1 truncate">Cochilo (à parte)</span>
-                              <span className="tabular-nums text-white/60">
-                                {clock(x.start_at)}–{clock(x.end_at)}
-                              </span>
+                        {rows.map((r, i) => (
+                          <p
+                            key={i}
+                            className={`flex items-center gap-1.5 px-2 py-1 ${r.muted ? "text-white/45" : ""}`}
+                          >
+                            <i
+                              className="size-2 shrink-0 rounded-sm"
+                              style={{
+                                background: r.c ?? "transparent",
+                                outline: r.c ? undefined : "1px dashed rgba(255,255,255,.35)",
+                              }}
+                            />
+                            <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                            <span className="tabular-nums text-white/60">{r.time}</span>
+                            <strong className="w-12 text-right tabular-nums">{r.value}</strong>
+                          </p>
+                        ))}
+                        <p className="flex items-center gap-1.5 border-t border-white/15 bg-white/[.05] px-2 py-1">
+                          <span className="flex-1 font-bold">Sono da noite</span>
+                          <span className="text-[10px] text-white/55">vale para nota e médias</span>
+                          <strong className="w-12 text-right tabular-nums">
+                            {hm(focusTotals.night)}
+                          </strong>
+                        </p>
+                        {naps.length > 0 && (
+                          <>
+                            {naps.map((x) => (
+                              <p key={x.id} className="flex items-center gap-1.5 px-2 py-1">
+                                <i
+                                  className="size-2 shrink-0 rounded-sm"
+                                  style={{ background: SLEEP_COLORS.nap }}
+                                />
+                                <span className="min-w-0 flex-1 truncate">Cochilo (à parte)</span>
+                                <span className="tabular-nums text-white/60">
+                                  {clock(x.start_at)}–{clock(x.end_at)}
+                                </span>
+                                <strong className="w-12 text-right tabular-nums">
+                                  +{hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
+                                </strong>
+                              </p>
+                            ))}
+                            <p className="flex items-center gap-1.5 border-t border-white/15 px-2 py-1">
+                              <span className="flex-1 font-bold">Total em 24 h</span>
+                              <span className="text-[10px] text-white/55">abate o débito</span>
                               <strong className="w-12 text-right tabular-nums">
-                                +{hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
+                                {hm(focusTotals.total)}
                               </strong>
                             </p>
-                          ))}
-                          <p className="flex items-center gap-1.5 border-t border-white/15 px-2 py-1">
-                            <span className="flex-1 font-bold">Total em 24 h</span>
-                            <span className="text-[10px] text-white/55">abate o débito</span>
-                            <strong className="w-12 text-right tabular-nums">
-                              {hm(focusTotals.total)}
-                            </strong>
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
-              <p className="mt-2 flex gap-2 border-l-2 border-amber-300 bg-white/[.07] p-2 text-xs leading-snug">
-                <Lightbulb size={15} className="mt-0.5 shrink-0 text-amber-300" />
-                {tip}
-              </p>
-              <NextUpClock
-                compact
-                className="mt-2"
-                alertKey="sono"
-                title="Hora de desacelerar"
-                color="#c4b5fd"
-                target={bedTarget - 30 * 60_000}
-                from={bedTarget - 4 * 3_600_000}
-                detail={`dormir às ${clock(new Date(bedTarget).toISOString())} · ${GOAL_HOURS} h até acordar às ${wakeLabel}`}
-                actionLabel="Vou dormir"
-                onAction={deviceName ? startNight : undefined}
-              />
-              <button
-                type="button"
-                onClick={() => openForm()}
-                className="nv-bump mt-2 inline-flex h-9 items-center gap-2 bg-white px-3.5 text-[13px] font-bold text-indigo-950 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
-              >
-                <BedDouble size={15} /> Registrar noite
-              </button>
-              <button
-                type="button"
-                onClick={() => setSegDialog({ kind: null })}
-                className="ml-2 mt-2 inline-flex h-9 items-center gap-2 border border-white/30 px-3 text-[13px] font-bold text-white transition hover:bg-white/10 active:scale-[.97]"
-              >
-                <MoonStar size={15} /> Cochilo / voltei a dormir
-              </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
+                <p className="mt-2 flex gap-2 border-l-2 border-amber-300 bg-white/[.07] p-2 text-xs leading-snug">
+                  <Lightbulb size={15} className="mt-0.5 shrink-0 text-amber-300" />
+                  {tip}
+                </p>
+                <NextUpClock
+                  compact
+                  className="mt-2"
+                  alertKey="sono"
+                  title="Hora de desacelerar"
+                  color="#c4b5fd"
+                  target={bedTarget - 30 * 60_000}
+                  from={bedTarget - 4 * 3_600_000}
+                  detail={`dormir às ${clock(new Date(bedTarget).toISOString())} · ${GOAL_HOURS} h até acordar às ${wakeLabel}`}
+                  actionLabel="Vou dormir"
+                  onAction={deviceName ? startNight : undefined}
+                />
+                <button
+                  type="button"
+                  onClick={() => openForm()}
+                  className="nv-bump mt-2 inline-flex h-9 items-center gap-2 bg-white px-3.5 text-[13px] font-bold text-indigo-950 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
+                >
+                  <BedDouble size={15} /> Registrar noite
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSegDialog({ kind: null })}
+                  className="ml-2 mt-2 inline-flex h-9 items-center gap-2 border border-white/30 px-3 text-[13px] font-bold text-white transition hover:bg-white/10 active:scale-[.97]"
+                >
+                  <MoonStar size={15} /> Cochilo / voltei a dormir
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <Retractable
-          id="sono-evolucao"
-          eyebrow="Quando você dormiu, dia a dia"
-          title="Evolução do sono"
-          accent="#6366f1"
-          summary="Noite, volta a dormir e cochilos"
-          bodyClassName="px-3.5 pb-3.5"
-          action={
-            <PillTabs
-              value={range}
-              onChange={setRange}
-              options={[7, 14, 30].map((n) => ({ value: n as 7 | 14 | 30, label: `${n} dias` }))}
-            />
-          }
-        >
-          {focus && (
-            <div className="mt-1 grid gap-2.5 sm:grid-cols-2">
-              <InsightCard
-                icon={<MoonStar size={16} />}
-                theme="#8b5cf6"
-                title="Sono"
-                headline={`A duração do seu sono foi de ${hm(nightH(focus))} e a pontuação foi de ${scoreOf(focus)} pts.`}
-                value={hm(nightH(focus))}
-                pct={(nightH(focus) / 10) * 100}
-                reference="duração do sono de 6 a 10 h, pontuação de 70 a 100 pts."
+          <Retractable
+            id="sono-evolucao"
+            eyebrow="Quando você dormiu, dia a dia"
+            title="Evolução do sono"
+            accent="#6366f1"
+            summary="Noite, volta a dormir e cochilos"
+            bodyClassName="px-3.5 pb-3.5"
+            action={
+              <PillTabs
+                value={range}
+                onChange={setRange}
+                options={[7, 14, 30].map((n) => ({ value: n as 7 | 14 | 30, label: `${n} dias` }))}
               />
-              {avgScore > 0 && (
+            }
+          >
+            {focus && (
+              <div className="mt-1 grid gap-2.5 sm:grid-cols-2">
                 <InsightCard
-                  icon={<BedDouble size={16} />}
-                  theme="#6366f1"
-                  title="Pontuação do sono"
-                  headline={`Sua pontuação média nos últimos ${range} dias é ${avgScore >= 70 ? "boa" : "abaixo do ideal"}.`}
-                  value={String(avgScore)}
-                  unit="pts"
-                  pct={avgScore}
-                  reference="70 a 100 pts."
+                  icon={<MoonStar size={16} />}
+                  theme="#8b5cf6"
+                  title="Sono"
+                  headline={`A duração do seu sono foi de ${hm(nightH(focus))} e a pontuação foi de ${scoreOf(focus)} pts.`}
+                  value={hm(nightH(focus))}
+                  pct={(nightH(focus) / 10) * 100}
+                  reference="duração do sono de 6 a 10 h, pontuação de 70 a 100 pts."
+                />
+                {avgScore > 0 && (
+                  <InsightCard
+                    icon={<BedDouble size={16} />}
+                    theme="#6366f1"
+                    title="Pontuação do sono"
+                    headline={`Sua pontuação média nos últimos ${range} dias é ${avgScore >= 70 ? "boa" : "abaixo do ideal"}.`}
+                    value={String(avgScore)}
+                    unit="pts"
+                    pct={avgScore}
+                    reference="70 a 100 pts."
+                  />
+                )}
+              </div>
+            )}
+            <div className="mt-1 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+              {[
+                [
+                  "Média por noite",
+                  avgHours ? hm(avgHours) : "—",
+                  `meta ${GOAL_HOURS}h · com volta a dormir`,
+                ],
+                [
+                  "Nota média",
+                  avgScore ? String(avgScore) : "—",
+                  avgScore ? scoreLabel(avgScore) : "sem registros",
+                ],
+                [
+                  "Regularidade",
+                  regularity === null ? "—" : `±${regularity} min`,
+                  "variação do horário de dormir",
+                ],
+                ["Débito de sono", debt ? hm(debt) : "0h00", `em ${chart.length || range} dias`],
+              ].map(([label, value, note]) => (
+                <div key={label} className="bg-card px-2.5 py-1">
+                  <p className="truncate text-[10.5px] font-semibold text-muted-foreground">
+                    {label}
+                  </p>
+                  <p className="text-[15px] font-extrabold leading-tight tabular-nums">{value}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">{note}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 min-h-[172px]">
+              {!loaded ? (
+                <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
+              ) : chart.length === 0 ? (
+                <div className="grid h-full place-items-center rounded-2xl border border-dashed border-border text-center text-sm text-muted-foreground">
+                  <span>
+                    <BedDouble className="mx-auto mb-2 text-indigo-500" size={28} />
+                    Nenhum registro de sono ainda. Registre sua primeira noite.
+                  </span>
+                </div>
+              ) : (
+                <SleepTimeline
+                  days={chart}
+                  selected={selected}
+                  onSelect={(d, p) => {
+                    setSelected(d);
+                    setPiece(p ?? null);
+                  }}
+                  scoreLabel={scoreLabel}
                 />
               )}
             </div>
-          )}
-          <div className="mt-1 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-            {[
-              [
-                "Média por noite",
-                avgHours ? hm(avgHours) : "—",
-                `meta ${GOAL_HOURS}h · com volta a dormir`,
-              ],
-              [
-                "Nota média",
-                avgScore ? String(avgScore) : "—",
-                avgScore ? scoreLabel(avgScore) : "sem registros",
-              ],
-              [
-                "Regularidade",
-                regularity === null ? "—" : `±${regularity} min`,
-                "variação do horário de dormir",
-              ],
-              ["Débito de sono", debt ? hm(debt) : "0h00", `em ${chart.length || range} dias`],
-            ].map(([label, value, note]) => (
-              <div key={label} className="bg-card px-2.5 py-1">
-                <p className="truncate text-[10.5px] font-semibold text-muted-foreground">
-                  {label}
-                </p>
-                <p className="text-[15px] font-extrabold leading-tight tabular-nums">{value}</p>
-                <p className="truncate text-[10px] text-muted-foreground">{note}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 min-h-[172px]">
-            {!loaded ? (
-              <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
-            ) : chart.length === 0 ? (
-              <div className="grid h-full place-items-center rounded-2xl border border-dashed border-border text-center text-sm text-muted-foreground">
-                <span>
-                  <BedDouble className="mx-auto mb-2 text-indigo-500" size={28} />
-                  Nenhum registro de sono ainda. Registre sua primeira noite.
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+              {[
+                [SLEEP_COLORS.night, "Noite"],
+                [SLEEP_COLORS.back, "Voltou a dormir"],
+                [SLEEP_COLORS.nap, "Cochilo"],
+              ].map(([c, l]) => (
+                <span key={l} className="inline-flex items-center gap-1.5">
+                  <i className="size-2.5 rounded-sm" style={{ background: c }} />
+                  {l}
                 </span>
-              </div>
-            ) : (
-              <SleepTimeline
-                days={chart}
-                selected={selected}
-                onSelect={(d, p) => {
-                  setSelected(d);
-                  setPiece(p ?? null);
-                }}
-                scoreLabel={scoreLabel}
-              />
-            )}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-            {[
-              [SLEEP_COLORS.night, "Noite"],
-              [SLEEP_COLORS.back, "Voltou a dormir"],
-              [SLEEP_COLORS.nap, "Cochilo"],
-            ].map(([c, l]) => (
-              <span key={l} className="inline-flex items-center gap-1.5">
-                <i className="size-2.5 rounded-sm" style={{ background: c }} />
-                {l}
+              ))}
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-3.5 bg-indigo-500/20" />
+                Janela 22h–06h
               </span>
-            ))}
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-3.5 bg-indigo-500/20" />
-              Janela 22h–06h
-            </span>
-          </div>
-          <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
-            Cada coluna vai das 18h da véspera às 18h do dia. Azul + lilás formam o sono da noite
-            (somam na nota e nas médias). Laranja é cochilo: fica à parte e só entra no total do dia
-            e no débito.
-          </p>
-          {(() => {
-            const row = selected ? chart.find((c) => c.day === selected) : undefined;
-            if (!row) return null;
-            return (
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-l-2 border-indigo-500 bg-muted/40 px-2.5 py-1.5 text-xs">
-                <strong className="text-sm">{short(row.day)}</strong>
-                {row.log && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === "night" ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
-                  >
-                    <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS.night }} />
-                    Noite {clock(row.log.bed_at)}–{clock(row.log.wake_at)} · {hm(hours(row.log))}
-                  </span>
-                )}
-                {row.segs.map((x) => (
-                  <span
-                    key={x.id}
-                    className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === x.id ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
-                  >
-                    <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS[x.kind] }} />
-                    {x.kind === "back" ? "Voltou a dormir" : "Cochilo"} {clock(x.start_at)}–
-                    {clock(x.end_at)} ·{" "}
-                    {hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
-                    {x.kind === "nap" && <span className="text-muted-foreground">(à parte)</span>}
-                    {piece === x.id && (
-                      <button
-                        type="button"
-                        aria-label="Excluir este registro"
-                        title="Excluir este registro"
-                        onClick={() => void removeSegment(x)}
-                        className="ml-0.5 grid size-5 place-items-center text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    )}
-                  </span>
-                ))}
-                <span>
-                  Total <strong className="tabular-nums">{hm(row.total)}</strong>
-                </span>
-                {row.score !== null && (
-                  <span>
-                    Nota <strong>{row.score}</strong> · {scoreLabel(row.score)}
-                  </span>
-                )}
-                <span className="ml-auto flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setDetail(row.day)}
-                    className="h-7 bg-indigo-600 px-2.5 font-semibold text-white hover:brightness-110"
-                  >
-                    Ver dia completo
-                  </button>
+            </div>
+            <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
+              Cada coluna vai das 18h da véspera às 18h do dia. Azul + lilás formam o sono da noite
+              (somam na nota e nas médias). Laranja é cochilo: fica à parte e só entra no total do
+              dia e no débito.
+            </p>
+            {(() => {
+              const row = selected ? chart.find((c) => c.day === selected) : undefined;
+              if (!row) return null;
+              return (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-l-2 border-indigo-500 bg-muted/40 px-2.5 py-1.5 text-xs">
+                  <strong className="text-sm">{short(row.day)}</strong>
                   {row.log && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === "night" ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
+                    >
+                      <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS.night }} />
+                      Noite {clock(row.log.bed_at)}–{clock(row.log.wake_at)} · {hm(hours(row.log))}
+                    </span>
+                  )}
+                  {row.segs.map((x) => (
+                    <span
+                      key={x.id}
+                      className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === x.id ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
+                    >
+                      <i
+                        className="size-2 rounded-sm"
+                        style={{ background: SLEEP_COLORS[x.kind] }}
+                      />
+                      {x.kind === "back" ? "Voltou a dormir" : "Cochilo"} {clock(x.start_at)}–
+                      {clock(x.end_at)} ·{" "}
+                      {hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
+                      {x.kind === "nap" && <span className="text-muted-foreground">(à parte)</span>}
+                      {piece === x.id && (
+                        <button
+                          type="button"
+                          aria-label="Excluir este registro"
+                          title="Excluir este registro"
+                          onClick={() => void removeSegment(x)}
+                          className="ml-0.5 grid size-5 place-items-center text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                  <span>
+                    Total <strong className="tabular-nums">{hm(row.total)}</strong>
+                  </span>
+                  {row.score !== null && (
+                    <span>
+                      Nota <strong>{row.score}</strong> · {scoreLabel(row.score)}
+                    </span>
+                  )}
+                  <span className="ml-auto flex gap-1">
                     <button
                       type="button"
-                      aria-label={`Excluir noite de ${short(row.day)}`}
-                      title="Excluir noite"
-                      onClick={() => void remove(row.log as SleepLog)}
-                      className="grid size-7 place-items-center border border-border text-destructive hover:bg-destructive/10"
+                      onClick={() => setDetail(row.day)}
+                      className="h-7 bg-primary px-2.5 font-semibold text-primary-foreground hover:brightness-110"
                     >
-                      <Trash2 size={13} />
+                      Ver dia completo
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    aria-label="Fechar"
-                    onClick={() => {
-                      setSelected(null);
-                      setPiece(null);
-                    }}
-                    className="grid size-7 place-items-center text-muted-foreground hover:bg-muted"
-                  >
-                    <X size={13} />
-                  </button>
-                </span>
-              </div>
-            );
-          })()}
-        </Retractable>
-      </div>
+                    {row.log && (
+                      <button
+                        type="button"
+                        aria-label={`Excluir noite de ${short(row.day)}`}
+                        title="Excluir noite"
+                        onClick={() => void remove(row.log as SleepLog)}
+                        className="grid size-7 place-items-center border border-border text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label="Fechar"
+                      onClick={() => {
+                        setSelected(null);
+                        setPiece(null);
+                      }}
+                      className="grid size-7 place-items-center text-muted-foreground hover:bg-muted"
+                    >
+                      <X size={13} />
+                    </button>
+                  </span>
+                </div>
+              );
+            })()}
+          </Retractable>
+        </div>
+      </Pane>
 
-      <SleepInsightsPanel logs={logs} patientId={patientId} ownerId={ownerId} />
-      <Retractable
-        id="sono-cochilos"
-        eyebrow="Fora da noite"
-        title="Cochilos e volta a dormir"
-        accent="#f59e0b"
-        summary="Sesta, cochilo após o almoço e sono retomado"
-        defaultOpen={false}
-        bodyClassName="px-3.5 pb-3.5"
-      >
-        {!seg.remote && (
-          <p className="mb-2 border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
-            Modo local: estes registros ficam neste navegador até a atualização do banco ser
-            aplicada.
-          </p>
-        )}
-        <NapPanel
-          segments={seg.segments}
-          range={range}
-          onAdd={() => setSegDialog({ kind: null })}
-          onRemove={(x) => void removeSegment(x)}
-        />
-      </Retractable>
+      <Pane tab="Análise">
+        <SleepInsightsPanel logs={logs} patientId={patientId} ownerId={ownerId} />
+      </Pane>
+      <Pane tab="Cochilos">
+        <Retractable
+          id="sono-cochilos"
+          eyebrow="Fora da noite"
+          title="Cochilos e volta a dormir"
+          accent="#f59e0b"
+          summary="Sesta, cochilo após o almoço e sono retomado"
+          defaultOpen={false}
+          bodyClassName="px-3.5 pb-3.5"
+        >
+          {!seg.remote && (
+            <p className="mb-2 border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
+              Modo local: estes registros ficam neste navegador até a atualização do banco ser
+              aplicada.
+            </p>
+          )}
+          <NapPanel
+            segments={seg.segments}
+            range={range}
+            onAdd={() => setSegDialog({ kind: null })}
+            onRemove={(x) => void removeSegment(x)}
+          />
+        </Retractable>
+      </Pane>
       {segDialog && (
         <SegmentDialog
           initialKind={segDialog.kind}
@@ -1175,138 +1187,144 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           confirm={(t, x) => dialog.confirm(t, x, false, "Confirmar")}
         />
       )}
-      <Retractable
-        id="sono-acordado"
-        eyebrow="Ao acordar"
-        title="Como você tem acordado"
-        accent="#f59e0b"
-        summary="Sono x acordado e como você tem acordado"
-        defaultOpen={false}
-        bodyClassName="px-1 pb-1"
-      >
-        <SleepWakePanel logs={logs} range={range} />
-      </Retractable>
-      <Retractable
-        id="sono-sensor"
-        eyebrow="Bluetooth"
-        title="Sensor em tempo real"
-        accent="#f43f5e"
-        summary={
-          deviceName ? `Conectado: ${deviceName}` : "Batimentos da noite com relógio ou cinta"
-        }
-        defaultOpen={false}
-        bodyClassName="flex flex-col px-3.5 pb-3.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-bold">
-            <HeartPulse size={17} className="text-rose-500" /> Sensor em tempo real
-          </h3>
-          {deviceName ? (
-            <button
-              type="button"
-              onClick={disconnect}
-              className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-[13px] font-bold transition hover:bg-muted active:scale-[.97]"
-            >
-              <BluetoothOff size={16} /> Desconectar
-            </button>
+      <Pane tab="Cochilos">
+        <Retractable
+          id="sono-acordado"
+          eyebrow="Ao acordar"
+          title="Como você tem acordado"
+          accent="#f59e0b"
+          summary="Sono x acordado e como você tem acordado"
+          defaultOpen={false}
+          bodyClassName="px-1 pb-1"
+        >
+          <SleepWakePanel logs={logs} range={range} />
+        </Retractable>
+      </Pane>
+      <Pane tab="Sensor">
+        <Retractable
+          id="sono-sensor"
+          eyebrow="Bluetooth"
+          title="Sensor em tempo real"
+          accent="#f43f5e"
+          summary={
+            deviceName ? `Conectado: ${deviceName}` : "Batimentos da noite com relógio ou cinta"
+          }
+          defaultOpen={false}
+          bodyClassName="flex flex-col px-3.5 pb-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold">
+              <HeartPulse size={17} className="text-rose-500" /> Sensor em tempo real
+            </h3>
+            {deviceName ? (
+              <button
+                type="button"
+                onClick={disconnect}
+                className="inline-flex h-9 items-center gap-1.5 border border-border px-3 text-[13px] font-bold transition hover:bg-muted active:scale-[.97]"
+              >
+                <BluetoothOff size={16} /> Desconectar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void connect()}
+                disabled={!bluetooth}
+                className="inline-flex h-9 items-center gap-1.5 bg-primary px-3.5 text-[13px] font-bold text-primary-foreground shadow-sm hover:brightness-110 disabled:opacity-50"
+              >
+                <Bluetooth size={16} /> Conectar sensor
+              </button>
+            )}
+          </div>
+          {!bluetooth ? (
+            <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+              Este navegador não oferece Bluetooth para sites. Use o Chrome ou o Edge no Android ou
+              no computador. No iPhone, registre a noite manualmente.
+            </p>
+          ) : !deviceName ? (
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Conecte uma cinta, pulseira ou relógio que transmita frequência cardíaca por Bluetooth
+              (padrão "Heart Rate"). Os batimentos aparecem aqui ao vivo e entram no registro da
+              noite.
+            </p>
           ) : (
-            <button
-              type="button"
-              onClick={() => void connect()}
-              disabled={!bluetooth}
-              className="inline-flex h-9 items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 text-[13px] font-bold text-white shadow-sm hover:brightness-110 disabled:opacity-50"
-            >
-              <Bluetooth size={16} /> Conectar sensor
-            </button>
-          )}
-        </div>
-        {!bluetooth ? (
-          <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
-            Este navegador não oferece Bluetooth para sites. Use o Chrome ou o Edge no Android ou no
-            computador. No iPhone, registre a noite manualmente.
-          </p>
-        ) : !deviceName ? (
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Conecte uma cinta, pulseira ou relógio que transmita frequência cardíaca por Bluetooth
-            (padrão "Heart Rate"). Os batimentos aparecem aqui ao vivo e entram no registro da
-            noite.
-          </p>
-        ) : (
-          <>
-            <div className="mt-3 flex items-end gap-3">
-              <span className="relative grid size-12 place-items-center">
-                <span
-                  className="absolute inset-0 animate-ping rounded-full bg-rose-500/30"
-                  style={{ animationDuration: bpm ? `${Math.max(0.35, 60 / bpm)}s` : "1s" }}
-                />
-                <HeartPulse size={26} className="relative text-rose-500" />
-              </span>
-              <p className="text-4xl font-extrabold tabular-nums leading-none">
-                {bpm ?? "—"}
-                <span className="ml-1 text-base font-semibold text-muted-foreground">bpm</span>
-              </p>
-              <span className="ml-auto text-right text-xs text-muted-foreground">
-                {deviceName}
-                <br />
-                {samples.length} leituras
-              </span>
-            </div>
-            <div className="mt-1 h-20">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={samples} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="hrFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.45} />
-                      <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <YAxis hide domain={["dataMin - 5", "dataMax + 5"]} />
-                  <Area
-                    type="monotone"
-                    dataKey="bpm"
-                    stroke="#f43f5e"
-                    strokeWidth={2.5}
-                    fill="url(#hrFill)"
-                    isAnimationActive={false}
+            <>
+              <div className="mt-3 flex items-end gap-3">
+                <span className="relative grid size-12 place-items-center">
+                  <span
+                    className="absolute inset-0 animate-ping rounded-full bg-rose-500/30"
+                    style={{ animationDuration: bpm ? `${Math.max(0.35, 60 / bpm)}s` : "1s" }}
                   />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {session ? (
-                <button
-                  type="button"
-                  onClick={endNight}
-                  className="inline-flex h-9 items-center gap-2 bg-amber-500 px-3.5 text-[13px] font-bold text-slate-950"
-                >
-                  <Sunrise size={17} /> Acordei · encerrar noite
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={startNight}
-                  className="inline-flex h-9 items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-500 px-3.5 text-[13px] font-bold text-white"
-                >
-                  <Moon size={17} /> Vou dormir · iniciar noite
-                </button>
-              )}
-              {session && (
-                <span className="text-sm text-muted-foreground">
-                  Monitorando desde {clock(new Date(session.start).toISOString())}
-                  {session.count
-                    ? ` · média ${Math.round(session.sum / session.count)} bpm · mínima ${session.min}`
-                    : ""}
+                  <HeartPulse size={26} className="relative text-rose-500" />
                 </span>
-              )}
-            </div>
-          </>
-        )}
-        <ol className="mt-auto grid gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-          <li>1. Ligue o Bluetooth do relógio ou da cinta e ative a transmissão de batimentos.</li>
-          <li>2. Toque em Conectar sensor e escolha o aparelho na lista.</li>
-          <li>3. Deixe a tela aberta durante a noite: a média e a mínima entram no registro.</li>
-        </ol>
-      </Retractable>
+                <p className="text-4xl font-extrabold tabular-nums leading-none">
+                  {bpm ?? "—"}
+                  <span className="ml-1 text-base font-semibold text-muted-foreground">bpm</span>
+                </p>
+                <span className="ml-auto text-right text-xs text-muted-foreground">
+                  {deviceName}
+                  <br />
+                  {samples.length} leituras
+                </span>
+              </div>
+              <div className="mt-1 h-20">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={samples} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="hrFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.45} />
+                        <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <YAxis hide domain={["dataMin - 5", "dataMax + 5"]} />
+                    <Area
+                      type="monotone"
+                      dataKey="bpm"
+                      stroke="#f43f5e"
+                      strokeWidth={2.5}
+                      fill="url(#hrFill)"
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {session ? (
+                  <button
+                    type="button"
+                    onClick={endNight}
+                    className="inline-flex h-9 items-center gap-2 bg-primary px-3.5 text-[13px] font-bold text-primary-foreground"
+                  >
+                    <Sunrise size={17} /> Acordei · encerrar noite
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={startNight}
+                    className="inline-flex h-9 items-center gap-2 bg-primary px-3.5 text-[13px] font-bold text-primary-foreground"
+                  >
+                    <Moon size={17} /> Vou dormir · iniciar noite
+                  </button>
+                )}
+                {session && (
+                  <span className="text-sm text-muted-foreground">
+                    Monitorando desde {clock(new Date(session.start).toISOString())}
+                    {session.count
+                      ? ` · média ${Math.round(session.sum / session.count)} bpm · mínima ${session.min}`
+                      : ""}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
+          <ol className="mt-auto grid gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+            <li>
+              1. Ligue o Bluetooth do relógio ou da cinta e ative a transmissão de batimentos.
+            </li>
+            <li>2. Toque em Conectar sensor e escolha o aparelho na lista.</li>
+            <li>3. Deixe a tela aberta durante a noite: a média e a mínima entram no registro.</li>
+          </ol>
+        </Retractable>
+      </Pane>
 
       {formOpen && (
         <div
@@ -1558,7 +1576,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                     type="button"
                     disabled={saving}
                     onClick={() => void save()}
-                    className="inline-flex h-12 flex-[2] items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-500 text-sm font-bold text-white shadow-sm hover:brightness-110 active:scale-[.97] disabled:opacity-60"
+                    className="inline-flex h-12 flex-[2] items-center justify-center gap-2 bg-primary text-sm font-bold text-primary-foreground shadow-sm hover:brightness-110 active:scale-[.97] disabled:opacity-60"
                   >
                     <Save size={15} /> {saving ? "Salvando…" : "Salvar noite"}
                   </button>
@@ -1568,7 +1586,9 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           </div>
         </div>
       )}
-      <AreaMonthReport patientId={patientId} ownerId={ownerId} area="sono" />
+      <Pane tab="Mês">
+        <AreaMonthReport patientId={patientId} ownerId={ownerId} area="sono" />
+      </Pane>
       <DayDetailDialog
         patientId={patientId}
         ownerId={ownerId}

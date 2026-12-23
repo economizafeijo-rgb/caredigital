@@ -62,7 +62,7 @@ describe("Detalhes do dia", () => {
   it("abre o dia de 24 horas com as metas, a hidratação e as observações", async () => {
     mount("2026-11-10");
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText(/terça-feira, 10 de novembro de 2026/i)).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).toMatch(/10 nov.*terça-feira/i);
     expect(await screen.findByText("Metas do dia")).toBeTruthy();
     expect(screen.getByText("Hidratação nas 24 horas")).toBeTruthy();
     expect(screen.getByText("Observações do dia")).toBeTruthy();
@@ -77,7 +77,7 @@ describe("Detalhes do dia", () => {
     await waitFor(() =>
       expect(mocks.load).toHaveBeenCalledWith("p", "o", "2026-11-09", "2026-11-09"),
     );
-    expect(screen.getByText(/segunda-feira, 9 de novembro de 2026/i)).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).toMatch(/9 nov.*segunda-feira/i);
     fireEvent.click(screen.getByLabelText("Fechar detalhes"));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);

@@ -113,7 +113,7 @@ function MealConfirm({
             <button
               type="button"
               style={{ cursor: "pointer" }}
-              className="h-11 rounded-xl bg-emerald-400 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-300 active:scale-95"
+              className="h-11 rounded-xl bg-primary text-sm font-extrabold text-primary-foreground shadow-lg transition hover:brightness-110 active:scale-95"
               autoFocus
               onClick={() => onClose(request.needsMeal ? meal : "ok")}
             >
@@ -610,10 +610,10 @@ export function ClientQuickIntake({
           variant === "home"
             ? "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 border border-sky-300/40 bg-sky-300/15 px-2.5 text-[11px] font-bold text-primary-foreground transition hover:bg-sky-300/25 dark:text-sky-100 disabled:opacity-50"
             : mode === "water"
-              ? "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-sky-500 px-4 text-[13px] font-bold text-white shadow-lg shadow-sky-900/30 transition hover:bg-sky-400 active:scale-[.97] disabled:opacity-50"
+              ? "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-primary px-4 text-[13px] font-bold text-primary-foreground shadow-lg transition hover:brightness-110 active:scale-[.97] disabled:opacity-50"
               : mode === "drink"
-                ? "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-violet-500 px-4 text-[13px] font-bold text-white shadow-lg shadow-violet-900/30 transition hover:bg-violet-400 active:scale-[.97] disabled:opacity-50"
-                : "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-emerald-700 px-4 text-[13px] font-bold text-white shadow-lg shadow-emerald-900/25 transition hover:bg-emerald-700 active:scale-[.97] disabled:opacity-50"
+                ? "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-primary px-4 text-[13px] font-bold text-primary-foreground shadow-lg transition hover:brightness-110 active:scale-[.97] disabled:opacity-50"
+                : "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-primary px-4 text-[13px] font-bold text-primary-foreground shadow-lg transition hover:brightness-110 active:scale-[.97] disabled:opacity-50"
         }
       >
         {mode === "water" || mode === "drink" ? (
