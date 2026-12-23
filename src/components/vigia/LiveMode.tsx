@@ -1,7 +1,7 @@
 import { LiveIntake } from "./LiveIntake";
 import { useWeightGoalVersion } from "@/lib/weight-goal";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ConfirmCard, confirmArea } from "./ConfirmCard";
+import { ConfirmActions, ConfirmCard, confirmArea, DialogFrame } from "./ConfirmCard";
 import { createPortal } from "react-dom";
 import {
   Area,
@@ -277,20 +277,12 @@ function ConfirmSheet({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", f);
-    return () => window.removeEventListener("keydown", f);
-  }, [onCancel]);
   return (
-    <div
-      className="fixed inset-0 z-[520] grid place-items-center bg-slate-950/70 p-3 backdrop-blur-sm"
+    <DialogFrame
       role="alertdialog"
-      aria-modal="true"
+      z={520}
       aria-label={title}
-      style={{ maxWidth: "100vw" }}
+      onClose={busy ? undefined : onCancel}
     >
       <ConfirmCard
         title={title}
@@ -298,29 +290,15 @@ function ConfirmSheet({
         area={confirmArea(`${title} ${lines.join(" ")}`)}
         onClose={busy ? undefined : onCancel}
         footer={
-          <div className="grid grid-cols-[auto_1fr] gap-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={busy}
-              style={{ cursor: "pointer" }}
-              className="h-11 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold transition hover:bg-white/20 active:scale-95"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              disabled={busy}
-              style={{ cursor: "pointer" }}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-emerald-300 active:scale-95 disabled:opacity-60"
-            >
-              <Check size={17} /> {busy ? "Salvando…" : confirmLabel}
-            </button>
-          </div>
+          <ConfirmActions
+            label={confirmLabel}
+            busy={busy}
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+          />
         }
       />
-    </div>
+    </DialogFrame>
   );
 }
 
