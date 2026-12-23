@@ -53,8 +53,6 @@ import {
   Megaphone,
   Wallet,
   TrendingUp,
-  Lock,
-  LockOpen,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -69,6 +67,7 @@ import { money, STORE_LIVE, useCart } from "@/lib/store";
 import { LiveModeLauncher } from "./LiveMode";
 import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
+import { DepthMotion } from "./DepthMotion";
 import { DialogProvider } from "@/lib/dialog";
 
 /** Cor de cada área no menu recolhido: cada ícone fica reconhecível mesmo sem o nome. */
@@ -443,17 +442,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
-  const [sidebarLocked, setSidebarLocked] = useState(false);
   const hoverTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     try {
       setSidebarPinned(localStorage.getItem("nv-sidebar-pinned") === "1");
-      setSidebarLocked(localStorage.getItem("nv-sidebar-locked") === "1");
     } catch {
       /* sem armazenamento */
     }
   }, []);
-  const togglePin = () =>
+  // Ao recolher, o menu só volta a espiar depois que o mouse sair de cima dele.
+  const restUntilLeave = useRef(false);
+  const togglePin = () => {
+    restUntilLeave.current = true;
+    window.clearTimeout(hoverTimer.current);
+    setSidebarExpanded(false);
     setSidebarPinned((v) => {
       try {
         localStorage.setItem("nv-sidebar-pinned", v ? "0" : "1");
@@ -462,21 +464,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
       return !v;
     });
-  // Trava o estado atual (aberto ou recolhido): o menu deixa de expandir ao passar o mouse.
-  const toggleLock = () => {
-    const next = !sidebarLocked;
-    setSidebarLocked(next);
-    if (next) {
-      setSidebarPinned(sidebarPinned || sidebarExpanded);
-      setSidebarExpanded(false);
-    }
-    try {
-      localStorage.setItem("nv-sidebar-locked", next ? "1" : "0");
-      if (next)
-        localStorage.setItem("nv-sidebar-pinned", sidebarPinned || sidebarExpanded ? "1" : "0");
-    } catch {
-      /* sem armazenamento */
-    }
   };
   // Atalho de teclado: [ fixa ou solta o menu lateral.
   useEffect(() => {
@@ -497,15 +484,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const openRail = () => {
-    if (sidebarLocked) return;
+    if (restUntilLeave.current) return;
     window.clearTimeout(hoverTimer.current);
     hoverTimer.current = window.setTimeout(() => setSidebarExpanded(true), 120);
   };
   const closeRail = () => {
+    restUntilLeave.current = false;
     window.clearTimeout(hoverTimer.current);
     setSidebarExpanded(false);
   };
-  const railOpen = sidebarLocked ? sidebarPinned : sidebarExpanded || sidebarPinned;
+  const railOpen = sidebarExpanded || sidebarPinned;
   const [darkMode, setDarkMode] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -791,6 +779,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <HydrationProvider>
         <ProductQuickViewHost />
         <TapGuard />
+        <DepthMotion />
         <ImageGuard />
         <div className="care-shell flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
           {internalPage && !fullScreen && !lojistaArea && (
@@ -808,7 +797,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <aside
                 onMouseEnter={openRail}
                 onMouseLeave={closeRail}
-                onFocusCapture={() => !sidebarLocked && setSidebarExpanded(true)}
+                onFocusCapture={(e) =>
+                  !restUntilLeave.current &&
+                  (e.target as HTMLElement).matches(":focus-visible") &&
+                  setSidebarExpanded(true)
+                }
                 onBlurCapture={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) setSidebarExpanded(false);
                 }}
@@ -817,36 +810,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <div className="relative flex h-14 shrink-0 items-center gap-2 border-b border-white/[.08] px-2.5">
                   <Brand onDark />
+                  {railOpen && (
+                    <button
+                      type="button"
+                      onClick={togglePin}
+                      aria-label={sidebarPinned ? "Recolher menu" : "Manter menu aberto"}
+                      title={sidebarPinned ? "Recolher menu ( [ )" : "Manter aberto ( [ )"}
+                      className="ml-auto grid size-9 shrink-0 place-items-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      {sidebarPinned ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+                    </button>
+                  )}
                 </div>
                 {sidebarBody}
                 <div className="nv-rail-foot relative flex h-7 shrink-0 items-center gap-1 px-2 pb-1">
                   <p className="nv-rail-label nv-rail-credit min-w-0 flex-1 truncate text-[11px] text-slate-500">
                     Franc D&apos;nis · Feijó, Acre
                   </p>
-                  <button
-                    type="button"
-                    onClick={toggleLock}
-                    aria-pressed={sidebarLocked}
-                    aria-label={sidebarLocked ? "Destravar menu" : "Travar menu neste estado"}
-                    title={
-                      sidebarLocked
-                        ? "Menu travado: não expande nem recolhe sozinho. Clique para destravar"
-                        : "Travar o menu neste estado (aberto ou recolhido)"
-                    }
-                    className={`mx-auto grid size-6 shrink-0 place-items-center transition-colors hover:bg-white/[.08] hover:text-white ${sidebarLocked ? "bg-emerald-400/15 text-emerald-300" : "text-slate-500"}`}
-                  >
-                    {sidebarLocked ? <Lock size={13} /> : <LockOpen size={13} />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={togglePin}
-                    aria-pressed={sidebarPinned}
-                    aria-label={sidebarPinned ? "Recolher menu" : "Fixar menu aberto"}
-                    title={sidebarPinned ? "Recolher menu ( [ )" : "Fixar menu aberto ( [ )"}
-                    className="mx-auto grid size-6 shrink-0 place-items-center text-slate-500 transition-colors hover:bg-white/[.08] hover:text-white"
-                  >
-                    {sidebarPinned ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
-                  </button>
                 </div>
               </aside>
             </div>
@@ -865,6 +845,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                   >
                     <Menu className="size-[22px] sm:size-[18px]" strokeWidth={2.1} />
                   </button>
+                  {!lojistaArea && !fullScreen && !sidebarPinned && (
+                    <button
+                      type="button"
+                      onClick={togglePin}
+                      aria-expanded={false}
+                      aria-label="Abrir menu lateral"
+                      title="Abrir menu ( [ )"
+                      className={`${iconButton} max-xl:hidden`}
+                    >
+                      <PanelLeftOpen size={18} />
+                    </button>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-[17px] font-bold leading-tight sm:text-[15px]">
                       {current?.label ??

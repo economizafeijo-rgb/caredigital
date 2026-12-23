@@ -1351,7 +1351,7 @@ export function ClientMedicationManager({
                 type="button"
                 data-register-target="Registrar dose"
                 onClick={() => window.dispatchEvent(new Event("nv-med-oneoff"))}
-                className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 bg-white px-3 text-xs font-bold text-rose-900 transition hover:bg-white/90 active:scale-[.97] sm:col-span-1 sm:h-8"
+                className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground transition hover:brightness-110 active:scale-[.97] sm:col-span-1 sm:h-8"
               >
                 <Plus size={14} /> Registrar dose tomada
               </button>

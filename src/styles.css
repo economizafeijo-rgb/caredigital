@@ -970,7 +970,7 @@ iframe[title*="Lovable" i][title*="badge" i] {
   .sidebar-shell .nv-rail-link:hover .nv-rail-icon {
     transform: scale(1.08);
   }
-  /* Recolhido (56 px): avatar centrado e os dois botões do rodapé empilhados, sem corte. */
+  /* Recolhido (56 px): só o avatar, centrado. */
   .sidebar-shell[data-collapsed] .nv-rail-account {
     justify-content: center;
   }
@@ -979,15 +979,7 @@ iframe[title*="Lovable" i][title*="badge" i] {
     display: none;
   }
   .sidebar-shell[data-collapsed] .nv-rail-foot {
-    height: auto;
-    flex-direction: column;
-    gap: 2px;
-    padding: 4px 0 6px;
-  }
-  .sidebar-shell[data-collapsed] .nv-rail-foot button {
-    margin: 0;
-    width: 2rem;
-    height: 1.75rem;
+    display: none;
   }
 }
 
@@ -5286,6 +5278,7 @@ nav[aria-label="Navegação rápida"] svg.lucide {
   flex-direction: column;
 }
 .nv-deck-body,
+.nv-deck-content,
 .nv-pane {
   display: flex;
   min-width: 0;
@@ -5556,5 +5549,205 @@ nav[aria-label="Navegação rápida"] svg.lucide {
 @media (max-width: 1023px) {
   .care-shell:has(#care-client-tab-panel) #care-content {
     padding-inline: 0.5rem !important;
+  }
+}
+
+/* ── Bloco vivo: cena animada + 14 dias, ocupa a sobra da janela ── */
+.nv-deck-content {
+  flex-shrink: 0;
+}
+.nv-deck-content:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.nv-deck-fill {
+  display: flex;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+.nv-pulse {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.75rem;
+}
+.nv-pulse-scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 12rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1rem;
+  background: #0d1420;
+  user-select: none;
+}
+.nv-pulse-scene > div {
+  z-index: 1;
+  text-shadow: 0 1px 8px rgb(5 10 18 / 0.7);
+}
+.nv-pulse-chart {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.nv-pulse .nv-pulse-chip {
+  height: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+.nv-pulse .nv-pulse-chip:active {
+  transform: scale(0.97);
+}
+.nv-pulse .nv-pulse-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  color: var(--foreground);
+}
+.nv-pulse-plot {
+  position: relative;
+  display: flex;
+  min-height: 8.5rem;
+  flex: 1;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-bottom: 1px solid var(--border);
+  outline-offset: 3px;
+}
+.nv-pulse-col {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 6px 6px 0 0;
+}
+.nv-pulse-col[data-on="true"] {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.nv-pulse-col > i {
+  width: min(62%, 30px);
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+}
+.nv-pulse-col > i[data-empty="true"] {
+  background: var(--border);
+}
+.nv-pulse-goal {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  border-top: 1px dashed color-mix(in srgb, var(--foreground) 45%, transparent);
+  pointer-events: none;
+}
+.nv-pulse-goal > em {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  padding-inline: 0.25rem;
+  border-radius: 4px;
+  background: var(--card);
+  font-size: 0.6875rem;
+  font-style: normal;
+  color: var(--muted-foreground);
+}
+.nv-pulse-axis {
+  display: flex;
+  min-height: 1rem;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.nv-pulse-axis > span {
+  flex: 1;
+  text-align: center;
+}
+.nv-pulse-axis > span[data-on="true"] {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.nv-pulse-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  font-size: 0.8125rem;
+}
+.nv-pulse-facts > div {
+  display: flex;
+  gap: 0.375rem;
+}
+.nv-pulse-facts dt {
+  color: var(--muted-foreground);
+}
+.nv-pulse-facts dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+  .nv-pulse {
+    grid-template-columns: minmax(15rem, 34%) minmax(0, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .nv-pulse-scene {
+    min-height: 0;
+  }
+  .nv-pulse-plot {
+    min-height: 2.25rem;
+  }
+  .nv-deck-fill {
+    flex: 1 1 0;
+    container-type: size;
+  }
+  .nv-pulse {
+    height: 100%;
+  }
+  @container (max-height: 112px) {
+    .nv-pulse-scene > div > p:last-child {
+      display: none;
+    }
+    .nv-pulse-chart {
+      gap: 0.25rem;
+      padding: 0.375rem 0.625rem;
+    }
+    .nv-pulse .nv-pulse-chip {
+      height: 1.5rem;
+    }
+    .nv-pulse-plot {
+      min-height: 0;
+    }
+  }
+  @container (max-height: 185px) {
+    .nv-pulse-facts,
+    .nv-pulse-axis {
+      display: none;
+    }
+    .nv-pulse-scene > div {
+      padding: 0.75rem 1rem;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nv-deck-fill {
+    animation: nv-pane-in 260ms var(--ease-out);
+  }
+  .nv-pulse-col > i {
+    animation: nv-grow 420ms var(--ease-out) backwards;
+  }
+}
+@keyframes nv-grow {
+  from {
+    transform: scaleY(0.1);
+    opacity: 0;
   }
 }

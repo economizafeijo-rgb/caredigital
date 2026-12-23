@@ -42,13 +42,16 @@ import {
   type LucideIcon,
   Dumbbell,
   Egg,
+  QrCode as QrIcon,
 } from "lucide-react";
+import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
+import { LiveScene, type SceneKind } from "./LiveScene";
 import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
 import { supabase } from "@/integrations/supabase/client";
 import { acreAddDays, acreDateKey, ACRE_TIME_ZONE } from "@/lib/acre-time";
-import { buildDays, type DayMetrics } from "@/lib/day-metrics";
+import { buildDays, type DayMetrics, goalsMetPct } from "@/lib/day-metrics";
 import { loadPeriodRaw, resolveTargets, type PeriodData } from "@/lib/period-data";
 import {
   enterFullscreen,
@@ -119,112 +122,6 @@ function useCountUp(value: number, ms = 900) {
   return shown;
 }
 
-function Ring({
-  pct,
-  color,
-  size = 124,
-  stroke = 11,
-  children,
-}: {
-  pct: number;
-  color: string;
-  size?: number;
-  stroke?: number;
-  children?: ReactNode;
-}) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const p = Math.max(0, Math.min(100, pct));
-  return (
-    <div
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-    >
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="rgba(255,255,255,.1)"
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - p / 100)}
-          style={{
-            transition: "stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)",
-            filter: `drop-shadow(0 0 8px ${color}88)`,
-          }}
-        />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
-    </div>
-  );
-}
-
-function Bar2({ pct, from, to }: { pct: number; from: string; to: string }) {
-  return (
-    <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-      <div
-        className="relative h-full overflow-hidden rounded-full transition-all duration-1000"
-        style={{
-          width: `${Math.max(0, Math.min(100, pct))}%`,
-          background: `linear-gradient(90deg,${from},${to})`,
-          boxShadow: `0 0 12px ${to}77`,
-        }}
-      >
-        <span className="lv-shine absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-      </div>
-    </div>
-  );
-}
-
-function Spark({
-  data,
-  color,
-  goal,
-}: {
-  data: { v: number | null }[];
-  color: string;
-  goal?: number;
-}) {
-  const id = useMemo(() => `sp${Math.random().toString(36).slice(2, 8)}`, []);
-  return (
-    <div className="h-9 w-full" aria-hidden="true">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.5} />
-              <stop offset="100%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          {goal ? (
-            <ReferenceLine y={goal} stroke="rgba(255,255,255,.25)" strokeDasharray="3 3" />
-          ) : null}
-          <Area
-            type="monotone"
-            dataKey="v"
-            stroke={color}
-            strokeWidth={2}
-            fill={`url(#${id})`}
-            connectNulls
-            isAnimationActive
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
 const tileArea: Partial<Record<MetricKey, ClientSection>> = {
   score: "hoje",
   agua: "hidratacao",
@@ -243,243 +140,124 @@ const tileArea: Partial<Record<MetricKey, ClientSection>> = {
   streak: "historico",
 } as Partial<Record<MetricKey, ClientSection>>;
 let openArea: ((area: ClientSection) => void) | null = null;
-let openDetail: ((k: MetricKey) => void) | null = null;
-
-const TILE_META: Record<MetricKey, { icon: LucideIcon; tone: string; title: string }> = {
-  score: { icon: Target, tone: "linear-gradient(135deg,#10b981,#06b6d4)", title: "Metas de hoje" },
-  agua: { icon: Droplets, tone: "linear-gradient(135deg,#0ea5e9,#22d3ee)", title: "Hidratação" },
-  peso: { icon: Scale, tone: "linear-gradient(135deg,#d946ef,#ec4899)", title: "Peso" },
-  imc: { icon: Zap, tone: "linear-gradient(135deg,#10b981,#84cc16)", title: "IMC" },
+const TILE_META: Record<MetricKey, { icon: LucideIcon; title: string }> = {
+  score: { icon: Target, title: "Metas de hoje" },
+  agua: { icon: Droplets, title: "Hidratação" },
+  peso: { icon: Scale, title: "Peso" },
+  imc: { icon: Zap, title: "IMC" },
   metapeso: {
     icon: Trophy,
-    tone: "linear-gradient(135deg,#ec4899,#f59e0b)",
     title: "Meta de peso",
   },
-  sono: { icon: BedDouble, tone: "linear-gradient(135deg,#6366f1,#8b5cf6)", title: "Sono" },
+  sono: { icon: BedDouble, title: "Sono" },
   exercicio: {
     icon: Activity,
-    tone: "linear-gradient(135deg,#f97316,#f59e0b)",
     title: "Exercício hoje",
   },
   semana: {
     icon: Dumbbell,
-    tone: "linear-gradient(135deg,#ef4444,#f97316)",
     title: "Exercício na semana",
   },
-  calorias: { icon: Flame, tone: "linear-gradient(135deg,#f59e0b,#ef4444)", title: "Calorias" },
-  proteina: { icon: Egg, tone: "linear-gradient(135deg,#22c55e,#14b8a6)", title: "Proteína" },
-  carbs: { icon: Wheat, tone: "linear-gradient(135deg,#eab308,#f59e0b)", title: "Carboidratos" },
-  gordura: { icon: Sparkles, tone: "linear-gradient(135deg,#fb923c,#e11d48)", title: "Gorduras" },
-  med: { icon: Pill, tone: "linear-gradient(135deg,#f43f5e,#fb7185)", title: "Medicação" },
-  supl: { icon: Sparkles, tone: "linear-gradient(135deg,#a855f7,#6366f1)", title: "Suplementos" },
-  streak: { icon: Flame, tone: "linear-gradient(135deg,#fbbf24,#f97316)", title: "Sequência" },
+  calorias: { icon: Flame, title: "Calorias" },
+  proteina: { icon: Egg, title: "Proteína" },
+  carbs: { icon: Wheat, title: "Carboidratos" },
+  gordura: { icon: Sparkles, title: "Gorduras" },
+  med: { icon: Pill, title: "Medicação" },
+  supl: { icon: Sparkles, title: "Suplementos" },
+  streak: { icon: Flame, title: "Sequência" },
 };
-const GRID = "grid grid-cols-2 gap-2.5 sm:grid-cols-6 lg:grid-cols-12 lg:gap-3";
-const GOAL_COLOR: Record<string, string> = {
-  atingida: "#34d399",
-  em_andamento: "#fbbf24",
-  nao_atingida: "#fb7185",
-  sem_registro: "#94a3b8",
-  sem_meta: "#475569",
+const TILE_ORDER: MetricKey[] = [
+  "score",
+  "agua",
+  "calorias",
+  "proteina",
+  "carbs",
+  "gordura",
+  "med",
+  "supl",
+  "sono",
+  "exercicio",
+  "semana",
+  "peso",
+  "imc",
+  "metapeso",
+  "streak",
+];
+const SCENE: Record<MetricKey, SceneKind> = {
+  score: "rings",
+  agua: "liquid",
+  peso: "scale",
+  imc: "scale",
+  metapeso: "scale",
+  sono: "sky",
+  exercicio: "run",
+  semana: "run",
+  calorias: "food",
+  proteina: "food",
+  carbs: "food",
+  gordura: "food",
+  med: "pills",
+  supl: "pills",
+  streak: "pulse",
 };
-const WEEKDAY_INITIAL = ["D", "S", "T", "Q", "Q", "S", "S"];
+const RING_COLORS = ["#3fe0c8", "#38bdf8", "#fbbf24", "#a5b4fc", "#fb7185", "#c084fc", "#fb923c"];
 
 const LIVE_CSS = `
-@keyframes lv-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.lv-body{display:grid;gap:.75rem;min-height:0;flex:1}
+.lv-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;min-height:34rem;border-radius:1rem;border:1px solid rgb(255 255 255/.1);background:#0d1420;user-select:none}
+.lv-hero{--lv-chart:11rem}
+.lv-hero>canvas{z-index:0;height:calc(100% - var(--lv-chart))}
+.lv-hero[data-act=true]>canvas{height:calc(100% - var(--lv-chart) - 3.75rem)}
+.lv-hero-top{position:relative;z-index:1;display:flex;flex:1;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:1rem 1.125rem;pointer-events:none;text-shadow:0 1px 10px rgb(0 0 0/.45)}
+.lv-hero-act{position:relative;z-index:1;padding:0 .75rem .75rem}
+.lv-hero-chart{position:relative;z-index:1;display:flex;height:var(--lv-chart);flex-shrink:0;flex-direction:column;padding:.625rem .875rem .5rem;background:#0b111b;border-top:1px solid rgb(255 255 255/.1)}
+.lv-tiles{display:grid;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.lv-tiles>li{min-width:0}
+@media (max-width:639px){.lv-tiles>li:last-child{grid-column:1/-1}}
+.lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid rgb(255 255 255/.09);background:#111827;text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
+.lv-tile:active{transform:scale(.97)}
+.lv-tile[aria-pressed=true]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,#111827)}
+.lv-bar{display:block;height:4px;overflow:hidden;border-radius:4px;background:rgb(255 255 255/.12)}
+.lv-bar[data-none=true]{visibility:hidden}
+.lv-bar>i{display:block;height:100%;border-radius:4px;transform-origin:left;transition:transform 700ms cubic-bezier(.23,1,.32,1)}
+.lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
+@media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:rgb(255 255 255/.28)}}
+@media (min-width:640px){.lv-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1024px){
+.lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.lv-hero{min-height:0;--lv-chart:clamp(8rem,24vh,15rem)}
+.lv-tiles{grid-auto-rows:minmax(0,1fr)}
+.lv-tile{min-height:0;padding-block:.5rem}
+.lv-ups{grid-column:1/-1}
+}
+@keyframes lv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes lv-tick{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes lv-shine{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
-.lv-in{animation:lv-in .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*38ms)}
-.lv-shine{animation:lv-shine 2.8s ease-in-out infinite}
+.lv-in{animation:lv-in .3s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*30ms)}
 .lv-tick{transform-origin:left;animation:lv-tick 30s linear both}
-@media (prefers-reduced-motion:reduce){.lv-in,.lv-shine,.lv-tick{animation:none}}
+@media (prefers-reduced-motion:reduce){.lv-in,.lv-tick{animation:none}}
 `;
-
-function SectionTitle({ children }: { children: ReactNode }) {
-  return (
-    <div className="mt-1 flex items-center gap-3">
-      <h2 className="text-[13px] font-semibold text-white/70">{children}</h2>
-      <span className="h-px flex-1 bg-gradient-to-r from-white/20 via-white/5 to-transparent" />
-    </div>
-  );
-}
-
-function Big({ v, unit, color }: { v: string; unit?: string; color?: string }) {
-  return (
-    <p
-      className="text-[28px] font-extrabold leading-none tracking-tight tabular-nums"
-      style={color ? { color } : undefined}
-    >
-      {v}
-      {unit ? <span className="ml-1 text-xs font-semibold text-white/50">{unit}</span> : null}
-    </p>
-  );
-}
-
-function Progress({
-  value,
-  unit,
-  target,
-  from,
-  to,
-}: {
-  value: number;
-  unit: string;
-  target: number;
-  from: string;
-  to: string;
-}) {
-  const pct = target ? (value / target) * 100 : 0;
-  const left = target ? target - value : 0;
-  return (
-    <>
-      <div className="flex items-end justify-between gap-2">
-        <Big v={nf(value)} unit={unit} />
-        {target ? (
-          <span
-            className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums"
-            style={{ color: to }}
-          >
-            {Math.round(pct)}%
-          </span>
-        ) : null}
-      </div>
-      <Bar2 pct={pct} from={from} to={to} />
-      <p className="mt-1.5 text-[11px] text-white/55">
-        {target
-          ? left > 0
-            ? `faltam ${nf(left)} ${unit} · meta ${nf(target)}`
-            : `meta de ${nf(target)} ${unit} atingida (+${nf(-left)})`
-          : "Meta não definida"}
-      </p>
-    </>
-  );
-}
-
-function Tile({
-  k,
-  on,
-  onPick,
-  icon: Icon,
-  tone,
-  title,
-  span = "",
-  i = 0,
-  badge,
-  children,
-}: {
-  k: MetricKey;
-  on: boolean;
-  onPick: (k: MetricKey) => void;
-  icon: LucideIcon;
-  tone: string;
-  title: string;
-  span?: string;
-  i?: number;
-  badge?: string;
-  children: ReactNode;
-}) {
-  // O cartão inteiro abre os detalhes; botões e campos dentro dele mantêm a própria ação.
-  const go = (e: { target: EventTarget | null }) => {
-    if (!openDetail) return;
-    if (
-      (e.target as HTMLElement | null)?.closest("button, input, select, textarea, a, [role=slider]")
-    )
-      return;
-    openDetail(k);
-  };
-  const tint = `${tone.match(/#[0-9a-f]{6}/i)?.[0] ?? "#ffffff"}2e`;
-  return (
-    <section
-      aria-label={title}
-      onClick={go}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
-          e.preventDefault();
-          go(e);
-        }
-      }}
-      tabIndex={0}
-      title={`Ver detalhes de ${title}`}
-      className={`lv-in group relative isolate min-w-0 cursor-pointer overflow-hidden rounded-2xl p-3.5 ring-1 backdrop-blur-sm transition-[transform,box-shadow,background-color,--tw-ring-color] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 hover:-translate-y-0.5 ${span} ${on ? "bg-slate-900/80 ring-white/40 shadow-[0_0_36px_-12px_var(--tile)]" : "bg-slate-900/55 ring-white/10 hover:ring-white/25 hover:shadow-[0_18px_36px_-22px_rgba(0,0,0,.9)]"}`}
-      style={{ ["--tile" as string]: tone, ["--i" as string]: i }}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{
-          background: `radial-gradient(260px circle at var(--mx,50%) var(--my,0%), ${tint}, transparent 70%)`,
-        }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r-full opacity-90"
-        style={{ background: tone }}
-      />
-      <div className="flex w-full items-center gap-2">
-        <span
-          className="grid size-8 place-items-center rounded-xl text-white shadow-md ring-1 ring-white/25 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3"
-          style={{ background: tone }}
-        >
-          <Icon size={16} />
-        </span>
-        <strong className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white/90">
-          {title}
-        </strong>
-        {badge ? (
-          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/80">
-            {badge}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            onPick(k);
-            openDetail?.(k);
-          }}
-          aria-pressed={on}
-          aria-label={`Ver detalhes e gráfico de ${title}`}
-          className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full transition duration-200 group-hover:translate-x-0.5 ${on ? "bg-white/25 text-white" : "bg-white/10 text-white/60 hover:bg-white/25 hover:text-white"}`}
-        >
-          <ChevronRight size={13} />
-        </button>
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
 
 function HeaderBtn({
   icon: Icon,
   label,
   onClick,
-  tone = "glass",
   spin = false,
 }: {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
-  tone?: "glass" | "danger";
   spin?: boolean;
 }) {
-  const cls =
-    tone === "danger"
-      ? "bg-gradient-to-br from-rose-500 to-pink-600 shadow-[0_10px_28px_-10px_rgba(244,63,94,.9)] ring-white/30"
-      : "bg-white/10 ring-white/20 hover:bg-white/20";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold ring-1 backdrop-blur transition hover:-translate-y-0.5 active:scale-95 sm:px-4 ${cls}`}
+      className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[.07] px-3 text-sm font-semibold ring-1 ring-white/15 transition hover:bg-white/15 active:scale-[.97]"
     >
       <Icon size={18} className={spin ? "animate-spin" : ""} />
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden xl:inline">{label}</span>
     </button>
   );
 }
@@ -586,7 +364,6 @@ function LiveDashboard({
     window.location.hash = clientSectionHashes[area];
   };
   const root = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<HTMLElement>(null);
   const [data, setData] = useState<{
     days: DayMetrics[];
     weights: { day: string; kg: number }[];
@@ -599,15 +376,14 @@ function LiveDashboard({
   const [detail, setDetail] = useState<MetricKey | null>(null);
   const detailRef = useRef<MetricKey | null>(null);
   detailRef.current = detail;
-  openDetail = (k) => {
-    setSelected(k);
-    setDetail(k);
-  };
   const [waterView, setWaterView] = useState<"dias" | "hoje">("dias");
   const [now, setNow] = useState(Date.now());
   const [full, setFull] = useState(isFullscreen());
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState(false);
+  const qrRef = useRef(qr);
+  qrRef.current = qr;
   const [loading, setLoading] = useState(false);
   const [weightInput, setWeightInput] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
@@ -616,14 +392,6 @@ function LiveDashboard({
     { type: "water"; ml: number } | { type: "weight"; kg: number } | null
   >(null);
   const [hint, setHint] = useState(() => !fullscreenSupported() && !isStandaloneApp());
-
-  const pick = useCallback((k: MetricKey) => {
-    setSelected(k);
-    window.setTimeout(
-      () => chartRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }),
-      60,
-    );
-  }, []);
 
   const goalVersion = useWeightGoalVersion();
   const load = useCallback(async () => {
@@ -664,7 +432,14 @@ function LiveDashboard({
     const t = window.setInterval(() => {
       if (!document.hidden) void load();
     }, REFRESH_MS);
-    return () => window.clearInterval(t);
+    const now = () => void load();
+    window.addEventListener(CARE_CHANGED_EVENT, now);
+    window.addEventListener("focus", now);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener(CARE_CHANGED_EVENT, now);
+      window.removeEventListener("focus", now);
+    };
   }, [load]);
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -678,6 +453,10 @@ function LiveDashboard({
   useEffect(() => {
     const sync = () => setFull(isFullscreen());
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && qrRef.current) {
+        setQr(false);
+        return;
+      }
       if (e.key === "Escape" && detailRef.current) {
         setDetail(null);
         return;
@@ -746,12 +525,13 @@ function LiveDashboard({
   const waterPct = waterTarget && today ? (today.waterMl / waterTarget) * 100 : 0;
   const waterShown = useCountUp(today?.waterMl ?? 0);
   const nextUps = useNextUps(patientId, ownerId, waterTarget, (data?.at ?? 0) + clockKey);
-  const scoreShown = useCountUp(today?.score ?? 0);
   const goalCount = {
     met: today?.goals.filter((g) => g.status === "atingida").length ?? 0,
     missed: today?.goals.filter((g) => g.status === "nao_atingida").length ?? 0,
     pending: today?.goals.filter((g) => g.status === "em_andamento").length ?? 0,
   };
+
+  const goalTotal = today?.goals.filter((g) => g.target > 0).length ?? 0;
 
   // REGRA: toda gravação do modo ao vivo (inserir, alterar ou remover) só acontece aqui, depois de o usuário tocar em "Confirmar" na folha de confirmação.
   async function runPending() {
@@ -853,7 +633,7 @@ function LiveDashboard({
       gordura: days.map((d) => ({ label: label(d.day), v: Math.round(d.fat) })),
       supl: days.map((d) => ({ label: label(d.day), v: d.supplements.taken })),
       med: days.map((d) => ({ label: label(d.day), v: d.medication.taken })),
-      score: days.map((d) => ({ label: label(d.day), v: d.score })),
+      score: days.map((d) => ({ label: label(d.day), v: goalsMetPct(d) })),
       streak: days.map((d) => ({ label: label(d.day), v: d.hasData ? 1 : 0 })),
       peso: w30.map((w) => ({ label: label(w.day), v: w.kg })),
       imc:
@@ -1020,7 +800,11 @@ function LiveDashboard({
             tick={{ fontSize: 11, fill: "rgba(255,255,255,.6)" }}
             interval="preserveStartEnd"
           />
-          <YAxis tick={{ fontSize: 10, fill: "rgba(255,255,255,.6)" }} width={44} />
+          <YAxis
+            tick={{ fontSize: 10, fill: "rgba(255,255,255,.6)" }}
+            width={44}
+            domain={[0, (max: number) => Math.ceil(Math.max(max, chart.goal ?? 0))]}
+          />
           <Tooltip
             cursor={{ fill: "rgba(255,255,255,.08)" }}
             contentStyle={tip}
@@ -1105,13 +889,12 @@ function LiveDashboard({
   );
 
   type Fact = { label: string; value: string };
-  const detailView = (() => {
-    if (!detail || !data) return null;
-    const meta = TILE_META[detail];
-    const cfg = CHART[detail];
+  const describe = (k: MetricKey) => {
+    const meta = TILE_META[k];
+    const cfg = CHART[k];
     const rows = (series[cfg.src] as { label: string; v: number | null }[]) ?? [];
     const vals = rows.map((r) => r.v).filter((v): v is number => v != null);
-    const dec = cfg.unit === "h" || cfg.unit === "kg" || detail === "imc" ? 1 : 0;
+    const dec = cfg.unit === "h" || cfg.unit === "kg" || k === "imc" ? 1 : 0;
     const fmt = (v: number | null | undefined) =>
       v == null ? "—" : `${nf(v, dec)}${cfg.unit ? ` ${cfg.unit}` : ""}`;
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
@@ -1124,10 +907,12 @@ function LiveDashboard({
     let accent: string | undefined;
     const facts: Fact[] = [];
     const t = today;
-    switch (detail) {
+    switch (k) {
       case "score":
-        value = `${t?.score ?? 0}%`;
-        sub = "das metas já encerradas hoje foram atingidas";
+        value = goalTotal ? `${goalCount.met} de ${goalTotal}` : "—";
+        sub = goalTotal
+          ? `${goalCount.met === 1 ? "meta atingida" : "metas atingidas"}, ${goalCount.pending} em andamento${goalCount.missed ? `, ${goalCount.missed} abaixo` : ""}`
+          : "Complete o perfil para calcular as suas metas";
         break;
       case "agua":
         value = `${nf(t?.waterMl ?? 0)} ml`;
@@ -1219,55 +1004,163 @@ function LiveDashboard({
         sub = "doses de medicação tomadas hoje";
         break;
       case "streak":
-        value = `${streak}`;
-        sub = streak === 1 ? "dia seguido com registros" : "dias seguidos com registros";
+        value = `${streak} ${streak === 1 ? "dia" : "dias"}`;
+        sub = "em sequência, com registros todos os dias";
         break;
     }
     const stats: Fact[] = [
       ...facts,
-      ...(detail === "streak" ? [] : [{ label: "Média no período", value: fmt(avg) }]),
-      ...(detail === "streak" ? [] : [{ label: "Melhor valor", value: fmt(best) }]),
-      ...(detail === "streak" || detail === "imc"
-        ? []
-        : [{ label: "Menor valor", value: fmt(low) }]),
-      ...(hit != null && detail !== "streak"
+      ...(k === "streak" ? [] : [{ label: "Média no período", value: fmt(avg) }]),
+      ...(k === "streak" ? [] : [{ label: "Melhor valor", value: fmt(best) }]),
+      ...(k === "streak" || k === "imc" ? [] : [{ label: "Menor valor", value: fmt(low) }]),
+      ...(hit != null && k !== "streak"
         ? [{ label: "Dias na meta", value: `${hit} de ${vals.length}` }]
         : []),
     ];
     const recent = rows.slice(-7).reverse();
     return { meta, cfg, value, sub, accent, stats, recent, fmt, goal };
-  })();
+  };
+  const detailView = detail && data ? describe(detail) : null;
+  /** Quanto da meta já foi cumprido (0 a 1); null quando a medida não tem meta ou registro. */
+  const part = (now: number, goal: number) => (goal > 0 ? now / goal : null);
+  const progress: Record<MetricKey, number | null> = {
+    score: part(goalCount.met, goalTotal),
+    agua: part(today?.waterMl ?? 0, waterTarget),
+    peso: null,
+    imc: null,
+    metapeso: targetKg && lastWeight ? Math.max(0, goalPct) / 100 : null,
+    sono: sleep ? sleep.hours / SLEEP_GOAL : null,
+    exercicio: part(today?.activityMinutes ?? 0, EXERCISE_GOAL),
+    semana: part(weekMin, WEEK_GOAL),
+    calorias: part(today?.kcal ?? 0, kcalTarget),
+    proteina: part(today?.protein ?? 0, proteinTarget),
+    carbs: part(today?.carbs ?? 0, carbsTarget),
+    gordura: part(today?.fat ?? 0, fatTarget),
+    supl: part(today?.supplements.taken ?? 0, today?.supplements.planned ?? 0),
+    med: part(today?.medication.taken ?? 0, today?.medication.planned ?? 0),
+    streak: streak / 14,
+  };
+  const balls = (grams: number | undefined, label: string, color: string) => ({
+    label,
+    value: (grams ?? 0) / 10,
+    color,
+  });
+  const dose = (d: { taken: number; planned: number } | undefined, color: string) => [
+    { label: "tomada", value: d?.taken ?? 0, color },
+    { label: "pendente", value: Math.max(0, (d?.planned ?? 0) - (d?.taken ?? 0)), color },
+  ];
+  const macro = {
+    proteina: balls(today?.protein, "Proteína", "#fb7185"),
+    carbs: balls(today?.carbs, "Carboidrato", "#fbbf24"),
+    gordura: balls(today?.fat, "Gordura", "#a5b4fc"),
+  };
+  const sceneItems: Partial<Record<MetricKey, { label: string; value: number; color: string }[]>> =
+    {
+      score: (today?.goals ?? [])
+        .filter((g) => g.target > 0)
+        .map((g, i) => ({
+          label: g.label,
+          value: g.pct,
+          color: RING_COLORS[i % RING_COLORS.length],
+        })),
+      calorias: Object.values(macro),
+      proteina: [macro.proteina],
+      carbs: [macro.carbs],
+      gordura: [macro.gordura],
+      med: dose(today?.medication, "#fb7185"),
+      supl: dose(today?.supplements, "#c084fc"),
+    };
+  const hero = describe(selected);
+  const HeroIcon = hero.meta.icon;
+  const sceneValue =
+    progress[selected] ??
+    (selected === "peso" || selected === "imc"
+      ? bmi
+        ? Math.max(0.03, Math.min(1, (bmi - 15) / 25))
+        : null
+      : null);
+
+  const ups = [
+    nextUps?.agua && {
+      key: "agua",
+      alertKey: "ao-vivo-agua",
+      title: "Próximo copo",
+      color: "#38bdf8",
+      up: nextUps.agua,
+      actionLabel: "Bebi 250 ml",
+      onAction: () => askWater(250),
+    },
+    nextUps?.refeicao && {
+      key: "refeicao",
+      alertKey: "ao-vivo-refeicao",
+      title: "Próxima refeição",
+      color: "#fdba74",
+      up: nextUps.refeicao,
+    },
+    nextUps?.med && {
+      key: "med",
+      alertKey: "ao-vivo-medicacao",
+      title: "Próxima dose",
+      color: "#fb7185",
+      up: nextUps.med,
+    },
+    nextUps?.supl && {
+      key: "supl",
+      alertKey: "ao-vivo-suplemento",
+      title: "Próximo suplemento",
+      color: "#c084fc",
+      up: nextUps.supl,
+    },
+    nextUps?.exercicio && {
+      key: "exercicio",
+      alertKey: "ao-vivo-atividade",
+      title: "Hora de se mexer",
+      color: "#fdba74",
+      up: nextUps.exercicio,
+    },
+    nextUps?.sono && {
+      key: "sono",
+      alertKey: "ao-vivo-sono",
+      title: "Hora de desacelerar",
+      color: "#a5b4fc",
+      up: nextUps.sono,
+    },
+  ].filter(Boolean) as {
+    key: string;
+    alertKey: string;
+    title: string;
+    color: string;
+    up: { at: number; from: number | null; detail: string };
+    actionLabel?: string;
+    onAction?: () => void;
+  }[];
 
   const ui = (
     <div
       ref={root}
-      className="fixed inset-0 z-[500] overflow-y-auto overscroll-contain bg-[radial-gradient(ellipse_at_top,#0b3b3a_0%,#020617_62%)] text-white [scrollbar-width:thin]"
+      className="nv-dark fixed inset-0 z-[500] !max-h-none overflow-y-auto overscroll-contain bg-[#0a0e16] text-white [scrollbar-width:thin] lg:overflow-hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       role="dialog"
       aria-modal="true"
       aria-label="Painel ao vivo"
     >
       <style>{LIVE_CSS}</style>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[linear-gradient(rgba(255,255,255,.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_top,#000,transparent_75%)]"
-      />
-      <div className="relative mx-auto flex min-h-full max-w-[1500px] flex-col gap-3 p-3 pb-24 pt-0 sm:p-6 sm:pt-0">
+      <div className="relative mx-auto flex min-h-full max-w-[1720px] flex-col gap-3 p-3 pt-0 sm:px-4 lg:h-full lg:min-h-0">
         <header
-          className="sticky top-0 z-20 -mx-3 mb-0.5 flex flex-wrap items-center gap-2 border-b border-white/10 bg-slate-950/95 px-3 pb-2.5 backdrop-blur-xl sm:-mx-6 sm:gap-3 sm:px-6"
+          className="sticky top-0 z-20 -mx-3 flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-[#0a0e16] px-3 pb-2 sm:-mx-4 sm:gap-3 sm:px-4"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}
         >
           {data && (
             <span
               key={data.at}
               aria-hidden="true"
-              className="lv-tick absolute inset-x-0 bottom-[-1px] h-px bg-gradient-to-r from-emerald-400 via-cyan-300 to-transparent"
+              className="lv-tick absolute inset-x-0 bottom-[-1px] h-px bg-primary"
             />
           )}
-          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-extrabold text-emerald-300 ring-1 ring-emerald-400/40">
+          <span className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1.5 text-xs font-bold text-primary ring-1 ring-primary/40">
             <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-emerald-400" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
             </span>{" "}
             Ao vivo
           </span>
@@ -1288,12 +1181,13 @@ function LiveDashboard({
               onClick={() => void load()}
               spin={loading}
             />
+            <HeaderBtn icon={QrIcon} label="QR Code" onClick={() => setQr(true)} />
             <HeaderBtn
               icon={full ? Minimize2 : Maximize2}
               label={full ? "Sair da tela cheia" : "Tela cheia"}
               onClick={() => void toggleFull()}
             />
-            <HeaderBtn icon={X} label="Fechar" onClick={onClose} tone="danger" />
+            <HeaderBtn icon={X} label="Fechar" onClick={onClose} />
           </div>
         </header>
         {hint && (
@@ -1322,739 +1216,264 @@ function LiveDashboard({
           </p>
         ) : (
           <>
-            {/* Agora: o que vem a seguir, com contagem regressiva e alerta */}
-            {(() => {
-              const ups = [
-                nextUps?.agua && {
-                  key: "agua",
-                  alertKey: "ao-vivo-agua",
-                  title: "Próximo copo",
-                  color: "#38bdf8",
-                  up: nextUps.agua,
-                  actionLabel: "Bebi 250 ml",
-                  onAction: () => askWater(250),
-                },
-                nextUps?.refeicao && {
-                  key: "refeicao",
-                  alertKey: "ao-vivo-refeicao",
-                  title: "Próxima refeição",
-                  color: "#fdba74",
-                  up: nextUps.refeicao,
-                },
-                nextUps?.med && {
-                  key: "med",
-                  alertKey: "ao-vivo-medicacao",
-                  title: "Próxima dose",
-                  color: "#fb7185",
-                  up: nextUps.med,
-                },
-                nextUps?.supl && {
-                  key: "supl",
-                  alertKey: "ao-vivo-suplemento",
-                  title: "Próximo suplemento",
-                  color: "#c084fc",
-                  up: nextUps.supl,
-                },
-                nextUps?.exercicio && {
-                  key: "exercicio",
-                  alertKey: "ao-vivo-atividade",
-                  title: "Hora de se mexer",
-                  color: "#fdba74",
-                  up: nextUps.exercicio,
-                },
-                nextUps?.sono && {
-                  key: "sono",
-                  alertKey: "ao-vivo-sono",
-                  title: "Hora de desacelerar",
-                  color: "#a5b4fc",
-                  up: nextUps.sono,
-                },
-              ].filter(Boolean) as {
-                key: string;
-                alertKey: string;
-                title: string;
-                color: string;
-                up: { at: number; from: number | null; detail: string };
-                actionLabel?: string;
-                onAction?: () => void;
-              }[];
-              if (!ups.length) return null;
-              return (
-                <>
-                  <SectionTitle>Agora e a seguir</SectionTitle>
-                  <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-3 xl:grid-cols-6">
-                    {ups.map((u, i) => (
-                      <div key={u.key} className="lv-in" style={{ ["--i" as string]: i }}>
-                        <NextUpClock
-                          compact
-                          alertKey={u.alertKey}
-                          title={u.title}
-                          color={u.color}
-                          target={u.up.at}
-                          from={u.up.from}
-                          detail={u.up.detail}
-                          actionLabel={u.actionLabel}
-                          onAction={u.onAction}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
-
-            <SectionTitle>Hoje</SectionTitle>
-            <div className={GRID}>
-              <Tile
-                k="score"
-                i={0}
-                span="col-span-2 sm:col-span-3 lg:col-span-4"
-                on={selected === "score"}
-                onPick={pick}
-                icon={Target}
-                tone="linear-gradient(135deg,#10b981,#06b6d4)"
-                title="Metas de hoje"
+            <div className="lv-body">
+              <section
+                aria-label={`Em destaque: ${hero.meta.title}`}
+                className="lv-hero"
+                data-act={selected === "peso"}
               >
-                <div className="flex items-center gap-3">
-                  <Ring pct={today?.score ?? 0} color="#34d399" size={84} stroke={8}>
-                    <p className="text-xl font-extrabold tabular-nums">
-                      {today?.score == null ? "—" : `${Math.round(scoreShown)}%`}
+                <LiveScene
+                  kind={SCENE[selected]}
+                  value={sceneValue}
+                  color={hero.cfg.color}
+                  items={sceneItems[selected]}
+                  label={`Animação de ${hero.meta.title.toLowerCase()}: ${hero.value}`}
+                />
+                <div className="lv-hero-top">
+                  <div className="min-w-0">
+                    <h2 className="flex items-center gap-2 text-sm font-semibold text-white/85">
+                      <HeroIcon size={17} aria-hidden="true" /> {hero.meta.title}
+                    </h2>
+                    <p className="mt-1.5 text-4xl font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl">
+                      {selected === "agua" ? `${nf(Math.round(waterShown))} ml` : hero.value}
                     </p>
-                  </Ring>
-                  <p className="text-xs leading-relaxed text-white/65">
-                    {today?.score == null
-                      ? goalCount.pending > 0
-                        ? `${goalCount.pending} em andamento. A porcentagem aparece quando a primeira meta for encerrada.`
-                        : "As metas aparecem conforme o dia avança."
-                      : [
-                          `${goalCount.met} atingida${goalCount.met === 1 ? "" : "s"}`,
-                          goalCount.missed > 0
-                            ? `${goalCount.missed} não atingida${goalCount.missed === 1 ? "" : "s"}`
-                            : null,
-                          goalCount.pending > 0 ? `${goalCount.pending} em andamento` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                  </p>
-                </div>
-                {today && today.goals.length > 0 && (
-                  <ul className="mt-2.5 grid grid-cols-2 gap-1.5">
-                    {today.goals
-                      .filter((g) => g.status !== "sem_meta")
-                      .map((g) => (
-                        <li
-                          key={g.metric}
-                          className="flex items-center gap-1.5 rounded-lg bg-white/[.05] px-2 py-1.5 text-[11px] ring-1 ring-white/10"
-                          title={g.rule}
-                        >
-                          <span
-                            className="size-1.5 shrink-0 rounded-full"
-                            style={{
-                              background: GOAL_COLOR[g.status],
-                              boxShadow: `0 0 8px ${GOAL_COLOR[g.status]}`,
-                            }}
-                          />
-                          <span className="min-w-0 flex-1 truncate text-white/75">{g.label}</span>
-                          <span className="font-bold tabular-nums text-white/90">
-                            {Math.round(g.pct)}%
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-              </Tile>
-
-              <Tile
-                k="agua"
-                i={1}
-                span="col-span-2 sm:col-span-3 lg:col-span-5"
-                on={selected === "agua"}
-                onPick={pick}
-                icon={Droplets}
-                tone="linear-gradient(135deg,#0ea5e9,#22d3ee)"
-                title="Hidratação"
-              >
-                <div className="flex items-center gap-3">
-                  <Ring pct={waterPct} color="#38bdf8" size={92} stroke={8}>
-                    <div>
-                      <p className="text-lg font-extrabold leading-none tabular-nums">
-                        {nf(waterShown)}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-white/55">
-                        {waterTarget ? `de ${nf(waterTarget)} ml` : "ml hoje"}
-                      </p>
-                    </div>
-                  </Ring>
-                  <dl className="grid flex-1 grid-cols-2 gap-1.5 text-[11px]">
-                    <div className="rounded-lg bg-white/[.05] px-2 py-1.5 ring-1 ring-white/10">
-                      <dt className="text-white/50">
-                        {waterTarget && waterPct >= 100 ? "Meta" : "Faltam"}
-                      </dt>
-                      <dd
-                        className={`text-sm font-extrabold tabular-nums ${waterTarget && waterPct >= 100 ? "text-emerald-300" : ""}`}
-                      >
-                        {!waterTarget
-                          ? "—"
-                          : waterPct >= 100
-                            ? "Batida"
-                            : `${nf(Math.max(0, waterTarget - Math.round(waterShown)))} ml`}
-                      </dd>
-                    </div>
-                    <div className="rounded-lg bg-white/[.05] px-2 py-1.5 ring-1 ring-white/10">
-                      <dt className="text-white/50">Concluído</dt>
-                      <dd className="text-sm font-extrabold tabular-nums">
-                        {waterTarget ? `${Math.round(waterPct)}%` : "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
-                  {[
-                    { ml: 150, label: "Gole" },
-                    { ml: 250, label: "Copo" },
-                    { ml: 500, label: "Garrafa" },
-                  ].map((c) => (
-                    <button
-                      key={c.ml}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => askWater(c.ml)}
-                      className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-gradient-to-b from-sky-300/25 to-sky-500/10 py-2 ring-1 ring-sky-300/35 transition hover:-translate-y-0.5 hover:from-sky-300/40 active:scale-95 disabled:opacity-50"
-                      aria-label={`Registrar ${c.ml} ml de água`}
-                    >
-                      <span className="text-sm font-extrabold leading-none">+{c.ml}</span>
-                      <span className="text-[10px] font-semibold text-sky-100/70">{c.label}</span>
-                    </button>
-                  ))}
+                    <p className="mt-2 max-w-[34ch] text-sm font-medium text-white/80">
+                      {hero.sub}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setCustomOpen((v) => !v)}
-                    aria-expanded={customOpen}
-                    aria-label="Outro valor"
-                    className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-white/[.07] py-2 ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-white/15 active:scale-95"
+                    onClick={() => setDetail(selected)}
+                    className="pointer-events-auto inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-slate-950/55 pl-3 pr-2 text-[13px] font-semibold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-slate-950/80"
                   >
-                    <Plus size={14} />
-                    <span className="text-[10px] font-semibold text-white/70">Outro</span>
+                    Ver detalhes <ChevronRight size={15} aria-hidden="true" />
                   </button>
                 </div>
-                {customOpen && (
-                  <div className="mt-2 flex gap-1.5">
+
+                {selected === "agua" && (
+                  <div className="lv-hero-act">
+                    {customOpen ? (
+                      <div className="flex gap-2">
+                        <input
+                          autoComplete="off"
+                          autoFocus
+                          value={customMl}
+                          onChange={(e) => setCustomMl(e.target.value.replace(/\D/g, ""))}
+                          inputMode="numeric"
+                          placeholder="ml"
+                          aria-label="Quantidade de água em ml"
+                          className="h-11 min-w-0 flex-1 rounded-xl bg-slate-950/70 px-3 text-base text-white outline-none ring-1 ring-white/20 placeholder:text-white/50 focus:ring-white/60"
+                        />
+                        <button
+                          type="button"
+                          disabled={!customMl}
+                          onClick={() => askWater(Number(customMl))}
+                          className="h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-40"
+                        >
+                          Registrar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustomOpen(false)}
+                          aria-label="Cancelar outro valor"
+                          className="h-11 rounded-xl bg-white/10 text-sm font-bold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/20 active:scale-[.97] grid w-11 place-items-center"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-4 gap-2">
+                        {[150, 250, 500].map((ml) => (
+                          <button
+                            key={ml}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => askWater(ml)}
+                            aria-label={`Registrar ${ml} ml de água`}
+                            className="h-11 rounded-xl bg-white/10 text-sm font-bold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/20 active:scale-[.97] disabled:opacity-50"
+                          >
+                            +{ml} ml
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setCustomOpen(true)}
+                          aria-label="Outro valor"
+                          className="h-11 rounded-xl bg-white/10 text-sm font-bold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/20 active:scale-[.97]"
+                        >
+                          Outro
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {selected === "peso" && (
+                  <div className="lv-hero-act flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => stepWeight(-0.1)}
+                      aria-label="Diminuir 0,1 kg"
+                      className="h-11 rounded-xl bg-white/10 text-sm font-bold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/20 active:scale-[.97] grid w-11 shrink-0 place-items-center"
+                    >
+                      <Minus size={15} />
+                    </button>
                     <input
                       autoComplete="off"
-                      value={customMl}
-                      onChange={(e) => setCustomMl(e.target.value.replace(/\D/g, ""))}
-                      inputMode="numeric"
-                      placeholder="ml"
-                      aria-label="Quantidade de água em ml"
-                      className="h-10 min-w-0 flex-1 rounded-xl bg-white/10 px-3 text-sm text-white outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-sky-300/60"
+                      value={weightInput}
+                      onChange={(e) => setWeightInput(e.target.value)}
+                      inputMode="decimal"
+                      placeholder="kg hoje"
+                      aria-label="Peso de hoje em kg"
+                      className="h-11 w-24 min-w-0 rounded-xl bg-slate-950/70 px-2 text-center text-base font-bold text-white outline-none ring-1 ring-white/20 placeholder:text-sm placeholder:font-normal placeholder:text-white/50 focus:ring-white/60"
                     />
                     <button
                       type="button"
-                      disabled={!customMl}
-                      onClick={() => askWater(Number(customMl))}
-                      className="h-10 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 px-4 text-xs font-extrabold text-slate-950 disabled:opacity-40"
+                      onClick={() => stepWeight(0.1)}
+                      aria-label="Aumentar 0,1 kg"
+                      className="h-11 rounded-xl bg-white/10 text-sm font-bold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-white/20 active:scale-[.97] grid w-11 shrink-0 place-items-center"
                     >
-                      Registrar
+                      <Plus size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || !weightInput}
+                      onClick={askWeight}
+                      aria-label="Registrar peso de hoje"
+                      className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground transition active:scale-[.98] disabled:opacity-50"
+                    >
+                      <Check size={15} /> Registrar
                     </button>
                   </div>
                 )}
-              </Tile>
 
-              <Tile
-                k="streak"
-                i={2}
-                span="col-span-2 sm:col-span-6 lg:col-span-3"
-                on={selected === "streak"}
-                onPick={pick}
-                icon={Flame}
-                tone="linear-gradient(135deg,#fbbf24,#f97316)"
-                title="Sequência"
-              >
-                <Big
-                  v={`${streak}${streak >= 14 ? "+" : ""}`}
-                  unit={streak === 1 ? "dia" : "dias"}
-                />
-                <p className="mt-1 text-xs text-white/60">
-                  {streak > 0
-                    ? "seguidos registrando o seu cuidado."
-                    : "Registre algo hoje para começar uma sequência."}
-                </p>
-                <div className="mt-3 flex gap-1" aria-hidden="true">
-                  {(data.days ?? []).map((d) => (
-                    <span key={d.day} className="flex flex-1 flex-col items-center gap-1">
-                      <span
-                        className={`h-6 w-full rounded-md transition-colors ${d.hasData ? "bg-gradient-to-t from-amber-500 to-amber-300 shadow-[0_0_10px_-2px_#fbbf24]" : "bg-white/10"}`}
-                      />
-                      <span className="text-[9px] font-semibold text-white/40">
-                        {WEEKDAY_INITIAL[new Date(`${d.day}T12:00:00`).getDay()]}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </Tile>
-            </div>
-
-            <SectionTitle>Corpo e descanso</SectionTitle>
-            <div className={GRID}>
-              <Tile
-                k="peso"
-                i={3}
-                span="col-span-2 sm:col-span-3 lg:col-span-5"
-                on={selected === "peso"}
-                onPick={pick}
-                icon={Scale}
-                tone="linear-gradient(135deg,#d946ef,#ec4899)"
-                title="Peso"
-              >
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <Big v={lastWeight ? nf(lastWeight.kg, 1) : "—"} unit="kg" />
-                    <p className="mt-1 text-[11px] text-white/60">
-                      {lastWeight && prevWeight
-                        ? `${lastWeight.kg - prevWeight.kg > 0 ? "▲ +" : lastWeight.kg - prevWeight.kg < 0 ? "▼ " : ""}${nf(lastWeight.kg - prevWeight.kg, 1)} kg desde a medida anterior`
-                        : "Registre seu peso para acompanhar a evolução."}
-                    </p>
+                <div className="lv-hero-chart">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <h3 className="truncate text-[13px] font-semibold text-white/85">
+                      {chart.title}
+                    </h3>
+                    {selected === "agua" && (
+                      <div
+                        role="group"
+                        aria-label="Período do gráfico de água"
+                        className="inline-flex shrink-0 rounded-lg bg-white/10 p-0.5 text-xs font-semibold"
+                      >
+                        {(["dias", "hoje"] as const).map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => setWaterView(v)}
+                            aria-pressed={waterView === v}
+                            className={`h-7 rounded-md px-2.5 transition-colors ${waterView === v ? "bg-white text-slate-900" : "text-white/75"}`}
+                          >
+                            {v === "dias" ? "14 dias" : "Hoje"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="w-28 shrink-0 sm:w-36">
-                    <Spark data={series.peso} color="#e879f9" />
-                  </div>
-                </div>
-                <div className="mt-2.5 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => stepWeight(-0.1)}
-                    aria-label="Diminuir 0,1 kg"
-                    className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15 transition hover:bg-white/20 active:scale-90"
-                  >
-                    <Minus size={15} />
-                  </button>
-                  <input
-                    autoComplete="off"
-                    value={weightInput}
-                    onChange={(e) => setWeightInput(e.target.value)}
-                    inputMode="decimal"
-                    placeholder="kg hoje"
-                    aria-label="Peso de hoje em kg"
-                    className="h-10 min-w-0 flex-1 rounded-xl bg-white/10 px-3 text-center text-base font-bold text-white outline-none ring-1 ring-white/15 placeholder:text-sm placeholder:font-normal placeholder:text-white/40 focus:ring-fuchsia-300/60"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => stepWeight(0.1)}
-                    aria-label="Aumentar 0,1 kg"
-                    className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15 transition hover:bg-white/20 active:scale-90"
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy || !weightInput}
-                  onClick={askWeight}
-                  className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-500 to-pink-500 text-sm font-extrabold shadow-[0_10px_28px_-12px_rgba(236,72,153,.9)] transition active:scale-[.98] disabled:opacity-40"
-                >
-                  <Check size={15} /> Registrar peso de hoje
-                </button>
-              </Tile>
-
-              <Tile
-                k="imc"
-                i={4}
-                span="col-span-2 sm:col-span-3 lg:col-span-3"
-                on={selected === "imc"}
-                onPick={pick}
-                icon={Zap}
-                tone="linear-gradient(135deg,#10b981,#84cc16)"
-                title="IMC"
-              >
-                <Big v={bmi ? nf(bmi, 1) : "—"} unit="kg/m²" color={cat?.color} />
-                <p className="mt-1 text-xs font-semibold" style={{ color: cat?.color }}>
-                  {cat?.label ?? (h ? "Sem peso registrado" : "Informe sua altura")}
-                </p>
-                <div
-                  className="relative mt-3 h-2 overflow-hidden rounded-full"
-                  style={{
-                    background:
-                      "linear-gradient(90deg,#38bdf8 0 14%,#10b981 14% 40%,#f59e0b 40% 60%,#f97316 60% 80%,#ef4444 80%)",
-                  }}
-                  aria-hidden="true"
-                >
-                  {bmi && (
-                    <span
-                      className="absolute top-0 h-2 w-1 -translate-x-1/2 rounded bg-white shadow-[0_0_8px_#fff]"
-                      style={{
-                        left: `${Math.max(0, Math.min(100, ((bmi - 15) / 25) * 100))}%`,
-                        transition: "left 1s",
-                      }}
-                    />
-                  )}
-                </div>
-                <div className="mt-1 flex justify-between text-[10px] text-white/45">
-                  <span>15</span>
-                  <span>25</span>
-                  <span>40</span>
-                </div>
-              </Tile>
-
-              <Tile
-                k="metapeso"
-                i={5}
-                span="col-span-2 sm:col-span-6 lg:col-span-4"
-                on={selected === "metapeso"}
-                onPick={pick}
-                icon={Trophy}
-                tone="linear-gradient(135deg,#ec4899,#f59e0b)"
-                title="Meta de peso"
-                badge={
-                  targetKg && lastWeight
-                    ? `${Math.round(Math.max(0, Math.min(100, goalPct)))}%`
-                    : undefined
-                }
-              >
-                {targetKg && lastWeight ? (
-                  <>
-                    <Big
-                      v={
-                        toGo !== null && Math.abs(toGo) < 0.05
-                          ? "Meta atingida"
-                          : nf(Math.abs(toGo ?? 0), 1)
-                      }
-                      unit={toGo !== null && Math.abs(toGo) < 0.05 ? "" : "kg"}
-                    />
-                    <p className="mt-1 text-[11px] text-white/60">
-                      {toGo !== null && Math.abs(toGo) >= 0.05
-                        ? `para chegar a ${nf(targetKg, 1)} kg`
-                        : `Você chegou a ${nf(targetKg, 1)} kg`}
-                    </p>
-                    <Bar2 pct={goalPct} from="#ec4899" to="#f59e0b" />
-                    <p className="mt-1.5 text-[11px] text-white/50">
-                      início {firstWeight ? nf(firstWeight.kg, 1) : "—"} kg · meta {nf(targetKg, 1)}{" "}
-                      kg
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xs text-white/70">
-                    {targetKg
-                      ? "Registre seu peso para ver o progresso."
-                      : "Defina a meta de peso no seu perfil para acompanhar o caminho até ela."}
-                  </p>
-                )}
-              </Tile>
-
-              <Tile
-                k="sono"
-                i={6}
-                span="col-span-2 sm:col-span-3 lg:col-span-5"
-                on={selected === "sono"}
-                onPick={pick}
-                icon={BedDouble}
-                tone="linear-gradient(135deg,#6366f1,#8b5cf6)"
-                title="Sono"
-              >
-                <div className="flex items-center gap-3">
-                  <Ring
-                    pct={sleep ? (sleep.hours / SLEEP_GOAL) * 100 : 0}
-                    color="#818cf8"
-                    size={84}
-                    stroke={8}
-                  >
-                    <div>
-                      <p className="text-lg font-extrabold leading-none tabular-nums">
-                        {sleep ? nf(sleep.hours, 1) : "—"}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-white/55">horas</p>
-                    </div>
-                  </Ring>
-                  <div className="min-w-0 flex-1 text-xs text-white/70">
-                    {sleep ? (
-                      <>
-                        <p className="text-sm tracking-widest text-indigo-200">
-                          {"★".repeat(Math.max(0, Math.min(5, sleep.quality)))}
-                          <span className="text-white/25">
-                            {"★".repeat(5 - Math.max(0, Math.min(5, sleep.quality)))}
-                          </span>
-                        </p>
-                        <p>Meta de {SLEEP_GOAL} h por noite</p>
-                        {sleepAvg !== null && (
-                          <p className="mt-0.5 text-indigo-200">
-                            Média de 7 noites: {nf(sleepAvg, 1)} h
-                          </p>
-                        )}
-                      </>
+                  <div className="min-h-0 flex-1">
+                    {chartData.some((d) => d.v) ? (
+                      chartEl
                     ) : (
-                      "Sem noite registrada."
+                      <p className="grid h-full place-items-center text-center text-sm text-white/65">
+                        O gráfico começa no seu primeiro registro.
+                      </p>
                     )}
                   </div>
                 </div>
-                <div className="mt-1.5">
-                  <Spark data={series.sono} color="#818cf8" goal={SLEEP_GOAL} />
-                </div>
-              </Tile>
+              </section>
 
-              <Tile
-                k="exercicio"
-                i={7}
-                span="col-span-2 sm:col-span-3 lg:col-span-4"
-                on={selected === "exercicio"}
-                onPick={pick}
-                icon={Activity}
-                tone="linear-gradient(135deg,#f97316,#f59e0b)"
-                title="Exercício hoje"
-              >
-                <div className="flex items-center gap-3">
-                  <Ring
-                    pct={((today?.activityMinutes ?? 0) / EXERCISE_GOAL) * 100}
-                    color="#fb923c"
-                    size={84}
-                    stroke={8}
-                  >
-                    <div>
-                      <p className="text-lg font-extrabold leading-none tabular-nums">
-                        {today?.activityMinutes ?? 0}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-white/55">min hoje</p>
-                    </div>
-                  </Ring>
-                  <p className="text-xs leading-relaxed text-white/65">
-                    {today && today.activityKm > 0
-                      ? `${nf(today.activityKm, 1)} km percorridos. `
-                      : ""}
-                    Referência: {EXERCISE_GOAL} min por dia.
-                  </p>
-                </div>
-                <div className="mt-1.5">
-                  <Spark data={series.exercicio} color="#fb923c" goal={EXERCISE_GOAL} />
-                </div>
-              </Tile>
-
-              <Tile
-                k="semana"
-                i={8}
-                span="col-span-2 sm:col-span-6 lg:col-span-3"
-                on={selected === "semana"}
-                onPick={pick}
-                icon={Dumbbell}
-                tone="linear-gradient(135deg,#ef4444,#f97316)"
-                title="Exercício na semana"
-                badge={`${Math.round((weekMin / WEEK_GOAL) * 100)}%`}
-              >
-                <Big v={nf(weekMin)} unit="min" />
-                <Bar2 pct={(weekMin / WEEK_GOAL) * 100} from="#ef4444" to="#f97316" />
-                <p className="mt-1.5 text-[11px] text-white/55">
-                  Meta da OMS: {WEEK_GOAL} min por semana
-                  {weekKm > 0 ? ` · ${nf(weekKm, 1)} km` : ""}
-                  {weekMin >= WEEK_GOAL
-                    ? " · meta batida!"
-                    : ` · faltam ${nf(WEEK_GOAL - weekMin)} min`}
-                </p>
-              </Tile>
-            </div>
-
-            <SectionTitle>Alimentação</SectionTitle>
-            <div className={GRID}>
-              <Tile
-                k="calorias"
-                i={9}
-                span="col-span-2 sm:col-span-3 lg:col-span-3"
-                on={selected === "calorias"}
-                onPick={pick}
-                icon={Flame}
-                tone="linear-gradient(135deg,#f59e0b,#ef4444)"
-                title="Calorias"
-              >
-                <Progress
-                  value={today?.kcal ?? 0}
-                  unit="kcal"
-                  target={kcalTarget}
-                  from="#fbbf24"
-                  to="#f97316"
-                />
-              </Tile>
-              <Tile
-                k="proteina"
-                i={10}
-                span="col-span-1 sm:col-span-3 lg:col-span-3"
-                on={selected === "proteina"}
-                onPick={pick}
-                icon={Egg}
-                tone="linear-gradient(135deg,#22c55e,#14b8a6)"
-                title="Proteína"
-              >
-                <Progress
-                  value={today?.protein ?? 0}
-                  unit="g"
-                  target={proteinTarget}
-                  from="#4ade80"
-                  to="#2dd4bf"
-                />
-              </Tile>
-              <Tile
-                k="carbs"
-                i={11}
-                span="col-span-1 sm:col-span-3 lg:col-span-3"
-                on={selected === "carbs"}
-                onPick={pick}
-                icon={Wheat}
-                tone="linear-gradient(135deg,#eab308,#f59e0b)"
-                title="Carboidratos"
-              >
-                <Progress
-                  value={today?.carbs ?? 0}
-                  unit="g"
-                  target={carbsTarget}
-                  from="#fde047"
-                  to="#f59e0b"
-                />
-              </Tile>
-              <Tile
-                k="gordura"
-                i={12}
-                span="col-span-2 sm:col-span-3 lg:col-span-3"
-                on={selected === "gordura"}
-                onPick={pick}
-                icon={Sparkles}
-                tone="linear-gradient(135deg,#fb923c,#e11d48)"
-                title="Gorduras"
-              >
-                <Progress
-                  value={today?.fat ?? 0}
-                  unit="g"
-                  target={fatTarget}
-                  from="#fb923c"
-                  to="#e11d48"
-                />
-              </Tile>
-              <LiveIntake
-                patientId={patientId}
-                ownerId={ownerId}
-                targets={{
-                  kcal: kcalTarget,
-                  protein: proteinTarget,
-                  carbs: carbsTarget,
-                  fat: fatTarget,
-                }}
-              />
-            </div>
-
-            <SectionTitle>Rotina de cuidado</SectionTitle>
-            <div className={GRID}>
-              <Tile
-                k="med"
-                i={13}
-                span="col-span-2 sm:col-span-3 lg:col-span-6"
-                on={selected === "med"}
-                onPick={pick}
-                icon={Pill}
-                tone="linear-gradient(135deg,#f43f5e,#fb7185)"
-                title="Medicação"
-              >
-                <div className="flex items-center gap-3">
-                  <Ring
-                    pct={
-                      today?.medication.planned
-                        ? (today.medication.taken / today.medication.planned) * 100
-                        : 0
-                    }
-                    color="#fb7185"
-                    size={76}
-                    stroke={8}
-                  >
-                    <div>
-                      <p className="text-base font-extrabold leading-none tabular-nums">
-                        {today?.medication.taken ?? 0}/{today?.medication.planned ?? 0}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-white/55">doses</p>
-                    </div>
-                  </Ring>
-                  <p className="text-xs leading-relaxed text-white/65">
-                    {today?.medication.planned
-                      ? today.medication.taken >= today.medication.planned
-                        ? "Todas as doses de hoje registradas."
-                        : `${today.medication.planned - today.medication.taken} dose(s) para registrar hoje.`
-                      : "Sem medicação programada hoje."}
-                  </p>
-                </div>
-              </Tile>
-
-              <Tile
-                k="supl"
-                i={14}
-                span="col-span-2 sm:col-span-3 lg:col-span-6"
-                on={selected === "supl"}
-                onPick={pick}
-                icon={Sparkles}
-                tone="linear-gradient(135deg,#a855f7,#6366f1)"
-                title="Suplementos"
-              >
-                <div className="flex items-center gap-3">
-                  <Ring
-                    pct={
-                      today?.supplements.planned
-                        ? (today.supplements.taken / today.supplements.planned) * 100
-                        : 0
-                    }
-                    color="#c084fc"
-                    size={76}
-                    stroke={8}
-                  >
-                    <div>
-                      <p className="text-base font-extrabold leading-none tabular-nums">
-                        {today?.supplements.taken ?? 0}/{today?.supplements.planned ?? 0}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-white/55">doses</p>
-                    </div>
-                  </Ring>
-                  <p className="text-xs leading-relaxed text-white/65">
-                    {today?.supplements.planned
-                      ? today.supplements.taken >= today.supplements.planned
-                        ? "Suplementação de hoje completa."
-                        : `${today.supplements.planned - today.supplements.taken} dose(s) a tomar hoje.`
-                      : "Nenhum suplemento programado hoje."}
-                  </p>
-                </div>
-              </Tile>
-            </div>
-
-            <section
-              ref={chartRef}
-              aria-label="Gráfico detalhado"
-              className="rounded-3xl bg-white/[.06] p-4 ring-1 ring-white/10"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-extrabold">{chart.title}</h2>
-                {selected === "agua" ? (
-                  <div
-                    role="group"
-                    aria-label="Período do gráfico de água"
-                    className="inline-flex rounded-xl bg-white/10 p-1 text-xs font-bold"
-                  >
-                    {(["dias", "hoje"] as const).map((v) => (
+              <ul className="lv-tiles">
+                {TILE_ORDER.map((k, i) => {
+                  const v = describe(k);
+                  const p = progress[k];
+                  const Icon = v.meta.icon;
+                  return (
+                    <li key={k} className="lv-in" style={{ ["--i" as string]: i }}>
                       <button
-                        key={v}
                         type="button"
-                        onClick={() => setWaterView(v)}
-                        aria-pressed={waterView === v}
-                        className={`h-8 rounded-lg px-3 transition ${waterView === v ? "bg-white text-slate-900" : "text-white/70"}`}
+                        onClick={() => setSelected(k)}
+                        aria-pressed={selected === k}
+                        aria-label={`${v.meta.title}: ${v.value}`}
+                        className="lv-tile"
                       >
-                        {v === "dias" ? "14 dias" : "Hoje por hora"}
+                        <span className="flex items-center gap-1.5 text-[13px] font-medium text-white/70">
+                          <Icon
+                            size={15}
+                            aria-hidden="true"
+                            className="shrink-0"
+                            style={{ color: v.cfg.color }}
+                          />
+                          <span className="truncate">{v.meta.title}</span>
+                        </span>
+                        <span className="truncate text-xl font-extrabold leading-tight tracking-tight tabular-nums">
+                          {v.value === "—" ? (
+                            <span className="text-sm font-semibold text-white/55">
+                              Sem registro
+                            </span>
+                          ) : (
+                            v.value
+                          )}
+                        </span>
+                        <span className="lv-bar" data-none={p === null}>
+                          <i
+                            style={{
+                              transform: `scaleX(${Math.max(0, Math.min(1, p ?? 0))})`,
+                              background: v.cfg.color,
+                            }}
+                          />
+                        </span>
                       </button>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-xs text-white/50">
-                    Toque numa barra ou ponto para ver o valor
-                  </span>
-                )}
-              </div>
-              <div className="mt-3 h-64 sm:h-72">{chartEl}</div>
-            </section>
-            <QrShareCard variant="live" dark className="mx-auto w-full max-w-3xl" />
-            <p className="text-center text-[11px] text-white/40">
-              Atualiza sozinho a cada {REFRESH_MS / 1000} segundos · última leitura{" "}
-              {clockFmt.format(data.at)}
-            </p>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {ups.length > 0 && (
+                <div role="group" aria-label="Agora e a seguir" className="lv-ups">
+                  {ups.map((u) => (
+                    <NextUpClock
+                      key={u.key}
+                      compact
+                      alertKey={u.alertKey}
+                      title={u.title}
+                      color={u.color}
+                      target={u.up.at}
+                      from={u.up.from}
+                      detail={u.up.detail}
+                      actionLabel={u.actionLabel}
+                      onAction={u.onAction}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
+      {qr && (
+        <div
+          className="fixed inset-0 z-[505] grid place-items-center overflow-y-auto bg-slate-950/80 p-4"
+          onClick={() => setQr(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="QR Code do NextVita"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-3xl"
+          >
+            <QrShareCard variant="live" dark />
+            <button
+              type="button"
+              onClick={() => setQr(false)}
+              className="mx-auto mt-3 block h-11 rounded-xl bg-white/10 px-5 text-sm font-semibold ring-1 ring-white/15 hover:bg-white/20"
+            >
+              Voltar ao painel
+            </button>
+          </div>
+        </div>
+      )}
       {detailView && detail && (
         <div
           className="fixed inset-0 z-[505] grid place-items-end bg-slate-950/70 p-0 backdrop-blur-sm sm:place-items-center sm:p-6"
@@ -2067,15 +1486,10 @@ function LiveDashboard({
             onClick={(e) => e.stopPropagation()}
             className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-slate-900 text-white shadow-2xl ring-1 ring-white/15 sm:rounded-3xl"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-1"
-              style={{ background: detailView.meta.tone }}
-            />
             <header className="flex items-center gap-3 px-5 pb-3 pt-5">
               <span
-                className="grid size-11 place-items-center rounded-2xl text-white shadow-lg ring-1 ring-white/25"
-                style={{ background: detailView.meta.tone }}
+                className="grid size-11 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"
+                style={{ color: detailView.cfg.color }}
               >
                 <detailView.meta.icon size={21} />
               </span>
@@ -2180,8 +1594,7 @@ function LiveDashboard({
                 <button
                   type="button"
                   onClick={() => openArea?.(tileArea[detail] as ClientSection)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110"
-                  style={{ background: detailView.meta.tone }}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:brightness-110"
                 >
                   Abrir área completa <ChevronRight size={15} />
                 </button>

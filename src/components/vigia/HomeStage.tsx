@@ -108,8 +108,9 @@ function GoalPanels({ client }: { client: boolean }) {
         {goals.map((g, i) => {
           const on = i === idx;
           return (
-            <li key={g.key} data-on={on} className="nv-goal nv-dark">
+            <li key={g.key} data-on={on} data-depth className="nv-goal nv-dark">
               <img
+                data-depth-layer
                 src={g.photo}
                 alt=""
                 loading={on ? "eager" : "lazy"}
@@ -195,6 +196,7 @@ export function HomeStage({
   return (
     <>
       <section
+        data-depth
         aria-labelledby="home-title"
         className="grid min-w-0 overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
       >
@@ -247,6 +249,7 @@ export function HomeStage({
         </div>
         <div className="relative h-40 min-w-0 overflow-hidden max-md:order-first sm:h-56 md:h-auto md:min-h-[19rem]">
           <img
+            data-depth-layer
             src="/images/gate-paciente.webp"
             alt="Mulher sorrindo ao conferir o celular durante uma refeição saudável"
             width={1100}

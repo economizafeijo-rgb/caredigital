@@ -169,7 +169,7 @@ export function ClientAgendaPage({
                 <button
                   type="button"
                   onClick={() => onConfirm(nextTask)}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-violet-900 shadow-sm hover:bg-white/90"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground hover:brightness-110"
                 >
                   <CheckCircle2 size={18} /> Confirmar agora
                 </button>

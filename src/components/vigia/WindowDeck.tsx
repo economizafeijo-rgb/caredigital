@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -12,6 +13,11 @@ import {
 
 /** Evento para abrir a aba que contém um elemento antes de rolar até ele. */
 export const REVEAL_EVENT = "nv-reveal";
+
+/** Altura mínima, em px, para o bloco vivo caber sem espremer o conteúdo. */
+const MIN_COMPANION = 80;
+const GAP = 12;
+const LIVE_TAB = "Painel vivo";
 
 type Entry = { tab: string; el: HTMLElement };
 type Deck = {
@@ -32,31 +38,74 @@ const byPosition = (a: Entry, b: Entry) =>
 export function WindowDeck({
   id,
   label,
+  companion,
   children,
 }: {
   id: string;
   label: string;
+  /** Bloco que ocupa a sobra da janela em cada aba. Recebe a posição da aba aberta. */
+  companion?: (tab: number) => ReactNode;
   children: ReactNode;
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
 
   const register = useCallback((entry: Entry) => {
     setEntries((prev) => [...prev, entry].sort(byPosition));
     return () => setEntries((prev) => prev.filter((e) => e !== entry));
   }, []);
 
-  const tabs = useMemo(() => [...new Set(entries.flatMap((e) => e.tab.split("|")))], [entries]);
+  const hasCompanion = Boolean(companion);
+  const tabs = useMemo(() => {
+    const own = [...new Set(entries.flatMap((e) => e.tab.split("|")))];
+    return hasCompanion ? [...own, LIVE_TAB] : own;
+  }, [entries, hasCompanion]);
   const active = chosen && tabs.includes(chosen) ? chosen : (tabs[0] ?? null);
+  const live = hasCompanion && active === LIVE_TAB && tabs.length > 1;
   const value = useMemo(() => ({ active, register }), [active, register]);
 
   const show = useCallback((tab: string) => {
     setChosen(tab);
+    if (body.current) body.current.scrollTop = 0;
     const scroller = root.current?.closest("#care-content");
     if (scroller) scroller.scrollTop = 0;
   }, []);
+
+  // Computador: o bloco vivo entra sempre que o conteúdo da aba deixa espaço na janela.
+  // Celular: a página rola, então ele entra só quando a aba é curta.
+  const tabIndex = Math.max(0, active ? tabs.indexOf(active) : 0);
+  const [room, setRoom] = useState(false);
+  useEffect(() => {
+    const view = body.current;
+    const inner = content.current;
+    if (!companion || !view || !inner || typeof ResizeObserver === "undefined") return undefined;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    let timer = 0;
+    const measure = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setRoom(
+          wide.matches
+            ? view.clientHeight - inner.offsetHeight - GAP >= MIN_COMPANION
+            : inner.offsetHeight < window.innerHeight * 0.62,
+        );
+      }, 180);
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(view);
+    watch.observe(inner);
+    wide.addEventListener("change", measure);
+    measure();
+    return () => {
+      window.clearTimeout(timer);
+      watch.disconnect();
+      wide.removeEventListener("change", measure);
+    };
+  }, [hasCompanion, tabIndex]);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -109,7 +158,14 @@ export function WindowDeck({
             ))}
           </div>
         )}
-        <div className="nv-deck-body">{children}</div>
+        <div ref={body} className="nv-deck-body">
+          <div ref={content} className="nv-deck-content">
+            {children}
+          </div>
+          {companion && (room || live) ? (
+            <div className="nv-deck-fill">{companion(live ? 0 : tabIndex)}</div>
+          ) : null}
+        </div>
       </div>
     </DeckContext.Provider>
   );
