@@ -1064,7 +1064,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
             <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
               Cada coluna vai das 18h da véspera às 18h do dia. Azul + lilás formam o sono da noite
               (somam na nota e nas médias). Laranja é cochilo: fica à parte e só entra no total do
-              dia e no débito.
+              dia e no débito. No total de cada dia: verde 7 h ou mais, amarelo de 5 a 7 h, vermelho abaixo de 5 h.
             </p>
             {(() => {
               const row = selected ? chart.find((c) => c.day === selected) : undefined;

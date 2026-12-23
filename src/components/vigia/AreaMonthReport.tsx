@@ -225,7 +225,7 @@ export function AreaMonthReport({
             {focus
               ? `${dm(focus.day)}: ${focus.v !== null ? spec.fmt(focus.v) : "sem registro"} · toque de novo para abrir o dia`
               : vals.length
-                ? `${vals.length} de ${rows.length} dias com registro. Verde = na meta. Toque numa barra para ver o valor; toque de novo para abrir o dia.`
+                ? `${vals.length} de ${rows.length} dias com registro. Verde = na meta, amarelo = acima, linha = média de 7 dias. Toque numa barra para ver o valor; toque de novo para abrir o dia.`
                 : `Nenhum registro em ${monthLabel(ym)}.`}
           </p>
         </>
@@ -278,6 +278,17 @@ function MonthBars({
   const bw = Math.max(4, Math.min(22, slot * 0.7));
   const top = Math.max(target ? target * 1.25 : 0, ...rows.map((r) => r.v ?? 0), 1);
   const y = (v: number) => pad.t + ih - (v / top) * ih;
+  // Média móvel dos últimos 7 dias com registro: mostra a tendência sem o sobe e desce diário.
+  const trend = rows
+    .map((r, i) => {
+      if (r.v === null) return null;
+      const last = rows.slice(Math.max(0, i - 6), i + 1).flatMap((x) => (x.v === null ? [] : [x.v]));
+      const avg = last.reduce((a, v) => a + v, 0) / last.length;
+      return `${(pad.l + slot * i + slot / 2).toFixed(1)},${y(avg).toFixed(1)}`;
+    })
+    .filter(Boolean)
+    .map((p, i) => `${i ? "L" : "M"}${p}`)
+    .join("");
   return (
     <div ref={box} className="mt-2 w-full" onMouseLeave={() => setSel(null)}>
       <svg width={w} height={H} role="img" aria-label="Um valor por dia do mês, com a meta">
@@ -323,6 +334,7 @@ function MonthBars({
           const on = sel === i;
           const v = r.v ?? 0;
           const ok = r.v !== null && isOk(r.v);
+          const above = r.v !== null && !ok && !!target && r.v > target;
           return (
             <g
               key={r.day}
@@ -346,7 +358,9 @@ function MonthBars({
                   width={bw}
                   height={Math.max(2, y(0) - y(v))}
                   rx={Math.min(5, bw / 2)}
-                  fill={ok ? "#10b981" : `url(#mb-${color.slice(1)})`}
+                  fill={ok ? "#10b981" : above ? "#f59e0b" : `url(#mb-${color.slice(1)})`}
+                  className="nv-bar"
+                  style={{ transformBox: "fill-box", transformOrigin: "bottom", animationDelay: `${i * 18}ms` }}
                   stroke={on ? "#fff" : "none"}
                   strokeWidth={1.5}
                 />
@@ -377,6 +391,18 @@ function MonthBars({
             </g>
           );
         })}
+        {trend && (
+          <path
+            d={trend}
+            fill="none"
+            stroke="currentColor"
+            className="nv-draw pointer-events-none text-foreground/70"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            pathLength={1}
+          />
+        )}
       </svg>
     </div>
   );

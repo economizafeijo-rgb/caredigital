@@ -17,7 +17,7 @@ export function QuickRegisterFab({ patientId, area, onRecorded }: Props) {
     ? null
     : area === "hidratacao"
       ? "water"
-      : area === "alimentacao" || area === "cardapios"
+      : area === "alimentacao" || area === "cardapios" || area === "guia"
         ? "food"
         : ["peso", "sono", "atividade", "medicacao", "suplementos"].includes(area)
           ? "jump"
