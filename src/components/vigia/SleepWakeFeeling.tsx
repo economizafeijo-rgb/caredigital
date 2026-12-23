@@ -38,7 +38,7 @@ export function WakeFeelingCards({
       <legend className="text-[11px] font-semibold text-muted-foreground">
         Como você acordou?
       </legend>
-      <div className="mt-1 grid grid-cols-3 gap-1.5">
+      <div className="mt-1 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
         {WAKE_FEELINGS.map((f) => {
           const on = value === f.key;
           return (

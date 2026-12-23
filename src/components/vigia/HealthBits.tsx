@@ -112,7 +112,7 @@ export function LimitsCard({
           <UserRound size={13} /> Perfil
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid gap-2 ${focus ? "" : "grid-cols-2"}`}>
         {focus !== "lactose" && (
           <div className="rounded-2xl bg-amber-500/10 p-3 ring-1 ring-amber-500/25">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">

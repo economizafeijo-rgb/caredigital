@@ -1459,7 +1459,7 @@ function FilterChip({
           ? `Mostrar só ${label}`
           : `Nenhum registro hoje. Toque para registrar ${label.toLowerCase()}`
       }
-      className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap border px-2.5 text-xs font-semibold transition active:scale-95 ${on ? "border-transparent text-white shadow-sm" : count > 0 ? "border-border bg-card text-foreground hover:bg-muted" : "border-dashed border-border bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+      className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold transition active:scale-95 ${on ? "border-transparent text-white shadow-sm" : count > 0 ? "border-border bg-card text-foreground hover:bg-muted" : "border-dashed border-border bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"}`}
       style={on ? { background: color } : undefined}
     >
       {Icon ? (
@@ -1467,7 +1467,7 @@ function FilterChip({
           <Icon size={13} />
         </span>
       ) : (
-        <i className="size-2" style={{ background: on ? "#fff" : color }} />
+        <i className="size-2 rounded-full" style={{ background: on ? "#fff" : color }} />
       )}
       {label}
       <span

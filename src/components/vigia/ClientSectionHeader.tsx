@@ -22,14 +22,13 @@ type Props = {
   extraTools?: ReactNode;
 };
 
-/** Botão quadrado de ferramenta (PDF, ao vivo, perfil): só ícone no celular, com texto no computador. */
+/** Botão quadrado de ferramenta (PDF, ao vivo, perfil): ícone e nome, dividindo a linha no celular. */
 const tool =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-slate-950/60 text-sm font-semibold text-white shadow-md backdrop-blur-md transition hover:bg-slate-900/85 active:scale-95 max-sm:w-10 sm:px-3";
+  "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-slate-950/60 text-sm font-semibold text-white shadow-md backdrop-blur-md transition hover:bg-slate-900/85 active:scale-95 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2 max-sm:text-[13px] sm:px-3";
 
 /**
  * Faixa do topo de cada área do painel do cliente.
- * Celular: título e ferramentas (PDF, ao vivo, perfil) numa linha; o registro da área, quando existe,
- * ocupa a linha de baixo inteira. Computador: tudo numa linha só.
+ * Celular: o nome da área já está na barra do topo, então aqui ficam só o registro e as ferramentas. Computador: tudo numa linha só.
  */
 export function ClientSectionHeader({
   area,
@@ -49,7 +48,7 @@ export function ClientSectionHeader({
   return (
     <header
       data-depth
-      className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 !px-4 !py-3 text-white shadow-card [&_p]:!text-slate-200"
+      className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 !px-4 !py-3 max-sm:gap-y-2 max-sm:!p-2.5 text-white shadow-card [&_p]:!text-slate-200"
     >
       <img
         data-depth-layer
@@ -68,7 +67,9 @@ export function ClientSectionHeader({
         className={`absolute inset-0 -z-10 bg-gradient-to-r from-35% via-60% ${theme.overlay}`}
       />
 
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div
+        className={`flex min-w-0 flex-1 items-center gap-3 ${area === "hoje" ? "max-sm:basis-full max-sm:px-1" : "max-sm:sr-only"}`}
+      >
         <span
           aria-hidden="true"
           className={`hidden size-10 shrink-0 place-items-center rounded-xl text-white shadow-lg ring-1 ring-white/25 sm:grid ${theme.pill}`}
@@ -89,7 +90,7 @@ export function ClientSectionHeader({
       <fieldset
         disabled={profileLocked}
         title={profileLocked ? "Complete o cadastro para registrar" : undefined}
-        className="nv-day-actions order-last m-0 flex w-full min-w-0 flex-wrap items-center gap-2 border-0 p-0 empty:hidden disabled:opacity-60 max-sm:[&>*]:flex-1 max-sm:[&>span>button]:w-full max-sm:[&>span>button]:justify-center sm:order-none sm:w-auto"
+        className="nv-day-actions m-0 flex w-full min-w-0 flex-wrap items-center gap-2 border-0 p-0 empty:hidden disabled:opacity-60 max-sm:[&>*]:flex-1 max-sm:[&>span>button]:w-full max-sm:[&>span>button]:justify-center sm:w-auto"
       >
         {area === "hoje" && (
           <ClientQuickIntake
@@ -130,21 +131,14 @@ export function ClientSectionHeader({
         )}
       </fieldset>
 
-      <div className="flex shrink-0 items-center gap-1.5">
-        <ExportPlanButton
-          patientId={patientId}
-          ownerId={ownerId}
-          label="PDF"
-          labelClassName="max-sm:sr-only"
-          className={tool}
-        />
+      <div className="flex shrink-0 items-center gap-1.5 max-sm:w-full">
+        <ExportPlanButton patientId={patientId} ownerId={ownerId} label="PDF" className={tool} />
         <fieldset
           disabled={profileLocked}
-          className="m-0 flex items-center gap-1.5 border-0 p-0 disabled:opacity-60"
+          className="m-0 flex items-center gap-1.5 border-0 max-sm:min-w-0 max-sm:flex-[2] p-0 disabled:opacity-60"
         >
           <LiveModeButton
-            iconOnlyOnMobile
-            className="!h-10 !rounded-xl max-sm:!w-10 max-sm:justify-center max-sm:!px-0 sm:!px-4 sm:!text-[13px]"
+            className="!h-10 !rounded-xl max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap max-sm:!px-2 max-sm:!text-[13px] max-sm:[&>svg:last-child]:hidden sm:!px-4 sm:!text-[13px]"
             patientId={patientId}
             ownerId={ownerId}
             heightCm={heightCm}
@@ -158,6 +152,7 @@ export function ClientSectionHeader({
             className={`${tool} sm:w-10 sm:px-0`}
           >
             <UserRound size={17} />
+            <span className="sm:hidden">Perfil</span>
           </button>
           {extraTools}
         </fieldset>

@@ -56,9 +56,10 @@ export function SleepTimeline({
     return () => ro.disconnect();
   }, []);
 
-  const left = 34,
+  const small = w < 480; // celular: gráfico mais alto e letras maiores
+  const left = small ? 30 : 34,
     top = 6,
-    plotH = 132,
+    plotH = small ? 176 : 132,
     bottom = 34,
     height = top + plotH + bottom;
   const plotW = w - left - 4;
@@ -68,7 +69,7 @@ export function SleepTimeline({
   const barW = Math.max(5, Math.min(20, col * 0.56));
   const y = (h: number) => top + (h / 24) * plotH; // h = horas desde 18h da véspera
   const showTotals = col >= 30;
-  const labelEvery = col >= 30 ? 1 : col >= 18 ? 2 : col >= 12 ? 3 : 5;
+  const labelEvery = Math.max(1, Math.ceil((small ? 38 : 34) / col));
   const ticks = [0, 6, 12, 18, 24];
   const tickName = (t: number) => `${String((18 + t) % 24).padStart(2, "0")}h`;
 
@@ -131,7 +132,7 @@ export function SleepTimeline({
               x={left - 6}
               y={y(t) + 3.5}
               textAnchor="end"
-              fontSize={10.5}
+              fontSize={small ? 11.5 : 10.5}
               className="fill-muted-foreground tabular-nums"
             >
               {tickName(t)}
@@ -170,7 +171,7 @@ export function SleepTimeline({
                 <text
                   x={cx}
                   y={top + plotH + 14}
-                  textAnchor="middle"
+                  textAnchor={i === days.length - 1 && small ? "end" : "middle"}
                   fontSize={10.5}
                   fontWeight={700}
                   fill={d.total >= 7 ? "#10b981" : d.total >= 5 ? "#f59e0b" : "#f43f5e"}
@@ -179,11 +180,11 @@ export function SleepTimeline({
                   {hm(d.total)}
                 </text>
               )}
-              {(i % labelEvery === 0 || i === days.length - 1) && (
+              {(days.length - 1 - i) % labelEvery === 0 && (
                 <text
-                  x={cx}
+                  x={i === days.length - 1 && small ? w - 1 : cx}
                   y={top + plotH + (showTotals ? 29 : 18)}
-                  textAnchor="middle"
+                  textAnchor={i === days.length - 1 && small ? "end" : "middle"}
                   fontSize={10.5}
                   className={isSel ? "fill-foreground font-bold" : "fill-muted-foreground"}
                   textDecoration={has ? "underline" : undefined}
@@ -235,7 +236,7 @@ export function SleepTimeline({
 
       {hd && hd.total > 0 && (
         <div
-          className="pointer-events-none absolute top-1 z-10 w-64 border border-border bg-card/95 px-3 py-2 text-xs shadow-pop backdrop-blur"
+          className="pointer-events-none absolute top-1 z-10 w-64 rounded-xl border border-border bg-card/95 px-3 py-2 text-xs shadow-pop backdrop-blur"
           style={{
             left: Math.min(Math.max(0, tipLeft - 128), w - 256),
           }}

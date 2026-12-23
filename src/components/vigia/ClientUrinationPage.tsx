@@ -234,11 +234,7 @@ export function ClientUrinationPage({
                   "Intervalo",
                   itv ? `${Math.floor(itv / 60)}h${String(itv % 60).padStart(2, "0")}` : "–",
                 ],
-                [
-                  `Ingeridos · ${tag}`,
-                  fmtL(liq),
-                  urine ? `−${Math.round(urine)} ml urinados` : undefined,
-                ],
+                ["Ingeridos", fmtL(liq), urine ? `−${Math.round(urine)} ml urinados` : undefined],
                 ["Idas/litro", pl],
               ];
               return rows.map(([k, v, sub]) => (

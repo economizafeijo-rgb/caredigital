@@ -1307,7 +1307,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                       : "Restam doses atrasadas para registrar."}
               </p>
             </div>
-            <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1 lg:col-start-2">
+            <div className="col-span-2 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*]:min-w-0 max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:px-2 max-sm:[&>*:nth-child(3)]:col-span-1 max-sm:[&>[data-register-target]]:col-span-2 lg:col-span-1 lg:col-start-2">
               {next && (
                 <button
                   type="button"
@@ -1323,7 +1323,10 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
                 onClick={() => setEditing({ times: ["08:00"], unit: "g", dose: 1 })}
                 className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition active:scale-[.97] ${next ? "border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20" : "bg-primary text-primary-foreground hover:brightness-110"}`}
               >
-                <Plus size={16} /> Adicionar suplemento
+                <Plus size={16} />
+                <span>
+                  Adicionar<span className="max-sm:hidden"> suplemento</span>
+                </span>
               </button>
               <a
                 href="#nv-sup-library"

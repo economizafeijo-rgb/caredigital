@@ -469,7 +469,7 @@ export function ClientNutritionStudio({ patientId, ownerId, onLogged }: Props) {
         onToggleSettings={() => setShowSettings((v) => !v)}
         settingsBadge={avoided.length + (sensitive ? 1 : 0)}
         exportSlot={
-          <ExportPlanButton patientId={patientId} ownerId={ownerId} label="Exportar cardápio" />
+          <ExportPlanButton patientId={patientId} ownerId={ownerId} label="Exportar" />
         }
       />
 

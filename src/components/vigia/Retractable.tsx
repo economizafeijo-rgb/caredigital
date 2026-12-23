@@ -62,17 +62,19 @@ export function Retractable({
       data-retract={open ? "open" : "closed"}
       className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card ${className}`}
     >
-      <div className="flex items-center gap-2 py-1.5 pl-3.5 pr-2">
+      <div className="flex items-center gap-2 py-1.5 pl-3.5 pr-2 max-sm:flex-wrap max-sm:py-2">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => set(!open)}
-          className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl max-sm:basis-52 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span className="min-w-0 flex-1">
             {eyebrow ? (
-              <span className="block text-[11px] font-medium text-muted-foreground">{eyebrow}</span>
+              <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                {eyebrow}
+              </span>
             ) : null}
             <span className="block truncate text-sm font-bold leading-tight">{title}</span>
           </span>
@@ -93,7 +95,11 @@ export function Retractable({
             />
           </span>
         </button>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? (
+          <div className="shrink-0 max-sm:grow max-sm:[&>[role=group]]:flex max-sm:[&>[role=group]>button]:flex-1">
+            {action}
+          </div>
+        ) : null}
       </div>
       <div
         id={bodyId}

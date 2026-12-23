@@ -531,7 +531,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? [
           section("hoje", "Hoje", "inicio"),
           section("agenda", "Meu dia", "agenda"),
-          section("alimentacao", "Alimentação", "alimentacao"),
+          section("alimentacao", "Refeições", "alimentacao"),
           section("peso", "Evolução", "peso"),
         ]
       : profile === "admin"
@@ -821,7 +821,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                         (location.pathname === "/" ? "Página inicial" : "NextVita")}
                     </p>
                     <p className="truncate text-[12px] text-muted-foreground sm:text-[11px]">
-                      {fmtClock(now)} · horário do Acre
+                      {fmtClock(now)}
+                      <span className="max-sm:hidden"> · horário do Acre</span>
                     </p>
                   </div>
                 </>
@@ -873,7 +874,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     disabled={signingOut}
                     aria-label="Sair da conta"
                     title="Sair da conta"
-                    className="inline-flex h-11 min-w-11 justify-center items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 sm:h-9 sm:min-w-0 text-sm font-semibold text-destructive transition hover:bg-destructive/20 disabled:opacity-50"
+                    className={`${internalPage && !lojistaArea ? "max-sm:hidden " : ""}inline-flex h-11 min-w-11 justify-center items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 sm:h-9 sm:min-w-0 text-sm font-semibold text-destructive transition hover:bg-destructive/20 disabled:opacity-50`}
                   >
                     <LogOut className="size-[22px] sm:size-[18px]" strokeWidth={2.1} />
                     <span className="hidden 2xl:inline">{signingOut ? "Saindo…" : "Sair"}</span>

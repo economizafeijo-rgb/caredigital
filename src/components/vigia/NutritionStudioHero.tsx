@@ -179,7 +179,7 @@ export function NutritionStudioHero({
               onClick={() => setGoalInfo((v) => !v)}
               aria-expanded={goalInfo}
               aria-label="O que cada objetivo muda"
-              className="grid size-6 place-items-center rounded-lg border border-white/25 text-white/70 hover:bg-white/10"
+              className="nv-tiny grid size-6 place-items-center rounded-lg border border-white/25 text-white/70 hover:bg-white/10"
             >
               <Info size={12} />
             </button>
@@ -207,7 +207,7 @@ export function NutritionStudioHero({
                   }
                 >
                   <Icon size={15} className="shrink-0" />
-                  <span className="truncate">{o.label}</span>
+                  <span className="line-clamp-2 text-left leading-tight">{o.label}</span>
                 </button>
               );
             })}

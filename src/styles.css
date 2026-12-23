@@ -269,6 +269,10 @@ input:not([type]),
 textarea {
   text-transform: uppercase;
 }
+input::placeholder,
+textarea::placeholder {
+  text-transform: none;
+}
 input[type="number"] {
   appearance: textfield;
   -moz-appearance: textfield;
@@ -847,7 +851,7 @@ iframe[title*="Lovable" i][title*="badge" i] {
     0 1px 2px rgb(15 23 42 / 0.04),
     0 8px 24px -16px rgb(15 23 42 / 0.18);
 }
-#care-client-tab-panel input:not([type="checkbox"]):not([type="radio"]),
+#care-client-tab-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 #care-client-tab-panel select,
 #care-client-tab-panel textarea {
   min-height: 2.5rem;
@@ -1739,27 +1743,16 @@ body:has(.care-shell #care-client-tab-panel) {
     padding-left: 0.75rem;
     padding-right: 0.75rem;
   }
-  /* Molduras dentro de molduras: removidas, viram blocos planos */
+  /* Molduras dentro de molduras: mantêm borda, fundo e cantos; só ficam mais justas. */
   #care-content
     :is(.panel, .rounded-2xl.border, .rounded-3xl.border)
-    :is(.panel, .rounded-2xl.border, .rounded-3xl.border) {
-    border-left: 0;
-    border-right: 0;
-    border-radius: 0.75rem;
+    :is(div, section, article, figure):is(.panel, .rounded-2xl.border, .rounded-3xl.border) {
+    border-radius: 0.875rem;
     box-shadow: none;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
     margin-left: 0;
     margin-right: 0;
-  }
-  #care-content
-    :is(.panel, .rounded-2xl.border, .rounded-3xl.border)
-    :is(.panel, .rounded-2xl.border, .rounded-3xl.border)
-    :is(.panel, .rounded-2xl.border, .rounded-xl.border) {
-    border-width: 0 0 1px 0;
-    border-radius: 0;
-    background: transparent;
-    padding: 0.625rem 0.25rem;
   }
   #care-content .space-y-5 > * + *,
   #care-content .space-y-6 > * + * {
@@ -4330,7 +4323,7 @@ body {
   --ic: #818cf8;
   position: relative;
   justify-content: flex-start;
-  border-radius: 0.2rem;
+  border-radius: 0.75rem;
   border-color: color-mix(in srgb, var(--ic) 30%, var(--border));
   background: linear-gradient(
     160deg,
@@ -6382,4 +6375,36 @@ body[data-site] {
   background: var(--surface);
   border-color: var(--input);
   border-radius: 0.625rem;
+}
+
+/* Celular: na área do cliente, botões, campos, etiquetas e quadros sem raio próprio seguem a escala do app.
+   Fica na camada base para nunca vencer um raio definido no componente. */
+@layer base {
+  @media (max-width: 1023px) {
+    :where(#care-client-tab-panel)
+      :where(button, input, select, textarea, .grid.place-items-center) {
+      border-radius: 0.625rem;
+    }
+    :where(#care-client-tab-panel) :where(div, section, article, li, p, a, .border):where(.border) {
+      border-radius: 0.75rem;
+    }
+    :where(#care-client-tab-panel) :where(svg.lucide) {
+      flex-shrink: 0;
+    }
+    :where(#care-client-tab-panel) :where(span[class*="px-"]) {
+      border-radius: 0.375rem;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  /* Período em duas linhas: cápsula não combina com bloco alto. */
+  #care-content [role="group"][aria-label="Período"].grid {
+    border-radius: 1rem;
+    padding: 0.25rem;
+  }
+  #care-content [role="group"][aria-label="Período"].grid > button {
+    border-radius: 0.75rem !important;
+    padding-inline: 0.25rem !important;
+  }
 }
