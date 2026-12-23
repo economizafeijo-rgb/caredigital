@@ -51,7 +51,7 @@ describe("gráficos de peso", () => {
         onPick={() => undefined}
       />,
     );
-    const chip = screen.getByRole("button", { name: "Variação por medida" });
+    const chip = screen.getByRole("button", { name: "Variação" });
     expect(chip.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(chip);
     expect(chip.getAttribute("aria-pressed")).toBe("false");

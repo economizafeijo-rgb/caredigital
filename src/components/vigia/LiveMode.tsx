@@ -1539,7 +1539,8 @@ function LiveDashboard({
                 </div>
                 {customOpen && (
                   <div className="mt-2 flex gap-1.5">
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       value={customMl}
                       onChange={(e) => setCustomMl(e.target.value.replace(/\D/g, ""))}
                       inputMode="numeric"
@@ -1627,7 +1628,8 @@ function LiveDashboard({
                   >
                     <Minus size={15} />
                   </button>
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     value={weightInput}
                     onChange={(e) => setWeightInput(e.target.value)}
                     inputMode="decimal"
@@ -2221,7 +2223,7 @@ function LiveDashboard({
 }
 
 const liveButtonClass =
-  "inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-3 text-xs font-extrabold text-slate-950 shadow-lg ring-1 ring-white/30 transition hover:brightness-110 active:scale-95";
+  "inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#10151f] px-3 text-xs font-bold text-white ring-1 ring-white/25 transition hover:bg-[#1c2433] [&>svg:first-child]:text-[#3fe0c8]";
 
 type Link = { patientId: string; ownerId: string; name: string; heightCm: number | null };
 async function findPatientLink(): Promise<Link | null> {

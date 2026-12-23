@@ -1,3 +1,4 @@
+import { Pane, revealElement } from "./WindowDeck";
 import { Retractable } from "./Retractable";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -1239,384 +1240,408 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
         </p>
       )}
 
-      <header
-        className="relative isolate overflow-hidden rounded-2xl border border-violet-400/30 bg-gradient-to-br from-violet-900 via-indigo-950 to-slate-950 p-4 text-white shadow-card"
-        aria-label="Próxima dose"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 -z-10 size-72 rounded-full bg-amber-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-1/4 -z-10 size-56 rounded-full bg-fuchsia-400/15 blur-3xl"
-        />
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_18rem]">
+      <Pane tab="Hoje">
+        <header
+          className="nv-dark relative isolate overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-card"
+          aria-label="Próxima dose"
+        >
           <div
-            className="relative size-[84px] shrink-0"
-            role="img"
-            aria-label={`${takenCount} de ${doses.length} doses tomadas hoje`}
-          >
-            <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90">
-              <circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1f" strokeWidth="10" />
-              <circle
-                cx="60"
-                cy="60"
-                r="52"
-                fill="none"
-                stroke="url(#nv-sup-grad)"
-                strokeWidth="10"
-                strokeLinecap="round"
-                pathLength={100}
-                strokeDasharray={`${Math.max(percent, 0.5)} 100`}
-                className="nv-ring-draw"
-                style={{ transition: "stroke-dasharray .8s ease" }}
-              />
-              <defs>
-                <linearGradient id="nv-sup-grad" x1="0" x2="1">
-                  <stop offset="0" stopColor="#c4b5fd" />
-                  <stop offset="1" stopColor="#fbbf24" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="absolute inset-[15px] grid place-items-center rounded-full bg-white/[.07] text-center shadow-inner">
-              <span className="leading-none">
-                <strong className="block text-base font-extrabold tabular-nums">{percent}%</strong>
-                <span className="text-[9px] font-semibold text-white/70">doses</span>
-              </span>
-            </div>
-          </div>
-          <div className="min-w-0">
-            <p className="text-xl font-extrabold tabular-nums">
-              {takenCount}{" "}
-              <span className="text-sm font-semibold text-white/65">
-                de {doses.length} doses hoje
-              </span>
-            </p>
-            <p className="mt-0.5 text-xs text-white/80">
-              {!doses.length
-                ? "Escolha um suplemento na biblioteca para montar sua programação com horários e lembretes."
-                : takenCount === doses.length
-                  ? "Todas as doses de hoje registradas."
-                  : next
-                    ? `Próxima: ${next.plan.name} às ${next.slot}.`
-                    : "Restam doses atrasadas para registrar."}
-            </p>
-          </div>
-          <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1 lg:col-start-2">
-            {next && (
-              <button
-                type="button"
-                data-register-target="Registrar dose"
-                onClick={() => void toggleDose(next.plan, next.slot, false)}
-                className="inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-bold text-violet-950 shadow-sm transition hover:bg-amber-300 active:scale-[.97]"
-              >
-                <CheckCircle2 size={16} /> Registrar dose agora
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditing({ times: ["08:00"], unit: "g", dose: 1 })}
-              className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition active:scale-[.97] ${next ? "border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20" : "bg-amber-400 text-violet-950 shadow-sm hover:bg-amber-300"}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-20 -z-10 size-72 rounded-full hidden"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-16 left-1/4 -z-10 size-56 rounded-full hidden"
+          />
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_18rem]">
+            <div
+              className="relative size-[84px] shrink-0"
+              role="img"
+              aria-label={`${takenCount} de ${doses.length} doses tomadas hoje`}
             >
-              <Plus size={16} /> Adicionar suplemento
-            </button>
-            <a
-              href="#nv-sup-library"
-              className="inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
-            >
-              <BookOpen size={15} /> Biblioteca
-            </a>
-          </div>
-          <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-2">
-            <NextUpClock
-              compact
-              alertKey="suplemento"
-              title="Próxima dose"
-              color="#fbbf24"
-              target={next ? next.at : null}
-              from={(() => {
-                const prev = doses.filter((d) => d.at < (next?.at ?? 0)).at(-1);
-                return prev ? prev.at : null;
-              })()}
-              detail={
-                next
-                  ? `${next.plan.name} · ${fmtDose(next.plan)}${next.plan.with_food ? " · com refeição" : ""}`
-                  : undefined
-              }
-              emptyText={
-                doses.length ? "Todas as doses de hoje registradas" : "Sem doses programadas"
-              }
-              actionLabel="Tomei"
-              onAction={next ? () => void toggleDose(next.plan, next.slot, false) : undefined}
-            />
-          </div>
-        </div>
-      </header>
-
-      {doses.length > 0 || scheduledTasks.length > 0 || message ? (
-        <div className="grid gap-2.5">
-          <Retractable
-            id="sup-doses"
-            eyebrow="Hoje"
-            title="Programação de hoje"
-            accent="#8b5cf6"
-            summary={`${takenCount}/${doses.length} tomadas`}
-          >
-            <section className="" aria-label="Doses de hoje">
-              <div className="flex items-center justify-between gap-2">
-                <span />
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {takenCount}/{doses.length} tomadas
+              <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1f" strokeWidth="10" />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="url(#nv-sup-grad)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  pathLength={100}
+                  strokeDasharray={`${Math.max(percent, 0.5)} 100`}
+                  className="nv-ring-draw"
+                  style={{ transition: "stroke-dasharray .8s ease" }}
+                />
+                <defs>
+                  <linearGradient id="nv-sup-grad" x1="0" x2="1">
+                    <stop offset="0" stopColor="#c4b5fd" />
+                    <stop offset="1" stopColor="#fbbf24" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute inset-[15px] grid place-items-center rounded-full bg-white/[.07] text-center shadow-inner">
+                <span className="leading-none">
+                  <strong className="block text-base font-extrabold tabular-nums">
+                    {percent}%
+                  </strong>
+                  <span className="text-[9px] font-semibold text-white/70">doses</span>
                 </span>
               </div>
-              <ul className="mt-3 grid gap-2 md:grid-cols-2">
-                {!loaded ? (
-                  <li className="h-16 animate-pulse rounded-xl bg-muted" />
-                ) : doses.length === 0 ? (
-                  <li className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground md:col-span-2">
-                    Nenhum suplemento programado para hoje.
-                  </li>
-                ) : (
-                  doses.map(({ plan, slot, taken, at }) => {
-                    const item = libraryByKey[plan.kind] as LibraryItem | undefined;
-                    const Icon = item?.icon ?? Sparkles;
-                    const late = !taken && at < Date.now();
-                    return (
-                      <li
-                        key={plan.id + slot}
-                        className={`flex items-center gap-3 rounded-2xl border p-3 transition ${taken ? "border-emerald-500/30 bg-emerald-500/[.06]" : late ? "border-amber-500/40 bg-amber-500/[.06]" : "border-border bg-surface"}`}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xl font-extrabold tabular-nums">
+                {takenCount}{" "}
+                <span className="text-sm font-semibold text-white/65">
+                  de {doses.length} doses hoje
+                </span>
+              </p>
+              <p className="mt-0.5 text-xs text-white/80">
+                {!doses.length
+                  ? "Escolha um suplemento na biblioteca para montar sua programação com horários e lembretes."
+                  : takenCount === doses.length
+                    ? "Todas as doses de hoje registradas."
+                    : next
+                      ? `Próxima: ${next.plan.name} às ${next.slot}.`
+                      : "Restam doses atrasadas para registrar."}
+              </p>
+            </div>
+            <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1 lg:col-start-2">
+              {next && (
+                <button
+                  type="button"
+                  data-register-target="Registrar dose"
+                  onClick={() => void toggleDose(next.plan, next.slot, false)}
+                  className="inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:brightness-110 active:scale-[.97]"
+                >
+                  <CheckCircle2 size={16} /> Registrar dose agora
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setEditing({ times: ["08:00"], unit: "g", dose: 1 })}
+                className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition active:scale-[.97] ${next ? "border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20" : "bg-primary text-primary-foreground hover:brightness-110"}`}
+              >
+                <Plus size={16} /> Adicionar suplemento
+              </button>
+              <a
+                href="#nv-sup-library"
+                onClick={(event) => {
+                  const library = document.getElementById("nv-sup-library");
+                  if (!library) return;
+                  event.preventDefault();
+                  revealElement(library, "start");
+                }}
+                className="inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                <BookOpen size={15} /> Biblioteca
+              </a>
+            </div>
+            <div className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-2">
+              <NextUpClock
+                compact
+                alertKey="suplemento"
+                title="Próxima dose"
+                color="#fbbf24"
+                target={next ? next.at : null}
+                from={(() => {
+                  const prev = doses.filter((d) => d.at < (next?.at ?? 0)).at(-1);
+                  return prev ? prev.at : null;
+                })()}
+                detail={
+                  next
+                    ? `${next.plan.name} · ${fmtDose(next.plan)}${next.plan.with_food ? " · com refeição" : ""}`
+                    : undefined
+                }
+                emptyText={
+                  doses.length ? "Todas as doses de hoje registradas" : "Sem doses programadas"
+                }
+                actionLabel="Tomei"
+                onAction={next ? () => void toggleDose(next.plan, next.slot, false) : undefined}
+              />
+            </div>
+          </div>
+        </header>
+
+        {doses.length > 0 || scheduledTasks.length > 0 || message ? (
+          <div className="grid gap-2.5">
+            <Retractable
+              id="sup-doses"
+              eyebrow="Hoje"
+              title="Programação de hoje"
+              accent="#8b5cf6"
+              summary={`${takenCount}/${doses.length} tomadas`}
+            >
+              <section className="" aria-label="Doses de hoje">
+                <div className="flex items-center justify-between gap-2">
+                  <span />
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {takenCount}/{doses.length} tomadas
+                  </span>
+                </div>
+                <ul className="mt-3 grid gap-2 md:grid-cols-2">
+                  {!loaded ? (
+                    <li className="h-16 animate-pulse rounded-xl bg-muted" />
+                  ) : doses.length === 0 ? (
+                    <li className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground md:col-span-2">
+                      Nenhum suplemento programado para hoje.
+                    </li>
+                  ) : (
+                    doses.map(({ plan, slot, taken, at }) => {
+                      const item = libraryByKey[plan.kind] as LibraryItem | undefined;
+                      const Icon = item?.icon ?? Sparkles;
+                      const late = !taken && at < Date.now();
+                      return (
+                        <li
+                          key={plan.id + slot}
+                          className={`flex items-center gap-3 rounded-2xl border p-3 transition ${taken ? "border-emerald-500/30 bg-emerald-500/[.06]" : late ? "border-amber-500/40 bg-amber-500/[.06]" : "border-border bg-surface"}`}
+                        >
+                          {item ? (
+                            <span
+                              className="grid size-11 shrink-0 place-items-center rounded-xl"
+                              style={{ background: `${item.pack.color}1f` }}
+                            >
+                              <PackArt item={item} className="h-10 w-auto" />
+                            </span>
+                          ) : (
+                            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary shadow-sm">
+                              <Icon size={20} />
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <strong className="block truncate text-sm">{plan.name}</strong>
+                            <span className="text-xs text-muted-foreground">
+                              {slot} · {fmtDose(plan)}
+                              {plan.with_food ? " · com refeição" : ""}
+                              {late ? " · atrasada" : ""}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void toggleDose(plan, slot, taken)}
+                            aria-pressed={taken}
+                            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition ${taken ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300" : "bg-primary text-primary-foreground shadow-sm hover:brightness-110"}`}
+                          >
+                            {taken ? (
+                              <>
+                                <Undo2 size={15} /> Tomado
+                              </>
+                            ) : (
+                              <>
+                                <Check size={16} /> Tomar
+                              </>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })
+                  )}
+                </ul>
+                {scheduledTasks.length > 0 && (
+                  <div className="mt-3 border-t border-border pt-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Prescritos pelo profissional
+                    </p>
+                    {scheduledTasks.map((task) => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => onConfirm(task)}
+                        className="mt-2 flex w-full items-center justify-between rounded-xl bg-muted/60 px-3 py-2 text-left text-sm hover:bg-muted"
                       >
+                        <span className="truncate font-semibold">{task.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(task.scheduled_at).toLocaleTimeString("pt-BR", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            timeZone: "America/Rio_Branco",
+                          })}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {message && (
+                  <p
+                    role="status"
+                    className="mt-3 rounded-xl bg-violet-500/10 px-3 py-2 text-sm font-medium text-violet-700 dark:text-violet-300"
+                  >
+                    {message}
+                  </p>
+                )}
+              </section>
+            </Retractable>
+          </div>
+        ) : null}
+      </Pane>
+
+      <Pane tab="No corpo">
+        <Retractable
+          id="sup-efeito"
+          eyebrow="No corpo"
+          title="Efeito no organismo"
+          accent="#10b981"
+          summary="Da ingestão até o efeito"
+        >
+          <SupplementEffect plans={plans} intakes={intakes} doses={doses} day={day} />
+        </Retractable>
+      </Pane>
+
+      <Pane tab="Cadastro">
+        {plans.length > 0 && (
+          <Retractable
+            id="sup-meus"
+            eyebrow="Cadastro"
+            title="Meus suplementos"
+            accent="#10b981"
+            summary={`${plans.length} em uso`}
+          >
+            <section className="" aria-label="Meus suplementos">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {plans.map((plan) => {
+                  const item = libraryByKey[plan.kind] as LibraryItem | undefined;
+                  const Icon = item?.icon ?? Sparkles;
+                  return (
+                    <article
+                      key={plan.id}
+                      className="rounded-2xl border border-border bg-surface p-4"
+                    >
+                      <div className="flex items-start gap-3">
                         {item ? (
                           <span
-                            className="grid size-11 shrink-0 place-items-center rounded-xl"
+                            className="grid size-14 shrink-0 place-items-center rounded-xl"
                             style={{ background: `${item.pack.color}1f` }}
                           >
-                            <PackArt item={item} className="h-10 w-auto" />
+                            <PackArt item={item} className="h-12 w-auto" />
                           </span>
                         ) : (
-                          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-sm">
+                          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
                             <Icon size={20} />
                           </span>
                         )}
-                        <span className="min-w-0 flex-1">
-                          <strong className="block truncate text-sm">{plan.name}</strong>
-                          <span className="text-xs text-muted-foreground">
-                            {slot} · {fmtDose(plan)}
-                            {plan.with_food ? " · com refeição" : ""}
-                            {late ? " · atrasada" : ""}
+                        <div className="min-w-0 flex-1">
+                          <strong className="block truncate">{plan.name}</strong>
+                          <span className="text-sm text-muted-foreground">
+                            {fmtDose(plan)} · {plan.times.join(", ")}
                           </span>
-                        </span>
+                        </div>
+                      </div>
+                      {plan.notes && (
+                        <p className="mt-2 text-sm text-muted-foreground">{plan.notes}</p>
+                      )}
+                      <div className="mt-3 flex gap-2">
                         <button
                           type="button"
-                          onClick={() => void toggleDose(plan, slot, taken)}
-                          aria-pressed={taken}
-                          className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition ${taken ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300" : "bg-gradient-to-r from-violet-600 to-fuchsia-500 text-white shadow-sm hover:brightness-110"}`}
+                          onClick={async () => {
+                            if (
+                              !(await ensureUnlocked(plan.created_at, dialog.prompt, dialog.notify))
+                            )
+                              return;
+                            setEditing(plan);
+                          }}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted"
                         >
-                          {taken ? (
-                            <>
-                              <Undo2 size={15} /> Tomado
-                            </>
-                          ) : (
-                            <>
-                              <Check size={16} /> Tomar
-                            </>
-                          )}
+                          <Pencil size={14} /> Editar
                         </button>
-                      </li>
-                    );
-                  })
-                )}
-              </ul>
-              {scheduledTasks.length > 0 && (
-                <div className="mt-3 border-t border-border pt-3">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Prescritos pelo profissional
-                  </p>
-                  {scheduledTasks.map((task) => (
-                    <button
-                      key={task.id}
-                      type="button"
-                      onClick={() => onConfirm(task)}
-                      className="mt-2 flex w-full items-center justify-between rounded-xl bg-muted/60 px-3 py-2 text-left text-sm hover:bg-muted"
-                    >
-                      <span className="truncate font-semibold">{task.title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(task.scheduled_at).toLocaleTimeString("pt-BR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          timeZone: "America/Rio_Branco",
-                        })}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {message && (
-                <p
-                  role="status"
-                  className="mt-3 rounded-xl bg-violet-500/10 px-3 py-2 text-sm font-medium text-violet-700 dark:text-violet-300"
-                >
-                  {message}
-                </p>
-              )}
+                        <button
+                          type="button"
+                          onClick={() => void removePlan(plan)}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 size={14} /> Remover
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </section>
           </Retractable>
-        </div>
-      ) : null}
+        )}
+      </Pane>
 
-      <Retractable
-        id="sup-efeito"
-        eyebrow="No corpo"
-        title="Efeito no organismo"
-        accent="#10b981"
-        summary="Da ingestão até o efeito"
-      >
-        <SupplementEffect plans={plans} intakes={intakes} doses={doses} day={day} />
-      </Retractable>
-
-      {plans.length > 0 && (
+      <Pane tab="Biblioteca">
         <Retractable
-          id="sup-meus"
-          eyebrow="Cadastro"
-          title="Meus suplementos"
-          accent="#10b981"
-          summary={`${plans.length} em uso`}
+          id="sup-biblioteca"
+          eyebrow="Consulta"
+          title="Biblioteca de suplementos"
+          accent="#f59e0b"
+          summary={`${supplementLibrary.length} suplementos`}
         >
-          <section className="" aria-label="Meus suplementos">
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {plans.map((plan) => {
-                const item = libraryByKey[plan.kind] as LibraryItem | undefined;
-                const Icon = item?.icon ?? Sparkles;
-                return (
-                  <article
-                    key={plan.id}
-                    className="rounded-2xl border border-border bg-surface p-4"
+          <section
+            id="nv-sup-library"
+            className="scroll-mt-4"
+            aria-label="Biblioteca de suplementos"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[11px] text-muted-foreground">
+                  {supplementLibrary.length} suplementos com dose de referência, melhor horário e
+                  cuidados.
+                </p>
+              </div>
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Filtrar por categoria"
+              >
+                {libraryCategories.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={libCat === c}
+                    onClick={() => setLibCat(c)}
+                    className={`h-7 px-2.5 text-[11px] font-semibold transition ${libCat === c ? "bg-violet-500 text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}
                   >
-                    <div className="flex items-start gap-3">
-                      {item ? (
-                        <span
-                          className="grid size-14 shrink-0 place-items-center rounded-xl"
-                          style={{ background: `${item.pack.color}1f` }}
-                        >
-                          <PackArt item={item} className="h-12 w-auto" />
-                        </span>
-                      ) : (
-                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
-                          <Icon size={20} />
-                        </span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <strong className="block truncate">{plan.name}</strong>
-                        <span className="text-sm text-muted-foreground">
-                          {fmtDose(plan)} · {plan.times.join(", ")}
-                        </span>
-                      </div>
-                    </div>
-                    {plan.notes && (
-                      <p className="mt-2 text-sm text-muted-foreground">{plan.notes}</p>
-                    )}
-                    <div className="mt-3 flex gap-2">
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-2.5 grid gap-3">
+              <div className="grid auto-rows-max grid-cols-3 content-start gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                {supplementLibrary
+                  .filter((item) => libCat === "Todos" || item.category === libCat)
+                  .map((item, i) => {
+                    const on = selected === item.key;
+                    return (
                       <button
+                        key={item.key}
                         type="button"
-                        onClick={async () => {
-                          if (
-                            !(await ensureUnlocked(plan.created_at, dialog.prompt, dialog.notify))
-                          )
-                            return;
-                          setEditing(plan);
+                        onClick={() => {
+                          setSelected(item.key);
+                          setProductOpen(true);
                         }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted"
+                        aria-haspopup="dialog"
+                        aria-pressed={on}
+                        className={`nv-rise group relative flex min-h-[7.5rem] shrink-0 flex-col items-center justify-start overflow-hidden border px-2 pb-2 pt-2.5 text-center transition duration-300 ${on ? "border-transparent shadow-lg" : "border-border hover:-translate-y-0.5 hover:shadow-md"}`}
+                        style={{
+                          animationDelay: `${Math.min(i, 12) * 35}ms`,
+                          boxShadow: on
+                            ? `0 0 0 2px ${item.pack.color}, 0 14px 30px -14px ${item.pack.color}`
+                            : undefined,
+                          background: `radial-gradient(circle at 50% 28%, ${item.pack.color}22, transparent 65%)`,
+                        }}
                       >
-                        <Pencil size={14} /> Editar
+                        <PackArt
+                          item={item}
+                          className="h-[4.25rem] w-auto shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,.35)] transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <strong className="mt-1.5 line-clamp-2 min-h-[2rem] w-full text-[11px] font-semibold leading-4">
+                          {item.name}
+                        </strong>
+                        <span className="mt-0.5 text-[10px] leading-3 text-muted-foreground">
+                          {item.category}
+                        </span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void removePlan(plan)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 size={14} /> Remover
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+                    );
+                  })}
+              </div>
             </div>
           </section>
         </Retractable>
-      )}
-
-      <Retractable
-        id="sup-biblioteca"
-        eyebrow="Consulta"
-        title="Biblioteca de suplementos"
-        accent="#f59e0b"
-        summary={`${supplementLibrary.length} suplementos`}
-      >
-        <section id="nv-sup-library" className="scroll-mt-4" aria-label="Biblioteca de suplementos">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] text-muted-foreground">
-                {supplementLibrary.length} suplementos com dose de referência, melhor horário e
-                cuidados.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por categoria">
-              {libraryCategories.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={libCat === c}
-                  onClick={() => setLibCat(c)}
-                  className={`h-7 px-2.5 text-[11px] font-semibold transition ${libCat === c ? "bg-violet-500 text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-2.5 grid gap-3">
-            <div className="grid auto-rows-max grid-cols-3 content-start gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
-              {supplementLibrary
-                .filter((item) => libCat === "Todos" || item.category === libCat)
-                .map((item, i) => {
-                  const on = selected === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        setSelected(item.key);
-                        setProductOpen(true);
-                      }}
-                      aria-haspopup="dialog"
-                      aria-pressed={on}
-                      className={`nv-rise group relative flex min-h-[7.5rem] shrink-0 flex-col items-center justify-start overflow-hidden border px-2 pb-2 pt-2.5 text-center transition duration-300 ${on ? "border-transparent shadow-lg" : "border-border hover:-translate-y-0.5 hover:shadow-md"}`}
-                      style={{
-                        animationDelay: `${Math.min(i, 12) * 35}ms`,
-                        boxShadow: on
-                          ? `0 0 0 2px ${item.pack.color}, 0 14px 30px -14px ${item.pack.color}`
-                          : undefined,
-                        background: `radial-gradient(circle at 50% 28%, ${item.pack.color}22, transparent 65%)`,
-                      }}
-                    >
-                      <PackArt
-                        item={item}
-                        className="h-[4.25rem] w-auto shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,.35)] transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <strong className="mt-1.5 line-clamp-2 min-h-[2rem] w-full text-[11px] font-semibold leading-4">
-                        {item.name}
-                      </strong>
-                      <span className="mt-0.5 text-[10px] leading-3 text-muted-foreground">
-                        {item.category}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-        </section>
-      </Retractable>
+      </Pane>
 
       {productOpen && (
         <ProductPage
@@ -1755,7 +1780,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
               <button
                 type="button"
                 onClick={() => void savePlan()}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-500 text-base font-bold text-white shadow-sm hover:brightness-110"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-sm hover:brightness-110"
               >
                 <Check size={18} /> Salvar programação
               </button>

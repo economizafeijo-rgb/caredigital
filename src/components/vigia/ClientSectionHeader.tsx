@@ -95,11 +95,11 @@ export function ClientSectionHeader({
             onRecorded={onRecorded}
           />
         )}
-        {(area === "hoje" || area === "cardapios") && (
+        {area === "hoje" && (
           <ClientQuickIntake
             patientId={patientId}
             mode="food"
-            label={area === "hoje" ? "Refeição" : undefined}
+            label="Refeição"
             onRecorded={onRecorded}
           />
         )}

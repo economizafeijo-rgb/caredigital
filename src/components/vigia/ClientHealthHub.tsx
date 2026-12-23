@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { BedDouble, Coffee, Droplets, Milk, Sparkles, Waves } from "lucide-react";
 import { acreAddDays, acreDateKey, acreTimeLabel } from "@/lib/acre-time";
@@ -552,331 +553,356 @@ export function ClientHealthHub({
       <h2 id="hub-title" className="sr-only">
         Saúde integrada
       </h2>
-      <RangeTabs
-        value={range}
-        day={focusDay}
-        maxDay={todayKey}
-        onDay={(k) => {
-          setCmpDay(null);
-          chooseDay(k, prevKey(k));
-        }}
-        onChange={(r) => {
-          setFocusDay(null);
-          setCmpDay(null);
-          setFocusMonth(null);
-          setRange(r);
-        }}
-      />
-      <MonthPicker value={focusMonth} onChange={chooseMonth} />
-      {focusDay ? (
-        <FocusDayBar
+      <Pane tab={only === "miccao" ? "Hoje|Gráficos" : only ? "Gráficos" : "Resumo|Gráficos"}>
+        <RangeTabs
+          value={range}
           day={focusDay}
-          max={todayKey}
-          detail={`Todos os números e gráficos abaixo são deste dia, hora a hora${!d.loaded ? " · carregando…" : ""}`}
-          onChange={(k) => {
+          maxDay={todayKey}
+          onDay={(k) => {
             setCmpDay(null);
             chooseDay(k, prevKey(k));
           }}
-          onClose={() => {
+          onChange={(r) => {
             setFocusDay(null);
             setCmpDay(null);
+            setFocusMonth(null);
+            setRange(r);
           }}
         />
-      ) : null}
-      {focusDay ? (
-        <DayCompare
-          a={focusDay}
-          b={cmpDay ?? prevKey(focusDay)}
-          max={todayKey}
-          onPickB={(k) => {
-            setCmpDay(k);
-            chooseDay(focusDay, k);
-          }}
-          rows={[
-            {
-              label: "Líquidos",
-              unit: "ml",
-              color: "#0ea5e9",
-              get: (k) => sumDay(d.liquids, k, (x) => x.v),
-              more: "good",
-            },
-            {
-              label: "Idas ao banheiro",
-              unit: "",
-              color: "#f59e0b",
-              get: (k) => sumDay(d.urine, k, () => 1),
-            },
-            {
-              label: "Volume urinado",
-              unit: "ml",
-              color: "#f59e0b",
-              get: (k) => sumDay(d.urine, k, (x) => x.ml ?? 0),
-            },
-            {
-              label: "Cafeína",
-              unit: "mg",
-              color: "#d97706",
-              get: (k) => sumDay(d.caffeine, k, (x) => x.mg),
-              more: "bad",
-            },
-            {
-              label: "Lactose",
-              unit: "g",
-              color: "#10b981",
-              get: (k) => sumDay(d.lactose, k, (x) => x.g),
-              digits: 1,
-            },
-          ]}
-        />
-      ) : (
-        <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[11px] text-muted-foreground">
-            {focusMonth ? monthLabel(focusMonth) : rangeLabel(range)} ·{" "}
-            {focusMonth
-              ? "por dia"
-              : hourly
-                ? "por hora"
-                : range === "6m"
-                  ? "por semana"
-                  : range === "1a"
-                    ? "por mês"
-                    : "por dia"}
-            {!d.loaded && " · carregando…"}
-          </span>
-          {range !== "hoje" && (
-            <label className="ml-auto flex items-center gap-1.5 border border-border px-2 py-1 font-semibold">
-              Ver um dia
-              <input
-                autoComplete="off"
-                type="date"
-                value=""
-                max={todayKey}
-                onChange={(e) => e.target.value && chooseDay(e.target.value)}
-                className="bg-transparent text-xs"
-              />
-            </label>
-          )}
-          {canDrill && (
-            <span className="text-[11px] text-muted-foreground">ou toque numa data do gráfico</span>
-          )}
-        </div>
-      )}
-
-      {!only && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {tiles.map((t) => (
-            <button
-              key={t.label}
-              type="button"
-              onClick={() => go(t.to)}
-              className={`rounded-3xl bg-gradient-to-br ${t.tone} to-card p-3 text-left ring-1 ${t.ring} transition active:scale-[.97]`}
-            >
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                <t.icon size={13} style={{ color: t.c }} /> {t.label}
-              </p>
-              <p className="mt-1 text-2xl font-black leading-none tabular-nums">
-                {t.v}
-                <span className="ml-1 text-[11px] font-semibold text-muted-foreground">{t.u}</span>
-              </p>
-              <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">{t.sub}</p>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {(only === "cafeina" || only === "lactose" || !only) && (
-        <Collapsible
-          title="Seus limites"
-          summary="Calculados do seu perfil · toque para ver"
-          icon={<Sparkles size={16} />}
-          defaultOpen={false}
-        >
-          <LimitsCard
-            limits={limits}
-            focus={only === "cafeina" ? "caffeine" : only === "lactose" ? "lactose" : undefined}
+        <MonthPicker value={focusMonth} onChange={chooseMonth} />
+        {focusDay ? (
+          <FocusDayBar
+            day={focusDay}
+            max={todayKey}
+            detail={`Todos os números e gráficos abaixo são deste dia, hora a hora${!d.loaded ? " · carregando…" : ""}`}
+            onChange={(k) => {
+              setCmpDay(null);
+              chooseDay(k, prevKey(k));
+            }}
+            onClose={() => {
+              setFocusDay(null);
+              setCmpDay(null);
+            }}
           />
-        </Collapsible>
-      )}
-
-      {only === "miccao" && (
-        <Collapsible
-          title="Resumo do período"
-          summary={`${nf(tUri)} idas · ${nf(tUriMl)} ml`}
-          icon={<Waves size={16} />}
-          defaultOpen
-        >
-          <div className="grid grid-cols-3 gap-2" aria-label="Resumo da micção no período">
-            <div className="border border-border p-2.5">
-              <p className="text-[11px] font-semibold text-muted-foreground">Idas</p>
-              <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">{nf(tUri)}</p>
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                {nf(tUri / dayCount(d.urine), 1)} por dia
-              </p>
-            </div>
-            <div className="border border-border p-2.5">
-              <p className="text-[11px] font-semibold text-muted-foreground">Total urinado</p>
-              <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
-                {nf(tUriMl)}
-                <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
-              </p>
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                {uriNoMl ? `${uriNoMl} sem volume informado` : "todos com volume"}
-              </p>
-            </div>
-            <div className="border border-border p-2.5">
-              <p className="text-[11px] font-semibold text-muted-foreground">Mais recente</p>
-              <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
-                {lastUri?.ml ? nf(lastUri.ml) : "—"}
-                {lastUri?.ml ? (
-                  <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
-                ) : null}
-              </p>
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                {lastUri ? lastUriWhen : "sem registro"}
-              </p>
-            </div>
+        ) : null}
+        {focusDay ? (
+          <DayCompare
+            a={focusDay}
+            b={cmpDay ?? prevKey(focusDay)}
+            max={todayKey}
+            onPickB={(k) => {
+              setCmpDay(k);
+              chooseDay(focusDay, k);
+            }}
+            rows={[
+              {
+                label: "Líquidos",
+                unit: "ml",
+                color: "#0ea5e9",
+                get: (k) => sumDay(d.liquids, k, (x) => x.v),
+                more: "good",
+              },
+              {
+                label: "Idas ao banheiro",
+                unit: "",
+                color: "#f59e0b",
+                get: (k) => sumDay(d.urine, k, () => 1),
+              },
+              {
+                label: "Volume urinado",
+                unit: "ml",
+                color: "#f59e0b",
+                get: (k) => sumDay(d.urine, k, (x) => x.ml ?? 0),
+              },
+              {
+                label: "Cafeína",
+                unit: "mg",
+                color: "#d97706",
+                get: (k) => sumDay(d.caffeine, k, (x) => x.mg),
+                more: "bad",
+              },
+              {
+                label: "Lactose",
+                unit: "g",
+                color: "#10b981",
+                get: (k) => sumDay(d.lactose, k, (x) => x.g),
+                digits: 1,
+              },
+            ]}
+          />
+        ) : (
+          <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-[11px] text-muted-foreground">
+              {focusMonth ? monthLabel(focusMonth) : rangeLabel(range)} ·{" "}
+              {focusMonth
+                ? "por dia"
+                : hourly
+                  ? "por hora"
+                  : range === "6m"
+                    ? "por semana"
+                    : range === "1a"
+                      ? "por mês"
+                      : "por dia"}
+              {!d.loaded && " · carregando…"}
+            </span>
+            {range !== "hoje" && (
+              <label className="ml-auto flex items-center gap-1.5 border border-border px-2 py-1 font-semibold">
+                Ver um dia
+                <input
+                  autoComplete="off"
+                  type="date"
+                  value=""
+                  max={todayKey}
+                  onChange={(e) => e.target.value && chooseDay(e.target.value)}
+                  className="bg-transparent text-xs"
+                />
+              </label>
+            )}
+            {canDrill && (
+              <span className="text-[11px] text-muted-foreground">
+                ou toque numa data do gráfico
+              </span>
+            )}
           </div>
-          {uriTempAvg !== null && (
-            <p className="mt-2 border-t border-border pt-2 text-xs leading-snug text-muted-foreground">
-              <b className="text-foreground">Clima nas idas ao banheiro:</b> média de{" "}
-              {nf(uriTempAvg, 1)} °C ({feel(uriTempAvg).label})
-              {uriTempMin !== null ? `, mínima de ${nf(uriTempMin, 1)} °C` : ""}. Cada registro
-              mostra a temperatura da hora.
-            </p>
-          )}
-        </Collapsible>
-      )}
-      {!only && <BodyNowPanel patientId={patientId} ownerId={ownerId} />}
-      {only === "miccao" && (
-        <section
-          className="border border-border bg-card p-3.5 shadow-card"
-          aria-label="Cada ida ao banheiro"
-        >
-          <h3 className="text-sm font-bold">Cada ida ao banheiro</h3>
-          <p className="mb-2 text-xs text-muted-foreground">
-            Hora exata e volume de cada ida. Toque numa ida para ver os detalhes.
-          </p>
-          <UrinationTimeline urine={d.urine} range={range} month={focusMonth} />
-        </section>
-      )}
-      {!only && (
-        <div
-          role="tablist"
-          aria-label="Gráfico"
-          className="-mb-2 flex gap-px overflow-x-auto bg-border p-px"
-        >
-          {(
-            [
-              ["liq", "Líquidos e banheiro"],
-              ["caf", "Cafeína e sono"],
-              ["lac", "Lactose e sintomas"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={chartTab === k}
-              onClick={() => setChartTab(k)}
-              className={`h-9 flex-1 shrink-0 px-3 text-[13px] font-semibold transition-colors ${chartTab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="grid gap-3">
+        )}
+      </Pane>
+
+      <Pane tab={only ? "Hoje" : "Resumo"}>
+        {!only && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {tiles.map((t) => (
+              <button
+                key={t.label}
+                type="button"
+                onClick={() => go(t.to)}
+                className={`rounded-3xl bg-gradient-to-br ${t.tone} to-card p-3 text-left ring-1 ${t.ring} transition active:scale-[.97]`}
+              >
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                  <t.icon size={13} style={{ color: t.c }} /> {t.label}
+                </p>
+                <p className="mt-1 text-2xl font-black leading-none tabular-nums">
+                  {t.v}
+                  <span className="ml-1 text-[11px] font-semibold text-muted-foreground">
+                    {t.u}
+                  </span>
+                </p>
+                <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">{t.sub}</p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {(only === "cafeina" || only === "lactose" || !only) && (
+          <Collapsible
+            title="Seus limites"
+            summary="Calculados do seu perfil · toque para ver"
+            icon={<Sparkles size={16} />}
+            defaultOpen={Boolean(only)}
+          >
+            <LimitsCard
+              limits={limits}
+              focus={only === "cafeina" ? "caffeine" : only === "lactose" ? "lactose" : undefined}
+            />
+          </Collapsible>
+        )}
+      </Pane>
+
+      <Pane tab={"Hoje"}>
         {only === "miccao" && (
-          <FlowChart
-            key={`flow-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
-            buckets={buckets}
-            liquids={d.liquids}
-            urine={d.urine}
-          />
+          <Collapsible
+            title="Resumo do período"
+            summary={`${nf(tUri)} idas · ${nf(tUriMl)} ml`}
+            icon={<Waves size={16} />}
+            defaultOpen
+          >
+            <div className="grid grid-cols-3 gap-2" aria-label="Resumo da micção no período">
+              <div className="border border-border p-2.5">
+                <p className="text-[11px] font-semibold text-muted-foreground">Idas</p>
+                <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
+                  {nf(tUri)}
+                </p>
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {nf(tUri / dayCount(d.urine), 1)} por dia
+                </p>
+              </div>
+              <div className="border border-border p-2.5">
+                <p className="text-[11px] font-semibold text-muted-foreground">Total urinado</p>
+                <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
+                  {nf(tUriMl)}
+                  <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
+                </p>
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {uriNoMl ? `${uriNoMl} sem volume informado` : "todos com volume"}
+                </p>
+              </div>
+              <div className="border border-border p-2.5">
+                <p className="text-[11px] font-semibold text-muted-foreground">Mais recente</p>
+                <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
+                  {lastUri?.ml ? nf(lastUri.ml) : "—"}
+                  {lastUri?.ml ? (
+                    <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">
+                      ml
+                    </span>
+                  ) : null}
+                </p>
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {lastUri ? lastUriWhen : "sem registro"}
+                </p>
+              </div>
+            </div>
+            {uriTempAvg !== null && (
+              <p className="mt-2 border-t border-border pt-2 text-xs leading-snug text-muted-foreground">
+                <b className="text-foreground">Clima nas idas ao banheiro:</b> média de{" "}
+                {nf(uriTempAvg, 1)} °C ({feel(uriTempAvg).label})
+                {uriTempMin !== null ? `, mínima de ${nf(uriTempMin, 1)} °C` : ""}. Cada registro
+                mostra a temperatura da hora.
+              </p>
+            )}
+          </Collapsible>
         )}
-        {!only && chartTab === "liq" && (
-          <HealthChart
-            key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
-            title={only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"}
-            hint={
-              only === "miccao"
-                ? "Soma do volume (ml) e das idas em cada hora ou dia. Para cada ida separada, veja o gráfico acima."
-                : "O que você bebeu e quantas vezes foi ao banheiro."
-            }
-            buckets={buckets}
-            details={detailLiq}
-            onDrill={drill}
-            series={only === "miccao" ? uriChart : liqUri}
-          />
-        )}
-        {(only === "cafeina" || (!only && chartTab === "caf")) && (
-          <HealthChart
-            key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
-            title="Cafeína e sono"
-            hint="Cafeína ingerida (bebidas, chás e refeições) junto com as horas dormidas."
-            buckets={buckets}
-            details={detailCaf}
-            onDrill={drill}
-            series={cafSleep}
-          />
-        )}
-        {(only === "lactose" || (!only && chartTab === "lac")) && (
-          <HealthChart
-            key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
-            title="Lactose e sintomas"
-            hint="Lactose dos laticínios e a intensidade dos sintomas que você registrou."
-            buckets={buckets}
-            details={detailLac}
-            onDrill={drill}
-            series={lacSym}
-          />
-        )}
-      </div>
-
-      {only === "miccao" && (
-        <UrinationAnalysis
-          urine={
-            focusMonth && buckets.length
-              ? d.urine.filter((u) => {
-                  const t = Date.parse(u.at);
-                  return t >= buckets[0].startMs && t < buckets[buckets.length - 1].endMs;
-                })
-              : d.urine
-          }
-        />
-      )}
-
-      {only !== "lactose" && (
-        <Collapsible
-          title="O que seus dados mostram"
-          summary={
-            shown.length
-              ? `${shown.length} ${shown.length === 1 ? "achado" : "achados"}`
-              : "Ainda sem dados suficientes"
-          }
-          icon={<Sparkles size={16} className="text-amber-500" />}
-        >
-          {shown.length ? (
-            <ul className="grid gap-1 text-[13px]">
-              {shown.map((x) => (
-                <li
-                  key={x.t}
-                  className="border-l-2 border-amber-500/70 bg-muted/40 px-2.5 py-1.5 leading-snug"
-                >
-                  {x.t}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Registre por pelo menos 6 dias e escolha 7 dias ou mais para o app cruzar seus dados.
+      </Pane>
+      <Pane tab={"Corpo agora"}>
+        {!only && <BodyNowPanel patientId={patientId} ownerId={ownerId} />}
+      </Pane>
+      <Pane tab={"Hoje"}>
+        {only === "miccao" && (
+          <section
+            className="border border-border bg-card p-3.5 shadow-card"
+            aria-label="Cada ida ao banheiro"
+          >
+            <h3 className="text-sm font-bold">Cada ida ao banheiro</h3>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Hora exata e volume de cada ida. Toque numa ida para ver os detalhes.
             </p>
+            <UrinationTimeline urine={d.urine} range={range} month={focusMonth} />
+          </section>
+        )}
+      </Pane>
+      <Pane tab={"Gráficos"}>
+        {!only && (
+          <div
+            role="tablist"
+            aria-label="Gráfico"
+            className="-mb-2 flex gap-px overflow-x-auto bg-border p-px"
+          >
+            {(
+              [
+                ["liq", "Líquidos e banheiro"],
+                ["caf", "Cafeína e sono"],
+                ["lac", "Lactose e sintomas"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={chartTab === k}
+                onClick={() => setChartTab(k)}
+                className={`h-9 flex-1 shrink-0 px-3 text-[13px] font-semibold transition-colors ${chartTab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="grid gap-3">
+          {only === "miccao" && (
+            <FlowChart
+              key={`flow-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
+              buckets={buckets}
+              liquids={d.liquids}
+              urine={d.urine}
+            />
           )}
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            Comparações simples dos seus registros, não diagnóstico.
-          </p>
-        </Collapsible>
-      )}
+          {!only && chartTab === "liq" && (
+            <HealthChart
+              key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
+              title={
+                only === "miccao" ? "Total urinado por período" : "Líquidos e idas ao banheiro"
+              }
+              hint={
+                only === "miccao"
+                  ? "Soma do volume (ml) e das idas em cada hora ou dia. Para cada ida separada, veja o gráfico acima."
+                  : "O que você bebeu e quantas vezes foi ao banheiro."
+              }
+              buckets={buckets}
+              details={detailLiq}
+              onDrill={drill}
+              series={only === "miccao" ? uriChart : liqUri}
+            />
+          )}
+          {(only === "cafeina" || (!only && chartTab === "caf")) && (
+            <HealthChart
+              key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
+              title="Cafeína e sono"
+              hint="Cafeína ingerida (bebidas, chás e refeições) junto com as horas dormidas."
+              buckets={buckets}
+              details={detailCaf}
+              onDrill={drill}
+              series={cafSleep}
+            />
+          )}
+          {(only === "lactose" || (!only && chartTab === "lac")) && (
+            <HealthChart
+              key={`${only ?? "all"}-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
+              title="Lactose e sintomas"
+              hint="Lactose dos laticínios e a intensidade dos sintomas que você registrou."
+              buckets={buckets}
+              details={detailLac}
+              onDrill={drill}
+              series={lacSym}
+            />
+          )}
+        </div>
+
+        {only === "miccao" && (
+          <UrinationAnalysis
+            urine={
+              focusMonth && buckets.length
+                ? d.urine.filter((u) => {
+                    const t = Date.parse(u.at);
+                    return t >= buckets[0].startMs && t < buckets[buckets.length - 1].endMs;
+                  })
+                : d.urine
+            }
+          />
+        )}
+      </Pane>
+
+      <Pane tab={only ? "Gráficos" : "Resumo"}>
+        {only !== "lactose" && (
+          <Collapsible
+            title="O que seus dados mostram"
+            summary={
+              shown.length
+                ? `${shown.length} ${shown.length === 1 ? "achado" : "achados"}`
+                : "Ainda sem dados suficientes"
+            }
+            icon={<Sparkles size={16} className="text-amber-500" />}
+          >
+            {shown.length ? (
+              <ul className="grid gap-1 text-[13px]">
+                {shown.map((x) => (
+                  <li
+                    key={x.t}
+                    className="border-l-2 border-amber-500/70 bg-muted/40 px-2.5 py-1.5 leading-snug"
+                  >
+                    {x.t}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Registre por pelo menos 6 dias e escolha 7 dias ou mais para o app cruzar seus
+                dados.
+              </p>
+            )}
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Comparações simples dos seus registros, não diagnóstico.
+            </p>
+          </Collapsible>
+        )}
+      </Pane>
     </section>
   );
 }

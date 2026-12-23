@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { InsightCard } from "./InsightCard";
 import { Retractable } from "./Retractable";
 import { ensureUnlocked } from "@/lib/record-lock";
@@ -279,412 +280,416 @@ export function ClientHeartRate({
 
   return (
     <div className="grid gap-3">
-      <section
-        aria-label="Frequência cardíaca ao vivo"
-        className="nv-dark relative isolate overflow-hidden border border-white/10 bg-[#070b12] p-3.5 text-white shadow-pop sm:p-4"
-        style={{ "--hr": zone.color, "--beat": `${beat}s` } as CSSProperties}
-      >
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 opacity-60 transition-[background] duration-700"
-          style={{
-            background: `radial-gradient(60% 100% at 10% 20%, color-mix(in srgb, ${active ? zone.color : "#334155"} 26%, transparent), transparent 70%)`,
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 opacity-[.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:20px_20px]"
-        />
-        <i
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-[2px] transition-colors duration-700"
-          style={{ background: `linear-gradient(90deg, ${zone.color}, transparent 70%)` }}
-        />
+      <Pane tab="Ao vivo">
+        <section
+          aria-label="Frequência cardíaca ao vivo"
+          className="nv-dark relative isolate overflow-hidden border border-white/10 bg-[#070b12] p-3.5 text-white shadow-pop sm:p-4"
+          style={{ "--hr": zone.color, "--beat": `${beat}s` } as CSSProperties}
+        >
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 opacity-60 transition-[background] duration-700"
+            style={{
+              background: `radial-gradient(60% 100% at 10% 20%, color-mix(in srgb, ${active ? zone.color : "#334155"} 26%, transparent), transparent 70%)`,
+            }}
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 opacity-[.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:20px_20px]"
+          />
+          <i
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-[2px] transition-colors duration-700"
+            style={{ background: `linear-gradient(90deg, ${zone.color}, transparent 70%)` }}
+          />
 
-        <div className="grid items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <div className="relative mx-auto grid size-28 place-items-center">
-            {active && bpm > 0 && (
-              <span
-                className="nv-hr-ring absolute inset-0 rounded-full border"
-                style={{ borderColor: zone.color }}
-              />
-            )}
-            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
-              <circle
-                cx="50"
-                cy="50"
-                r="45"
-                fill="none"
-                stroke="rgba(255,255,255,.08)"
-                strokeWidth="4"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="45"
-                fill="none"
-                stroke={zone.color}
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={`${(pct / 100) * 282.7} 282.7`}
-                className="transition-[stroke-dasharray,stroke] duration-700"
-              />
-            </svg>
-            <div className="grid justify-items-center">
-              <HeartPulse
-                size={18}
-                className={active && bpm ? "nv-hr-heart" : "opacity-40"}
-                style={{ color: zone.color }}
-                aria-hidden
-              />
-              <p
-                className="font-display text-4xl font-extrabold tabular-nums leading-none"
-                aria-live="polite"
-                aria-atomic="true"
-              >
-                {bpm || "--"}
-              </p>
-              <p className="text-[10px] font-semibold text-white/55">bpm</p>
+          <div className="grid items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="relative mx-auto grid size-28 place-items-center">
+              {active && bpm > 0 && (
+                <span
+                  className="nv-hr-ring absolute inset-0 rounded-full border"
+                  style={{ borderColor: zone.color }}
+                />
+              )}
+              <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="rgba(255,255,255,.08)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke={zone.color}
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(pct / 100) * 282.7} 282.7`}
+                  className="transition-[stroke-dasharray,stroke] duration-700"
+                />
+              </svg>
+              <div className="grid justify-items-center">
+                <HeartPulse
+                  size={18}
+                  className={active && bpm ? "nv-hr-heart" : "opacity-40"}
+                  style={{ color: zone.color }}
+                  aria-hidden
+                />
+                <p
+                  className="font-display text-4xl font-extrabold tabular-nums leading-none"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  {bpm || "--"}
+                </p>
+                <p className="text-[10px] font-semibold text-white/55">bpm</p>
+              </div>
             </div>
-          </div>
 
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 font-bold"
-                style={{
-                  background: `color-mix(in srgb, ${zone.color} 22%, transparent)`,
-                  color: zone.color,
-                }}
-              >
-                <span className="size-1.5" style={{ background: zone.color }} />
-                {active && bpm ? zone.label : "Sem leitura"}
-              </span>
-              {state === "simulando" && (
-                <span className="bg-amber-400/20 px-2 py-0.5 font-bold text-amber-300">
-                  Simulação
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 font-bold"
+                  style={{
+                    background: `color-mix(in srgb, ${zone.color} 22%, transparent)`,
+                    color: zone.color,
+                  }}
+                >
+                  <span className="size-1.5" style={{ background: zone.color }} />
+                  {active && bpm ? zone.label : "Sem leitura"}
                 </span>
-              )}
-              {state === "reconectando" && (
-                <span className="inline-flex items-center gap-1 bg-white/10 px-2 py-0.5">
-                  <Loader2 size={11} className="animate-spin" /> Reconectando…
-                </span>
-              )}
-              {contact === false && active && (
-                <span className="bg-rose-500/20 px-2 py-0.5 font-semibold text-rose-300">
-                  Sem contato com a pele
-                </span>
-              )}
-              {device && active && (
-                <span className="inline-flex items-center gap-1.5 text-white/65">
-                  <Watch size={12} /> {device.name}
-                  {device.battery != null && (
-                    <>
-                      <Battery size={12} className="ml-1" /> {device.battery}%
-                    </>
-                  )}
-                </span>
-              )}
-            </div>
-            <EcgTrace bpm={bpm} color={zone.color} running={active && bpm > 0} />
-            {(detail || support !== "ok") && (
-              <p
-                role="status"
-                className="mt-1.5 flex items-start gap-1.5 text-[11px] text-white/65"
-              >
-                {support !== "ok" ? (
-                  <BluetoothOff size={13} className="mt-0.5 shrink-0" />
-                ) : (
-                  <Info size={13} className="mt-0.5 shrink-0" />
+                {state === "simulando" && (
+                  <span className="bg-amber-400/20 px-2 py-0.5 font-bold text-amber-300">
+                    Simulação
+                  </span>
                 )}
-                {detail ||
-                  (support === "ios"
-                    ? "No iPhone, o Safari não conecta a sensores Bluetooth. Use o app Bluefy ou um celular Android/computador com Chrome."
-                    : support === "insecure"
-                      ? "A conexão Bluetooth só funciona no site seguro (https)."
-                      : "Este navegador não conecta a sensores Bluetooth. Use o Chrome ou o Edge no computador ou no Android.")}
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-2 md:w-44 md:flex-col">
-            {!active ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void connect()}
-                  disabled={support !== "ok" || state === "conectando"}
-                  className={`${btn} bg-white text-slate-950 hover:bg-white/90 md:w-full`}
+                {state === "reconectando" && (
+                  <span className="inline-flex items-center gap-1 bg-white/10 px-2 py-0.5">
+                    <Loader2 size={11} className="animate-spin" /> Reconectando…
+                  </span>
+                )}
+                {contact === false && active && (
+                  <span className="bg-rose-500/20 px-2 py-0.5 font-semibold text-rose-300">
+                    Sem contato com a pele
+                  </span>
+                )}
+                {device && active && (
+                  <span className="inline-flex items-center gap-1.5 text-white/65">
+                    <Watch size={12} /> {device.name}
+                    {device.battery != null && (
+                      <>
+                        <Battery size={12} className="ml-1" /> {device.battery}%
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+              <EcgTrace bpm={bpm} color={zone.color} running={active && bpm > 0} />
+              {(detail || support !== "ok") && (
+                <p
+                  role="status"
+                  className="mt-1.5 flex items-start gap-1.5 text-[11px] text-white/65"
                 >
-                  {state === "conectando" ? (
-                    <Loader2 size={15} className="animate-spin" />
+                  {support !== "ok" ? (
+                    <BluetoothOff size={13} className="mt-0.5 shrink-0" />
                   ) : (
-                    <Bluetooth size={15} />
+                    <Info size={13} className="mt-0.5 shrink-0" />
                   )}
-                  Conectar sensor
-                </button>
-                <button
-                  type="button"
-                  onClick={simulate}
-                  className={`${btn} border border-white/20 bg-white/5 hover:bg-white/10 md:w-full`}
-                >
-                  <Play size={14} /> Ver simulação
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  disabled={saving || samples.length < 20 || state === "simulando"}
-                  className={`${btn} bg-white text-slate-950 hover:bg-white/90 md:w-full`}
-                >
-                  <Save size={14} /> Salvar sessão
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void stop()}
-                  className={`${btn} bg-white/10 ring-1 ring-white/20 hover:bg-white/15 md:w-full`}
-                >
-                  <Square size={13} /> Parar
-                </button>
-              </>
-            )}
+                  {detail ||
+                    (support === "ios"
+                      ? "No iPhone, o Safari não conecta a sensores Bluetooth. Use o app Bluefy ou um celular Android/computador com Chrome."
+                      : support === "insecure"
+                        ? "A conexão Bluetooth só funciona no site seguro (https)."
+                        : "Este navegador não conecta a sensores Bluetooth. Use o Chrome ou o Edge no computador ou no Android.")}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 md:w-44 md:flex-col">
+              {!active ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void connect()}
+                    disabled={support !== "ok" || state === "conectando"}
+                    className={`${btn} bg-white text-slate-950 hover:bg-white/90 md:w-full`}
+                  >
+                    {state === "conectando" ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <Bluetooth size={15} />
+                    )}
+                    Conectar sensor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={simulate}
+                    className={`${btn} border border-white/20 bg-white/5 hover:bg-white/10 md:w-full`}
+                  >
+                    <Play size={14} /> Ver simulação
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void save()}
+                    disabled={saving || samples.length < 20 || state === "simulando"}
+                    className={`${btn} bg-white text-slate-950 hover:bg-white/90 md:w-full`}
+                  >
+                    <Save size={14} /> Salvar sessão
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void stop()}
+                    className={`${btn} bg-white/10 ring-1 ring-white/20 hover:bg-white/15 md:w-full`}
+                  >
+                    <Square size={13} /> Parar
+                  </button>
+                </>
+              )}
+            </div>
           </div>
-        </div>
 
-        <ul className="mt-3 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-5">
-          {[
-            [Timer, "Tempo", stats ? fmtClock(stats.secs) : "00:00:00"],
-            [HeartPulse, "Média", stats ? `${stats.avg}` : "—"],
-            [HeartPulse, "Mínima", stats ? `${stats.min}` : "—"],
-            [HeartPulse, "Máxima", stats ? `${stats.max}` : "—"],
-            [HeartPulse, "Máx. estimada", `${max}`],
-          ].map(([I, l, v], i) => {
-            const Icon = I as typeof Timer;
-            return (
-              <li
-                key={l as string}
-                className={`group bg-[#0a1019] px-3 py-1.5 transition-colors hover:bg-[#101a28] ${i === 4 ? "col-span-2 sm:col-span-1" : ""}`}
-              >
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold text-white/50">
-                  <Icon size={11} className="transition-transform group-hover:scale-125" />{" "}
-                  {l as string}
-                </p>
-                <p className="font-display text-base font-extrabold tabular-nums">
-                  {v as string}
-                  {i > 0 && (
-                    <span className="ml-1 text-[10px] font-semibold text-white/45">bpm</span>
-                  )}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+          <ul className="mt-3 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-5">
+            {[
+              [Timer, "Tempo", stats ? fmtClock(stats.secs) : "00:00:00"],
+              [HeartPulse, "Média", stats ? `${stats.avg}` : "—"],
+              [HeartPulse, "Mínima", stats ? `${stats.min}` : "—"],
+              [HeartPulse, "Máxima", stats ? `${stats.max}` : "—"],
+              [HeartPulse, "Máx. estimada", `${max}`],
+            ].map(([I, l, v], i) => {
+              const Icon = I as typeof Timer;
+              return (
+                <li
+                  key={l as string}
+                  className={`group bg-[#0a1019] px-3 py-1.5 transition-colors hover:bg-[#101a28] ${i === 4 ? "col-span-2 sm:col-span-1" : ""}`}
+                >
+                  <p className="flex items-center gap-1.5 text-[10px] font-semibold text-white/50">
+                    <Icon size={11} className="transition-transform group-hover:scale-125" />{" "}
+                    {l as string}
+                  </p>
+                  <p className="font-display text-base font-extrabold tabular-nums">
+                    {v as string}
+                    {i > 0 && (
+                      <span className="ml-1 text-[10px] font-semibold text-white/45">bpm</span>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
 
-        <div className="mt-3" aria-label="Zonas de frequência">
-          <div className="relative">
-            <div className="flex h-3 gap-px">
-              {zones.map((z) => {
-                const w = Math.max(
-                  4,
-                  Math.min(z.to > 250 ? span : z.to, span) - Math.min(z.from, span),
-                );
+          <div className="mt-3" aria-label="Zonas de frequência">
+            <div className="relative">
+              <div className="flex h-3 gap-px">
+                {zones.map((z) => {
+                  const w = Math.max(
+                    4,
+                    Math.min(z.to > 250 ? span : z.to, span) - Math.min(z.from, span),
+                  );
+                  const share = stats
+                    ? Math.round(((stats.inZone[z.key] ?? 0) / samples.length) * 100)
+                    : 0;
+                  const here = active && bpm && z.key === zone.key;
+                  return (
+                    <button
+                      key={z.key}
+                      type="button"
+                      onMouseEnter={() => setHoverZone(z.key)}
+                      onMouseLeave={() => setHoverZone(null)}
+                      onFocus={() => setHoverZone(z.key)}
+                      onBlur={() => setHoverZone(null)}
+                      aria-label={`${z.label}: ${z.from} a ${z.to > 250 ? "mais" : z.to} bpm, ${share}% do tempo`}
+                      className="relative h-full transition-[filter,transform] duration-200 hover:brightness-125 focus-visible:outline-none"
+                      style={{
+                        flex: w,
+                        background: z.color,
+                        opacity: here ? 1 : hoverZone === z.key ? 0.9 : 0.5,
+                        transform: hoverZone === z.key ? "scaleY(1.5)" : undefined,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              {bpm > 0 && (
+                <i
+                  aria-hidden
+                  className="absolute -top-1.5 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent transition-[left] duration-700"
+                  style={{ left: `${markPct}%`, borderTopColor: zone.color }}
+                />
+              )}
+            </div>
+            <p
+              className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-[11px] text-white/60"
+              role="status"
+            >
+              {(() => {
+                const z = zones.find((x) => x.key === (hoverZone ?? zone.key)) ?? zone;
                 const share = stats
                   ? Math.round(((stats.inZone[z.key] ?? 0) / samples.length) * 100)
                   : 0;
-                const here = active && bpm && z.key === zone.key;
                 return (
-                  <button
-                    key={z.key}
-                    type="button"
-                    onMouseEnter={() => setHoverZone(z.key)}
-                    onMouseLeave={() => setHoverZone(null)}
-                    onFocus={() => setHoverZone(z.key)}
-                    onBlur={() => setHoverZone(null)}
-                    aria-label={`${z.label}: ${z.from} a ${z.to > 250 ? "mais" : z.to} bpm, ${share}% do tempo`}
-                    className="relative h-full transition-[filter,transform] duration-200 hover:brightness-125 focus-visible:outline-none"
-                    style={{
-                      flex: w,
-                      background: z.color,
-                      opacity: here ? 1 : hoverZone === z.key ? 0.9 : 0.5,
-                      transform: hoverZone === z.key ? "scaleY(1.5)" : undefined,
-                    }}
-                  />
+                  <>
+                    <span className="font-semibold" style={{ color: z.color }}>
+                      {z.label} · {z.from}–{z.to > 250 ? "+" : z.to} bpm
+                    </span>
+                    <span className="tabular-nums">{share}% do tempo na sessão</span>
+                  </>
                 );
-              })}
-            </div>
-            {bpm > 0 && (
-              <i
-                aria-hidden
-                className="absolute -top-1.5 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent transition-[left] duration-700"
-                style={{ left: `${markPct}%`, borderTopColor: zone.color }}
-              />
-            )}
-          </div>
-          <p
-            className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-[11px] text-white/60"
-            role="status"
-          >
-            {(() => {
-              const z = zones.find((x) => x.key === (hoverZone ?? zone.key)) ?? zone;
-              const share = stats
-                ? Math.round(((stats.inZone[z.key] ?? 0) / samples.length) * 100)
-                : 0;
-              return (
-                <>
-                  <span className="font-semibold" style={{ color: z.color }}>
-                    {z.label} · {z.from}–{z.to > 250 ? "+" : z.to} bpm
-                  </span>
-                  <span className="tabular-nums">{share}% do tempo na sessão</span>
-                </>
-              );
-            })()}
-          </p>
-        </div>
-      </section>
-
-      <section className="border border-border bg-card p-3" aria-label="Últimos 5 minutos">
-        <h3 className="mb-1 text-[13px] font-bold">Últimos 5 minutos</h3>
-        {chart.points.length > 1 ? (
-          <EvoChart
-            ariaLabel="Frequência cardíaca nos últimos 5 minutos"
-            height={170}
-            yAuto
-            persistTip
-            series={[
-              {
-                id: "bpm",
-                label: "Frequência",
-                color: zone.color,
-                points: chart.points,
-                area: true,
-                live: active,
-              },
-            ]}
-            xMin={chart.points[0].x}
-            xMax={Math.max(chart.points.at(-1)!.x, chart.points[0].x + 10)}
-            xTicks={[chart.points[0].x, chart.points.at(-1)!.x].map((x) => ({
-              x,
-              label: fmtClock(Math.round(x)).slice(3),
-            }))}
-            formatX={(x) => fmtClock(Math.round(x))}
-            formatY={(y) => `${Math.round(y)} bpm`}
-            band={{
-              from: zones[2].from,
-              to: zones[3].to,
-              label: "Zona aeróbica",
-              color: "#22c55e",
-            }}
-          />
-        ) : (
-          <p className="grid h-[110px] place-items-center text-center text-sm text-muted-foreground">
-            Conecte um sensor ou veja a simulação para acompanhar ao vivo.
-          </p>
-        )}
-      </section>
-
-      {history.length > 0 && (
-        <InsightCard
-          icon={<HeartPulse size={16} />}
-          theme="#f43f5e"
-          title="Frequência cardíaca"
-          headline={`Sua média nas últimas ${Math.min(history.length, 12)} sessões foi de ${Math.round(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length)} bpm, com mínima de ${Math.min(...history.map((h) => h.min_bpm))} e pico de ${Math.max(...history.map((h) => h.max_bpm))} bpm.`}
-          value={String(Math.round(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length))}
-          unit="bpm"
-          pct={(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length / 200) * 100}
-          reference="60 a 100 bpm em repouso (quem treina com frequência pode ter menos de 60 bpm)."
-        />
-      )}
-
-      <Retractable
-        id="bpm-sessoes"
-        eyebrow="Histórico"
-        title="Sessões e conexão"
-        accent="#f43f5e"
-        summary={`${history.length} sessões salvas`}
-      >
-        <section className="" aria-label="Sessões e conexão">
-          <div role="tablist" className="relative flex border-b border-border">
-            {(
-              [
-                ["sessoes", `Sessões salvas${history.length ? ` · ${history.length}` : ""}`],
-                ["conectar", "Como conectar"],
-              ] as const
-            ).map(([k, l]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={`h-10 flex-1 text-[13px] font-semibold transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {l}
-              </button>
-            ))}
-            <i
-              aria-hidden
-              className="absolute bottom-[-1px] h-[2px] w-1/2 bg-rose-500 transition-transform duration-300"
-              style={{ transform: tab === "sessoes" ? "translateX(0)" : "translateX(100%)" }}
-            />
-          </div>
-          <div key={tab} className="nv-fade-in p-3">
-            {tab === "sessoes" ? (
-              <ul className="divide-y divide-border">
-                {history.map((s) => (
-                  <li key={s.id} className="group flex items-center gap-3 py-2 text-[13px]">
-                    <HeartPulse size={15} className="text-rose-500" />
-                    <span className="min-w-0 flex-1">
-                      <strong className="block">{fmtDate(s.started_at)}</strong>
-                      <span className="text-[11px] text-muted-foreground">
-                        {s.device_name ?? "Sensor"} ·{" "}
-                        {fmtClock(
-                          Math.round(
-                            (new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) /
-                              1000,
-                          ),
-                        )}
-                      </span>
-                    </span>
-                    <span className="hidden w-28 sm:block" aria-hidden>
-                      <span className="block h-1.5 bg-muted">
-                        <span
-                          className="nv-grow-x block h-full bg-rose-500"
-                          style={{
-                            width: `${Math.min(100, Math.round((s.max_bpm / max) * 100))}%`,
-                          }}
-                        />
-                      </span>
-                    </span>
-                    <span className="text-right text-xs tabular-nums">
-                      <strong className="text-sm">{s.avg_bpm}</strong> média
-                      <span className="block text-[11px] text-muted-foreground">
-                        {s.min_bpm}–{s.max_bpm}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void remove(s)}
-                      aria-label="Apagar sessão"
-                      className="grid size-8 place-items-center text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-600"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
-                {!history.length && (
-                  <li className="py-5 text-center text-sm text-muted-foreground">
-                    Nenhuma sessão salva ainda.
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <ConnectGuide />
-            )}
+              })()}
+            </p>
           </div>
         </section>
-      </Retractable>
+
+        <section className="border border-border bg-card p-3" aria-label="Últimos 5 minutos">
+          <h3 className="mb-1 text-[13px] font-bold">Últimos 5 minutos</h3>
+          {chart.points.length > 1 ? (
+            <EvoChart
+              ariaLabel="Frequência cardíaca nos últimos 5 minutos"
+              height={170}
+              yAuto
+              persistTip
+              series={[
+                {
+                  id: "bpm",
+                  label: "Frequência",
+                  color: zone.color,
+                  points: chart.points,
+                  area: true,
+                  live: active,
+                },
+              ]}
+              xMin={chart.points[0].x}
+              xMax={Math.max(chart.points.at(-1)!.x, chart.points[0].x + 10)}
+              xTicks={[chart.points[0].x, chart.points.at(-1)!.x].map((x) => ({
+                x,
+                label: fmtClock(Math.round(x)).slice(3),
+              }))}
+              formatX={(x) => fmtClock(Math.round(x))}
+              formatY={(y) => `${Math.round(y)} bpm`}
+              band={{
+                from: zones[2].from,
+                to: zones[3].to,
+                label: "Zona aeróbica",
+                color: "#22c55e",
+              }}
+            />
+          ) : (
+            <p className="grid h-[110px] place-items-center text-center text-sm text-muted-foreground">
+              Conecte um sensor ou veja a simulação para acompanhar ao vivo.
+            </p>
+          )}
+        </section>
+      </Pane>
+
+      <Pane tab="Sessões">
+        {history.length > 0 && (
+          <InsightCard
+            icon={<HeartPulse size={16} />}
+            theme="#f43f5e"
+            title="Frequência cardíaca"
+            headline={`Sua média nas últimas ${Math.min(history.length, 12)} sessões foi de ${Math.round(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length)} bpm, com mínima de ${Math.min(...history.map((h) => h.min_bpm))} e pico de ${Math.max(...history.map((h) => h.max_bpm))} bpm.`}
+            value={String(Math.round(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length))}
+            unit="bpm"
+            pct={(history.reduce((a, h) => a + h.avg_bpm, 0) / history.length / 200) * 100}
+            reference="60 a 100 bpm em repouso (quem treina com frequência pode ter menos de 60 bpm)."
+          />
+        )}
+
+        <Retractable
+          id="bpm-sessoes"
+          eyebrow="Histórico"
+          title="Sessões e conexão"
+          accent="#f43f5e"
+          summary={`${history.length} sessões salvas`}
+        >
+          <section className="" aria-label="Sessões e conexão">
+            <div role="tablist" className="relative flex border-b border-border">
+              {(
+                [
+                  ["sessoes", `Sessões salvas${history.length ? ` · ${history.length}` : ""}`],
+                  ["conectar", "Como conectar"],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === k}
+                  onClick={() => setTab(k)}
+                  className={`h-10 flex-1 text-[13px] font-semibold transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {l}
+                </button>
+              ))}
+              <i
+                aria-hidden
+                className="absolute bottom-[-1px] h-[2px] w-1/2 bg-rose-500 transition-transform duration-300"
+                style={{ transform: tab === "sessoes" ? "translateX(0)" : "translateX(100%)" }}
+              />
+            </div>
+            <div key={tab} className="nv-fade-in p-3">
+              {tab === "sessoes" ? (
+                <ul className="divide-y divide-border">
+                  {history.map((s) => (
+                    <li key={s.id} className="group flex items-center gap-3 py-2 text-[13px]">
+                      <HeartPulse size={15} className="text-rose-500" />
+                      <span className="min-w-0 flex-1">
+                        <strong className="block">{fmtDate(s.started_at)}</strong>
+                        <span className="text-[11px] text-muted-foreground">
+                          {s.device_name ?? "Sensor"} ·{" "}
+                          {fmtClock(
+                            Math.round(
+                              (new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) /
+                                1000,
+                            ),
+                          )}
+                        </span>
+                      </span>
+                      <span className="hidden w-28 sm:block" aria-hidden>
+                        <span className="block h-1.5 bg-muted">
+                          <span
+                            className="nv-grow-x block h-full bg-rose-500"
+                            style={{
+                              width: `${Math.min(100, Math.round((s.max_bpm / max) * 100))}%`,
+                            }}
+                          />
+                        </span>
+                      </span>
+                      <span className="text-right text-xs tabular-nums">
+                        <strong className="text-sm">{s.avg_bpm}</strong> média
+                        <span className="block text-[11px] text-muted-foreground">
+                          {s.min_bpm}–{s.max_bpm}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void remove(s)}
+                        aria-label="Apagar sessão"
+                        className="grid size-8 place-items-center text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-600"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </li>
+                  ))}
+                  {!history.length && (
+                    <li className="py-5 text-center text-sm text-muted-foreground">
+                      Nenhuma sessão salva ainda.
+                    </li>
+                  )}
+                </ul>
+              ) : (
+                <ConnectGuide />
+              )}
+            </div>
+          </section>
+        </Retractable>
+      </Pane>
     </div>
   );
 }

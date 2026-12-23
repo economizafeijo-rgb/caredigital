@@ -182,7 +182,7 @@ export function AboutPage() {
           photo.current?.style.setProperty("--px", "0px");
           photo.current?.style.setProperty("--py", "0px");
         }}
-        className="nv-parallax nv-dark relative isolate flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-2xl bg-[#06150d] text-white lg:min-h-0"
+        className="nv-parallax nv-dark relative isolate flex min-h-[30rem] flex-col justify-end overflow-hidden rounded-2xl bg-[#0b0e14] text-white lg:min-h-0"
       >
         <AcreArt />
         <div
@@ -191,7 +191,7 @@ export function AboutPage() {
         />
         <div className="flex flex-col gap-4 p-5 lg:p-10">
           <span className="nv-rise inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur">
-            <MapPin size={13} className="text-yellow-300" aria-hidden="true" /> Feijó, Acre, Brasil
+            <MapPin size={13} className="text-[#3fe0c8]" aria-hidden="true" /> Feijó, Acre, Brasil
           </span>
           <h1
             className="nv-rise max-w-[20ch] text-balance font-display text-3xl font-extrabold leading-[1.06] tracking-tight xl:text-5xl"
@@ -220,12 +220,12 @@ export function AboutPage() {
                     setHold(true);
                     setStep(i);
                   }}
-                  className={`relative overflow-hidden rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${i === step ? "bg-yellow-300 text-[#0b2418]" : "bg-white/10 text-white/80 hover:bg-white/20"}`}
+                  className={`relative overflow-hidden rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${i === step ? "bg-[#3fe0c8] text-[#06201c]" : "bg-white/10 text-white/80 hover:bg-white/20"}`}
                 >
                   {s.label}
                   {i === step && !hold && (
                     <span
-                      className="nv-progress absolute inset-x-0 bottom-0 block h-0.5 bg-[#0b2418]/50"
+                      className="nv-progress absolute inset-x-0 bottom-0 block h-0.5 bg-[#141821]/50"
                       style={{ animationDuration: "4200ms" }}
                     />
                   )}
@@ -251,10 +251,10 @@ export function AboutPage() {
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-[#4d7c0f]/15 blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-20 hidden"
           />
           <div className="relative flex items-center gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#0b2418]">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#141821]">
               <LogoMark size={34} />
             </span>
             <div className="min-w-0">
@@ -267,7 +267,7 @@ export function AboutPage() {
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-[30rem] pb-4">
-            <span className="absolute -left-2 -top-2 z-10 rounded-full bg-[#0b2418] px-2.5 py-1 text-[11px] font-bold text-yellow-300 shadow">
+            <span className="absolute -left-2 -top-2 z-10 rounded-full bg-[#141821] px-2.5 py-1 text-[11px] font-bold text-[#3fe0c8] shadow">
               Projeto em destaque: NextVita
             </span>
             <div className="rounded-xl bg-slate-900 p-1.5 shadow-xl">
@@ -295,14 +295,10 @@ export function AboutPage() {
                 aria-selected={i === service}
                 onClick={() => setService(i)}
                 onMouseEnter={() => setService(i)}
-                className={`nv-tile flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold ${i === service ? "border-[#4d7c0f] bg-[#4d7c0f]/10" : "border-border"}`}
+                className={`nv-tile flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold ${i === service ? "border-primary bg-primary/10" : "border-border"}`}
                 style={{ ["--tile" as string]: "#4d7c0f" }}
               >
-                <sv.icon
-                  size={17}
-                  className="nv-tile-icon text-[#4d7c0f] dark:text-lime-300"
-                  aria-hidden="true"
-                />{" "}
+                <sv.icon size={17} className="nv-tile-icon text-primary" aria-hidden="true" />{" "}
                 {sv.label}
               </button>
             ))}
@@ -319,7 +315,7 @@ export function AboutPage() {
         {/* Contato */}
         <section
           aria-label="Contato"
-          className="grid gap-2 rounded-2xl bg-[#0b2418] p-4 text-white lg:p-5"
+          className="grid gap-2 rounded-2xl bg-[#141821] p-4 text-white lg:p-5"
         >
           <p className="font-display text-lg font-bold">Tem uma ideia? Vamos conversar.</p>
           <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
@@ -336,11 +332,11 @@ export function AboutPage() {
               href={`tel:+${PHONE_DIGITS}`}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 px-4 text-sm font-semibold tabular-nums hover:bg-white/10"
             >
-              <Phone size={16} className="text-yellow-300" aria-hidden="true" /> {PHONE_LABEL}
+              <Phone size={16} className="text-[#3fe0c8]" aria-hidden="true" /> {PHONE_LABEL}
             </a>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">
-            <Mail size={16} className="shrink-0 text-yellow-300" aria-hidden="true" />
+            <Mail size={16} className="shrink-0 text-[#3fe0c8]" aria-hidden="true" />
             <a href={`mailto:${EMAIL}`} className="min-w-0 flex-1 truncate hover:underline">
               {EMAIL}
             </a>

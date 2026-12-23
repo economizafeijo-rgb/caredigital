@@ -1,3 +1,4 @@
+import { Pane } from "./WindowDeck";
 import { InsightCard } from "./InsightCard";
 import type { ReactNode } from "react";
 import { HowItWorks, weightHowTo } from "./HowItWorks";
@@ -558,66 +559,66 @@ export function ClientWeightPage({
 
   return (
     <div className="flex flex-col gap-2.5" aria-label="Registro e evolução do peso">
-      <WeightLossPlan patientId={patientId} currentWeight={last?.weight_kg ?? currentWeight} />
-      <HowItWorks>{weightHowTo}</HowItWorks>
-      {last && bmi && category && (
-        <InsightCard
-          icon={<Scale size={16} />}
-          theme={category.color}
-          title="Peso e IMC"
-          headline={`Seu IMC é ${nf(bmi)} (${category.label.toLowerCase()})${delta !== null ? `, com variação de ${signed(delta)} kg no período` : ""}.`}
-          value={nf(last.weight_kg)}
-          unit="kg"
-          pct={((bmi - 15) / (40 - 15)) * 100}
-          reference="IMC de 18,5 a 24,9 para adultos."
-        />
-      )}
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <StatCard
-          icon={Scale}
-          label="Peso atual"
-          color="#e879f9"
-          value={last ? `${nf(last.weight_kg)} kg` : "—"}
-          note={last ? `Registrado em ${longDate(last.recorded_on)}` : "Faça o primeiro registro"}
-        />
-        <StatCard
-          icon={
-            delta !== null && delta < 0
-              ? TrendingDown
-              : delta !== null && delta > 0
-                ? TrendingUp
-                : Minus
-          }
-          label="Variação no período"
-          color={delta !== null && delta < 0 ? "#34d399" : "#fbbf24"}
-          value={delta !== null ? `${signed(delta)} kg` : "—"}
-          note={first ? `Desde ${longDate(first.recorded_on)}` : "Sem registros no período"}
-        />
-        <StatCard
-          icon={Activity}
-          label="IMC"
-          color="#38bdf8"
-          value={bmi ? nf(bmi) : "—"}
-          note={category?.label ?? "Informe peso e altura"}
-        />
-        <StatCard
-          icon={Flag}
-          label="Meta de peso"
-          color="#a78bfa"
-          value={target ? `${nf(target)} kg` : "—"}
-          note={
-            toTarget !== null
-              ? Math.abs(toTarget) < 0.1
-                ? "Meta alcançada!"
-                : `${nf(Math.abs(toTarget))} kg ${toTarget > 0 ? "acima" : "abaixo"} da meta`
-              : "Toque em Ajustar meta para definir"
-          }
-          action={{
-            label: target ? "Ajustar meta" : "Definir meta",
-            onClick: () => setEditingGoal(true),
-          }}
-        />
-      </div>
+      <Pane tab="Resumo">
+        {last && bmi && category && (
+          <InsightCard
+            icon={<Scale size={16} />}
+            theme={category.color}
+            title="Peso e IMC"
+            headline={`Seu IMC é ${nf(bmi)} (${category.label.toLowerCase()})${delta !== null ? `, com variação de ${signed(delta)} kg no período` : ""}.`}
+            value={nf(last.weight_kg)}
+            unit="kg"
+            pct={((bmi - 15) / (40 - 15)) * 100}
+            reference="IMC de 18,5 a 24,9 para adultos."
+          />
+        )}
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <StatCard
+            icon={Scale}
+            label="Peso atual"
+            color="#3fe0c8"
+            value={last ? `${nf(last.weight_kg)} kg` : "—"}
+            note={last ? `Registrado em ${longDate(last.recorded_on)}` : "Faça o primeiro registro"}
+          />
+          <StatCard
+            icon={
+              delta !== null && delta < 0
+                ? TrendingDown
+                : delta !== null && delta > 0
+                  ? TrendingUp
+                  : Minus
+            }
+            label="Variação no período"
+            color={delta !== null && delta < 0 ? "#34d399" : "#fbbf24"}
+            value={delta !== null ? `${signed(delta)} kg` : "—"}
+            note={first ? `Desde ${longDate(first.recorded_on)}` : "Sem registros no período"}
+          />
+          <StatCard
+            icon={Activity}
+            label="IMC"
+            color="#38bdf8"
+            value={bmi ? nf(bmi) : "—"}
+            note={category?.label ?? "Informe peso e altura"}
+          />
+          <StatCard
+            icon={Flag}
+            label="Meta de peso"
+            color="#a78bfa"
+            value={target ? `${nf(target)} kg` : "—"}
+            note={
+              toTarget !== null
+                ? Math.abs(toTarget) < 0.1
+                  ? "Meta alcançada!"
+                  : `${nf(Math.abs(toTarget))} kg ${toTarget > 0 ? "acima" : "abaixo"} da meta`
+                : "Toque em Ajustar meta para definir"
+            }
+            action={{
+              label: target ? "Ajustar meta" : "Definir meta",
+              onClick: () => setEditingGoal(true),
+            }}
+          />
+        </div>
+      </Pane>
       {editingGoal && (
         <WeightGoalEditor
           patientId={patientId}
@@ -629,382 +630,394 @@ export function ClientWeightPage({
         />
       )}
 
-      <WeightDriversPanel patientId={patientId} ownerId={ownerId} revision={reload} />
-      {explorer}
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <aside className="contents">
-          <section
-            className="border border-border bg-card p-3.5 shadow-card"
-            aria-label="Inserir peso"
-            data-register-target="Inserir peso"
-          >
-            <h3 className="flex items-center gap-2 font-display text-base font-bold">
-              <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-500 text-white">
-                <Plus size={16} />
-              </span>
-              Inserir peso
-            </h3>
-            <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
-              <label className="text-xs font-semibold">
-                Data
-                <span className="relative mt-1 block">
-                  <CalendarDays
-                    size={15}
-                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <input
-                    autoComplete="off"
-                    type="date"
-                    max={acreDateKey()}
-                    value={date}
-                    onChange={(event) => setDate(event.target.value)}
-                    className="block h-10 w-full border border-border bg-surface pl-8 pr-2 text-sm"
-                  />
+      <Pane tab="Resumo">{explorer}</Pane>
+      <Pane tab="Registrar">
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <aside className="contents">
+            <section
+              className="border border-border bg-card p-3.5 shadow-card"
+              aria-label="Inserir peso"
+              data-register-target="Inserir peso"
+            >
+              <h3 className="flex items-center gap-2 font-display text-base font-bold">
+                <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground">
+                  <Plus size={16} />
                 </span>
-              </label>
-              <div className="grid items-start gap-2.5 sm:col-span-3 sm:grid-cols-2">
-                <NumberDial
-                  label="Peso"
-                  unit="kg"
-                  value={weight}
-                  onChange={setWeight}
-                  min={20}
-                  max={300}
-                  step={0.1}
-                  digits={1}
-                  color="#e879f9"
-                  fallback={lastKg ?? 70}
-                  quick={[-1, -0.1, 0.1, 1]}
-                  hint={lastKg ? `último: ${nf(lastKg)} kg` : undefined}
-                />
-                <NumberDial
-                  label="Altura"
-                  unit="cm"
-                  value={height}
-                  onChange={setHeight}
-                  min={100}
-                  max={230}
-                  step={1}
-                  digits={0}
-                  color="#38bdf8"
-                  fallback={refHeight || 170}
-                  quick={[-5, -1, 1, 5]}
-                />
+                Inserir peso
+              </h3>
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                <label className="text-xs font-semibold">
+                  Data
+                  <span className="relative mt-1 block">
+                    <CalendarDays
+                      size={15}
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <input
+                      autoComplete="off"
+                      type="date"
+                      max={acreDateKey()}
+                      value={date}
+                      onChange={(event) => setDate(event.target.value)}
+                      className="block h-10 w-full border border-border bg-surface pl-8 pr-2 text-sm"
+                    />
+                  </span>
+                </label>
+                <div className="grid items-start gap-2.5 sm:col-span-3 sm:grid-cols-2">
+                  <NumberDial
+                    label="Peso"
+                    unit="kg"
+                    value={weight}
+                    onChange={setWeight}
+                    min={20}
+                    max={300}
+                    step={0.1}
+                    digits={1}
+                    color="#3fe0c8"
+                    fallback={lastKg ?? 70}
+                    quick={[-1, -0.1, 0.1, 1]}
+                    hint={lastKg ? `último: ${nf(lastKg)} kg` : undefined}
+                  />
+                  <NumberDial
+                    label="Altura"
+                    unit="cm"
+                    value={height}
+                    onChange={setHeight}
+                    min={100}
+                    max={230}
+                    step={1}
+                    digits={0}
+                    color="#38bdf8"
+                    fallback={refHeight || 170}
+                    quick={[-5, -1, 1, 5]}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void save()}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[.98] disabled:opacity-60 sm:col-span-3"
+                >
+                  <Scale size={16} />
+                  {saving ? "Salvando…" : "Inserir registro"}
+                </button>
+                <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground sm:col-span-3">
+                  <Lock size={12} className="mt-0.5 shrink-0" />
+                  Um registro por dia. Inserir nunca substitui um valor já salvo: para corrigir,
+                  libere a edição com o cadeado em “Registros”.
+                </p>
+                {message && (
+                  <p
+                    role="status"
+                    className={`rounded-lg px-2.5 py-2 text-xs font-medium ${message.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
+                  >
+                    {message.text}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            <section
+              className="flex flex-col border border-border bg-card p-3.5 shadow-card"
+              aria-label="Classificação do IMC"
+            >
+              <h3 className="font-display text-sm font-bold">Classificação do IMC</h3>
+              <div className="relative mt-3 h-3 rounded-full bg-gradient-to-r from-sky-400 via-emerald-500 via-40% to-red-600">
+                {bmi && (
+                  <span
+                    className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-md"
+                    style={{ left: `${bmiPercent}%`, background: category?.color }}
+                  />
+                )}
+              </div>
+              <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
+                <span>15</span>
+                <span>18,5</span>
+                <span>25</span>
+                <span>30</span>
+                <span>40</span>
+              </div>
+              <p className="mt-2 text-xs">
+                {bmi ? (
+                  <>
+                    IMC <strong>{nf(bmi)}</strong> ·{" "}
+                    <strong style={{ color: guidance.adultBmi ? category?.color : undefined }}>
+                      {guidance.adultBmi ? category?.label : "avaliar por percentil de idade"}
+                    </strong>
+                    {guidance.healthyRangeKg
+                      ? ` · faixa adequada: ${nf(guidance.healthyRangeKg[0])}–${nf(guidance.healthyRangeKg[1])} kg · peso de referência: ${nf(22 * (refHeight / 100) ** 2)} kg`
+                      : ""}
+                  </>
+                ) : (
+                  "Registre peso e altura para calcular."
+                )}
+              </p>
+              <p
+                className={`mt-1 text-[11px] ${guidance.pace === "fast_loss" || guidance.pace === "fast_gain" ? "font-semibold text-amber-600" : "text-muted-foreground"}`}
+              >
+                {guidance.message} Não substitui avaliação profissional.
+              </p>
+              <ul className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-3">
+                {[
+                  ["Abaixo", "< 18,5", "#38bdf8"],
+                  ["Adequado", "18,5–24,9", "#10b981"],
+                  ["Sobrepeso", "25–29,9", "#f59e0b"],
+                  ["Obesidade I", "30–34,9", "#f97316"],
+                  ["Obesidade II", "35–39,9", "#ef4444"],
+                  ["Obesidade III", "≥ 40", "#b91c1c"],
+                ].map(([name, range, c]) => {
+                  const active = category?.label === name;
+                  return (
+                    <li
+                      key={name}
+                      className={`flex items-center gap-1.5 border px-2 py-1.5 ${active ? "border-current font-bold" : "border-border text-muted-foreground"}`}
+                      style={active ? { color: c } : undefined}
+                    >
+                      <i className="size-2 shrink-0 rounded-full" style={{ background: c }} />
+                      <span className="min-w-0 truncate">{name}</span>
+                      <span className="ml-auto tabular-nums">{range}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <GoalProgress
+                start={points[0]?.weight_kg ?? null}
+                now={last?.weight_kg ?? currentWeight}
+                target={target}
+                onSet={() => setEditingGoal(true)}
+              />
+            </section>
+          </aside>
+        </div>
+      </Pane>
+
+      <Pane tab="Variação">
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <WeightVariationPanel
+            points={filtered.map((point) => ({ date: point.recorded_on, kg: point.weight_kg }))}
+            onPick={setDetailDay}
+          />
+          <section
+            className="flex flex-col border border-border bg-card p-3.5 shadow-card"
+            aria-label="Registros de peso"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-sm font-bold">Registros</h3>
+                <p className="text-[11px] text-muted-foreground">
+                  {unlocked
+                    ? "Edição liberada: corrija ou exclua um registro."
+                    : "Protegidos por cadeado contra alterações acidentais."}
+                </p>
               </div>
               <button
                 type="button"
-                disabled={saving}
-                onClick={() => void save()}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-pink-500 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[.98] disabled:opacity-60 sm:col-span-3"
+                aria-pressed={unlocked}
+                onClick={() => {
+                  if (unlocked) lockNow();
+                  else void requestUnlock();
+                }}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${unlocked ? "bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/40 dark:text-amber-300" : "bg-muted text-foreground hover:bg-muted/70"}`}
               >
-                <Scale size={16} />
-                {saving ? "Salvando…" : "Inserir registro"}
+                {unlocked ? <LockOpen size={14} /> : <Lock size={14} />}
+                {unlocked ? `Liberado · ${secondsLeft}s · Bloquear` : "Bloqueado · Liberar edição"}
               </button>
-              <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground sm:col-span-3">
-                <Lock size={12} className="mt-0.5 shrink-0" />
-                Um registro por dia. Inserir nunca substitui um valor já salvo: para corrigir,
-                libere a edição com o cadeado em “Registros”.
-              </p>
-              {message && (
-                <p
-                  role="status"
-                  className={`rounded-lg px-2.5 py-2 text-xs font-medium ${message.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
-                >
-                  {message.text}
+            </div>
+            <div className="mt-2 max-h-[260px] overflow-y-auto">
+              {points.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  Nenhum registro ainda.
                 </p>
-              )}
-            </div>
-          </section>
-
-          <section
-            className="flex flex-col border border-border bg-card p-3.5 shadow-card"
-            aria-label="Classificação do IMC"
-          >
-            <h3 className="font-display text-sm font-bold">Classificação do IMC</h3>
-            <div className="relative mt-3 h-3 rounded-full bg-gradient-to-r from-sky-400 via-emerald-500 via-40% to-red-600">
-              {bmi && (
-                <span
-                  className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-md"
-                  style={{ left: `${bmiPercent}%`, background: category?.color }}
-                />
-              )}
-            </div>
-            <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
-              <span>15</span>
-              <span>18,5</span>
-              <span>25</span>
-              <span>30</span>
-              <span>40</span>
-            </div>
-            <p className="mt-2 text-xs">
-              {bmi ? (
-                <>
-                  IMC <strong>{nf(bmi)}</strong> ·{" "}
-                  <strong style={{ color: guidance.adultBmi ? category?.color : undefined }}>
-                    {guidance.adultBmi ? category?.label : "avaliar por percentil de idade"}
-                  </strong>
-                  {guidance.healthyRangeKg
-                    ? ` · faixa adequada: ${nf(guidance.healthyRangeKg[0])}–${nf(guidance.healthyRangeKg[1])} kg · peso de referência: ${nf(22 * (refHeight / 100) ** 2)} kg`
-                    : ""}
-                </>
               ) : (
-                "Registre peso e altura para calcular."
-              )}
-            </p>
-            <p
-              className={`mt-1 text-[11px] ${guidance.pace === "fast_loss" || guidance.pace === "fast_gain" ? "font-semibold text-amber-600" : "text-muted-foreground"}`}
-            >
-              {guidance.message} Não substitui avaliação profissional.
-            </p>
-            <ul className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-3">
-              {[
-                ["Abaixo", "< 18,5", "#38bdf8"],
-                ["Adequado", "18,5–24,9", "#10b981"],
-                ["Sobrepeso", "25–29,9", "#f59e0b"],
-                ["Obesidade I", "30–34,9", "#f97316"],
-                ["Obesidade II", "35–39,9", "#ef4444"],
-                ["Obesidade III", "≥ 40", "#b91c1c"],
-              ].map(([name, range, c]) => {
-                const active = category?.label === name;
-                return (
-                  <li
-                    key={name}
-                    className={`flex items-center gap-1.5 border px-2 py-1.5 ${active ? "border-current font-bold" : "border-border text-muted-foreground"}`}
-                    style={active ? { color: c } : undefined}
-                  >
-                    <i className="size-2 shrink-0 rounded-full" style={{ background: c }} />
-                    <span className="min-w-0 truncate">{name}</span>
-                    <span className="ml-auto tabular-nums">{range}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <GoalProgress
-              start={points[0]?.weight_kg ?? null}
-              now={last?.weight_kg ?? currentWeight}
-              target={target}
-              onSet={() => setEditingGoal(true)}
-            />
-          </section>
-        </aside>
-      </div>
-
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <WeightVariationPanel
-          points={filtered.map((point) => ({ date: point.recorded_on, kg: point.weight_kg }))}
-          onPick={setDetailDay}
-        />
-        <section
-          className="flex flex-col border border-border bg-card p-3.5 shadow-card"
-          aria-label="Registros de peso"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold">Registros</h3>
-              <p className="text-[11px] text-muted-foreground">
-                {unlocked
-                  ? "Edição liberada: corrija ou exclua um registro."
-                  : "Protegidos por cadeado contra alterações acidentais."}
-              </p>
-            </div>
-            <button
-              type="button"
-              aria-pressed={unlocked}
-              onClick={() => {
-                if (unlocked) lockNow();
-                else void requestUnlock();
-              }}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${unlocked ? "bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/40 dark:text-amber-300" : "bg-muted text-foreground hover:bg-muted/70"}`}
-            >
-              {unlocked ? <LockOpen size={14} /> : <Lock size={14} />}
-              {unlocked ? `Liberado · ${secondsLeft}s · Bloquear` : "Bloqueado · Liberar edição"}
-            </button>
-          </div>
-          <div className="mt-2 max-h-[260px] overflow-y-auto">
-            {points.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">
-                Nenhum registro ainda.
-              </p>
-            ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-card text-muted-foreground">
-                  <tr>
-                    <th className="py-1.5">Data</th>
-                    <th>Peso</th>
-                    <th>Variação</th>
-                    <th>IMC</th>
-                    <th className="text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {points
-                    .slice()
-                    .reverse()
-                    .slice(0, 60)
-                    .map((point, index, list) => {
-                      const previous = list[index + 1];
-                      const diff = previous ? point.weight_kg - previous.weight_kg : null;
-                      const pointBmi = bmiOf(point.weight_kg, point.height_cm);
-                      const label = longDate(point.recorded_on);
-                      const busy = busyId === point.id;
-                      if (editing?.id === point.id) {
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-card text-muted-foreground">
+                    <tr>
+                      <th className="py-1.5">Data</th>
+                      <th>Peso</th>
+                      <th>Variação</th>
+                      <th>IMC</th>
+                      <th className="text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {points
+                      .slice()
+                      .reverse()
+                      .slice(0, 60)
+                      .map((point, index, list) => {
+                        const previous = list[index + 1];
+                        const diff = previous ? point.weight_kg - previous.weight_kg : null;
+                        const pointBmi = bmiOf(point.weight_kg, point.height_cm);
+                        const label = longDate(point.recorded_on);
+                        const busy = busyId === point.id;
+                        if (editing?.id === point.id) {
+                          return (
+                            <tr key={point.id} className="border-t border-border bg-amber-500/5">
+                              <td colSpan={5} className="py-2">
+                                <div className="flex flex-wrap items-end gap-2">
+                                  <span className="pb-2 text-xs font-semibold">{label}</span>
+                                  <label className="text-[11px] font-semibold">
+                                    Peso (kg)
+                                    <input
+                                      autoComplete="off"
+                                      inputMode="decimal"
+                                      aria-label={`Novo peso de ${label}`}
+                                      value={editing.weight}
+                                      onChange={(event) =>
+                                        setEditing({ ...editing, weight: event.target.value })
+                                      }
+                                      className="mt-0.5 block h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
+                                    />
+                                  </label>
+                                  <label className="text-[11px] font-semibold">
+                                    Altura (cm)
+                                    <input
+                                      autoComplete="off"
+                                      inputMode="numeric"
+                                      aria-label={`Nova altura de ${label}`}
+                                      value={editing.height}
+                                      onChange={(event) =>
+                                        setEditing({ ...editing, height: event.target.value })
+                                      }
+                                      className="mt-0.5 block h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void saveEdit()}
+                                    className="inline-flex h-9 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
+                                  >
+                                    <Check size={14} />
+                                    {busy ? "Salvando…" : "Salvar alteração"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditing(null)}
+                                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold"
+                                  >
+                                    <X size={14} />
+                                    Cancelar
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        }
                         return (
-                          <tr key={point.id} className="border-t border-border bg-amber-500/5">
-                            <td colSpan={5} className="py-2">
-                              <div className="flex flex-wrap items-end gap-2">
-                                <span className="pb-2 text-xs font-semibold">{label}</span>
-                                <label className="text-[11px] font-semibold">
-                                  Peso (kg)
-                                  <input
-                                    autoComplete="off"
-                                    inputMode="decimal"
-                                    aria-label={`Novo peso de ${label}`}
-                                    value={editing.weight}
-                                    onChange={(event) =>
-                                      setEditing({ ...editing, weight: event.target.value })
-                                    }
-                                    className="mt-0.5 block h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
+                          <tr
+                            key={point.id}
+                            className={`border-t border-border ${highlightId === point.id ? "bg-fuchsia-500/10 ring-1 ring-fuchsia-500/40" : ""}`}
+                          >
+                            <td className="py-1.5">
+                              <span className="inline-flex items-center gap-1">
+                                {!unlocked && (
+                                  <Lock
+                                    size={11}
+                                    aria-hidden="true"
+                                    className="text-muted-foreground"
                                   />
-                                </label>
-                                <label className="text-[11px] font-semibold">
-                                  Altura (cm)
-                                  <input
-                                    autoComplete="off"
-                                    inputMode="numeric"
-                                    aria-label={`Nova altura de ${label}`}
-                                    value={editing.height}
-                                    onChange={(event) =>
-                                      setEditing({ ...editing, height: event.target.value })
-                                    }
-                                    className="mt-0.5 block h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm"
-                                  />
-                                </label>
+                                )}
+                                {label}
+                                {point.id === "initial" && (
+                                  <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                                    1º cadastro
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                            <td className="font-semibold tabular-nums">{nf(point.weight_kg)} kg</td>
+                            <td
+                              className={`tabular-nums ${diff === null ? "text-muted-foreground" : diff <= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400"}`}
+                            >
+                              {diff === null ? "—" : signed(diff)}
+                            </td>
+                            <td>
+                              <span
+                                className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                                style={{ background: bmiCategory(pointBmi).color }}
+                              >
+                                {nf(pointBmi)}
+                              </span>
+                            </td>
+                            <td className="text-right">
+                              <span className="inline-flex gap-1">
                                 <button
                                   type="button"
-                                  disabled={busy}
-                                  onClick={() => void saveEdit()}
-                                  className="inline-flex h-9 items-center gap-1 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white disabled:opacity-60"
+                                  disabled={!unlocked || busy || point.id === "initial"}
+                                  aria-label={`Editar registro de ${label}`}
+                                  title={
+                                    unlocked ? "Editar" : "Bloqueado: libere a edição com o cadeado"
+                                  }
+                                  onClick={() =>
+                                    setEditing({
+                                      id: point.id,
+                                      weight: String(point.weight_kg).replace(".", ","),
+                                      height: String(point.height_cm).replace(".", ","),
+                                    })
+                                  }
+                                  className="grid size-8 place-items-center rounded-lg border border-border text-foreground transition enabled:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                                 >
-                                  <Check size={14} />
-                                  {busy ? "Salvando…" : "Salvar alteração"}
+                                  <Pencil size={14} />
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setEditing(null)}
-                                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold"
+                                  disabled={!unlocked || busy || point.id === "initial"}
+                                  aria-label={`Excluir registro de ${label}`}
+                                  title={
+                                    unlocked
+                                      ? "Excluir"
+                                      : "Bloqueado: libere a edição com o cadeado"
+                                  }
+                                  onClick={() => void removePoint(point)}
+                                  className="grid size-8 place-items-center rounded-lg border border-border text-destructive transition enabled:hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
-                                  <X size={14} />
-                                  Cancelar
+                                  <Trash2 size={14} />
                                 </button>
-                              </div>
+                              </span>
                             </td>
                           </tr>
                         );
-                      }
-                      return (
-                        <tr
-                          key={point.id}
-                          className={`border-t border-border ${highlightId === point.id ? "bg-fuchsia-500/10 ring-1 ring-fuchsia-500/40" : ""}`}
-                        >
-                          <td className="py-1.5">
-                            <span className="inline-flex items-center gap-1">
-                              {!unlocked && (
-                                <Lock
-                                  size={11}
-                                  aria-hidden="true"
-                                  className="text-muted-foreground"
-                                />
-                              )}
-                              {label}
-                              {point.id === "initial" && (
-                                <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                                  1º cadastro
-                                </span>
-                              )}
-                            </span>
-                          </td>
-                          <td className="font-semibold tabular-nums">{nf(point.weight_kg)} kg</td>
-                          <td
-                            className={`tabular-nums ${diff === null ? "text-muted-foreground" : diff <= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400"}`}
-                          >
-                            {diff === null ? "—" : signed(diff)}
-                          </td>
-                          <td>
-                            <span
-                              className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-white"
-                              style={{ background: bmiCategory(pointBmi).color }}
-                            >
-                              {nf(pointBmi)}
-                            </span>
-                          </td>
-                          <td className="text-right">
-                            <span className="inline-flex gap-1">
-                              <button
-                                type="button"
-                                disabled={!unlocked || busy || point.id === "initial"}
-                                aria-label={`Editar registro de ${label}`}
-                                title={
-                                  unlocked ? "Editar" : "Bloqueado: libere a edição com o cadeado"
-                                }
-                                onClick={() =>
-                                  setEditing({
-                                    id: point.id,
-                                    weight: String(point.weight_kg).replace(".", ","),
-                                    height: String(point.height_cm).replace(".", ","),
-                                  })
-                                }
-                                className="grid size-8 place-items-center rounded-lg border border-border text-foreground transition enabled:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                <Pencil size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!unlocked || busy || point.id === "initial"}
-                                aria-label={`Excluir registro de ${label}`}
-                                title={
-                                  unlocked ? "Excluir" : "Bloqueado: libere a edição com o cadeado"
-                                }
-                                onClick={() => void removePoint(point)}
-                                className="grid size-8 place-items-center rounded-lg border border-border text-destructive transition enabled:hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
+                      })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            {points.length > 0 && (
+              <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
+                {[
+                  ["Registros", String(points.length)],
+                  ["Primeiro", `${nf(points[0].weight_kg)} kg`],
+                  [
+                    "Variação total",
+                    `${points.length > 1 ? signed(points[points.length - 1].weight_kg - points[0].weight_kg) : "—"}`,
+                  ],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-[10px] font-semibold text-muted-foreground">{k}</dt>
+                    <dd className="font-display text-sm font-extrabold tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
-          </div>
-          {points.length > 0 && (
-            <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
-              {[
-                ["Registros", String(points.length)],
-                ["Primeiro", `${nf(points[0].weight_kg)} kg`],
-                [
-                  "Variação total",
-                  `${points.length > 1 ? signed(points[points.length - 1].weight_kg - points[0].weight_kg) : "—"}`,
-                ],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-[10px] font-semibold text-muted-foreground">{k}</dt>
-                  <dd className="font-display text-sm font-extrabold tabular-nums">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {listMessage && (
-            <p
-              role="status"
-              className={`mt-2 rounded-lg px-2.5 py-2 text-xs font-medium ${listMessage.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
-            >
-              {listMessage.text}
-            </p>
-          )}
-        </section>
-      </div>
+            {listMessage && (
+              <p
+                role="status"
+                className={`mt-2 rounded-lg px-2.5 py-2 text-xs font-medium ${listMessage.ok ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-destructive/10 text-destructive"}`}
+              >
+                {listMessage.text}
+              </p>
+            )}
+          </section>
+        </div>
+      </Pane>
+      <Pane tab="Plano">
+        <WeightLossPlan patientId={patientId} currentWeight={last?.weight_kg ?? currentWeight} />
+        <HowItWorks>{weightHowTo}</HowItWorks>
+      </Pane>
+      <Pane tab="Plano">
+        <WeightDriversPanel patientId={patientId} ownerId={ownerId} revision={reload} />
+      </Pane>
       <DayDetailDialog
         patientId={patientId}
         ownerId={ownerId}

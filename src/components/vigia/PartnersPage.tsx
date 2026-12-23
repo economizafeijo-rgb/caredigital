@@ -152,11 +152,11 @@ export function PartnersPage() {
   const label = "block text-[13px] font-semibold";
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 max-md:px-3 max-md:pt-2">
       {/* Capa: proposta à esquerda, prévia do painel do lojista à direita */}
       <section
         aria-labelledby="par-title"
-        className="nv-dark relative isolate overflow-hidden rounded-3xl bg-[#05110f] text-white shadow-pop"
+        className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-pop"
       >
         <img
           src="/loja/mulher3.webp"
@@ -166,11 +166,11 @@ export function PartnersPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#05110f_0%,rgba(5,17,15,.92)_42%,rgba(5,17,15,.55)_100%)] max-lg:bg-[linear-gradient(180deg,rgba(5,17,15,.7)_0%,#05110f_70%)]"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#0b0e14_0%,rgba(11,14,20,.92)_42%,rgba(11,14,20,.55)_100%)] max-lg:bg-[linear-gradient(180deg,rgba(11,14,20,.7)_0%,#0b0e14_70%)]"
         />
         <div className="grid items-center gap-8 p-6 sm:p-9 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:gap-10 lg:px-11 lg:py-10">
           <div className="min-w-0">
-            <span className="nv-rise inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+            <span className="nv-rise inline-flex items-center gap-2 rounded-full border border-[#3fe0c8]/30 bg-[#3fe0c8]/10 px-3 py-1 text-xs font-semibold text-[#3fe0c8]">
               <Store size={13} aria-hidden="true" /> Para lojas, comerciantes e autônomos
             </span>
             <h1
@@ -193,7 +193,7 @@ export function PartnersPage() {
             >
               <a
                 href="#enquete"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-bold text-slate-950 shadow-[0_10px_30px_-10px_rgba(52,211,153,.7)] transition hover:bg-emerald-300 active:scale-[.98]"
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#3fe0c8] px-5 text-sm font-bold text-[#06201c] transition hover:brightness-110 active:scale-[.98]"
               >
                 Cadastrar minha loja <ArrowRight size={16} />
               </a>
@@ -235,12 +235,12 @@ export function PartnersPage() {
           {/* Prévia ilustrativa do painel do lojista */}
           <div aria-hidden="true" className="relative mx-auto w-full max-w-[26rem]">
             <div
-              className="nv-rise rounded-2xl border border-white/10 bg-[#0b1714]/90 p-4 shadow-2xl backdrop-blur"
+              className="nv-rise rounded-2xl border border-white/10 bg-[#141821]/95 p-4 shadow-2xl backdrop-blur"
               style={{ animationDelay: "300ms" }}
             >
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-[13px] font-semibold">
-                  <span className="grid size-7 place-items-center rounded-lg bg-emerald-400/15 text-[11px] font-extrabold text-emerald-300">
+                  <span className="grid size-7 place-items-center rounded-lg bg-[#3fe0c8]/15 text-[11px] font-extrabold text-[#3fe0c8]">
                     SL
                   </span>{" "}
                   Sua Loja
@@ -265,7 +265,7 @@ export function PartnersPage() {
                 {[30, 42, 38, 55, 48, 66, 72, 61, 80, 92].map((h, i) => (
                   <span
                     key={i}
-                    className="nv-bar flex-1 rounded-t-sm bg-emerald-400/70"
+                    className="nv-bar flex-1 rounded-t-sm bg-[#3fe0c8]/70"
                     style={{ height: `${h}%`, animationDelay: `${400 + i * 70}ms` }}
                   />
                 ))}
@@ -382,7 +382,7 @@ export function PartnersPage() {
               />
               <div className="max-w-[40ch]">
                 <h3 className="flex items-center gap-2 text-[15px] font-bold">
-                  <p.icon size={16} className="text-emerald-300" /> {p.title}
+                  <p.icon size={16} className="text-[#3fe0c8]" /> {p.title}
                 </h3>
                 <p className="mt-1 text-[13px] leading-snug text-white/80">{p.text}</p>
               </div>
@@ -429,7 +429,7 @@ export function PartnersPage() {
               "Produtos feitos em casa também",
             ].map((t) => (
               <li key={t} className="flex items-center gap-2">
-                <BadgeCheck size={16} className="shrink-0 text-emerald-300" /> {t}
+                <BadgeCheck size={16} className="shrink-0 text-[#3fe0c8]" /> {t}
               </li>
             ))}
           </ul>
@@ -469,7 +469,8 @@ export function PartnersPage() {
           </label>
           <label className={label}>
             Loja ou negócio <span className="font-normal text-muted-foreground">(opcional)</span>
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               className={field}
               value={shop}
               onChange={(e) => setShop(e.target.value)}
@@ -488,7 +489,8 @@ export function PartnersPage() {
           </div>
           <label className={label}>
             Produtos <span className="font-normal text-muted-foreground">(opcional)</span>
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               className={field}
               value={sells}
               onChange={(e) => setSells(e.target.value)}
@@ -498,7 +500,8 @@ export function PartnersPage() {
           </label>
           <label className={label}>
             Cidade
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               className={field}
               value={city}
               onChange={(e) => setCity(e.target.value)}
@@ -516,7 +519,7 @@ export function PartnersPage() {
           <div className="mt-1 flex flex-wrap gap-2 sm:col-span-2">
             <button
               type="submit"
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-bold text-white transition hover:bg-emerald-700 active:scale-[.98]"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:brightness-110 active:scale-[.98]"
             >
               <MessageCircle size={17} /> Enviar pelo WhatsApp
             </button>

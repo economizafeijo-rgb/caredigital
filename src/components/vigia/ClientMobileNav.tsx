@@ -62,9 +62,9 @@ export function ClientMobileNav({
     <nav
       ref={ref}
       aria-label="Seções do meu acompanhamento"
-      className="sticky -top-2 z-30 -mx-2 -mt-2 border-b border-border bg-background pt-2 sm:-top-3 sm:-mx-3 sm:-mt-3 sm:pt-3 lg:hidden"
+      className="sticky -top-2 z-30 -mx-2 -mt-2 border-b border-border bg-background pt-2 lg:hidden"
     >
-      <ul className="flex gap-2 overflow-x-auto px-2 py-2.5 sm:px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="flex gap-2 overflow-x-auto px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {ITEMS.map(([key, label, Icon]) => {
           const on = key === active;
           return (
@@ -73,9 +73,9 @@ export function ClientMobileNav({
                 type="button"
                 aria-current={on ? "page" : undefined}
                 onClick={() => onOpen(key)}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition active:scale-95 ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[13px] font-semibold transition active:scale-95 ${
                   on
-                    ? "border-transparent bg-primary text-primary-foreground shadow"
+                    ? "border-primary/40 bg-primary/15 text-foreground"
                     : "border-border bg-card text-foreground/80"
                 }`}
               >

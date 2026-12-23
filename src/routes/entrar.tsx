@@ -496,16 +496,13 @@ function Entrar() {
         onBlurCapture={() => setFocus(null)}
         className="relative z-10 flex min-h-0 flex-col justify-center-safe overflow-y-auto overflow-x-hidden rounded-3xl border border-border bg-card shadow-pop [scrollbar-width:thin] max-lg:-mt-8 max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pb-20"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-500"
-        />
+        <div aria-hidden="true" className="hidden" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-primary/10 blur-3xl"
         />
         <div className="relative flex items-center gap-3 px-4 pb-1 pt-5 sm:px-6">
-          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-700 text-white shadow-[0_8px_20px_-8px_rgba(16,185,129,.7)]">
+          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/12 text-primary">
             <LockKeyhole size={20} />
           </div>
           <div className="min-w-0">

@@ -118,7 +118,7 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex h-10 w-full items-center justify-center gap-2 bg-violet-600 text-sm font-bold text-white transition-colors hover:bg-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:scale-[0.98]"
+        className="flex h-10 w-full items-center justify-center gap-2 bg-primary text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:scale-[0.98]"
       >
         <Plus size={16} aria-hidden /> Registrar dose
       </button>

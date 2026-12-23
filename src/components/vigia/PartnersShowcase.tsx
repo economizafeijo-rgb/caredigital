@@ -48,12 +48,12 @@ export function PartnersShowcase() {
   );
 
   return (
-    <div className="grid gap-10 pb-10">
+    <div className="grid gap-8 pb-10 max-md:px-3 max-md:pt-2">
       {/* Abertura */}
       <section
         aria-labelledby="parceiros-titulo"
         className="relative overflow-hidden rounded-3xl text-white"
-        style={{ background: `linear-gradient(135deg, ${FOREST} 0%, #0a3f39 55%, #0c8063 100%)` }}
+        style={{ background: "#141821" }}
       >
         <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:p-14">
           <div className="flex flex-col justify-center">
@@ -76,7 +76,7 @@ export function PartnersShowcase() {
             <div className="mt-7 flex flex-wrap gap-3">
               <a
                 href="#lojas"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-slate-950 transition hover:bg-emerald-50"
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#3fe0c8] px-6 text-sm font-bold text-[#06201c] transition hover:brightness-110"
               >
                 Ver as lojas parceiras <ArrowRight size={16} aria-hidden="true" />
               </a>

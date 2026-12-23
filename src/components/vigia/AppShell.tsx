@@ -72,29 +72,6 @@ import { ProductQuickViewHost } from "./StoreViews";
 import { DialogProvider } from "@/lib/dialog";
 
 /** Cor de cada área no menu recolhido: cada ícone fica reconhecível mesmo sem o nome. */
-const RAIL_TINT: Record<string, string> = {
-  "visao-geral": "#818cf8",
-  agenda: "#60a5fa",
-  historico: "#94a3b8",
-  "minha-hidratacao": "#38bdf8",
-  cardapios: "#4ade80",
-  medicacao: "#fb7185",
-  suplementos: "#a78bfa",
-  hidratacao: "#38bdf8",
-  alimentacao: "#34d399",
-  atividade: "#fb923c",
-  sono: "#818cf8",
-  "saude-integrada": "#2dd4bf",
-  miccao: "#7dd3fc",
-  cafeina: "#fbbf24",
-  lactose: "#f9a8d4",
-  alcool: "#a78bfa",
-  sintomas: "#f87171",
-  peso: "#e879f9",
-  medidas: "#22d3ee",
-  batimentos: "#fb7185",
-  indicadores: "#2dd4bf",
-};
 type NavItem = { to: string; hash?: string; label: string; icon: LucideIcon };
 type NavGroup = { title: string; items: NavItem[] };
 
@@ -124,8 +101,8 @@ const contentGroup: NavGroup = {
 };
 
 // Um mapa de navegação por perfil: cada área aparece uma única vez.
-/** Uma cor por aba da barra inferior (a última é o botão "Mais"). */
-const tabColors = ["#2dd4bf", "#38bdf8", "#fbbf24", "#a78bfa", "#fb7185"];
+/** Cor da aba ativa na barra inferior. */
+const tabColors = ["var(--primary)"];
 
 const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
   public: [
@@ -340,7 +317,7 @@ function PublicTopNav({ pathname }: { pathname: string }) {
         )}
       </div>
       <Link to="/" hash="ofertas" className={`${linkCls} !text-foreground`}>
-        <ShoppingBag size={18} aria-hidden="true" className="text-amber-400" /> Loja
+        <ShoppingBag size={18} aria-hidden="true" className="text-primary" /> Loja
       </Link>
       <Link to="/nossos-parceiros" className={linkCls} activeProps={activeCls}>
         Parceiros
@@ -718,7 +695,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const loginButton = (
     <Link
       to="/entrar"
-      className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 pl-3.5 pr-3 text-sm font-bold text-slate-950 shadow-[0_6px_18px_-8px_rgba(52,211,153,.8)] transition hover:brightness-110 active:scale-[.97]"
+      className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary pl-3.5 pr-3 text-sm font-bold text-primary-foreground transition hover:brightness-110 active:scale-[.97]"
     >
       <LogIn size={15} /> Entrar{" "}
       <ArrowRight size={14} className="-ml-0.5 transition-transform group-hover:translate-x-0.5" />
@@ -728,7 +705,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sideLink = (item: NavItem) => {
     const active = isActive(item);
     const Icon = item.icon;
-    const tint = (item.hash && RAIL_TINT[item.hash]) || "#34d399";
+    const tint = "#3fe0c8";
     return (
       <Link
         key={item.to + (item.hash ?? "")}
@@ -741,17 +718,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <i
           aria-hidden="true"
-          className={`absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,.8)] transition-all duration-300 ${active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"}`}
+          className={`absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-300 transition-all duration-300 ${active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"}`}
         />
         <span
-          className={`nv-rail-icon relative grid size-8 shrink-0 place-items-center rounded-[10px] transition-all duration-300 group-hover:scale-105 group-active:scale-95 ${active ? "text-white shadow-[0_8px_18px_-8px_var(--tint),inset_0_1px_0_rgba(255,255,255,.35)]" : ""}`}
+          className={`nv-rail-icon relative grid size-8 shrink-0 place-items-center rounded-[10px] transition-all duration-300 group-hover:scale-105 group-active:scale-95 `}
           style={
             {
               "--tint": tint,
-              background: active
-                ? `linear-gradient(145deg, ${tint}, color-mix(in srgb, ${tint} 70%, #000))`
-                : `color-mix(in srgb, ${tint} 16%, transparent)`,
-              color: active ? "#fff" : tint,
+              background: active ? tint : "transparent",
+              color: active ? "#06201e" : undefined,
             } as CSSProperties
           }
         >
@@ -768,13 +743,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navegação principal"
       >
         {groups.map((group) => (
-          <div key={group.title}>
-            <p className="nv-rail-group flex h-6 items-center gap-2 px-2 pb-1 text-[12px] font-semibold tracking-wide text-slate-400">
-              <span className="nv-rail-label whitespace-nowrap">{group.title}</span>
-              <i className="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent" />
-            </p>
-            <div className="grid gap-0.5">{group.items.map(sideLink)}</div>
-          </div>
+          <NavSection key={group.title} title={group.title} current={group.items.some(isActive)}>
+            {group.items.map(sideLink)}
+          </NavSection>
         ))}
       </nav>
       <div className="shrink-0 border-t border-white/[.07] px-2 pt-1.5">
@@ -842,16 +813,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) setSidebarExpanded(false);
                 }}
                 data-collapsed={railOpen ? undefined : ""}
-                className={`sidebar-shell absolute inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-white/[.08] bg-[#0b1219] transition-[width,box-shadow,transform] duration-300 ease-out ${railOpen || fullScreen ? "w-60" : "w-14"} ${fullScreen && !sidebarExpanded ? "-translate-x-full" : ""} ${sidebarExpanded && !sidebarPinned ? "shadow-[24px_0_48px_-20px_rgba(0,0,0,.55)]" : ""}`}
+                className={`sidebar-shell absolute inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-white/[.08] bg-sidebar transition-[width,box-shadow,transform] duration-300 ease-out ${railOpen || fullScreen ? "w-60" : "w-14"} ${fullScreen && !sidebarExpanded ? "-translate-x-full" : ""} ${sidebarExpanded && !sidebarPinned ? "shadow-[24px_0_48px_-20px_rgba(0,0,0,.55)]" : ""}`}
               >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-16 -top-16 size-48 rounded-full bg-emerald-400/20 blur-3xl"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-20 -right-16 size-44 rounded-full bg-sky-500/10 blur-3xl"
-                />
                 <div className="relative flex h-14 shrink-0 items-center gap-2 border-b border-white/[.08] px-2.5">
                   <Brand onDark />
                 </div>
@@ -1046,7 +1009,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={() => setMenuOpen(true)}
                   aria-label="Abrir menu completo"
                   aria-expanded={menuOpen}
-                  style={{ "--tc": tabColors[4] } as CSSProperties}
+                  style={{ "--tc": tabColors[0] } as CSSProperties}
                   className="nv-tabin flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[12px] font-semibold tracking-tight text-foreground/60 transition-colors active:scale-95"
                 >
                   <span className="grid h-8 w-16 place-items-center rounded-full">
@@ -1257,5 +1220,61 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </HydrationProvider>
     </DialogProvider>
+  );
+}
+
+/** Grupo do menu lateral que recolhe e lembra a escolha; o grupo da página atual fica sempre aberto. */
+function NavSection({
+  title,
+  current,
+  children,
+}: {
+  title: string;
+  current: boolean;
+  children: ReactNode;
+}) {
+  const key = `nv-nav-${title}`;
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    try {
+      setOpen(localStorage.getItem(key) !== "0");
+    } catch {
+      /* só não lembra */
+    }
+  }, [key]);
+  const shown = open || current;
+  const toggle = () => {
+    setOpen(!shown);
+    try {
+      localStorage.setItem(key, shown ? "0" : "1");
+    } catch {
+      /* só não lembra */
+    }
+  };
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={current}
+        aria-expanded={shown}
+        className="nv-rail-group flex h-7 w-full items-center gap-2 px-2 text-left text-[12px] font-semibold text-slate-400 enabled:hover:text-white"
+      >
+        <span className="nv-rail-label flex-1 whitespace-nowrap">{title}</span>
+        {!current && (
+          <ChevronDown
+            size={14}
+            aria-hidden="true"
+            className={`nv-rail-label transition-transform duration-200 ${shown ? "rotate-180" : ""}`}
+          />
+        )}
+      </button>
+      <div
+        className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${shown ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        inert={!shown}
+      >
+        <div className="grid min-h-0 gap-0.5 overflow-hidden">{children}</div>
+      </div>
+    </div>
   );
 }

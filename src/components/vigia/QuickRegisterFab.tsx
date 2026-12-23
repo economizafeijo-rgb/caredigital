@@ -1,3 +1,4 @@
+import { revealElement } from "./WindowDeck";
 import { useState } from "react";
 import { CupSoda, Droplets, Plus, UtensilsCrossed, X } from "lucide-react";
 import { ClientQuickIntake } from "./ClientQuickIntake";
@@ -39,7 +40,7 @@ export function QuickRegisterFab({ patientId, area, onRecorded }: Props) {
     }
     const target = document.querySelector<HTMLElement>("[data-register-target]");
     if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    revealElement(target);
     window.setTimeout(
       () =>
         target.querySelector<HTMLElement>("input,select,textarea")?.focus({ preventScroll: true }),

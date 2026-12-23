@@ -1,3 +1,4 @@
+import { Pane, WindowDeck } from "./WindowDeck";
 import { SmartMetricsDashboard } from "@/components/vigia/SmartMetricsDashboard";
 import { DayTimeline } from "./OverviewCommandCenter";
 import { OverviewInsights } from "./OverviewInsights";
@@ -181,7 +182,6 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
   const [locked, setLocked] = useState(false);
   const [pending, setPending] = useState<Task | null>(null);
   const [mealToDelete, setMealToDelete] = useState<Task | null>(null);
-  const [hydrationView, setHydrationView] = useState<"agua" | "bebidas">("agua");
   const [amount, setAmount] = useState("200");
   const [mealDescription, setMealDescription] = useState("");
   const [detailTask, setDetailTask] = useState<Task | null>(null);
@@ -884,7 +884,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
               profileLocked={profileLocked}
               onRecorded={() => setTick((value) => value + 1)}
               onProfile={() => setShowHealthProfile(true)}
-              extraTools={activeTab === "hoje" ? <RetractAllBar /> : null}
+              extraTools={<RetractAllBar />}
               title={
                 activeTab === "hoje"
                   ? `Olá, ${(patientName || client.full_name).split(" ")[0]}`
@@ -937,34 +937,25 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                 data-client-page="hoje"
                 className="flex flex-col gap-3 overscroll-contain lg:pr-0.5"
               >
-                <OverviewInsights
-                  patientId={client.id}
-                  ownerId={client.owner_id}
-                  revision={tick}
-                  waterGoal={hydrationTarget}
-                  ageYears={healthProfile.age}
-                  scheduled={{
-                    hidratacao: hydrationTasks.length,
-                    alimentacao: meals.length,
-                    medicacao: medicineTasks.length,
-                  }}
-                  onOpen={(key) => openSection(key as Parameters<typeof openSection>[0])}
-                />
-                <BodyNowPanel patientId={client.id} ownerId={client.owner_id} />
-                {tasks.length > 0 && (
-                  <DayTimeline
-                    tasks={tasks}
-                    nowMs={nowMs}
-                    onTask={(t) => showTaskDetails(t as Task)}
-                  />
-                )}
-
-                <div className="grid items-start gap-3 lg:grid-cols-2">
-                  <>
+                <WindowDeck key="hoje" id="hoje" label="Visão geral">
+                  <Pane tab="Painel">
+                    <OverviewInsights
+                      patientId={client.id}
+                      ownerId={client.owner_id}
+                      revision={tick}
+                      waterGoal={hydrationTarget}
+                      ageYears={healthProfile.age}
+                      scheduled={{
+                        hidratacao: hydrationTasks.length,
+                        alimentacao: meals.length,
+                        medicacao: medicineTasks.length,
+                      }}
+                      onOpen={(key) => openSection(key as Parameters<typeof openSection>[0])}
+                    />
                     {tasks.length > 0 && (
                       <section
                         aria-label="Próximo cuidado"
-                        className="relative shrink-0 lg:order-last overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-indigo-900 to-blue-800 p-4 text-white shadow-card"
+                        className="relative shrink-0 lg:order-last nv-dark isolate overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-card"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold opacity-85">
                           <span>Próximo cuidado</span>
@@ -987,7 +978,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                             <button
                               type="button"
                               onClick={() => askConfirm(nextCare)}
-                              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-bold text-slate-900 shadow-sm transition hover:bg-white/90"
+                              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-primary-foreground transition hover:brightness-110 sm:w-auto"
                             >
                               <CheckCircle2 size={16} /> Confirmar / registrar
                             </button>
@@ -1000,9 +991,130 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                         )}
                       </section>
                     )}
+                  </Pane>
+                  <Pane tab="Agenda">
+                    {tasks.length > 0 && (
+                      <DayTimeline
+                        tasks={tasks}
+                        nowMs={nowMs}
+                        onTask={(t) => showTaskDetails(t as Task)}
+                      />
+                    )}
+
+                    {tasks.length > 0 && (
+                      <Retractable
+                        id="agenda"
+                        eyebrow="Rotina"
+                        title="Agenda de hoje"
+                        accent="#38bdf8"
+                        summary={`${tasks.length} ${tasks.length === 1 ? "cuidado" : "cuidados"} hoje`}
+                        className="w-full lg:order-last"
+                        action={
+                          <button
+                            type="button"
+                            onClick={() => openSection("agenda")}
+                            className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-primary hover:bg-primary/10"
+                          >
+                            Ver agenda <ArrowRight size={13} />
+                          </button>
+                        }
+                      >
+                        <ul className="-mx-1 px-1">
+                          {tasks.map((task) => {
+                            const info = supplement(task)
+                              ? { label: "Suplemento", icon: Sparkles }
+                              : (categoryInfo[task.category] ?? { label: "Cuidado", icon: Clock3 });
+                            const Icon = info.icon;
+                            const response = resolvedStates[task.id];
+                            const done = Boolean(task.completed_at);
+                            const state = getCareScheduleState(task, nowMs);
+                            const isNext = task.id === nextCare?.id;
+                            const status = done
+                              ? "Confirmado"
+                              : response === "cancelado"
+                                ? "Cancelado"
+                                : response === "nao_cumprido"
+                                  ? "Não realizado"
+                                  : response === "nao_bebi"
+                                    ? "Não bebi"
+                                    : isNext
+                                      ? "Próximo"
+                                      : state === "waiting"
+                                        ? "Programado"
+                                        : state === "available"
+                                          ? "Registrar"
+                                          : "Sem confirmação";
+                            const tone = done
+                              ? "text-success"
+                              : response
+                                ? "text-muted-foreground"
+                                : isNext || state === "available"
+                                  ? "text-primary"
+                                  : state === "missed"
+                                    ? "text-warning"
+                                    : "text-muted-foreground";
+                            return (
+                              <li key={task.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => showTaskDetails(task)}
+                                  aria-label={`${info.label} às ${timeInAcre(task.scheduled_at)}: ${task.title}. ${status}. Abrir detalhes.`}
+                                  className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted ${isNext ? "bg-accent/60" : ""}`}
+                                >
+                                  <span className="w-11 shrink-0 text-[13px] font-semibold tabular-nums">
+                                    {timeInAcre(task.scheduled_at)}
+                                  </span>
+                                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                                    <Icon size={15} />
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-[13px] font-medium">
+                                      {task.title}
+                                    </span>
+                                    <span className="block truncate text-[11px] text-muted-foreground">
+                                      {info.label} ·{" "}
+                                      <span className={`font-semibold ${tone}`}>{status}</span>
+                                    </span>
+                                  </span>
+                                  {done ? (
+                                    <CheckCircle2 size={16} className="shrink-0 text-success" />
+                                  ) : (
+                                    <ChevronRight
+                                      size={15}
+                                      className="shrink-0 text-muted-foreground"
+                                    />
+                                  )}
+                                </button>
+                              </li>
+                            );
+                          })}
+                          {!tasks.length && (
+                            <li className="grid h-full min-h-32 place-items-center rounded-xl bg-muted p-4 text-center text-sm text-muted-foreground">
+                              Nenhum cuidado programado para hoje.
+                            </li>
+                          )}
+                        </ul>
+                      </Retractable>
+                    )}
+                  </Pane>
+                  <Pane tab="Metas">
+                    <Retractable
+                      id="consumo"
+                      eyebrow="Hoje"
+                      title="Consumo em relação às metas"
+                      accent="#fb923c"
+                      summary="Macros, vitaminas e atenção do dia"
+                    >
+                      <TodayGoalsCard
+                        bare
+                        patientId={client.id}
+                        ownerId={client.owner_id}
+                        revision={tick}
+                      />
+                    </Retractable>
+
                     <Retractable
                       id="indicadores"
-                      defaultOpen={false}
                       eyebrow="Seus indicadores"
                       title="Saúde e nutrição"
                       accent="#8b5cf6"
@@ -1025,194 +1137,90 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                         onCompleteProfile={() => setOnboardingSignal((v) => v + 1)}
                       />
                     </Retractable>
-                  </>
-                  <Retractable
-                    id="consumo"
-                    defaultOpen={false}
-                    eyebrow="Hoje"
-                    title="Consumo em relação às metas"
-                    accent="#fb923c"
-                    summary="Macros, vitaminas e atenção do dia"
-                  >
-                    <TodayGoalsCard
-                      bare
-                      patientId={client.id}
-                      ownerId={client.owner_id}
-                      revision={tick}
-                    />
-                  </Retractable>
-
-                  {tasks.length > 0 && (
-                    <Retractable
-                      id="agenda"
-                      eyebrow="Rotina"
-                      title="Agenda de hoje"
-                      accent="#38bdf8"
-                      summary={`${tasks.length} ${tasks.length === 1 ? "cuidado" : "cuidados"} hoje`}
-                      className="w-full lg:order-last"
-                      action={
-                        <button
-                          type="button"
-                          onClick={() => openSection("agenda")}
-                          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-primary hover:bg-primary/10"
-                        >
-                          Ver agenda <ArrowRight size={13} />
-                        </button>
-                      }
-                    >
-                      <ul className="-mx-1 px-1">
-                        {tasks.map((task) => {
-                          const info = supplement(task)
-                            ? { label: "Suplemento", icon: Sparkles }
-                            : (categoryInfo[task.category] ?? { label: "Cuidado", icon: Clock3 });
-                          const Icon = info.icon;
-                          const response = resolvedStates[task.id];
-                          const done = Boolean(task.completed_at);
-                          const state = getCareScheduleState(task, nowMs);
-                          const isNext = task.id === nextCare?.id;
-                          const status = done
-                            ? "Confirmado"
-                            : response === "cancelado"
-                              ? "Cancelado"
-                              : response === "nao_cumprido"
-                                ? "Não realizado"
-                                : response === "nao_bebi"
-                                  ? "Não bebi"
-                                  : isNext
-                                    ? "Próximo"
-                                    : state === "waiting"
-                                      ? "Programado"
-                                      : state === "available"
-                                        ? "Registrar"
-                                        : "Sem confirmação";
-                          const tone = done
-                            ? "text-success"
-                            : response
-                              ? "text-muted-foreground"
-                              : isNext || state === "available"
-                                ? "text-primary"
-                                : state === "missed"
-                                  ? "text-warning"
-                                  : "text-muted-foreground";
-                          return (
-                            <li key={task.id}>
-                              <button
-                                type="button"
-                                onClick={() => showTaskDetails(task)}
-                                aria-label={`${info.label} às ${timeInAcre(task.scheduled_at)}: ${task.title}. ${status}. Abrir detalhes.`}
-                                className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted ${isNext ? "bg-accent/60" : ""}`}
-                              >
-                                <span className="w-11 shrink-0 text-[13px] font-semibold tabular-nums">
-                                  {timeInAcre(task.scheduled_at)}
-                                </span>
-                                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                                  <Icon size={15} />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-[13px] font-medium">
-                                    {task.title}
-                                  </span>
-                                  <span className="block truncate text-[11px] text-muted-foreground">
-                                    {info.label} ·{" "}
-                                    <span className={`font-semibold ${tone}`}>{status}</span>
-                                  </span>
-                                </span>
-                                {done ? (
-                                  <CheckCircle2 size={16} className="shrink-0 text-success" />
-                                ) : (
-                                  <ChevronRight
-                                    size={15}
-                                    className="shrink-0 text-muted-foreground"
-                                  />
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                        {!tasks.length && (
-                          <li className="grid h-full min-h-32 place-items-center rounded-xl bg-muted p-4 text-center text-sm text-muted-foreground">
-                            Nenhum cuidado programado para hoje.
-                          </li>
-                        )}
-                      </ul>
-                    </Retractable>
-                  )}
-
-                  <div className="flex min-h-0 flex-col gap-3">
-                    <Retractable
-                      id="historico"
-                      defaultOpen={false}
-                      eyebrow="Registros"
-                      title="Histórico recente"
-                      accent="#14b8a6"
-                      summary="Últimos registros de água, refeições e medicação"
-                      className="w-full"
-                      action={
-                        <button
-                          type="button"
-                          onClick={() => openSection("historico")}
-                          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-primary hover:bg-primary/10"
-                        >
-                          Ver tudo <ArrowRight size={13} />
-                        </button>
-                      }
-                    >
-                      <div
-                        className="mb-2 flex shrink-0 flex-wrap gap-1"
-                        role="group"
-                        aria-label="Filtrar histórico recente"
-                      >
-                        {(
-                          [
-                            { key: "todos", label: "Todos" },
-                            { key: "hidratacao", label: "Água" },
-                            { key: "refeicao", label: "Refeições" },
-                            { key: "medicacao", label: "Medicação" },
-                          ] as const
-                        ).map((item) => (
+                  </Pane>
+                  <Pane tab="Corpo agora">
+                    <BodyNowPanel patientId={client.id} ownerId={client.owner_id} />
+                  </Pane>
+                  <Pane tab="Registros">
+                    <div className="flex min-h-0 flex-col gap-3">
+                      <Retractable
+                        id="historico"
+                        eyebrow="Registros"
+                        title="Histórico recente"
+                        accent="#14b8a6"
+                        summary="Últimos registros de água, refeições e medicação"
+                        className="w-full"
+                        action={
                           <button
-                            key={item.key}
                             type="button"
-                            aria-pressed={historyCategory === item.key}
-                            onClick={() => setHistoryCategory(item.key)}
-                            className={`h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${historyCategory === item.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                            onClick={() => openSection("historico")}
+                            className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-primary hover:bg-primary/10"
                           >
-                            {item.label}
+                            Ver tudo <ArrowRight size={13} />
                           </button>
-                        ))}
-                      </div>
-                      <div className="nv-scroll max-h-[22rem] min-h-0 overflow-y-auto overscroll-contain pr-1">
-                        {historyCategory === "hidratacao" ? (
-                          <HydrationPeriodHistory patientId={client.id} ownerId={client.owner_id} />
-                        ) : (
-                          <CareRecentHistory
-                            patientId={client.id}
-                            ownerId={client.owner_id}
-                            category={historyCategory}
-                            compact
-                          />
-                        )}
-                      </div>
+                        }
+                      >
+                        <div
+                          className="mb-2 flex shrink-0 flex-wrap gap-1"
+                          role="group"
+                          aria-label="Filtrar histórico recente"
+                        >
+                          {(
+                            [
+                              { key: "todos", label: "Todos" },
+                              { key: "hidratacao", label: "Água" },
+                              { key: "refeicao", label: "Refeições" },
+                              { key: "medicacao", label: "Medicação" },
+                            ] as const
+                          ).map((item) => (
+                            <button
+                              key={item.key}
+                              type="button"
+                              aria-pressed={historyCategory === item.key}
+                              onClick={() => setHistoryCategory(item.key)}
+                              className={`h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${historyCategory === item.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="nv-scroll max-h-[22rem] min-h-0 overflow-y-auto overscroll-contain pr-1">
+                          {historyCategory === "hidratacao" ? (
+                            <HydrationPeriodHistory
+                              patientId={client.id}
+                              ownerId={client.owner_id}
+                            />
+                          ) : (
+                            <CareRecentHistory
+                              patientId={client.id}
+                              ownerId={client.owner_id}
+                              category={historyCategory}
+                              compact
+                            />
+                          )}
+                        </div>
+                      </Retractable>
+                    </div>
+                  </Pane>
+                  <Pane tab="Panorama">
+                    <Retractable
+                      id="panorama"
+                      eyebrow="Visão geral"
+                      title="Panorama das métricas"
+                      accent="#6366f1"
+                      summary="Todas as áreas reunidas"
+                      className="shrink-0"
+                    >
+                      <EvolutionHub
+                        patientId={client.id}
+                        ownerId={client.owner_id}
+                        waterTarget={hydrationTarget || null}
+                        revision={tick}
+                        defaultView="mes"
+                      />
                     </Retractable>
-                  </div>
-                </div>
-                <Retractable
-                  id="panorama"
-                  defaultOpen={false}
-                  eyebrow="Visão geral"
-                  title="Panorama das métricas"
-                  accent="#6366f1"
-                  summary="Todas as áreas reunidas"
-                  className="shrink-0"
-                >
-                  <EvolutionHub
-                    patientId={client.id}
-                    ownerId={client.owner_id}
-                    waterTarget={hydrationTarget || null}
-                    revision={tick}
-                    defaultView="mes"
-                  />
-                </Retractable>
+                  </Pane>
+                </WindowDeck>
               </div>
             ) : (
               <section
@@ -1225,74 +1233,59 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                 {profileLocked ? (
                   <ProfileRequired area={clientSectionLabels[activeTab].title.toLowerCase()} />
                 ) : (
-                  <>
+                  <WindowDeck
+                    key={activeTab}
+                    id={activeTab}
+                    label={clientSectionLabels[activeTab].title}
+                  >
                     {activeTab === "agenda" && (
-                      <ClientDayPlanner
-                        patientId={client.id}
-                        ownerId={client.owner_id}
-                        waterTarget={hydrationTarget || null}
-                        tasks={tasks}
-                        resolved={resolvedStates}
-                        now={nowMs}
-                        revision={tick}
-                        onView={showTaskDetails}
-                        onConfirm={askConfirm}
-                      />
+                      <Pane tab="Meu dia">
+                        <ClientDayPlanner
+                          patientId={client.id}
+                          ownerId={client.owner_id}
+                          waterTarget={hydrationTarget || null}
+                          tasks={tasks}
+                          resolved={resolvedStates}
+                          now={nowMs}
+                          revision={tick}
+                          onView={showTaskDetails}
+                          onConfirm={askConfirm}
+                        />
+                      </Pane>
                     )}
                     {activeTab === "hidratacao" && (
-                      <div className="flex h-full min-h-0 flex-col gap-3">
-                        <div
-                          className="grid shrink-0 grid-cols-2 gap-0.5 rounded-xl bg-muted p-1 sm:max-w-sm"
-                          role="group"
-                          aria-label="Bebidas e hidratação"
-                        >
-                          {(
-                            [
-                              ["agua", "Minha meta de água"],
-                              ["bebidas", "Chás e bebidas"],
-                            ] as const
-                          ).map(([key, label]) => (
-                            <button
-                              key={key}
-                              type="button"
-                              aria-pressed={hydrationView === key}
-                              onClick={() => setHydrationView(key)}
-                              className={`h-9 rounded-lg px-3 text-[13px] font-semibold transition-colors ${hydrationView === key ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="min-h-0">
-                          {hydrationView === "agua" ? (
-                            <ClientHydrationTab
-                              patientId={client.id}
-                              ownerId={client.owner_id}
-                              tasks={tasks}
-                              revision={tick}
-                              onConfirm={askConfirm}
-                              onRecorded={() => setTick((value) => value + 1)}
-                            />
-                          ) : (
-                            <ClientBeverageTracker
-                              patientId={client.id}
-                              ownerId={client.owner_id}
-                              revision={tick}
-                              onRecorded={() => setTick((value) => value + 1)}
-                            />
-                          )}
-                        </div>
-                      </div>
+                      <>
+                        <ClientHydrationTab
+                          patientId={client.id}
+                          ownerId={client.owner_id}
+                          tasks={tasks}
+                          revision={tick}
+                          onConfirm={askConfirm}
+                          onRecorded={() => setTick((value) => value + 1)}
+                        />
+                        <Pane tab="Chás e bebidas">
+                          <ClientBeverageTracker
+                            patientId={client.id}
+                            ownerId={client.owner_id}
+                            revision={tick}
+                            onRecorded={() => setTick((value) => value + 1)}
+                          />
+                        </Pane>
+                      </>
                     )}
                     {activeTab === "historico" && (
                       <>
-                        <SmartMetricsDashboard />
-                        <PatientActivityHistory
-                          patientId={client.id}
-                          ownerId={client.owner_id}
-                          revision={tick}
-                          onRecordChanged={() => setTick((value) => value + 1)}
-                        />
+                        <Pane tab="Registros">
+                          <PatientActivityHistory
+                            patientId={client.id}
+                            ownerId={client.owner_id}
+                            revision={tick}
+                            onRecordChanged={() => setTick((value) => value + 1)}
+                          />
+                        </Pane>
+                        <Pane tab="Métricas">
+                          <SmartMetricsDashboard />
+                        </Pane>
                       </>
                     )}
                     {activeTab === "alimentacao" && (
@@ -1413,16 +1406,16 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                       />
                     )}
                     {isInsightSection(activeTab) && (
-                      <div className="mt-3">
+                      <Pane tab="Evolução">
                         <SectionInsights
                           section={activeTab}
                           patientId={client.id}
                           ownerId={client.owner_id}
                           revision={tick}
                         />
-                      </div>
+                      </Pane>
                     )}
-                  </>
+                  </WindowDeck>
                 )}
               </section>
             )}

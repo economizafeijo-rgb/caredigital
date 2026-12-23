@@ -11,10 +11,17 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     rpc: mocks.rpc,
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: "u1" } } })) },
-    from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { target_ml: 2500 } }) }) }),
-      insert: mocks.insert,
-    }),
+    from: () => {
+      // Consulta encadeável: qualquer filtro devolve a própria consulta; listas vêm vazias.
+      const q: Record<string, unknown> = {
+        insert: mocks.insert,
+        maybeSingle: async () => ({ data: { target_ml: 2500 }, error: null }),
+        then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok),
+      };
+      for (const m of ["select", "eq", "in", "gte", "lte", "order", "range", "limit"])
+        q[m] = () => q;
+      return q;
+    },
   },
 }));
 vi.mock("@/lib/period-data", async () => {

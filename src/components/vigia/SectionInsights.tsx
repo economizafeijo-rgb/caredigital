@@ -1,3 +1,4 @@
+import { revealElement } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -949,10 +950,7 @@ export function SectionInsights({
                             window.dispatchEvent(
                               new CustomEvent("nv-hydration-day", { detail: day }),
                             );
-                            window.setTimeout(
-                              () => area.scrollIntoView({ behavior: "smooth", block: "start" }),
-                              60,
-                            );
+                            window.setTimeout(() => revealElement(area, "start"), 60);
                           } else {
                             window.setTimeout(() => setDetailDay(day), 60);
                           }
