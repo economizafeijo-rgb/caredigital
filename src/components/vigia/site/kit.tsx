@@ -58,7 +58,7 @@ export function SecHead({
 }) {
   return (
     <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-2.5">
+      <div className="min-w-0 flex-[1_1_13rem] sm:flex sm:items-baseline sm:gap-2.5">
         <h2
           id={id}
           className="shrink-0 font-display text-[1.05rem] font-extrabold tracking-tight sm:text-lg"
