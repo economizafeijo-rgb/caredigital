@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Camera, CheckCircle2, Droplets, Plus, Save, UtensilsCrossed, X } from "lucide-react";
-import { ConfirmCard, confirmArea } from "./ConfirmCard";
+import { ConfirmActions, ConfirmCard, confirmArea, DialogFrame } from "./ConfirmCard";
 import { CareCategoryReport } from "./CareCategoryReport";
 import { BarChart3 } from "lucide-react";
 import { CareIntakePicker, CareIntakeIcon } from "./CareIntakePicker";
@@ -78,22 +78,8 @@ function MealConfirm({
   onClose: (value: FoodKind | "ok" | null) => void;
 }) {
   const [meal, setMeal] = useState<FoodKind>(request.initial);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
-    <div
-      className="fixed inset-0 z-[200] grid place-items-center bg-slate-950/70 p-3 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="meal-confirm-title"
-      style={{ maxWidth: "100vw" }}
-    >
+    <DialogFrame aria-labelledby="meal-confirm-title" onClose={() => onClose(null)}>
       <ConfirmCard
         titleId="meal-confirm-title"
         title="Confirmar registro?"
@@ -101,25 +87,11 @@ function MealConfirm({
         lines={[...request.lines, `${request.when} · horário do Acre`]}
         onClose={() => onClose(null)}
         footer={
-          <div className="grid grid-cols-[auto_1fr] gap-2">
-            <button
-              type="button"
-              style={{ cursor: "pointer" }}
-              className="h-11 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20 active:scale-95"
-              onClick={() => onClose(null)}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              style={{ cursor: "pointer" }}
-              className="h-11 rounded-xl bg-primary text-sm font-extrabold text-primary-foreground shadow-lg transition hover:brightness-110 active:scale-95"
-              autoFocus
-              onClick={() => onClose(request.needsMeal ? meal : "ok")}
-            >
-              Confirmar registro
-            </button>
-          </div>
+          <ConfirmActions
+            label="Confirmar registro"
+            onCancel={() => onClose(null)}
+            onConfirm={() => onClose(request.needsMeal ? meal : "ok")}
+          />
         }
       >
         {request.needsMeal && (
@@ -127,7 +99,9 @@ function MealConfirm({
             <p className="text-xs font-bold">
               Qual refeição é esta?
               {request.suggested && (
-                <span className="ml-1 font-normal text-white/70">(sugerida pelo horário)</span>
+                <span className="ml-1 font-normal text-muted-foreground">
+                  (sugerida pelo horário)
+                </span>
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -141,8 +115,8 @@ function MealConfirm({
                   className={
                     "h-9 rounded-full border px-3 text-xs font-semibold transition active:scale-95 " +
                     (m.value === meal
-                      ? "border-emerald-300 bg-emerald-400 text-slate-950"
-                      : "border-white/25 bg-white/10 text-white hover:bg-white/20")
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-muted text-foreground hover:border-primary/50")
                   }
                 >
                   {m.label}
@@ -152,7 +126,7 @@ function MealConfirm({
           </div>
         )}
       </ConfirmCard>
-    </div>
+    </DialogFrame>
   );
 }
 

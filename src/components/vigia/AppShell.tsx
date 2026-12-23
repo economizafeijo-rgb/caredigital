@@ -5,22 +5,8 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { MANUAL_SIGNOUT_KEY } from "./SessionGuard";
 import { releaseStoreDevice } from "@/lib/store-devices";
 import {
-  Wine,
-  Activity,
-  Apple,
-  BarChart3,
-  BedDouble,
-  BookOpen,
   ChevronDown,
-  CalendarDays,
-  Coffee,
-  Milk,
-  Droplets,
-  Dumbbell,
-  HeartPulse,
-  History,
   Home,
-  Info,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -28,34 +14,16 @@ import {
   Menu,
   Minimize,
   Moon,
-  Pill,
-  Stethoscope,
-  Scale,
   Settings2,
   Sparkles,
   Sun,
-  Target,
-  Utensils,
   X,
-  type LucideIcon,
-  GlassWater,
-  Layers,
-  MoonStar,
-  Tablets,
-  Thermometer,
-  Toilet,
   ShoppingBag,
   Store,
-  Users,
   ShoppingCart,
   ArrowRight,
-  Ruler,
-  Megaphone,
-  Wallet,
-  TrendingUp,
   PanelLeftClose,
   PanelLeftOpen,
-  Salad,
 } from "lucide-react";
 import { LogoMark } from "./Logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,14 +36,15 @@ import { money, STORE_LIVE, useCart } from "@/lib/store";
 import { LiveModeLauncher } from "./LiveMode";
 import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
+import { MenuIcon, type MenuArt } from "./MenuIcon";
+import { DialogExit } from "./DialogExit";
 import { DepthMotion } from "./DepthMotion";
 import { DialogProvider } from "@/lib/dialog";
 
-/** Cor de cada área no menu recolhido: cada ícone fica reconhecível mesmo sem o nome. */
-type NavItem = { to: string; hash?: string; label: string; icon: LucideIcon };
+type NavItem = { to: string; hash?: string; label: string; icon: MenuArt };
 type NavGroup = { title: string; items: NavItem[] };
 
-const section = (key: ClientSection, label: string, icon: LucideIcon): NavItem => ({
+const section = (key: ClientSection, label: string, icon: MenuArt): NavItem => ({
   to: "/cliente",
   hash: clientSectionHashes[key],
   label,
@@ -92,11 +61,11 @@ const sectionThemeByHash: Record<string, SectionTheme> = Object.fromEntries(
 const contentGroup: NavGroup = {
   title: "Conteúdo",
   items: [
-    { to: "/protocolos", label: "Protocolos", icon: HeartPulse },
-    { to: "/dietas", label: "Dietas", icon: Utensils },
-    { to: "/nutricao-esportiva", label: "Nutrição esportiva", icon: Dumbbell },
-    { to: "/biblioteca-alimentar", label: "Biblioteca alimentar", icon: Apple },
-    { to: "/lojista", label: "Seja lojista", icon: Store },
+    { to: "/protocolos", label: "Protocolos", icon: "protocolos" },
+    { to: "/dietas", label: "Dietas", icon: "dietas" },
+    { to: "/nutricao-esportiva", label: "Nutrição esportiva", icon: "esporte" },
+    { to: "/biblioteca-alimentar", label: "Biblioteca alimentar", icon: "biblioteca" },
+    { to: "/lojista", label: "Seja lojista", icon: "loja" },
   ],
 };
 
@@ -109,20 +78,20 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
     {
       title: "NextVita",
       items: [
-        { to: "/", label: "Início", icon: Home },
-        { to: "/protocolos", label: "Como funciona", icon: HeartPulse },
-        { to: "/medicamentos", label: "Medicamentos", icon: Pill },
-        { to: "/hidratacao", label: "Hidratação", icon: Droplets },
-        { to: "/dietas", label: "Dietas", icon: Utensils },
-        { to: "/suplementos", label: "Suplementos", icon: Sparkles },
-        { to: "/peso", label: "Peso", icon: Scale },
-        { to: "/sono", label: "Sono", icon: BedDouble },
-        { to: "/treinos", label: "Treinos", icon: Activity },
-        { to: "/metricas", label: "Métricas", icon: BarChart3 },
-        { to: "/", hash: "ofertas", label: "Loja", icon: ShoppingBag },
-        { to: "/nossos-parceiros", label: "Parceiros", icon: Store },
-        { to: "/lojista", label: "Seja lojista", icon: Store },
-        { to: "/sobre", label: "Sobre", icon: Info },
+        { to: "/", label: "Início", icon: "inicio" },
+        { to: "/protocolos", label: "Como funciona", icon: "protocolos" },
+        { to: "/medicamentos", label: "Medicamentos", icon: "medicacao" },
+        { to: "/hidratacao", label: "Hidratação", icon: "hidratacao" },
+        { to: "/dietas", label: "Dietas", icon: "dietas" },
+        { to: "/suplementos", label: "Suplementos", icon: "suplementos" },
+        { to: "/peso", label: "Peso", icon: "peso" },
+        { to: "/sono", label: "Sono", icon: "sono" },
+        { to: "/treinos", label: "Treinos", icon: "atividade" },
+        { to: "/metricas", label: "Métricas", icon: "metricas" },
+        { to: "/", hash: "ofertas", label: "Loja", icon: "compras" },
+        { to: "/nossos-parceiros", label: "Parceiros", icon: "parceiros" },
+        { to: "/lojista", label: "Seja lojista", icon: "loja" },
+        { to: "/sobre", label: "Sobre", icon: "sobre" },
       ],
     },
   ],
@@ -130,74 +99,81 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
     {
       title: "Hoje",
       items: [
-        section("hoje", "Visão geral", LayoutDashboard),
-        section("agenda", "Meu dia", CalendarDays),
-        section("historico", "Histórico", History),
+        section("hoje", "Visão geral", "inicio"),
+        section("agenda", "Meu dia", "agenda"),
+        section("historico", "Histórico", "historico"),
       ],
     },
     {
-      title: "Rotina diária",
+      title: "Tratamento",
       items: [
-        section("medicacao", "Medicação", Pill),
-        section("suplementos", "Suplementos", Tablets),
-        section("hidratacao", "Hidratação", GlassWater),
-        section("alimentacao", "Alimentação", Utensils),
-        section("atividade", "Atividade física", Dumbbell),
-        section("sono", "Sono", MoonStar),
-        section("integrado", "Saúde integrada", Layers),
-        section("miccao", "Micção", Toilet),
-        section("cafeina", "Cafeína", Coffee),
-        section("lactose", "Lactose", Milk),
-        section("alcool", "Álcool", Wine),
-        section("sintomas", "Sintomas", Thermometer),
+        section("medicacao", "Medicação", "medicacao"),
+        section("suplementos", "Suplementos", "suplementos"),
+        section("sintomas", "Sintomas", "sintomas"),
+      ],
+    },
+    {
+      title: "Alimentação e água",
+      items: [
+        section("alimentacao", "Alimentação", "alimentacao"),
+        section("hidratacao", "Hidratação", "hidratacao"),
+        section("guia", "Dietas e dicas", "dietas"),
+        section("cardapios", "Cardápios e dietas", "cardapios"),
+        { to: "/biblioteca-alimentar", label: "Biblioteca alimentar", icon: "biblioteca" },
+      ],
+    },
+    {
+      title: "Movimento e descanso",
+      items: [
+        section("atividade", "Atividade física", "atividade"),
+        section("sono", "Sono", "sono"),
+      ],
+    },
+    {
+      title: "Controles do dia",
+      items: [
+        section("cafeina", "Cafeína", "cafeina"),
+        section("lactose", "Lactose", "lactose"),
+        section("alcool", "Álcool", "alcool"),
+        section("miccao", "Micção", "miccao"),
       ],
     },
     {
       title: "Corpo e evolução",
       items: [
-        section("peso", "Peso e evolução", Scale),
-        section("medidas", "Medidas do corpo", Ruler),
-        section("batimentos", "Batimentos cardíacos", HeartPulse),
-        section("indicadores", "Indicadores", Target),
+        section("peso", "Peso e evolução", "peso"),
+        section("medidas", "Medidas do corpo", "medidas"),
+        section("batimentos", "Batimentos cardíacos", "batimentos"),
+        section("indicadores", "Indicadores", "indicadores"),
+        section("integrado", "Saúde integrada", "integrada"),
       ],
     },
-    {
-      title: "Nutrição",
-      items: [
-        section("guia", "Dietas e dicas", Salad),
-        section("cardapios", "Cardápios e dietas", BookOpen),
-        { to: "/biblioteca-alimentar", label: "Biblioteca alimentar", icon: Apple },
-      ],
-    },
-    {
-      title: "Para lojistas",
-      items: [{ to: "/lojista", label: "Seja lojista", icon: Store }],
-    },
+    { title: "Para lojistas", items: [{ to: "/lojista", label: "Seja lojista", icon: "loja" }] },
   ],
   admin: [
     {
       title: "Administração",
       items: [
-        { to: "/admin", hash: "visao", label: "Visão geral", icon: Settings2 },
-        { to: "/admin", hash: "clientes", label: "Clientes", icon: Users },
-        { to: "/admin", hash: "lojas", label: "Lojas e estabelecimentos", icon: Store },
-        { to: "/lojista", label: "Painel das lojas", icon: LayoutDashboard },
+        { to: "/admin", hash: "visao", label: "Visão geral", icon: "gestao" },
+        { to: "/admin", hash: "clientes", label: "Clientes", icon: "clientes" },
+        { to: "/admin", hash: "lojas", label: "Lojas e estabelecimentos", icon: "loja" },
+        { to: "/lojista", label: "Painel das lojas", icon: "metricas" },
       ],
     },
     {
       title: "Negócio",
       items: [
-        { to: "/admin", hash: "vendas", label: "Vendas e faturamento", icon: TrendingUp },
-        { to: "/admin", hash: "propagandas", label: "Propagandas", icon: Megaphone },
-        { to: "/admin", hash: "pagamentos", label: "Pagamentos", icon: Wallet },
+        { to: "/admin", hash: "vendas", label: "Vendas e faturamento", icon: "vendas" },
+        { to: "/admin", hash: "propagandas", label: "Propagandas", icon: "propagandas" },
+        { to: "/admin", hash: "pagamentos", label: "Pagamentos", icon: "pagamentos" },
       ],
     },
   ],
   vendor: [
-    { title: "Minha loja", items: [{ to: "/lojista", label: "Painel da loja", icon: Store }] },
+    { title: "Minha loja", items: [{ to: "/lojista", label: "Painel da loja", icon: "loja" }] },
   ],
   unlinked: [
-    { title: "NextVita", items: [{ to: "/", label: "Início", icon: Home }] },
+    { title: "NextVita", items: [{ to: "/", label: "Início", icon: "inicio" }] },
     contentGroup,
   ],
 };
@@ -221,25 +197,15 @@ const primaryPublic = [
   { to: "/protocolos", label: "Como funciona" },
 ] as const;
 const resourceLinks = [
-  { to: "/medicamentos", label: "Medicamentos", icon: Pill },
-  { to: "/hidratacao", label: "Hidratação", icon: Droplets },
-  { to: "/dietas", label: "Dietas", icon: Utensils },
-  { to: "/suplementos", label: "Suplementos", icon: Sparkles },
-  { to: "/peso", label: "Peso", icon: Scale },
-  { to: "/sono", label: "Sono", icon: BedDouble },
-  { to: "/treinos", label: "Treinos", icon: Activity },
-  { to: "/metricas", label: "Métricas", icon: BarChart3 },
+  { to: "/medicamentos", label: "Medicamentos", icon: "medicacao" },
+  { to: "/hidratacao", label: "Hidratação", icon: "hidratacao" },
+  { to: "/dietas", label: "Dietas", icon: "dietas" },
+  { to: "/suplementos", label: "Suplementos", icon: "suplementos" },
+  { to: "/peso", label: "Peso", icon: "peso" },
+  { to: "/sono", label: "Sono", icon: "sono" },
+  { to: "/treinos", label: "Treinos", icon: "atividade" },
+  { to: "/metricas", label: "Métricas", icon: "metricas" },
 ] as const;
-const resourceColors: Record<string, string> = {
-  "/medicamentos": "#fb7185",
-  "/hidratacao": "#38bdf8",
-  "/dietas": "#34d399",
-  "/suplementos": "#a78bfa",
-  "/peso": "#e879f9",
-  "/sono": "#818cf8",
-  "/treinos": "#fb923c",
-  "/metricas": "#2dd4bf",
-};
 
 /** Menu superior para visitantes: poucos itens visíveis e as áreas de saúde agrupadas em "Recursos". */
 function PublicTopNav({ pathname }: { pathname: string }) {
@@ -305,12 +271,7 @@ function PublicTopNav({ pathname }: { pathname: string }) {
                 className="group flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted"
                 activeProps={{ className: "!bg-accent !text-accent-foreground" }}
               >
-                <span
-                  className="grid size-8 shrink-0 place-items-center rounded-lg text-white shadow-sm transition-transform group-hover:scale-110"
-                  style={{ background: resourceColors[r.to] }}
-                >
-                  <r.icon size={15} aria-hidden="true" />
-                </span>
+                <MenuIcon name={r.icon} size={30} />
                 {r.label}
               </Link>
             ))}
@@ -567,17 +528,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const appTabs: NavItem[] =
     profile === "client"
       ? [
-          section("hoje", "Hoje", LayoutDashboard),
-          section("agenda", "Meu dia", CalendarDays),
-          section("alimentacao", "Alimentação", Utensils),
-          section("peso", "Evolução", Scale),
+          section("hoje", "Hoje", "inicio"),
+          section("agenda", "Meu dia", "agenda"),
+          section("alimentacao", "Alimentação", "alimentacao"),
+          section("peso", "Evolução", "peso"),
         ]
       : profile === "admin"
         ? [
-            { to: "/admin", hash: "visao", label: "Visão", icon: Settings2 },
-            { to: "/admin", hash: "clientes", label: "Clientes", icon: Users },
-            { to: "/admin", hash: "lojas", label: "Lojas", icon: Store },
-            { to: "/admin", hash: "vendas", label: "Vendas", icon: TrendingUp },
+            { to: "/admin", hash: "visao", label: "Visão", icon: "gestao" },
+            { to: "/admin", hash: "clientes", label: "Clientes", icon: "clientes" },
+            { to: "/admin", hash: "lojas", label: "Lojas", icon: "loja" },
+            { to: "/admin", hash: "vendas", label: "Vendas", icon: "vendas" },
           ]
         : [];
   const showAppTabs = internalPage && !lojistaArea && appTabs.length > 0;
@@ -694,8 +655,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const sideLink = (item: NavItem) => {
     const active = isActive(item);
-    const Icon = item.icon;
-    const tint = "#3fe0c8";
     return (
       <Link
         key={item.to + (item.hash ?? "")}
@@ -704,23 +663,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         activeOptions={{ exact: true, includeHash: true }}
         aria-current={active ? "page" : undefined}
         title={railOpen ? undefined : item.label}
-        className={`nv-rail-link group relative flex h-11 items-center gap-3 rounded-xl px-1.5 text-[15px] font-semibold transition-colors duration-200 ${active ? "bg-white/[.08] text-white" : "text-slate-400 hover:bg-white/[.05] hover:text-white"}`}
+        data-active={active || undefined}
+        className="nv-rail-link"
       >
-        <i
-          aria-hidden="true"
-          className={`absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-300 transition-all duration-300 ${active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"}`}
-        />
-        <span
-          className={`nv-rail-icon relative grid size-8 shrink-0 place-items-center rounded-[10px] transition-all duration-300 group-hover:scale-105 group-active:scale-95 `}
-          style={
-            {
-              "--tint": tint,
-              background: active ? tint : "transparent",
-              color: active ? "#06201e" : undefined,
-            } as CSSProperties
-          }
-        >
-          <Icon size={18} strokeWidth={active ? 2.3 : 2} />
+        <span className="nv-rail-icon">
+          <MenuIcon name={item.icon} />
         </span>
         <span className="truncate">{item.label}</span>
       </Link>
@@ -729,7 +676,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sidebarBody = (
     <>
       <nav
-        className="nv-rail-nav min-h-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-2 py-2 [scrollbar-width:none]"
+        className="nv-rail-nav min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-2 [scrollbar-width:none]"
         aria-label="Navegação principal"
       >
         {groups.map((group) => (
@@ -782,6 +729,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ProductQuickViewHost />
         <TapGuard />
         <DepthMotion />
+        <DialogExit />
         <ImageGuard />
         <div className="care-shell flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
           {internalPage && !fullScreen && !lojistaArea && (
@@ -992,7 +940,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <span
                         className={`grid h-8 w-16 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_20%,transparent)]" : ""}`}
                       >
-                        <it.icon size={26} strokeWidth={on ? 2.3 : 1.9} />
+                        <MenuIcon name={it.icon} size={28} active={on} />
                       </span>
                       <span className="max-w-full truncate px-0.5 leading-tight">{it.label}</span>
                     </Link>
@@ -1146,11 +1094,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <p className="px-1 pb-2 text-xs font-semibold text-slate-400">Navegar</p>
                       <div className="grid gap-1">
                         {[
-                          { to: "/", label: "Início", icon: Home },
-                          { to: "/protocolos", label: "Como funciona", icon: HeartPulse },
-                          { to: "/", hash: "ofertas", label: "Loja NextVita", icon: ShoppingBag },
-                          { to: "/lojista", label: "Seja lojista", icon: Store },
-                          { to: "/sobre", label: "Sobre", icon: Info },
+                          { to: "/", label: "Início", icon: "inicio" },
+                          { to: "/protocolos", label: "Como funciona", icon: "protocolos" },
+                          { to: "/", hash: "ofertas", label: "Loja NextVita", icon: "compras" },
+                          { to: "/lojista", label: "Seja lojista", icon: "loja" },
+                          { to: "/sobre", label: "Sobre", icon: "sobre" },
                         ].map((it) => (
                           <Link
                             key={it.label}
@@ -1160,7 +1108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-200 hover:bg-white/10"
                             activeProps={{ className: "!bg-white/10 !text-white" }}
                           >
-                            <it.icon size={18} className="text-emerald-300" /> {it.label}
+                            <MenuIcon name={it.icon as MenuArt} size={26} /> {it.label}
                           </Link>
                         ))}
                       </div>
@@ -1178,15 +1126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             style={{ animationDelay: `${i * 35}ms` }}
                             activeProps={{ className: "!border-emerald-300/50 !bg-emerald-400/10" }}
                           >
-                            <span
-                              className="grid size-8 shrink-0 place-items-center rounded-lg"
-                              style={{
-                                background: `${resourceColors[r.to]}33`,
-                                color: resourceColors[r.to],
-                              }}
-                            >
-                              <r.icon size={16} />
-                            </span>
+                            <MenuIcon name={r.icon} size={28} />
                             {r.label}
                           </Link>
                         ))}
@@ -1252,7 +1192,7 @@ function NavSection({
         onClick={toggle}
         disabled={current}
         aria-expanded={shown}
-        className="nv-rail-group flex h-7 w-full items-center gap-2 px-2 text-left text-[12px] font-semibold text-slate-400 enabled:hover:text-white"
+        className="nv-rail-group flex w-full items-center gap-2 text-left font-semibold enabled:hover:text-white"
       >
         <span className="nv-rail-label flex-1 whitespace-nowrap">{title}</span>
         {!current && (

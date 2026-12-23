@@ -12,10 +12,19 @@ export type SceneProps = {
   items?: { label: string; value: number; color: string }[];
   className?: string;
   label: string;
+  /** Apresentação curta: uma gota cai (ou os itens saltam) ao abrir, sem linha de meta. */
+  intro?: boolean;
 };
 
 type Pt = { x: number; y: number };
-type Live = { kind: SceneKind; value: number; empty: boolean; color: string; items: Item[] };
+type Live = {
+  kind: SceneKind;
+  value: number;
+  empty: boolean;
+  color: string;
+  items: Item[];
+  goal: boolean;
+};
 type Item = { label: string; value: number; color: string };
 type Scene = {
   frame: (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, dt: number) => void;
@@ -76,7 +85,7 @@ function liquid(live: () => Live): Scene {
         h = Array(n).fill(0);
         v = Array(n).fill(0);
       }
-      const { value, color } = live();
+      const { value, color, goal: showGoal } = live();
       level = ease(level, 0.1 + clamp(value, 0, 1.08) * 0.72, 2.4, dt);
       for (let i = 0; i < n; i += 1) {
         const l = h[i - 1] ?? h[i];
@@ -128,14 +137,16 @@ function liquid(live: () => Live): Scene {
       }
       // Linha da meta.
       const goal = H * (1 - 0.82);
-      ctx.setLineDash([5, 6]);
-      ctx.beginPath();
-      ctx.moveTo(w * 0.62, goal);
-      ctx.lineTo(w, goal);
-      ctx.strokeStyle = "rgba(255,255,255,.4)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (showGoal) {
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.62, goal);
+        ctx.lineTo(w, goal);
+        ctx.strokeStyle = "rgba(255,255,255,.4)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       for (let i = drops.length - 1; i >= 0; i -= 1) {
         const d = drops[i];
         d.vy += 900 * dt;
@@ -765,10 +776,17 @@ const make: Record<SceneKind, (live: () => Live) => Scene> = {
   rings,
 };
 
-export function LiveScene({ kind, value, color, items, className = "", label }: SceneProps) {
+export function LiveScene({ kind, value, color, items, className = "", label, intro }: SceneProps) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef<Live>({ kind, value: 0, empty: true, color, items: [] });
-  live.current = { kind, value: value ?? 0, empty: value === null, color, items: items ?? [] };
+  const live = useRef<Live>({ kind, value: 0, empty: true, color, items: [], goal: true });
+  live.current = {
+    kind,
+    value: value ?? 0,
+    empty: value === null,
+    color,
+    items: items ?? [],
+    goal: intro === undefined,
+  };
   const redraw = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -848,7 +866,12 @@ export function LiveScene({ kind, value, color, items, className = "", label }: 
       if (calm) settle();
     };
     play();
+    const first =
+      intro && !calm && kind === "liquid"
+        ? window.setTimeout(() => scene.down?.({ x: w * 0.68, y: 0 }), 260)
+        : undefined;
     return () => {
+      window.clearTimeout(first);
       cancelAnimationFrame(raf);
       size.disconnect();
       seen.disconnect();
@@ -859,7 +882,7 @@ export function LiveScene({ kind, value, color, items, className = "", label }: 
       el.removeEventListener("pointercancel", up);
       el.removeEventListener("pointerleave", up);
     };
-  }, [kind]);
+  }, [kind, intro]);
 
   const sig = `${value}|${color}|${items?.map((i) => i.label + i.value).join()}`;
   useEffect(() => {
