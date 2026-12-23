@@ -188,7 +188,7 @@ export function AdminAds() {
         <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-600 to-orange-500 text-white">
           <Megaphone size={19} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-52">
           <h2 className="text-lg font-extrabold leading-tight">Propagandas</h2>
           <p className="text-xs text-muted-foreground">
             Banners da plataforma por local, com período, prioridade e pausa.
@@ -200,7 +200,7 @@ export function AdminAds() {
             setDraft({ ...empty });
             setError("");
           }}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[.97]"
+          className="inline-flex h-10 items-center justify-center max-sm:w-full gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[.97]"
         >
           <Plus size={16} /> Nova propaganda
         </button>

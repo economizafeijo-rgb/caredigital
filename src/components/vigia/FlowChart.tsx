@@ -115,7 +115,7 @@ export function FlowChart({
   return (
     <section className="border border-border bg-card p-3.5 shadow-card" aria-label={title}>
       <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-44">
           <h3 className="text-sm font-bold">{title}</h3>
           <p className="text-xs text-muted-foreground">
             {hint ?? "O que entrou na sua conta de água e o que saiu pela urina."}

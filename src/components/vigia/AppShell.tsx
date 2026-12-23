@@ -180,10 +180,14 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
 
 function Brand({ onDark = false }: { onDark?: boolean }) {
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="NextVita — início">
+    <Link
+      to="/"
+      className="flex shrink-0 items-center gap-2.5 max-[359px]:gap-1.5"
+      aria-label="NextVita — início"
+    >
       <LogoMark size={38} className="shrink-0 drop-shadow-sm" />
       <span
-        className={`sidebar-brand-wordmark font-display text-[19px] font-extrabold tracking-tight ${onDark ? "text-white" : "text-foreground"}`}
+        className={`sidebar-brand-wordmark font-display text-[19px] font-extrabold tracking-tight max-[359px]:text-[16px] ${onDark ? "text-white" : "text-foreground"}`}
       >
         Next
         <span className={onDark ? "text-[#7ef0cc]" : "text-primary"}>Vita</span>
@@ -816,7 +820,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </button>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[17px] font-bold leading-tight sm:text-[15px]">
+                    <p className="line-clamp-2 font-display text-[16px] font-bold leading-[1.15] sm:line-clamp-1 sm:text-[15px]">
                       {current?.label ??
                         (location.pathname === "/" ? "Página inicial" : "NextVita")}
                     </p>

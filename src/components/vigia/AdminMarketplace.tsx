@@ -156,14 +156,14 @@ export function AdminMarketplace() {
     else void load();
   }
   const kp = (Icon: typeof Store, label: string, value: string, tone: string, note?: string) => (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-card">
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-card max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-3">
       <span
-        className={`grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white ${tone}`}
+        className={`grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white max-sm:size-9 ${tone}`}
       >
         <Icon size={22} />
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground max-sm:text-[12px] max-sm:normal-case max-sm:tracking-normal">
           {label}
         </p>
         <strong className="block truncate text-base font-extrabold sm:text-xl">{value}</strong>

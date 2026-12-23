@@ -1343,13 +1343,13 @@ export function ClientDayPlanner({
       )}
 
       {!raw ? (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-48 animate-pulse bg-muted/60" />
           ))}
         </div>
       ) : (
-        <div className="grid min-w-0 gap-3 md:grid-cols-3">
+        <div className="grid min-w-0 gap-3 lg:grid-cols-3">
           {PERIODS.map((p) => {
             const list = visible.filter((i) => p.test(hourOf(i.at)));
             const isNow = p.test(hourOf(now));

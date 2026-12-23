@@ -320,7 +320,8 @@ export function SellerDashboard({
           >
             <label className="flex items-center gap-2 border-b border-border px-4">
               <Search size={15} className="text-muted-foreground" aria-hidden />
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 autoFocus
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -365,7 +366,7 @@ export function SellerDashboard({
         {/* Menu lateral: identidade da loja, navegação e ações */}
         <aside
           aria-label="Menu do lojista"
-          className="nv-dark relative z-20 flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card/95 p-2 backdrop-blur max-lg:sticky max-lg:top-0 max-lg:gap-0 lg:p-3 lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:self-start"
+          className="nv-dark relative z-20 flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card/95 p-2 backdrop-blur max-lg:hidden lg:p-3 lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:self-start"
         >
           <div
             className="relative overflow-hidden rounded-xl p-3 text-white max-lg:hidden"
@@ -597,7 +598,10 @@ export function SellerDashboard({
               <Loader2 size={16} className="animate-spin" /> Carregando a loja…
             </p>
           ) : (
-            <div key={`${vendor.id}-${tab}`} className="nv-fade-in flex min-h-0 flex-1 flex-col">
+            <div
+              key={`${vendor.id}-${tab}`}
+              className="nv-fade-in flex min-h-0 flex-1 flex-col max-sm:pt-3"
+            >
               {tab !== "visao" && (
                 <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
                   <div className="min-w-0">

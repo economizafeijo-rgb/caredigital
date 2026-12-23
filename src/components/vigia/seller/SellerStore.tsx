@@ -444,7 +444,7 @@ export function SellerStore({
                 <Printer size={14} /> Cartaz
               </button>
             </div>
-            <div className="grid w-full grid-cols-4 gap-1.5">
+            <div className="grid w-full grid-cols-2 gap-1.5 min-[420px]:grid-cols-4">
               {socialLinks(vendor.name, url).map((l) => (
                 <a
                   key={l.key}

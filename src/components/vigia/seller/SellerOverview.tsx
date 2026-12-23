@@ -382,7 +382,7 @@ export function SellerOverview({
           }
         >
           <div
-            className="flex h-72 items-end gap-2 px-5 pb-4 pt-8 sm:h-80"
+            className="flex h-72 items-end gap-2 px-5 max-sm:gap-1 max-sm:px-2 pb-4 pt-8 sm:h-80"
             role="img"
             aria-label="Gráfico de vendas por dia"
           >
@@ -401,7 +401,7 @@ export function SellerOverview({
                     animationDelay: `${i * 30}ms`,
                   }}
                 />
-                <span className="mt-2 text-center text-[11px] tabular-nums text-muted-foreground">
+                <span className="mt-2 whitespace-nowrap text-center text-[11px] tabular-nums text-muted-foreground">
                   {x.d.slice(8)}
                 </span>
               </div>

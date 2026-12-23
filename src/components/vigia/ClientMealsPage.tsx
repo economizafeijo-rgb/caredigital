@@ -315,13 +315,13 @@ export function ClientMealsPage({
                 {meals.length} programadas pela equipe
               </span>
             </div>
-            <div className="care-page-meals-filters flex shrink-0 flex-wrap items-center gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-1  border border-border bg-muted/35 p-1">
+            <div className="care-page-meals-filters flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full">
+              <div className="flex min-w-0 flex-1 items-center gap-1 border border-border bg-muted/35 p-1 max-sm:basis-full">
                 {(
                   [
                     { key: "todos", label: "Todas" },
                     { key: "confirmados", label: "Confirmadas" },
-                    { key: "pendentes", label: "Não confirmadas" },
+                    { key: "pendentes", label: "Pendentes" },
                   ] as const
                 ).map((option) => (
                   <button

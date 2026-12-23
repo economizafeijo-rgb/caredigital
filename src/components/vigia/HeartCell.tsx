@@ -111,7 +111,7 @@ export function HeartCell({
           </span>
         ) : (
           <span className="ml-auto min-w-0 truncate text-[length:11px] font-medium text-slate-500">
-            {has ? "última medição" : "demonstração"}
+            {has ? "última medição" : "exemplo"}
           </span>
         )}
       </button>

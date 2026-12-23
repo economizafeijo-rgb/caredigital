@@ -80,7 +80,7 @@ export function ClientSectionHeader({
           <h1 className="truncate !whitespace-nowrap text-lg font-bold leading-tight tracking-tight sm:text-xl">
             {title}
           </h1>
-          <p className="truncate !whitespace-nowrap text-xs text-muted-foreground first-letter:uppercase">
+          <p className="truncate sm:!whitespace-nowrap text-xs text-muted-foreground first-letter:uppercase">
             {subtitle}
           </p>
         </div>
@@ -138,7 +138,7 @@ export function ClientSectionHeader({
           className="m-0 flex items-center gap-1.5 border-0 max-sm:min-w-0 max-sm:flex-[2] p-0 disabled:opacity-60"
         >
           <LiveModeButton
-            className="!h-10 !rounded-xl max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap max-sm:!px-2 max-sm:!text-[13px] max-sm:[&>svg:last-child]:hidden sm:!px-4 sm:!text-[13px]"
+            className="!h-10 !rounded-xl max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap max-sm:!gap-1 max-sm:!px-1 max-sm:!text-[13px] max-[359px]:[&>svg]:hidden max-sm:[&>svg:last-child]:hidden sm:!px-4 sm:!text-[13px]"
             patientId={patientId}
             ownerId={ownerId}
             heightCm={heightCm}
