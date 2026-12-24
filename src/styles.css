@@ -5659,7 +5659,7 @@ nav[aria-label="Navegação rápida"] svg.lucide {
 }
 .nv-dlg-scene {
   position: relative;
-  height: 10rem;
+  height: clamp(5.75rem, 24dvh, 10rem);
   overflow: hidden;
   background: #0d1420;
   user-select: none;
@@ -5748,7 +5748,17 @@ nav[aria-label="Navegação rápida"] svg.lucide {
   display: grid;
   grid-template-columns: minmax(6.5rem, auto) 1fr;
   gap: 0.625rem;
-  margin-top: 1.25rem;
+  margin-top: 0.75rem;
+}
+/* Os botões ficam sempre à vista, mesmo em tela baixa ou com o teclado aberto. */
+.nv-dlg .nv-dlg-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -1.25rem;
+  margin-bottom: -1.25rem;
+  padding: 0.75rem 1.25rem 1.25rem;
+  background: var(--card);
 }
 .nv-dlg .nv-dlg-actions > button {
   display: inline-flex;
@@ -7481,5 +7491,382 @@ body[data-site] {
   .nv-auth-form form {
     margin-top: 0.75rem;
     gap: 0.625rem;
+  }
+}
+
+/* ── Registros reais do dia: faixa, ficha, lista e janela da data ── */
+.nv-in-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, #38bdf8 20%, var(--card));
+  color: #38a5e8;
+}
+.nv-in-icon[data-kind="miccao"] {
+  background: color-mix(in srgb, #facc15 22%, var(--card));
+  color: #c79a06;
+}
+.nv-in-icon[data-kind="dose"] {
+  background: color-mix(in srgb, #fb7185 20%, var(--card));
+  color: #f0566f;
+}
+.nv-in-strip {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.nv-in-strip > li {
+  flex-shrink: 0;
+}
+.nv-in-strip button {
+  display: flex;
+  height: 3rem;
+  max-width: 11.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+.nv-in-strip button:active {
+  transform: scale(0.97);
+}
+.nv-in-strip button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+}
+.nv-in-strip span:last-child {
+  min-width: 0;
+}
+.nv-in-strip b,
+.nv-in-strip small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-in-strip small {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.nv-in-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
+}
+.nv-in-card > button {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.625rem;
+  background: var(--muted);
+}
+.nv-in-macros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+.nv-in-macros dt {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+}
+.nv-in-macros dd {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nv-in-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.nv-in-list > li > :is(button, div) {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.25rem;
+  text-align: left;
+}
+.nv-in-list b,
+.nv-in-list small {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.nv-in-list b {
+  font-weight: 600;
+}
+.nv-in-list small {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.nv-in-list i {
+  display: block;
+  height: 3px;
+  margin-top: 0.25rem;
+  border-radius: 3px;
+  background: var(--primary);
+  transform-origin: left;
+}
+.nv-in-list strong {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.nv-in-list > li > .nv-in-macros {
+  margin: 0 0 0.625rem 3.5rem;
+}
+.nv-in-chevron {
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-out);
+}
+[aria-expanded="true"] > .nv-in-chevron {
+  transform: rotate(180deg);
+}
+.nv-day-dlg {
+  display: flex;
+  width: 100%;
+  max-width: 34rem;
+  max-height: calc(100dvh - 1.5rem);
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 24px 60px -18px rgb(3 8 16 / 0.7);
+}
+.nv-day-dlg > header {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.nv-day-dlg > header h2 {
+  flex: 1;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+}
+.nv-day-dlg > header button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+.nv-day-dlg > header button:disabled {
+  opacity: 0.35;
+}
+.nv-day-dlg > .nv-in-macros {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--muted);
+}
+.nv-day-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-day-dlg .nv-day-tabs > button {
+  height: 2.25rem;
+  flex-shrink: 0;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.nv-day-dlg .nv-day-tabs > button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  color: var(--foreground);
+}
+.nv-day-body {
+  height: 24rem;
+  min-height: 7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.nv-day-empty {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+/* Organizador semanal de doses */
+.nv-pillbox {
+  display: grid;
+  width: 100%;
+  max-width: 44rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(0.1875rem, 0.7vw, 0.4375rem);
+  padding: clamp(0.375rem, 1vw, 0.625rem);
+  border-radius: 1.25rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pc) 42%, #27324a),
+    color-mix(in srgb, var(--pc) 20%, #111a2b)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -4px 10px rgb(0 0 0 / 0.35),
+    0 22px 34px -18px rgb(0 0 0 / 0.85);
+  perspective: 900px;
+}
+.nv-pillbox > button {
+  position: relative;
+  display: block;
+  min-width: 0;
+  border-radius: 0.75rem;
+  color: #fff;
+  cursor: pointer;
+}
+.nv-pill-well {
+  display: flex;
+  height: clamp(4.75rem, 15dvh, 8rem);
+  flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  padding: 1.75rem 0.25rem 0.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, #060a13, #141d2f);
+  box-shadow:
+    inset 0 6px 14px rgb(0 0 0 / 0.75),
+    0 1px 0 rgb(255 255 255 / 0.2);
+}
+.nv-pill-well > i {
+  width: clamp(1.25rem, 3.4vw, 2.125rem);
+  aspect-ratio: 2.2;
+  flex-shrink: 0;
+  border-radius: 99px;
+}
+.nv-pill-well > i[data-round="true"] {
+  width: clamp(0.9375rem, 2.2vw, 1.375rem);
+  aspect-ratio: 1;
+}
+.nv-pill-well > i[data-taken="true"] {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.7),
+      rgb(255 255 255 / 0.05) 38%,
+      rgb(10 5 20 / 0.42)
+    ),
+    linear-gradient(90deg, var(--pc) 50%, #f3f5f9 50%);
+  box-shadow: 0 4px 5px rgb(0 0 0 / 0.55);
+}
+.nv-pill-well > i[data-taken="true"][data-round="true"] {
+  background:
+    linear-gradient(90deg, transparent 46%, rgb(40 50 70 / 0.35) 46% 54%, transparent 54%),
+    radial-gradient(circle at 34% 28%, #fff, #e4e8ef 55%, #a5afbf);
+}
+.nv-pill-well > i[data-taken="false"] {
+  border: 1.5px dashed color-mix(in srgb, var(--pc) 75%, #fff);
+  opacity: 0.7;
+}
+.nv-pill-lid {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  height: clamp(4.75rem, 15dvh, 8rem);
+  justify-items: center;
+  padding-top: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.42),
+    color-mix(in srgb, var(--pc) 26%, transparent) 36%,
+    color-mix(in srgb, var(--pc) 12%, transparent)
+  );
+  transform-origin: top;
+  transition:
+    transform 420ms var(--ease-out),
+    opacity 420ms ease;
+}
+.nv-pill-lid > b {
+  height: max-content;
+  font-size: clamp(0.6875rem, 1.4vw, 0.875rem);
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  text-transform: capitalize;
+}
+.nv-pillbox > button[aria-pressed="true"] .nv-pill-lid {
+  opacity: 0.85;
+  transform: rotateX(104deg);
+}
+.nv-pillbox > button[aria-pressed="true"] .nv-pill-well {
+  outline: 2px solid #fff;
+}
+.nv-pillbox small {
+  display: block;
+  padding-top: 0.3125rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nv-pillbox small em {
+  display: block;
+  overflow: hidden;
+  font-style: normal;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nv-pillbox > button[aria-pressed="false"]:hover .nv-pill-lid {
+    transform: rotateX(32deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nv-pillbox > button[aria-pressed="true"] .nv-pill-well > i {
+    animation: nv-pill-drop 460ms var(--ease-out) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-pill-lid {
+    transition: none;
+  }
+}
+@keyframes nv-pill-drop {
+  from {
+    transform: translateY(-3.5rem) rotate(70deg);
+    opacity: 0;
   }
 }

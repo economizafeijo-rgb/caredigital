@@ -47,6 +47,7 @@ export type FoodEntry = {
   carbs: number;
   fat: number;
 };
+export type UrineLog = { at: string; ml?: number | null; volume?: string | null };
 export type DoseEntry = {
   at: string;
   day: string;
@@ -108,8 +109,8 @@ export type PeriodRaw = {
   weights: WeightEntry[];
   reviews: GoalReview[];
   /** Registros de micção, cafeína (anotada à mão) e sintomas de lactose. */
-  urine?: { at: string }[];
-  caffeine?: { at: string; mg: number }[];
+  urine?: UrineLog[];
+  caffeine?: { at: string; mg: number; label?: string }[];
   lactose?: { at: string }[];
   /** Lactose ingerida (g), detectada em bebidas, refeições e porções. */
   lactoseG?: { at: string; g: number }[];
@@ -190,6 +191,9 @@ export type DayMetrics = {
     lactoseG?: number;
     alcoholG?: number;
     alcoholDoses?: number;
+    /** Cada ida ao banheiro e cada cafeína anotada, com horário. */
+    urineLog?: UrineLog[];
+    caffeineLog?: { at: string; mg: number; label?: string }[];
   };
 };
 
@@ -581,6 +585,8 @@ export function buildDays(raw: PeriodRaw, from: string, to: string, ctx: Ctx): D
       lactoseG: number;
       alcoholG: number;
       alcoholDoses: number;
+      urineLog?: UrineLog[];
+      caffeineLog?: { at: string; mg: number; label?: string }[];
     }
   >();
   const slot = (at: string) => {
@@ -593,8 +599,16 @@ export function buildDays(raw: PeriodRaw, from: string, to: string, ctx: Ctx): D
       );
     return e;
   };
-  for (const u of raw.urine ?? []) slot(u.at).urine += 1;
-  for (const c of raw.caffeine ?? []) slot(c.at).caffeineMg += c.mg;
+  for (const u of raw.urine ?? []) {
+    const s = slot(u.at);
+    s.urine += 1;
+    (s.urineLog ??= []).push(u);
+  }
+  for (const c of raw.caffeine ?? []) {
+    const s = slot(c.at);
+    s.caffeineMg += c.mg;
+    (s.caffeineLog ??= []).push(c);
+  }
   for (const l of raw.lactose ?? []) slot(l.at).lactose += 1;
   for (const l of raw.lactoseG ?? []) slot(l.at).lactoseG += l.g;
   // Café, chá, refrigerante… registrados como bebida também contam cafeína, como no painel do dia.

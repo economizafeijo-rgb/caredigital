@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { foodPhoto } from "@/lib/food-photo";
+import { FoodThumb } from "./FoodArt";
 import { flame } from "./scenes/flame";
 import { dusk, summit } from "./scenes/motion";
 import { night } from "./scenes/night";
@@ -18,13 +20,30 @@ export type SceneKind =
   | "climb"
   | "rings";
 
+export type SceneItem = {
+  label: string;
+  value: number;
+  color: string;
+  /** Registro real: vira uma peça só, com a foto do que foi consumido e tamanho pelo valor. */
+  id?: string;
+  /** Texto dentro da peça (ml, horário). */
+  text?: string;
+};
 export type SceneProps = {
   kind: SceneKind;
   /** Quanto da meta foi cumprido: 0 a 1 (pode passar de 1). `null` = ainda sem registro. */
   value: number | null;
   color: string;
   /** Itens da cena: doses programadas e tomadas, macronutrientes ou metas. */
-  items?: { label: string; value: number; color: string }[];
+  items?: SceneItem[];
+  /** Toque num registro da cena. */
+  onPick?: (id: string) => void;
+  /** Registro em destaque. */
+  active?: string | null;
+  /** Só registros reais: dia vazio fica vazio, sem peças de exemplo. */
+  strict?: boolean;
+  /** Desenha a linha da meta no líquido (padrão: sim). */
+  goalLine?: boolean;
   className?: string;
   label: string;
   /** Apresentação curta: uma gota cai (ou os itens saltam) ao abrir, sem linha de meta. */
@@ -39,13 +58,17 @@ export type Live = {
   color: string;
   items: Item[];
   goal: boolean;
+  active: string | null;
+  strict: boolean;
 };
-type Item = { label: string; value: number; color: string };
+type Item = SceneItem;
 export type Scene = {
   frame: (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, dt: number) => void;
   down?: (p: Pt) => void;
   move?: (p: Pt, dragging: boolean) => void;
   up?: () => void;
+  /** Registro sob o ponto. */
+  hit?: (p: Pt) => string | null;
 };
 
 const TAU = Math.PI * 2;
@@ -65,7 +88,8 @@ const ease = (from: number, to: number, speed: number, dt: number) =>
 const pics = new Map<string, HTMLImageElement>();
 const onPic = new Set<() => void>();
 function pic(name: string) {
-  const src = `/images/alimentos/${name}.webp`;
+  const src =
+    name.includes("/") || name.startsWith("data:") ? name : `/images/alimentos/${name}.webp`;
   let im = pics.get(src);
   if (!im) {
     im = new Image();
@@ -74,6 +98,47 @@ function pic(name: string) {
     pics.set(src, im);
   }
   return im;
+}
+/** Ilustração do alimento sem foto, já convertida em imagem. */
+const drawn = new Map<string, string>();
+/** Peça de um registro: foto real, ilustração ou gota de vidro com o volume escrito. */
+function recordDisc(ctx: CanvasRenderingContext2D, it: SceneItem, r: number, on: boolean) {
+  const art = foodPhoto(it.label) ?? drawn.get(it.label);
+  if (art && !it.text) {
+    ctx.save();
+    if (art.startsWith("data:")) {
+      foodDisc(ctx, "", r, it.color, true, "#1d2635");
+      ctx.drawImage(pic(art), -r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
+    } else foodDisc(ctx, art, r, it.color, true);
+    ctx.restore();
+  } else {
+    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    g.addColorStop(0, "rgba(255,255,255,.95)");
+    g.addColorStop(0.45, tint(it.color, 0.95));
+    g.addColorStop(1, tint(it.color, 0.75));
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.75)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    if (it.text) {
+      ctx.font = `800 ${Math.round(clamp(r * 0.56, 10, 17))}px Inter, system-ui, sans-serif`;
+      ctx.fillStyle = "#08121f";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(it.text, 0, 1, r * 1.8);
+      ctx.textAlign = "start";
+    }
+  }
+  if (on) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 3, 0, TAU);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
 }
 /** Sombra de contato no chão. */
 function shade(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, a = 0.35) {
@@ -104,15 +169,23 @@ function foodDisc(
   r: number,
   rim: string,
   on: boolean,
+  plain?: string,
 ) {
-  const im = pic(name);
+  const im = plain ? null : pic(name);
   ctx.globalAlpha = on ? 1 : 0.4;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, TAU);
   ctx.fillStyle = rim;
   ctx.fill();
-  if (!im.complete || !im.naturalWidth) return;
   const k = r - Math.max(2, r * 0.09);
+  if (!im) {
+    ctx.beginPath();
+    ctx.arc(0, 0, k, 0, TAU);
+    ctx.fillStyle = plain ?? "";
+    ctx.fill();
+    return;
+  }
+  if (!im.complete || !im.naturalWidth) return;
   ctx.beginPath();
   ctx.arc(0, 0, k, 0, TAU);
   ctx.clip();
@@ -133,13 +206,26 @@ function liquid(live: () => Live): Scene {
     s: rand(14, 38),
   }));
   let last: Pt | null = null;
+  // Cada bebida (ou ida ao banheiro) registrada fica suspensa no líquido.
+  type Float = Pt & { vx: number; vy: number; r: number; it: SceneItem };
+  let floats: Float[] = [];
+  let key = "";
   const push = (x: number, force: number) => {
     const i = Math.round((x / size.w) * (h.length - 1));
     for (let k = -3; k <= 3; k += 1)
       if (v[i + k] !== undefined) v[i + k] += force * (1 - Math.abs(k) / 4);
   };
   return {
-    down: (p) => drops.push({ x: p.x, y: Math.min(p.y, 24), vy: 60, vx: 0, r: 7, main: true }),
+    hit: (p) => floats.find((f) => Math.hypot(f.x - p.x, f.y - p.y) < f.r + 4)?.it.id ?? null,
+    down: (p) => {
+      drops.push({ x: p.x, y: Math.min(p.y, 24), vy: 60, vx: 0, r: 7, main: true });
+      for (const f of floats) {
+        const d = Math.max(20, Math.hypot(f.x - p.x, f.y - p.y));
+        const k = Math.max(0, 1 - d / 170) * 260;
+        f.vx += ((f.x - p.x) / d) * k;
+        f.vy += ((f.y - p.y) / d) * k;
+      }
+    },
     move: (p) => {
       if (last) {
         const speed = p.y - last.y + (p.x - last.x) * 0.4;
@@ -220,6 +306,49 @@ function liquid(live: () => Live): Scene {
         ctx.stroke();
         ctx.setLineDash([]);
       }
+      const real = live().items.filter((i) => i.id);
+      const now = `${Math.round(w)}|${real.map((i) => i.id).join()}`;
+      const cols = Math.min(real.length, Math.max(3, Math.floor(w / 58)));
+      const rows = Math.ceil(real.length / Math.max(1, cols));
+      if (now !== key) {
+        key = now;
+        floats = real.map((it, i) => ({
+          x: ((i % cols) + 0.5) * (w / cols),
+          y: -30 - i * 34,
+          vx: 0,
+          vy: 0,
+          r: 20,
+          it,
+        }));
+      }
+      const most = Math.max(1, ...real.map((i) => i.value));
+      floats.forEach((f, i) => {
+        f.it = real[i];
+        const slotW = w / cols;
+        const R = clamp(Math.min(slotW * 0.46, (H * 0.62) / rows / 2), 13, 40);
+        f.r = R * (0.68 + 0.32 * Math.sqrt(f.it.value / most));
+        const row = Math.floor(i / cols);
+        const inRow = Math.min(cols, real.length - row * cols);
+        const hx = ((i % cols) + 0.5) * (w / inRow) + Math.sin(t * 0.7 + i * 1.7) * 3;
+        const first = clamp(
+          Math.max(base + R + 10, Math.min(128 + R, H * 0.55)),
+          R,
+          H - 8 - R - (rows - 1) * R * 2.1,
+        );
+        const hy = first + row * R * 2.1 + Math.sin(t * 1.3 + i) * 4;
+        f.vx += (hx - f.x) * 26 * dt;
+        f.vy += (hy - f.y) * 26 * dt;
+        f.vx *= Math.exp(-4.2 * dt);
+        f.vy *= Math.exp(-4.2 * dt);
+        const above = f.y < base;
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        if (above && f.y >= base) push(clamp(f.x, 0, w), 120);
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        recordDisc(ctx, f.it, f.r, live().active === f.it.id);
+        ctx.restore();
+      });
       for (let i = drops.length - 1; i >= 0; i -= 1) {
         const d = drops[i];
         d.vy += 900 * dt;
@@ -260,6 +389,7 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
     c: string;
     on: boolean;
     art: string;
+    it?: SceneItem;
   };
   let list: Body[] = [];
   let key = "";
@@ -267,6 +397,37 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
   let hand: Pt = { x: 0, y: 0 };
   const build = (w: number, h: number) => {
     const { items, color, empty } = live();
+    const real = items.filter((i) => i.id);
+    if (real.length) {
+      // Um disco por alimento consumido; quanto mais ele pesa na medida, maior.
+      const most = Math.max(...real.map((i) => i.value), 0.001);
+      const sizes = real.map((i) => 0.5 + 0.5 * Math.sqrt(i.value / most));
+      const area = sizes.reduce((t, k) => t + k * k, 0) * Math.PI;
+      const R = clamp(
+        Math.sqrt((w * Math.max(h * 0.5, h - 118) * 0.5) / area),
+        22,
+        Math.min(78, h * 0.24, w * 0.19),
+      );
+      list = real.map((it, i) => ({
+        c: it.color,
+        on: true,
+        art: "",
+        it,
+        x: rand(R, w - R),
+        y: -R * 2 - i * R * 1.3,
+        vx: rand(-40, 40),
+        vy: 0,
+        a: rand(-0.35, 0.35),
+        va: 0,
+        r: Math.max(17, R * sizes[i]),
+      }));
+      return;
+    }
+    // Dia sem registro: nada na tela que possa parecer consumo.
+    if (live().strict) {
+      list = [];
+      return;
+    }
     const next: { c: string; on: boolean; art: string }[] = [];
     for (const it of items)
       for (let i = 0; i < Math.min(14, Math.round(it.value)); i += 1)
@@ -295,6 +456,7 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
     }));
   };
   return {
+    hit: (p) => list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r)?.it?.id ?? null,
     down: (p) => {
       hand = p;
       held = list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r * 1.7) ?? null;
@@ -317,7 +479,7 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
     },
     frame: (ctx, w, h, _t, dt) => {
       const { items, empty, color } = live();
-      const k = `${Math.round(w)}|${empty}|${color}|${items.map((i) => i.label + Math.round(i.value)).join()}`;
+      const k = `${Math.round(w)}|${empty}|${color}|${items.map((i) => (i.id ?? i.label) + Math.round(i.value)).join()}`;
       if (k !== key) {
         key = k;
         build(w, h);
@@ -421,7 +583,8 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
             ctx.lineWidth = 1.5;
             ctx.stroke();
           }
-        } else foodDisc(ctx, b.art, b.r, b.c, b.on);
+        } else if (b.it) recordDisc(ctx, b.it, b.r, live().active === b.it.id);
+        else foodDisc(ctx, b.art, b.r, b.c, b.on);
         ctx.restore();
       }
     },
@@ -694,18 +857,64 @@ const make: Record<SceneKind, (live: () => Live) => Scene> = {
   rings,
 };
 
-export function LiveScene({ kind, value, color, items, className = "", label, intro }: SceneProps) {
+export function LiveScene({
+  kind,
+  value,
+  color,
+  items,
+  className = "",
+  label,
+  intro,
+  onPick,
+  active = null,
+  goalLine,
+  strict = false,
+}: SceneProps) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef<Live>({ kind, value: 0, empty: true, color, items: [], goal: true });
+  const redraw = useRef<() => void>(() => undefined);
+  const live = useRef<Live>({
+    kind,
+    value: 0,
+    empty: true,
+    color,
+    items: [],
+    goal: true,
+    active,
+    strict,
+  });
   live.current = {
     kind,
     value: value ?? 0,
     empty: value === null,
     color,
     items: items ?? [],
-    goal: intro === undefined,
+    goal: goalLine ?? intro === undefined,
+    active,
+    strict,
   };
-  const redraw = useRef<() => void>(() => undefined);
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+  // Alimentos sem foto usam a ilustração da biblioteca, convertida em imagem para a cena.
+  const art = useRef<HTMLSpanElement>(null);
+  const missing = [
+    ...new Set(
+      (items ?? []).filter((i) => i.id && !i.text && !foodPhoto(i.label)).map((i) => i.label),
+    ),
+  ];
+  const missingKey = missing.join("|");
+  useEffect(() => {
+    art.current?.querySelectorAll<HTMLElement>("[data-art]").forEach((box) => {
+      const name = box.dataset.art ?? "";
+      const svg = box.querySelector("svg");
+      if (!svg || drawn.has(name)) return;
+      const copy = svg.cloneNode(true) as SVGSVGElement;
+      copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      copy.setAttribute("width", "136");
+      copy.setAttribute("height", "136");
+      drawn.set(name, `data:image/svg+xml;utf8,${encodeURIComponent(copy.outerHTML)}`);
+    });
+    redraw.current();
+  }, [missingKey]);
 
   useEffect(() => {
     const el = ref.current;
@@ -771,6 +980,19 @@ export function LiveScene({ kind, value, color, items, className = "", label, in
       dragging = false;
       scene.up?.();
     };
+    // Toque curto num registro abre os dados dele (vale também com movimento reduzido).
+    let from: Pt | null = null;
+    const press = (e: PointerEvent) => {
+      from = pt(e);
+    };
+    const release = (e: PointerEvent) => {
+      const p = pt(e);
+      const id = from && Math.hypot(p.x - from.x, p.y - from.y) < 8 ? scene.hit?.(from) : null;
+      from = null;
+      if (id) pickRef.current?.(id);
+    };
+    el.addEventListener("pointerdown", press);
+    el.addEventListener("pointerup", release);
     // Movimento reduzido: a cena fica parada no valor certo, sem reagir.
     if (!calm) {
       el.addEventListener("pointerdown", down);
@@ -797,6 +1019,8 @@ export function LiveScene({ kind, value, color, items, className = "", label, in
       size.disconnect();
       seen.disconnect();
       document.removeEventListener("visibilitychange", play);
+      el.removeEventListener("pointerdown", press);
+      el.removeEventListener("pointerup", release);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
@@ -805,17 +1029,28 @@ export function LiveScene({ kind, value, color, items, className = "", label, in
     };
   }, [kind, intro]);
 
-  const sig = `${value}|${color}|${items?.map((i) => i.label + i.value).join()}`;
+  const sig = `${value}|${color}|${items?.map((i) => (i.id ?? i.label) + i.value).join()}|${active}`;
   useEffect(() => {
     redraw.current();
   }, [sig]);
 
   return (
-    <canvas
-      ref={ref}
-      role="img"
-      aria-label={label}
-      className={`absolute inset-0 size-full cursor-pointer touch-pan-y ${className}`}
-    />
+    <>
+      {missing.length > 0 && (
+        <span ref={art} hidden>
+          {missing.map((name) => (
+            <span key={name} data-art={name}>
+              <FoodThumb text={name} />
+            </span>
+          ))}
+        </span>
+      )}
+      <canvas
+        ref={ref}
+        role="img"
+        aria-label={label}
+        className={`absolute inset-0 size-full cursor-pointer touch-pan-y ${className}`}
+      />
+    </>
   );
 }

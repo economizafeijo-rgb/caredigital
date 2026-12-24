@@ -263,7 +263,14 @@ export async function loadPeriodRaw(
       .maybeSingle(),
     ...(["care_urination_logs", "care_caffeine_logs", "care_lactose_logs"] as const).map((t) =>
       fetchAll((a, b) =>
-        scope(db.from(t).select(t === "care_caffeine_logs" ? "at,mg" : "at"))
+        scope(
+          db
+            .from(t)
+            .select(
+              { care_caffeine_logs: "at,mg", care_urination_logs: "at,volume,ml" }[t as string] ??
+                "at",
+            ),
+        )
           .gte("at", startIso)
           .lte("at", endIso)
           .order("at")
@@ -286,7 +293,11 @@ export async function loadPeriodRaw(
   note("micção", urine.failed);
   note("cafeína", caffeineLogs.failed);
   note("lactose", lactoseLogs.failed);
-  raw.urine = urine.rows.map((row) => ({ at: row.at }));
+  raw.urine = urine.rows.map((row) => ({
+    at: row.at,
+    ml: Number(row.ml) || null,
+    volume: row.volume ?? null,
+  }));
   raw.caffeine = caffeineLogs.rows.map((row) => ({ at: row.at, mg: Number(row.mg) || 0 }));
   raw.lactose = lactoseLogs.rows.map((row) => ({ at: row.at }));
   note("observações das metas", reviews.failed);
@@ -394,7 +405,7 @@ export async function loadPeriodRaw(
     );
     raw.foods.push({
       at: row.recorded_at,
-      label: `${String(row.food_id).replace(/_/g, " ")} · ${Number(row.grams)} g`,
+      label: `${ingredientById.get(row.food_id)?.name ?? String(row.food_id).replace(/_/g, " ")} · ${Number(row.grams)} g`,
       source: "Biblioteca alimentar",
       kcal: Number(row.kcal) || 0,
       protein: Number(row.protein_g) || 0,
@@ -415,7 +426,7 @@ export async function loadPeriodRaw(
     ...(raw.caffeine ?? []),
     ...uniq(cafList)
       .filter((c) => !(raw.caffeine ?? []).some((m) => near(m.at, c.at)))
-      .map((c) => ({ at: c.at, mg: c.mg })),
+      .map((c) => ({ at: c.at, mg: c.mg, label: c.label })),
   ];
   raw.activities = activities.rows.map((row) => ({
     at: row.happened_at,

@@ -4,7 +4,9 @@ import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
 import type { ClientSection } from "@/lib/client-pages";
 import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
 import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
-import type { SceneKind } from "./LiveScene";
+import { foodPhoto } from "@/lib/food-photo";
+import { intakesFor, valueIn, type Focus } from "@/lib/consumed";
+import type { SceneItem, SceneKind } from "./LiveScene";
 import type { ObjectKind } from "./objects/RealObject";
 
 export const DAYS = 14;
@@ -20,7 +22,9 @@ export type Metric = {
   digits?: number;
   get: (d: DayMetrics) => number | null;
   goal?: (d: DayMetrics) => number | null;
-  items?: (d: DayMetrics) => { label: string; value: number; color: string }[];
+  items?: (d: DayMetrics) => SceneItem[];
+  /** Registros por trás da medida: abrem ao tocar numa data. */
+  focus?: Focus;
 };
 export type MetricKey =
   | "metas"
@@ -48,12 +52,18 @@ const doses = (taken: number, planned: number, color: string) => [
   { label: "tomada", value: taken, color },
   { label: "pendente", value: Math.max(0, planned - taken), color },
 ];
-/** Uma esfera a cada 10 g de cada macronutriente. */
-const macros = (d: DayMetrics) => [
-  { label: "Proteína", value: d.protein / 10, color: "#fb7185" },
-  { label: "Carboidrato", value: d.carbs / 10, color: "#fbbf24" },
-  { label: "Gordura", value: d.fat / 10, color: "#a5b4fc" },
-];
+/** Uma peça por alimento consumido no dia, com a foto dele e o tamanho pelo valor. */
+const eaten = (focus: Focus, color: string) => (d: DayMetrics) =>
+  intakesFor(d, focus)
+    .sort((a, b) => valueIn(focus, b) - valueIn(focus, a))
+    .slice(0, 20)
+    .map((x) => ({
+      id: x.id,
+      label: x.name,
+      value: valueIn(focus, x),
+      color,
+      text: x.kind === "bebida" && !foodPhoto(x.name) ? String(x.amount ?? "") : undefined,
+    }));
 
 export const METRICS: Record<MetricKey, Metric> = {
   metas: {
@@ -62,6 +72,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     color: "#3fe0c8",
     scene: "rings",
     object: "rings",
+    focus: "tudo",
     get: goalsMetPct,
     goal: () => 100,
     items: (d) =>
@@ -79,6 +90,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     color: "#38bdf8",
     scene: "liquid",
     object: "glass",
+    focus: "agua",
     get: (d) => some(d.waterMl),
     goal: (d) => target(d, "hidratacao"),
   },
@@ -113,6 +125,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     color: "#fb7185",
     scene: "pills",
     object: "pills",
+    focus: "medicacao",
     get: (d) => some(d.medication.taken),
     goal: (d) => some(d.medication.planned),
     items: (d) => doses(d.medication.taken, d.medication.planned, "#fb7185"),
@@ -123,6 +136,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     color: "#c084fc",
     scene: "pills",
     object: "supplement",
+    focus: "suplementos",
     get: (d) => some(d.supplements.taken),
     goal: (d) => some(d.supplements.planned),
     items: (d) => doses(d.supplements.taken, d.supplements.planned, "#c084fc"),
@@ -135,7 +149,8 @@ export const METRICS: Record<MetricKey, Metric> = {
     object: "apple",
     get: (d) => some(d.kcal),
     goal: (d) => target(d, "calorias"),
-    items: macros,
+    items: eaten("calorias", "#fbbf24"),
+    focus: "calorias",
   },
   proteina: {
     label: "Proteína",
@@ -145,7 +160,8 @@ export const METRICS: Record<MetricKey, Metric> = {
     object: "apple",
     get: (d) => some(d.protein),
     goal: (d) => target(d, "proteina"),
-    items: (d) => macros(d).slice(0, 1),
+    items: eaten("proteina", "#fb7185"),
+    focus: "proteina",
   },
   carbo: {
     label: "Carboidrato",
@@ -154,7 +170,8 @@ export const METRICS: Record<MetricKey, Metric> = {
     scene: "food",
     object: "apple",
     get: (d) => some(d.carbs),
-    items: (d) => macros(d).slice(1, 2),
+    items: eaten("carbs", "#fbbf24"),
+    focus: "carbs",
   },
   gordura: {
     label: "Gordura",
@@ -163,7 +180,8 @@ export const METRICS: Record<MetricKey, Metric> = {
     scene: "food",
     object: "apple",
     get: (d) => some(d.fat),
-    items: (d) => macros(d).slice(2),
+    items: eaten("gordura", "#a5b4fc"),
+    focus: "gordura",
   },
   peso: {
     label: "Peso",
@@ -180,6 +198,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     color: "#facc15",
     scene: "liquid",
     object: "jar",
+    focus: "miccao",
     get: (d) => some(d.extras?.urine),
   },
   cafeina: {
@@ -188,6 +207,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     color: "#d6a06a",
     scene: "liquid",
     object: "mug",
+    focus: "cafeina",
     get: (d) => some(d.extras?.caffeineMg),
   },
   lactose: {
