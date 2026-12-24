@@ -1,22 +1,16 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { Check, Info, Search } from "lucide-react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronUp, Info, PencilLine, Plus, Search } from "lucide-react";
 import { HowItWorks, foodHowTo } from "./HowItWorks";
-import { CareIntakeIcon } from "./CareIntakePicker";
 import { FoodThumb, foodVisual } from "./FoodArt";
 import { drinkCards, type Card as DrinkCard } from "./DrinkBoard";
 import { NutritionInfoCard } from "./MealSuggestions";
-import { PlateBuilder, PlateRows } from "./PlateBuilder";
-import {
-  EditingHeader,
-  FocusStrip,
-  KindRail,
-  NutritionSummary,
-  SidePanel,
-  SwapButton,
-  useListToggle,
-} from "./IntakeParts";
+import { LivePlate } from "./LivePlate";
+import { useMealDays } from "./area-metrics";
+import { PlateBuilder, PlateRows, plateItems, withoutItem } from "./PlateBuilder";
+import { EditingHeader, KindRail, NutritionSummary, SidePanel, SwapButton } from "./IntakeParts";
 import { foodKinds, mealCombos, typicalFoods, type FoodKind } from "@/lib/care-intake-categories";
 import { measureUnit, parseFoodText, sumNutrients } from "@/lib/food-parser";
+import { foodPhoto } from "@/lib/food-photo";
 import { foodsForKind, isRegionalFood, normalize, searchFoods } from "@/lib/food-search";
 
 /** Cor de cada tipo de refeição, usada nos setores, no cabeçalho e no prato. */
@@ -32,6 +26,21 @@ export const mealTone: Record<FoodKind, string> = {
   sopa: "#f97316",
   sobremesa: "#ec4899",
 };
+
+/** Prato que representa cada refeição. */
+const mealPhoto: Record<FoodKind, string> = {
+  fruta: "fruta",
+  cafe_manha: "pao",
+  almoco: "feijoada",
+  jantar: "frangoassado",
+  lanche: "sanduiche",
+  ceia: "iogurte",
+  refeicao: "cozido",
+  salada: "salada",
+  sopa: "sopa",
+  sobremesa: "bolochocolate",
+};
+const photoOf = (kind: FoodKind) => `/images/alimentos/${mealPhoto[kind]}.webp`;
 
 type Item = { label: string; text: string };
 const nf = (n: number, digits = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
@@ -89,6 +98,7 @@ function statsOf(text: string) {
 }
 
 type Props = {
+  patientId?: string;
   kind: FoodKind;
   onKind: (kind: FoodKind) => void;
   onPickDrink?: (card: DrinkCard) => void;
@@ -110,6 +120,7 @@ type Props = {
 };
 
 export function MealBoard({
+  patientId,
   kind,
   onKind,
   onPickDrink,
@@ -141,6 +152,9 @@ export function MealBoard({
     const grams = Math.round(parsed.reduce((sum, f) => sum + f.grams, 0));
     return { ...n, amount: `${grams} ${parsed.length === 1 ? measureUnit(parsed[0].id) : "g"}` };
   }, [focus]);
+
+  const focusPhoto =
+    (focus && focusInfo && (foodPhoto(focus.label) || foodPhoto(focus.text))) || photoOf(kind);
 
   const isOn = (text: string) => description.toLowerCase().includes(text.toLowerCase());
   const toggle = (text: string) => {
@@ -192,8 +206,28 @@ export function MealBoard({
 
   const foods = useMemo(() => parseFoodText(`${portion} ${description}`), [portion, description]);
   const hasSelection = description.trim().length > 0;
-  const { showList, browse, setBrowse } = useListToggle(hasSelection, description);
+  // No celular a lista fica aberta enquanto a pessoa escolhe vários alimentos; a barra leva ao prato.
+  const [showPlate, setShowPlate] = useState(hasSelection);
+  const onPlate = hasSelection && showPlate;
+  const [writing, setWriting] = useState(!hasSelection);
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
   const total = useMemo(() => sumNutrients(foods.map((f) => f.nutrients)), [foods]);
+
+  const items = useMemo(() => plateItems(description), [description]);
+
+  // Quanto do dia esta refeição ocupa: soma o que já foi registrado na data escolhida.
+  const days = useMealDays(patientId);
+  const day = days?.find((d) => d.day === consumedAt.slice(0, 10)) ?? null;
+  const meal = totals ?? total;
+  const forecast = (
+    [
+      ["calorias", "Calorias", "kcal", "#f59e0b", day?.kcal, meal.kcal],
+      ["proteina", "Proteínas", "g", "#f43f5e", day?.protein, meal.protein],
+    ] as const
+  ).flatMap(([metric, label, unit, color, before, add]) => {
+    const target = day?.goals.find((g) => g.metric === metric)?.target;
+    return target ? [{ label, unit, color, target, before: before ?? 0, add }] : [];
+  });
 
   const card = (item: Item, index: number, prefix: string) => {
     const on = isOn(item.text),
@@ -207,15 +241,13 @@ export function MealBoard({
         style={{ animationDelay: `${Math.min(index, 14) * 20}ms` }}
       >
         <div
-          className={
-            "group relative flex h-full items-center border border-l-[3px] transition duration-150 hover:bg-muted/50 " +
-            (on ? "border-border" : "border-border bg-card")
-          }
-          style={
-            on
-              ? { borderLeftColor: tone, background: `color-mix(in srgb, ${tone} 8%, var(--card))` }
-              : undefined
-          }
+          className="nv-ft"
+          data-on={on || undefined}
+          draggable={!on}
+          onDragStart={(e) => {
+            e.dataTransfer.setData("text/x-nv-food", item.text);
+            e.dataTransfer.effectAllowed = "copy";
+          }}
         >
           <button
             type="button"
@@ -227,21 +259,18 @@ export function MealBoard({
             }}
             onMouseEnter={() => setFocus(item)}
             onFocus={() => setFocus(item)}
-            className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2 pr-1 text-left active:scale-[.985]"
+            className="nv-ft-main"
           >
-            <FoodThumb text={item.text} label={item.label} visual={v} className="size-10" />
-            <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 block text-[13px] font-semibold leading-tight">
-                {item.label}
+            <span className="nv-ft-pic">
+              <FoodThumb text={item.text} label={item.label} visual={v} className="size-full" />
+              <span aria-hidden="true" className="nv-ft-add">
+                {on ? <Check size={16} strokeWidth={3} /> : <Plus size={16} strokeWidth={2.5} />}
               </span>
-              {isRegionalFood(item.text) && (
-                <span className="mt-0.5 inline-block rounded-sm bg-emerald-600/15 px-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                  Regional
-                </span>
-              )}
-              <span className="block text-[11px] tabular-nums text-muted-foreground">
-                {s.kcal > 0 ? `${s.kcal} kcal · ${s.grams} g` : "porção usual"}
-              </span>
+              {isRegionalFood(item.text) && <span className="nv-ft-tag">Regional</span>}
+            </span>
+            <span className="nv-ft-txt">
+              <strong>{item.label}</strong>
+              <span>{s.kcal > 0 ? `${s.kcal} kcal · ${s.grams} g` : "porção usual"}</span>
             </span>
           </button>
           <button
@@ -250,23 +279,10 @@ export function MealBoard({
             aria-expanded={shown}
             title="Informações nutricionais"
             onClick={() => setInfo(shown ? null : item)}
-            className={
-              "mr-1 grid size-6 shrink-0 place-items-center text-muted-foreground transition hover:bg-muted hover:text-foreground " +
-              (shown ? "!bg-primary !text-primary-foreground" : "")
-            }
+            className="nv-ft-info"
           >
-            <Info size={13} />
+            <Info size={15} />
           </button>
-          <span
-            aria-hidden="true"
-            className={
-              "mr-2 grid size-5 shrink-0 place-items-center border transition-all duration-200 " +
-              (on ? "nv-pop text-white" : "border-border text-transparent")
-            }
-            style={on ? { background: tone, borderColor: tone } : undefined}
-          >
-            <Check size={12} strokeWidth={3} />
-          </span>
         </div>
       </li>
     );
@@ -275,23 +291,26 @@ export function MealBoard({
   const section = (title: string, hint: string, items: Item[], prefix: string) =>
     items.length ? (
       <section aria-label={title}>
-        <h3 className="flex flex-wrap items-baseline gap-2 text-[13px] font-bold">
-          {title} <span className="text-[11px] font-normal text-muted-foreground">{hint}</span>
+        <h3>
+          <button
+            type="button"
+            aria-expanded={!closed[prefix]}
+            onClick={() => setClosed((all) => ({ ...all, [prefix]: !all[prefix] }))}
+            className="nv-ft-head"
+          >
+            {title} <span>{hint}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
         </h3>
-        <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(13.5rem,100%),1fr))] gap-2">
-          {items.map((item, i) => card(item, i, prefix))}
-        </ul>
+        {!closed[prefix] && (
+          <ul className="nv-ft-grid">{items.map((item, i) => card(item, i, prefix))}</ul>
+        )}
       </section>
     ) : null;
 
-  const counts = useMemo(
-    () => Object.fromEntries(foodKinds.map((c) => [c.value, foodsForKind(c.value).length])),
-    [],
-  );
-
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[10.5rem_minmax(0,1fr)_24rem] lg:overflow-hidden">
-      <div className={showList ? "contents" : "hidden lg:contents"}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)_24rem] lg:overflow-hidden">
+      <div className={onPlate ? "hidden lg:contents" : "contents"}>
         <KindRail
           legend="Qual refeição?"
           group="food"
@@ -300,7 +319,7 @@ export function MealBoard({
             label: c.label,
             hint: c.hint,
             color: mealTone[c.value],
-            count: counts[c.value],
+            photo: photoOf(c.value),
           }))}
           active={kind}
           suggested={suggestedKind}
@@ -310,39 +329,29 @@ export function MealBoard({
       </div>
 
       <div
-        className={`min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-1 ${showList ? "" : "max-lg:hidden"}`}
+        className={`min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-1 ${onPlate ? "max-lg:hidden" : ""}`}
       >
         <div className="sticky top-0 z-10 -mt-px bg-card/95 pb-2 backdrop-blur">
-          {browse && hasSelection ? (
-            <button
-              type="button"
-              onClick={() => setBrowse(false)}
-              className="mb-2 flex h-10 w-full items-center justify-center rounded-xl text-sm font-bold text-white lg:hidden"
-              style={{ background: tone }}
-            >
-              Voltar ao registro
-            </button>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className="grid size-9 shrink-0 place-items-center text-white"
-              style={{ background: tone }}
-            >
-              <CareIntakeIcon kind={kind} size={18} />
-            </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <h2 className="text-sm font-bold">{category.label}</h2>
-              <p className="truncate text-[11px] text-muted-foreground">
-                {category.hint} · toque nos alimentos para montar o prato
-              </p>
+          <div className="nv-mh" style={{ "--tone": tone } as CSSProperties}>
+            <img key={focusPhoto} src={focusPhoto} alt="" className="nv-mh-pic" />
+            <div className="nv-mh-txt" aria-live="polite">
+              <h2>{focus && focusInfo ? focus.label : category.label}</h2>
+              {focus && focusInfo ? (
+                <p>
+                  <strong>{nf(focusInfo.kcal)} kcal</strong> em {focusInfo.amount}
+                  <span>Proteínas {nf(focusInfo.protein, 1)} g</span>
+                  <span>Carboidratos {nf(focusInfo.carbs, 1)} g</span>
+                  <span>Gorduras {nf(focusInfo.fat, 1)} g</span>
+                </p>
+              ) : (
+                <p>Toque nos alimentos para montar o prato</p>
+              )}
             </div>
-            <label className="relative order-last block w-full basis-full sm:order-none sm:ml-auto sm:min-w-[12rem] sm:max-w-[18rem] sm:flex-1 sm:basis-auto">
+            <label className="nv-mh-find">
               <span className="sr-only">Buscar alimento</span>
-              <Search
-                size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-              <input autoComplete="off"
+              <Search size={16} aria-hidden="true" />
+              <input
+                autoComplete="off"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -352,29 +361,9 @@ export function MealBoard({
                     addTyped();
                   }
                 }}
-                placeholder="Digite um alimento (Enter adiciona)…"
-                className="h-9 w-full border border-border bg-background/60 pl-8 pr-2 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                placeholder="Buscar ou digitar alimento"
               />
             </label>
-          </div>
-          <div className="mt-2">
-            {focus && focusInfo ? (
-              <FocusStrip
-                name={focus.label}
-                amount={focusInfo.amount}
-                kcal={focusInfo.kcal}
-                protein={focusInfo.protein}
-                carbs={focusInfo.carbs}
-                fat={focusInfo.fat}
-                fiber={focusInfo.fiber}
-                tone={tone}
-                regional={isRegionalFood(focus.text)}
-              />
-            ) : (
-              <p className="border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
-                Passe o mouse ou toque num alimento para ver calorias e nutrientes da porção.
-              </p>
-            )}
           </div>
         </div>
 
@@ -448,6 +437,17 @@ export function MealBoard({
             </>
           )}
         </div>
+        {hasSelection && (
+          <button type="button" onClick={() => setShowPlate(true)} className="nv-mb-bar">
+            <span>
+              {items.length} {items.length === 1 ? "alimento" : "alimentos"} no prato
+            </span>
+            <strong>{nf(total.kcal)} kcal</strong>
+            <span>
+              Ver prato <ChevronUp size={16} aria-hidden="true" />
+            </span>
+          </button>
+        )}
       </div>
 
       <SidePanel
@@ -456,7 +456,7 @@ export function MealBoard({
         tone={tone}
         pinned={overview}
         registerNote={registerNote}
-        hiddenOnMobile={browse && hasSelection}
+        hiddenOnMobile={hasSelection && !showPlate}
         summary={
           overview ? undefined : totals || foods.length > 0 ? (
             <NutritionSummary
@@ -486,68 +486,88 @@ export function MealBoard({
         saving={saving}
         onCancel={onCancel}
       >
-        <EditingHeader title={`Seu prato · ${category.label}`} tone={tone} />
-        <SwapButton label="Adicionar outro alimento" onClick={() => setBrowse(true)} />
+        {overview ? <EditingHeader title={`Seu prato · ${category.label}`} tone={tone} /> : null}
+        <SwapButton label="Adicionar outro alimento" onClick={() => setShowPlate(false)} />
 
-        <PlateBuilder description={description} onDescription={onDescription} tone={tone} />
+        <LivePlate
+          items={items}
+          onDropText={(text) => {
+            if (!isOn(text)) toggle(text);
+          }}
+          onRemove={(item) => onDescription(withoutItem(description, item))}
+        />
 
-        <label className="block text-xs font-semibold">
-          <span className="block">O que você comeu?</span>
-          <textarea
-            rows={2}
-            required
-            maxLength={1000}
-            value={description}
-            onChange={(e) => onDescription(e.target.value)}
-            placeholder={category.example}
-            className="field mt-1 block min-h-[54px] w-full resize-y text-sm"
-          />
-        </label>
-
-        {foods.length > 0 ? (
-          <>
-            <div className="border border-border/70 bg-card/70 p-2.5">
-              <PlateRows
-                description={description}
-                onDescription={onDescription}
-                fallback={
-                  <ul className="grid gap-1">
-                    {foods.map((f, i) => (
-                      <li key={`${f.id}-${i}`} className="flex items-center gap-2 text-xs">
-                        <FoodThumb text={f.name} className="size-7" />
-                        <span className="min-w-0 flex-1 truncate font-medium">
-                          {f.name.split(",")[0]}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {nf(f.grams)} {measureUnit(f.id)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                }
-              />
-            </div>
-          </>
-        ) : (
-          <p className="border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-            O prato está vazio. Escolha alimentos ao lado ou escreva acima: o cálculo aparece aqui.
-          </p>
+        {forecast.length > 0 && meal.kcal > 0 && (
+          <section aria-label="Seu dia depois desta refeição" className="nv-fc">
+            <h4>Seu dia depois desta refeição</h4>
+            {forecast.map((f) => {
+              const after = f.before + f.add;
+              const scale = Math.max(f.target, after);
+              const left = f.target - after;
+              return (
+                <div key={f.label}>
+                  <p>
+                    <span>{f.label}</span>
+                    <strong>
+                      {nf(after)} de {nf(f.target)} {f.unit}
+                    </strong>
+                  </p>
+                  <div className="nv-fc-bar" style={{ "--c": f.color } as CSSProperties}>
+                    <i style={{ width: `${(f.before / scale) * 100}%` }} />
+                    <b style={{ width: `${(f.add / scale) * 100}%` }} />
+                  </div>
+                  <small>
+                    {nf(f.before)} já registrados + {nf(f.add)} agora.{" "}
+                    {left >= 0
+                      ? `Restam ${nf(left)} ${f.unit}.`
+                      : `${nf(-left)} ${f.unit} acima da meta.`}
+                  </small>
+                </div>
+              );
+            })}
+          </section>
         )}
 
-        {/* Com alimentos reconhecidos, a quantidade já é editada em cada linha: o campo seria redundante. */}
-        {foods.length === 0 && (
+        {items.length > 0 && <PlateRows description={description} onDescription={onDescription} />}
+
+        <details
+          open={writing}
+          onToggle={(e) => setWriting(e.currentTarget.open)}
+          className="nv-mw"
+        >
+          <summary>
+            <PencilLine size={16} aria-hidden="true" /> Escrever o que comi
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
           <label className="block text-xs font-semibold">
-            <span className="block">Quantidade ou porção (opcional)</span>
-            <input autoComplete="off"
-              type="text"
-              className="field mt-1 block min-h-[36px] w-full text-sm"
-              maxLength={100}
-              value={portion}
-              onChange={(e) => onPortion(e.target.value)}
-              placeholder="Ex.: 1 unidade, 100 g, 1 prato"
+            <span className="block">O que você comeu?</span>
+            <textarea
+              rows={2}
+              maxLength={1000}
+              value={description}
+              onChange={(e) => onDescription(e.target.value)}
+              placeholder={category.example}
+              className="field mt-1 block min-h-[54px] w-full resize-y text-sm"
             />
           </label>
-        )}
+          {/* Com alimentos reconhecidos, a quantidade já é editada em cada linha. */}
+          {foods.length === 0 && (
+            <label className="mt-2 block text-xs font-semibold">
+              <span className="block">Quantidade ou porção (opcional)</span>
+              <input
+                autoComplete="off"
+                type="text"
+                className="field mt-1 block min-h-[36px] w-full text-sm"
+                maxLength={100}
+                value={portion}
+                onChange={(e) => onPortion(e.target.value)}
+                placeholder="Ex.: 1 unidade, 100 g, 1 prato"
+              />
+            </label>
+          )}
+        </details>
+
+        <PlateBuilder description={description} onDescription={onDescription} tone={tone} />
 
         <HowItWorks>{foodHowTo}</HowItWorks>
       </SidePanel>

@@ -11,6 +11,8 @@ export type RailItem = {
   hint?: string;
   color: string;
   count?: number;
+  /** Foto da categoria; sem ela vale o ícone. */
+  photo?: string;
 };
 
 /**
@@ -65,13 +67,21 @@ export function KindRail({
                 }
                 style={on ? { background: c.color } : undefined}
               >
-                <span
-                  aria-hidden="true"
-                  className="grid size-5 shrink-0 place-items-center"
-                  style={on ? undefined : { color: c.color }}
-                >
-                  <CareIntakeIcon kind={c.value} size={15} />
-                </span>
+                {c.photo ? (
+                  <img
+                    src={c.photo}
+                    alt=""
+                    className="-ml-1 size-7 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-5 shrink-0 place-items-center"
+                    style={on ? undefined : { color: c.color }}
+                  >
+                    <CareIntakeIcon kind={c.value} size={15} />
+                  </span>
+                )}
                 <span className="min-w-0 flex-1 truncate">{c.label}</span>
                 {c.count ? (
                   <span
@@ -231,7 +241,8 @@ export function SidePanel({
       >
         <label className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-2 text-[11px] font-semibold text-muted-foreground">
           Quando · Acre (UTC−5)
-          <input autoComplete="off"
+          <input
+            autoComplete="off"
             type="datetime-local"
             required
             value={consumedAt}
@@ -330,9 +341,13 @@ export function RecordOverview({
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-amber-400/10"
       >
-        <ListChecks size={16} className="shrink-0 text-amber-300" aria-hidden="true" />
+        <ListChecks
+          size={16}
+          className="shrink-0 text-amber-700 dark:text-amber-300"
+          aria-hidden="true"
+        />
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block text-[11px] font-bold text-amber-300">
+          <span className="block text-[11px] font-bold text-amber-700 dark:text-amber-300">
             {items.length} {items.length === 1 ? "item" : "itens"} no registro · Soma do registro
           </span>
           {totals && (
@@ -342,7 +357,9 @@ export function RecordOverview({
             </span>
           )}
         </span>
-        <strong className="shrink-0 text-lg tabular-nums text-amber-300">{nf(kcal)} kcal</strong>
+        <strong className="shrink-0 text-lg tabular-nums text-amber-700 dark:text-amber-300">
+          {nf(kcal)} kcal
+        </strong>
         <ChevronDown
           size={15}
           aria-hidden="true"
@@ -380,8 +397,8 @@ export function RecordOverview({
                   className={
                     "w-11 shrink-0 text-center text-[9px] font-bold " +
                     (item.group === "food"
-                      ? "bg-emerald-500/20 text-emerald-300"
-                      : "bg-sky-500/20 text-sky-300")
+                      ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                      : "bg-sky-500/20 text-sky-700 dark:text-sky-300")
                   }
                 >
                   {item.group === "food" ? "Prato" : "Bebida"}
@@ -412,7 +429,7 @@ export function RecordOverview({
           )}
           <p className="flex justify-between font-bold">
             <span>Total</span>
-            <span className="tabular-nums text-amber-300">{nf(kcal)} kcal</span>
+            <span className="tabular-nums text-amber-700 dark:text-amber-300">{nf(kcal)} kcal</span>
           </p>
         </div>
       </div>

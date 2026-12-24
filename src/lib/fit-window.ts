@@ -141,6 +141,8 @@ function fit(el: HTMLElement, budget: number, depth = 0): void {
   const big = rest.sort((a, b) => height(b) - height(a))[0];
   const room = () => budget - (natural(el) - height(big));
   if (!big || height(big) < MIN_OPEN || natural(el) <= budget + 1) return;
+  // No celular a página rola: o primeiro bloco continua aberto, com as ações dele à mão.
+  if (!inner) return;
   if (room() < 110) folds.forEach((f) => !recent.has(f) && close(f));
   if (room() >= 110) fit(big, room(), depth + 1);
 }
