@@ -3,7 +3,6 @@ import { HydrationWeather } from "./HydrationWeather";
 import { AreaMonthReport } from "./AreaMonthReport";
 import { WeatherHydrationCard } from "./WeatherHydrationCard";
 import { Retractable } from "./Retractable";
-import { WaterGauge } from "./WaterGauge";
 import { HowItWorks, hydrationHowTo } from "./HowItWorks";
 import { hydrationNeed } from "@/lib/hydration-need";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +20,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey, acreEndOfDay, acreStartOfDay } from "@/lib/acre-time";
 import { useDialog } from "@/lib/dialog";
+import { IntakeStage } from "./IntakeStage";
 import { ClientQuickIntake } from "./ClientQuickIntake";
 import { NextUpClock } from "./NextUpClock";
 import { openOnboarding } from "./ClientOnboarding";
@@ -386,7 +386,18 @@ export function ClientHydrationTab({
     drinks.reduce((total, item) => total + Number(item.amount_ml), 0),
   );
   const intake = waterOnly + otherDrinks.reduce((total, item) => total + Number(item.amount_ml), 0);
-  const goalSummary = hydrationGoalNotice(dailyGoal, clock);
+  // Com o dia aberto, o resumo conta todos os líquidos, como o total da tela.
+  const goalSummary = hydrationGoalNotice(
+    dailyGoal && !dailyGoal.closed_at && intake > (dailyGoal.consumed_ml ?? 0)
+      ? {
+          ...dailyGoal,
+          consumed_ml: intake,
+          status:
+            dailyGoal.target_ml && intake >= dailyGoal.target_ml ? "atingida" : dailyGoal.status,
+        }
+      : dailyGoal,
+    clock,
+  );
   const dayClosed = acreHour(clock) >= WATER_LAST_RECOMMENDED_HOUR; // passou o horário ideal: só deixa de sugerir novos horários
   const remaining = goal ? Math.max(0, goal - intake) : 0;
   // Porcentagem real (pode passar de 100%); o copo enche no máximo até 100%.
@@ -673,51 +684,32 @@ export function ClientHydrationTab({
       aria-label="Programa personalizado de hidratação"
     >
       <Pane tab="Hoje">
-        <header className="nv-dark relative isolate overflow-hidden rounded-xl bg-gradient-to-br from-[#04263a] via-[#06374f] to-[#0b5f7a] p-2.5 text-white shadow-card sm:px-3.5 sm:py-3">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-cyan-300/15 blur-3xl"
-          />
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-16 w-full opacity-30"
-            viewBox="0 0 400 40"
-            preserveAspectRatio="none"
-          >
-            <path
-              className="nv-hydro-wave"
-              d="M0 20 Q 50 5 100 20 T 200 20 T 300 20 T 400 20 T 500 20 T 600 20 V40 H0Z"
-              fill="#38bdf8"
-            />
-          </svg>
-          {/* Celular: copo + litros lado a lado, atalhos de volume em 3 colunas, depois os outros registros.
-            Computador: copo | números e atalhos | próximo copo. */}
-          <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-x-4">
-            <div className="flex items-center gap-3.5 lg:contents">
-              <WaterGauge
-                percent={rawPercent}
-                className="size-[5.5rem] shrink-0 sm:size-20 lg:row-span-2"
-              />
-              <div className="min-w-0 flex-1 lg:col-start-2 lg:row-start-1 lg:self-end">
-                <p className="text-[1.75rem] font-extrabold leading-none tabular-nums sm:text-3xl">
-                  {(intake / 1000).toFixed(2).replace(".", ",")} L
-                  <span className="ml-1.5 text-sm font-semibold text-white/65 sm:text-base">
-                    {goal ? `de ${(goal / 1000).toFixed(1).replace(".", ",")} L` : "meta a definir"}
-                  </span>
-                </p>
-                <p className="mt-1 text-[0.8125rem] leading-snug text-white/80">
-                  {remaining === 0 && goal && overPercent > 0
-                    ? `Meta superada em ${overPercent}% (+${overMl.toLocaleString("pt-BR")} ml acima da meta).`
-                    : remaining === 0 && goal
-                      ? "Meta de hoje atingida. Ótimo trabalho!"
-                      : goal
-                        ? `Faltam ${remaining.toLocaleString("pt-BR")} ml para a meta de hoje.`
-                        : "Defina sua meta para receber sugestões de horário."}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid min-w-0 gap-1.5 lg:col-start-2 lg:row-start-2 lg:self-start">
+        <IntakeStage
+          title="Líquidos de hoje"
+          kind="glass"
+          color="#38bdf8"
+          unit="ml"
+          goal
+          records={[...drinks, ...otherDrinks].map((d) => ({
+            id: d.id,
+            at: d.recorded_at,
+            name: d.name || "Água",
+            value: d.amount_ml,
+          }))}
+          limit={goal || 0}
+          status={
+            remaining === 0 && goal && overPercent > 0
+              ? `Meta superada em ${overPercent}% (+${overMl.toLocaleString("pt-BR")} ml acima da meta).`
+              : remaining === 0 && goal
+                ? "Meta de hoje atingida. Ótimo trabalho!"
+                : goal
+                  ? `Faltam ${remaining.toLocaleString("pt-BR")} ml para a meta de hoje.`
+                  : "Defina sua meta para receber sugestões de horário."
+          }
+          patientId={patientId}
+          empty="Nenhum líquido registrado hoje. Toque em +150, +250 ou +500 ml para começar."
+          actions={
+            <div className="flex min-w-0 flex-wrap gap-1.5">
               <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
                 {[150, 250, 500].map((ml) => (
                   <button
@@ -770,8 +762,9 @@ export function ClientHydrationTab({
                 </button>
               </div>
             </div>
-
-            <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:w-60">
+          }
+          aside={
+            <div className="w-full sm:w-60">
               <NextUpClock
                 compact
                 alertKey="agua"
@@ -800,8 +793,8 @@ export function ClientHydrationTab({
                 onAction={nextPlan ? () => void quickDrink(nextPlan.suggestedMl) : undefined}
               />
             </div>
-          </div>
-        </header>
+          }
+        />
         {dayPlan && dayPlan.doses.length > 0 && (
           <p
             role="note"

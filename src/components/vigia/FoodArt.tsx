@@ -1,3 +1,4 @@
+import { foodPhoto } from "@/lib/food-photo";
 import { GlyphShape } from "./CookingScene";
 import type { Glyph } from "@/lib/cooking-times";
 
@@ -272,6 +273,17 @@ export function FoodThumb({
   className?: string;
   visual?: FoodVisual;
 }) {
+  const photo = (label && foodPhoto(label)) || foodPhoto(text);
+  if (photo)
+    return (
+      <img
+        src={photo}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className={`shrink-0 rounded-xl object-cover ${className}`}
+      />
+    );
   const v = visual ?? foodVisual(text, label);
   return (
     <span

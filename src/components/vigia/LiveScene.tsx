@@ -1,24 +1,10 @@
 import { useEffect, useRef } from "react";
 import { foodPhoto } from "@/lib/food-photo";
 import { FoodThumb } from "./FoodArt";
-import { flame } from "./scenes/flame";
-import { dusk, summit } from "./scenes/motion";
 import { night } from "./scenes/night";
 
 /** Cenas vivas do painel: cada uma tem física própria, reage ao toque e segue o dado do usuário. */
-export type SceneKind =
-  | "liquid"
-  | "pills"
-  | "food"
-  | "run"
-  | "bike"
-  | "sky"
-  | "pulse"
-  | "fire"
-  | "scale"
-  | "bmi"
-  | "climb"
-  | "rings";
+export type SceneKind = "liquid" | "pills" | "food" | "sky" | "pulse" | "scale" | "bmi" | "rings";
 
 export type SceneItem = {
   label: string;
@@ -937,14 +923,10 @@ const make: Record<SceneKind, (live: () => Live) => Scene> = {
   liquid,
   pills: (l) => bodies(l, "pill"),
   food,
-  run: (l) => dusk(l, "run"),
-  bike: (l) => dusk(l, "bike"),
   sky: night,
   pulse,
-  fire: flame,
   scale: (l) => scale(l),
   bmi: (l) => scale(l, true),
-  climb: summit,
   rings,
 };
 

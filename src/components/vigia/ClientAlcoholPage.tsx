@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Info, Wine } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
+import { IntakeStage, trialsFor } from "./IntakeStage";
 import { AlcoholPanel } from "./AlcoholPanel";
 import { AlcoholQuickAdd } from "./AlcoholQuickAdd";
 import { useDailyNutrition } from "./DailyNutritionPanel";
@@ -20,6 +21,8 @@ const TIPS = [
   "Misturar com remédios (analgésicos, antibióticos, calmantes) pode ser perigoso. Pergunte ao médico ou farmacêutico.",
   "Dirigir depois de beber é crime. Pela Lei Seca, qualquer quantidade já é infração.",
 ];
+
+const ALCOHOL_TRIALS = trialsFor("alcool");
 
 /** Área Álcool: nível no sangue agora, previsão de zerar, estágios, bebidas e histórico dos últimos dias. */
 export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; ownerId: string }) {
@@ -75,9 +78,40 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
   const drinkingDays = days.filter((d) => d.g > 0).length;
   const overDays = days.filter((d) => d.g > LIMIT_G).length;
   const total = days.reduce((s, d) => s + d.g, 0);
+  const todayDrinks = intake.alcohol.filter((a) => acreDateKey(a.at) === acreDateKey());
+  const todayG = todayDrinks.reduce((s, a) => s + a.g, 0);
 
   return (
     <div className="grid min-w-0 gap-3">
+      <IntakeStage
+        title="Álcool hoje"
+        kind="wine"
+        color="#c084fc"
+        unit="g"
+        records={todayDrinks.map((a) => ({ id: a.id, at: a.at, name: a.label, value: a.g }))}
+        limit={LIMIT_G}
+        status={
+          todayG > LIMIT_G
+            ? "Acima de 2 doses. Pare por hoje e beba água."
+            : todayG > 0
+              ? "Intercale com água e não dirija."
+              : "Nenhuma dose hoje."
+        }
+        trials={ALCOHOL_TRIALS}
+        patientId={patientId}
+        empty="Nenhuma bebida alcoólica registrada hoje. Toque numa bebida abaixo para ver quanto ela soma."
+        facts={[
+          { label: "Doses hoje", value: nf(todayG / DOSE_G, 1) },
+          {
+            label: "Volume",
+            value: `${nf(
+              todayDrinks.reduce((s, a) => s + (Number(a.ml) || 0), 0),
+              0,
+            )} ml`,
+          },
+          { label: "Dias com bebida em 14", value: String(drinkingDays) },
+        ]}
+      />
       <AlcoholQuickAdd patientId={patientId} />
       <AlcoholPanel
         entries={nutrition.entries}

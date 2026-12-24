@@ -1,12 +1,13 @@
 import { Pane } from "./WindowDeck";
 import { useMemo, useState } from "react";
-import { Info, Lock, Milk, Sparkles, Trash2 } from "lucide-react";
+import { Info, Milk, Sparkles, Trash2 } from "lucide-react";
 import { acreDateKey, acreTimeLabel } from "@/lib/acre-time";
 import { LACTOSE_THRESHOLDS as T } from "@/lib/intake-detect";
 import { useCareLogs } from "./useCareLogs";
 import { TempChip } from "./TempChip";
 import { useHourlyTemps } from "@/lib/weather";
 import { useHealthLimits } from "./useHealthLimits";
+import { IntakeStage, trialsFor } from "./IntakeStage";
 import { IntakeDayBars } from "./IntakeDayBars";
 import { ClientHealthHub } from "./ClientHealthHub";
 import { Collapsible } from "./HealthBits";
@@ -22,6 +23,7 @@ const GREEN = "#059669";
 const AMBER = "#f59e0b";
 const RED = "#ef4444";
 
+const LACTOSE_TRIALS = trialsFor("lactose");
 const TIPS = [
   "Intolerância não é alergia: o corpo não digere a lactose, mas muita gente tolera uma parte. Cerca de 12 g (um copo de leite) de uma vez costuma ser bem tolerado.",
   "Fracione: pequenas doses ao longo do dia pesam menos que um copo grande de uma vez. Leite junto com comida sólida desce mais devagar.",
@@ -144,37 +146,26 @@ export function ClientLactosePage({ patientId, ownerId }: { patientId: string; o
       </h2>
 
       <Pane tab="Hoje">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="shrink-0">
-              <p className="text-xs text-muted-foreground">Lactose hoje</p>
-              <p className="text-3xl font-black tabular-nums" style={{ color: status.c }}>
-                {todayG.toLocaleString("pt-BR")} <span className="text-base font-semibold">g</span>
-              </p>
-            </div>
-            <div className="min-w-0 text-right text-xs text-muted-foreground">
-              <p>Limite do dia: {limit} g</p>
-              <p>Maior refeição: {biggest.toLocaleString("pt-BR")} g</p>
-            </div>
-          </div>
-          <div
-            className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
-            role="img"
-            aria-label={`${todayG} de ${limit} gramas`}
-          >
-            <div
-              className="h-full rounded-full"
-              style={{ width: `${Math.min(100, (todayG / limit) * 100)}%`, background: status.c }}
-            />
-          </div>
-          <p className="mt-2 text-sm font-medium">{status.t}</p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lock size={12} aria-hidden="true" />{" "}
-            {limits.lactoseIntolerant
-              ? `Limite de ${limit} g por dia e ${mealLimit} g por refeição, calculado do seu perfil.`
-              : "Sem intolerância no perfil: valores de referência, sem limite pessoal."}
-          </p>
-        </div>
+        <IntakeStage
+          title="Lactose hoje"
+          kind="milk"
+          color={todayG > 0 && status.c !== GREEN ? status.c : "#34d399"}
+          unit="g"
+          records={todayRecs.map((r) => ({ id: r.id, at: r.at, name: r.label, value: r.g }))}
+          limit={limit}
+          status={status.t}
+          trials={LACTOSE_TRIALS}
+          patientId={patientId}
+          empty="Nenhum laticínio registrado hoje. Leite, queijo e iogurte entram sozinhos ao registrar refeições e bebidas."
+          facts={[
+            { label: "Maior refeição", value: `${biggest.toLocaleString("pt-BR")} g` },
+            { label: "Até por refeição", value: `${mealLimit} g` },
+            {
+              label: "Limite",
+              value: limits.lactoseIntolerant ? "Calculado do seu perfil" : "Valor de referência",
+            },
+          ]}
+        />
 
         <Collapsible
           title="Lactose de hoje, hora a hora"

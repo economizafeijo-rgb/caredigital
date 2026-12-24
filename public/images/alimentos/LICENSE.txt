@@ -2,3 +2,7 @@ Fotos de alimentos em domínio público ou CC0, da coleção PD12M (Spawning / S
 https://huggingface.co/datasets/Spawning/PD12M
 
 frango.webp, legumes.webp e salada.webp são recortes de /images/caredigital-alimentacao.webp.
+
+castanha.webp: "BrazilNut1.JPG", domínio público, https://commons.wikimedia.org/wiki/File:BrazilNut1.JPG
+As fotos de /images/cenas também são da coleção PD12M (CC0 ou domínio público).
+agua.webp: "Glass-of-water.jpg", domínio público, https://commons.wikimedia.org/wiki/File:Glass-of-water.jpg
