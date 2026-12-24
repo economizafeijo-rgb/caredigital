@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { playChime } from "@/components/vigia/NextUpClock";
+import { fireAlert } from "@/lib/alerts";
 import { cookFoodById, presetOf } from "@/lib/cooking-times";
 import {
   addMs,
@@ -13,10 +13,13 @@ import {
 } from "@/lib/cook-timers";
 
 const key = (patientId: string) => `nv-cook-timers-${patientId}`;
+/** O vigia global usa o mesmo id: o timer avisa uma vez, com a tela de preparo aberta ou não. */
+export const cookAlertId = (id: string, endedAt: number) =>
+  `cozinha:${id}:${Math.round(endedAt / 5000)}`;
 /** Timers que terminaram há mais que isso não tocam alarme ao reabrir a página. */
 const STALE_MS = 2 * 60_000;
 
-function load(patientId: string): CookTimer[] {
+export function loadCookTimers(patientId: string): CookTimer[] {
   try {
     return parseTimers(localStorage.getItem(key(patientId)));
   } catch {
@@ -24,14 +27,12 @@ function load(patientId: string): CookTimer[] {
   }
 }
 
-export function useCookTimers(patientId: string, soundOn: boolean) {
+export function useCookTimers(patientId: string) {
   const [timers, setTimers] = useState<CookTimer[]>(() =>
-    typeof window === "undefined" ? [] : load(patientId),
+    typeof window === "undefined" ? [] : loadCookTimers(patientId),
   );
   const [now, setNow] = useState(() => Date.now());
   const alarmed = useRef(new Set<string>());
-  const soundRef = useRef(soundOn);
-  soundRef.current = soundOn;
 
   // Persistência.
   useEffect(() => {
@@ -68,30 +69,13 @@ export function useCookTimers(patientId: string, soundOn: boolean) {
       if (now - t.doneAt > STALE_MS) continue;
       const food = cookFoodById.get(t.foodId);
       const name = food ? `${food.name} (${presetOf(food, t.presetKey).label})` : "Preparo";
-      if (soundRef.current) {
-        playChime(0.3);
-        window.setTimeout(() => playChime(0.3), 1600);
-        window.setTimeout(() => playChime(0.3), 3200);
-      }
-      try {
-        navigator.vibrate?.([300, 150, 300, 150, 500]);
-      } catch {
-        /* sem vibração */
-      }
-      if (
-        document.hidden &&
-        typeof Notification !== "undefined" &&
-        Notification.permission === "granted"
-      ) {
-        try {
-          new Notification("Tempo de preparo concluído", {
-            body: `${name} está pronto.`,
-            tag: t.id,
-          });
-        } catch {
-          /* sem notificação */
-        }
-      }
+      fireAlert({
+        id: cookAlertId(t.id, t.doneAt),
+        service: "cozinha",
+        title: "Tempo de preparo concluído",
+        detail: `${name} está pronto.`,
+        action: "Abrir receitas",
+      });
     }
   }, [now, timers]);
 

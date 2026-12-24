@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useCookTimers } from "@/hooks/use-cook-timers";
 import { PillTabs } from "./PillTabs";
-import { playChime, useAlertSound } from "./NextUpClock";
+import { useAlertSound } from "./NextUpClock";
 import { CookingDial, GlyphIcon } from "./CookingScene";
 import { cookInfo } from "@/lib/cooking-info";
 import {
@@ -86,10 +86,8 @@ function MiniRing({ timer, now }: { timer: CookTimer; now: number }) {
 
 export function CookingTimer({ patientId }: { patientId: string }) {
   const sound = useAlertSound();
-  const { timers, now, start, pause, resume, addMinute, restart, remove } = useCookTimers(
-    patientId,
-    sound.on,
-  );
+  const { timers, now, start, pause, resume, addMinute, restart, remove } =
+    useCookTimers(patientId);
   const [foodId, setFoodId] = useState("ovo_cozido");
   const [presetKey, setPresetKey] = useState("duro");
   const [qty, setQty] = useState(2);
@@ -146,7 +144,6 @@ export function CookingTimer({ patientId }: { patientId: string }) {
         : `${food.name}: faltam cerca de ${minutesLeft} min`;
 
   function begin() {
-    playChime(0.001);
     const id = start({
       foodId: food.id,
       presetKey: preset.key,

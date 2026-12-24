@@ -55,15 +55,18 @@ import {
   type LucideIcon,
   Dumbbell,
   Egg,
+  Milk,
+  Wine,
   QrCode as QrIcon,
 } from "lucide-react";
 import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
-import { MenuIcon, type MenuArt } from "./MenuIcon";
 import { LiveScene, type SceneKind } from "./LiveScene";
 import { LiveStage, type StageKind } from "./LiveStage";
 import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
+import { findPatientLink, OPEN_AREA, type PatientLink, type SceneKey } from "@/lib/care-now";
+import { SceneButton } from "./SceneButton";
 import { supabase } from "@/integrations/supabase/client";
 import { acreAddDays, acreDateKey, ACRE_TIME_ZONE } from "@/lib/acre-time";
 import { buildDays, type DayMetrics, type GoalMetric, goalsMetPct } from "@/lib/day-metrics";
@@ -102,6 +105,8 @@ type MetricKey =
   | "gordura"
   | "supl"
   | "med"
+  | "lactose"
+  | "alcool"
   | "streak";
 type Targets = ReturnType<typeof resolveTargets>;
 
@@ -109,6 +114,10 @@ const REFRESH_MS = 30_000;
 const SLEEP_GOAL = 8;
 const EXERCISE_GOAL = 30;
 const WEEK_GOAL = 150;
+/** Sem uso por estes dias, o cartão sai do painel até o próximo registro. */
+const USED_DAYS = 30;
+const LACTOSE_REF = 18;
+const ALCOHOL_REF = 20;
 /** Medidas que têm registros próprios: a cena, a faixa e a lista mostram cada um deles. */
 const FOCUS: Partial<Record<MetricKey, Focus>> = {
   agua: "agua",
@@ -141,6 +150,8 @@ const OBJECT: Record<MetricKey, ObjectKind> = {
   gordura: "apple",
   supl: "supplement",
   med: "pills",
+  lactose: "milk",
+  alcool: "wine",
   streak: "clock",
 };
 const GOAL_TILE: Record<GoalMetric, MetricKey> = {
@@ -151,6 +162,8 @@ const GOAL_TILE: Record<GoalMetric, MetricKey> = {
   medicacao: "med",
   sono: "sono",
 };
+/** Medidas em que chegar a 100% é o teto, não o objetivo. */
+const LIMITS = new Set<MetricKey>(["cafeina", "lactose", "alcool"]);
 const HOURLY = new Set<MetricKey>([
   "agua",
   "bebidas",
@@ -216,6 +229,8 @@ const tileArea: Partial<Record<MetricKey, ClientSection>> = {
   gordura: "alimentacao",
   med: "medicacao",
   supl: "suplementos",
+  lactose: "lactose",
+  alcool: "alcool",
   streak: "historico",
 } as Partial<Record<MetricKey, ClientSection>>;
 let openArea: ((area: ClientSection) => void) | null = null;
@@ -246,6 +261,8 @@ const TILE_META: Record<MetricKey, { icon: LucideIcon; title: string }> = {
   gordura: { icon: Sparkles, title: "Gorduras" },
   med: { icon: Pill, title: "Medicação" },
   supl: { icon: Sparkles, title: "Suplementos" },
+  lactose: { icon: Milk, title: "Lactose" },
+  alcool: { icon: Wine, title: "Álcool" },
   streak: { icon: Flame, title: "Sequência" },
 };
 const TILE_ORDER: MetricKey[] = [
@@ -258,6 +275,8 @@ const TILE_ORDER: MetricKey[] = [
   "bebidas",
   "miccao",
   "cafeina",
+  "lactose",
+  "alcool",
   "med",
   "supl",
   "sono",
@@ -299,57 +318,31 @@ const SCENE: Record<MetricKey, SceneKind | StageKind> = {
   gordura: "food",
   med: "pills",
   supl: "pills",
+  lactose: "liquid",
+  alcool: "liquid",
   streak: "fire",
 };
-/** Ícone de cada indicador. */
-const ART: Record<MetricKey, MenuArt> = {
-  score: "indicadores",
-  agua: "hidratacao",
-  bebidas: "bebidas",
-  miccao: "miccao",
-  cafeina: "cafeina",
-  peso: "peso",
-  imc: "medidas",
-  metapeso: "meta",
-  sono: "sono",
-  exercicio: "corrida",
-  semana: "bicicleta",
-  calorias: "alimentacao",
-  proteina: "proteina",
-  carbs: "carboidrato",
-  gordura: "gordura",
-  med: "medicacao",
-  supl: "suplementos",
-  streak: "sequencia",
+/** Medidas que dividem o mesmo objeto 3D ganham uma foto própria no cartão. */
+const PHOTO: Partial<Record<MetricKey, string | null>> = {
+  proteina: foodPhoto("Ovo cozido"),
+  carbs: foodPhoto("Pão francês"),
+  gordura: foodPhoto("Abacate"),
+  bebidas: foodPhoto("Laranja"),
 };
-/** A figura do cartão acompanha o ponteiro, como um objeto virando na mão. */
-function lean(e: ReactPointerEvent<HTMLButtonElement>) {
-  const art = e.currentTarget.querySelector<HTMLElement>(".lv-art");
-  if (!art || e.pointerType === "touch") return;
-  const r = e.currentTarget.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width - 0.5;
-  const y = (e.clientY - r.top) / r.height - 0.5;
-  art.style.transform = `translate(${x * 10}px,${y * 8}px) rotate(${x * 16}deg) scale(1.12)`;
-}
-function rest(e: ReactPointerEvent<HTMLButtonElement>) {
-  const art = e.currentTarget.querySelector<HTMLElement>(".lv-art");
-  if (art) art.style.transform = "";
-}
-/** Ao tocar, a figura dá um salto. */
-function jump(e: ReactMouseEvent<HTMLButtonElement>) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+/** Legenda curta do cartão; o texto inteiro fica na cena em destaque. */
+const SHORT: Partial<Record<MetricKey, string>> = {
+  score: "metas atingidas",
+  bebidas: "além da água",
+  miccao: "no banheiro",
+  streak: "com registros",
+  metapeso: "até a meta",
+};
+/** Ao tocar, o objeto do cartão reage: o copo balança, os comprimidos pulam. */
+const react = (e: ReactMouseEvent<HTMLElement>) =>
   e.currentTarget
-    .querySelector<HTMLElement>(".lv-art > span")
-    ?.animate?.(
-      [
-        { transform: "translateY(0) scale(1)" },
-        { transform: "translateY(-14%) scale(1.14) rotate(-7deg)", offset: 0.4 },
-        { transform: "translateY(0) scale(.96)", offset: 0.75 },
-        { transform: "none" },
-      ],
-      { duration: 420, easing: "cubic-bezier(.23,1,.32,1)" },
-    );
-}
+    .closest(".lv-tile")
+    ?.querySelector("canvas")
+    ?.dispatchEvent(new Event("nv-react"));
 const RING_COLORS = ["#3fe0c8", "#38bdf8", "#fbbf24", "#a5b4fc", "#fb7185", "#c084fc", "#fb923c"];
 
 const LIVE_CSS = `
@@ -377,26 +370,36 @@ const LIVE_CSS = `
 .lv-hero-chart{position:relative;z-index:1;display:flex;height:var(--lv-chart);flex-shrink:0;flex-direction:column;padding:.625rem .875rem .5rem;background:var(--panel,#0b111b);border-top:1px solid color-mix(in srgb,var(--color-white) 10%,transparent)}
 .lv-tiles{display:grid;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .lv-tiles>li{min-width:0}
-.lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid color-mix(in srgb,var(--color-white) 9%,transparent);background:var(--panel,#111827);text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
-.lv-tile{position:relative;overflow:hidden}
-.lv-art{position:absolute;right:.5rem;top:56%;width:clamp(2.75rem,32%,4.25rem);aspect-ratio:1;margin-top:calc(clamp(2.75rem,32%,4.25rem)/-2);pointer-events:none;transition:transform 220ms cubic-bezier(.23,1,.32,1);filter:drop-shadow(0 6px 8px var(--shade,rgb(0 0 0/.4)))}
+.lv-tile{position:relative;display:flex;height:100%;min-height:8rem;flex-direction:column;justify-content:space-between;overflow:hidden;border-radius:1rem;border:1px solid color-mix(in srgb,var(--k) 26%,transparent);background:radial-gradient(120% 130% at 100% 0,color-mix(in srgb,var(--k) 24%,transparent),transparent 62%),var(--panel,#111827);transition:border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
+.lv-tile-main{display:flex;min-width:0;flex:1;flex-direction:column;justify-content:center;gap:.125rem;padding:.5rem 36% .25rem .75rem;text-align:left}
+.lv-tile-main::before{position:absolute;inset:0;content:""}
+.lv-tile-main>*{position:relative;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-tile-main>b{font-size:.8125rem;font-weight:600;color:color-mix(in srgb,var(--color-white) 82%,transparent)}
+.lv-tile-main>strong{font-size:1.25rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lv-tile-main>small{font-size:.75rem;color:color-mix(in srgb,var(--color-white) 70%,transparent)}
+.lv-art{position:absolute;right:.375rem;top:.375rem;bottom:1.875rem;width:34%;pointer-events:none;transition:transform 260ms cubic-bezier(.23,1,.32,1)}
 .lv-art{display:grid;place-items:center}
-.lv-tile>:not(.lv-art){position:relative}
-.lv-tile>.lv-num{padding-right:clamp(2.75rem,32%,4.25rem)}
-.lv-tile:active{transform:scale(.97)}
-.lv-tile[aria-pressed=true]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,var(--panel,#111827))}
-.lv-bar{display:block;height:4px;overflow:hidden;border-radius:4px;background:color-mix(in srgb,var(--color-white) 12%,transparent)}
-.lv-bar[data-none=true]{visibility:hidden}
-.lv-bar>i{display:block;height:100%;border-radius:4px;transform-origin:left;transition:transform 700ms cubic-bezier(.23,1,.32,1)}
+.lv-photo{width:min(100%,4rem);aspect-ratio:1;border-radius:50%;object-fit:cover;border:2px solid color-mix(in srgb,var(--k) 70%,transparent)}
+.lv-tile:active{transform:scale(.98)}
+.lv-tile[data-on=true]{border-color:var(--k);box-shadow:inset 0 0 0 1px var(--k)}
+.lv-tile[data-idle=true]{border-style:dashed;opacity:.72}
+.lv-spark{position:relative;display:flex;height:1.625rem;flex-shrink:0;gap:.1875rem;padding:0 .75rem .5rem}
+.lv-spark>button{position:relative;display:flex;min-width:0;flex:1;align-items:flex-end}
+.lv-spark>button::before{position:absolute;inset:-.375rem -.09375rem -.5rem;content:""}
+.lv-spark i{width:100%;height:100%;border-radius:3px;background:var(--k);opacity:.42;transform-origin:bottom;transition:transform 600ms cubic-bezier(.23,1,.32,1),opacity 160ms ease}
+.lv-spark>button[data-on=true] i{opacity:1}
+.lv-idle{grid-column:1/-1}
+.lv-idle>button{width:100%;min-height:2.5rem;overflow:hidden;padding:.25rem .875rem;border-radius:.875rem;border:1px dashed color-mix(in srgb,var(--color-white) 22%,transparent);font-size:.8125rem;font-weight:600;text-overflow:ellipsis;white-space:nowrap;color:color-mix(in srgb,var(--color-white) 78%,transparent)}
 .lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
-@media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:color-mix(in srgb,var(--color-white) 28%,transparent)}}
+@media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:var(--k)}.lv-tile:hover .lv-art{transform:scale(1.08)}.lv-spark>button:hover i{opacity:1}}
 @media (max-width:1023px){.lv-hero:has(.lv-hero-goals){min-height:38rem}.lv-hero-goals{top:9rem}}
 @media (min-width:640px){.lv-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
 .lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .lv-hero{min-height:0;--lv-chart:clamp(8rem,24vh,15rem)}
-.lv-tiles{grid-auto-rows:minmax(0,1fr)}
-.lv-tile{min-height:0;gap:.125rem;padding-block:.375rem}
+.lv-tiles{grid-auto-rows:minmax(6.75rem,1fr);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.lv-tile{min-height:0}
+.lv-idle{align-self:end}
 .lv-ups{grid-column:1/-1}
 }
 @keyframes lv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -520,6 +523,7 @@ function LiveDashboard({
   } | null>(null);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<MetricKey>("agua");
+  const [showIdle, setShowIdle] = useState(false);
   const [detail, setDetail] = useState<MetricKey | null>(null);
   const detailRef = useRef<MetricKey | null>(null);
   detailRef.current = detail;
@@ -603,7 +607,10 @@ function LiveDashboard({
   pendingRef.current = pending;
   useEffect(() => {
     const sync = () => setFull(isFullscreen());
+    const leave = () => closeRef.current();
     const onKey = (e: KeyboardEvent) => {
+      // A animação em tela cheia está por cima: Esc fecha só ela.
+      if (document.querySelector("[data-scene-full]")) return;
       if (e.key === "Escape" && qrRef.current) {
         setQr(false);
         return;
@@ -617,12 +624,14 @@ function LiveDashboard({
     document.addEventListener("fullscreenchange", sync);
     document.addEventListener("webkitfullscreenchange", sync);
     window.addEventListener("keydown", onKey);
+    window.addEventListener(OPEN_AREA, leave);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("fullscreenchange", sync);
       document.removeEventListener("webkitfullscreenchange", sync);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_AREA, leave);
       document.body.style.overflow = prev;
       void exitFullscreen();
     };
@@ -819,6 +828,8 @@ function LiveDashboard({
       bebidas: of((d) => sumOf(d, "bebidas")),
       miccao: of((d) => d.extras?.urine ?? 0),
       cafeina: of((d) => d.extras?.caffeineMg ?? 0),
+      lactose: of((d) => d.extras?.lactoseG ?? 0),
+      alcool: of((d) => d.extras?.alcoholG ?? 0),
       sono: of((d) => (d.sleep ? Math.round(d.sleep.hours * 10) / 10 : null)),
       exercicio: of((d) => d.activityMinutes),
       calorias: of((d) => Math.round(d.kcal)),
@@ -888,6 +899,20 @@ function LiveDashboard({
       color: "#d6a06a",
       kind: "bar",
       src: "cafeina",
+    },
+    lactose: {
+      title: "Lactose por dia",
+      unit: "g",
+      color: "#93c5fd",
+      kind: "bar",
+      src: "lactose",
+    },
+    alcool: {
+      title: "Álcool por dia",
+      unit: "g",
+      color: "#f87171",
+      kind: "bar",
+      src: "alcool",
     },
     peso: {
       title: "Peso (últimas medidas)",
@@ -1146,7 +1171,10 @@ function LiveDashboard({
     const cfg = CHART[k];
     const rows = (series[cfg.src] as { label: string; v: number | null }[]) ?? [];
     const vals = rows.map((r) => r.v).filter((v): v is number => v != null);
-    const dec = cfg.unit === "h" || cfg.unit === "kg" || k === "imc" ? 1 : 0;
+    const dec =
+      cfg.unit === "h" || cfg.unit === "kg" || k === "imc" || k === "lactose" || k === "alcool"
+        ? 1
+        : 0;
     const fmt = (v: number | null | undefined) =>
       v == null ? "—" : `${nf(v, dec)}${cfg.unit ? ` ${cfg.unit}` : ""}`;
     const goal = cfg.goal ?? null;
@@ -1191,6 +1219,14 @@ function LiveDashboard({
       case "cafeina":
         value = `${nf(t?.extras?.caffeineMg ?? 0)} mg`;
         sub = "limite de referência: 400 mg por dia";
+        break;
+      case "lactose":
+        value = `${nf(t?.extras?.lactoseG ?? 0, 1)} g`;
+        sub = `referência: ${LACTOSE_REF} g por dia`;
+        break;
+      case "alcool":
+        value = `${nf(t?.extras?.alcoholG ?? 0, 1)} g`;
+        sub = `limite de referência: ${ALCOHOL_REF} g por dia`;
         break;
       case "peso":
         value = lastWeight ? `${nf(lastWeight.kg, 1)} kg` : "—";
@@ -1319,6 +1355,8 @@ function LiveDashboard({
     bebidas: null,
     miccao: null,
     cafeina: (today?.extras?.caffeineMg ?? 0) / 400,
+    lactose: (today?.extras?.lactoseG ?? 0) / LACTOSE_REF,
+    alcool: (today?.extras?.alcoholG ?? 0) / ALCOHOL_REF,
     score: part(goalCount.met, goalTotal),
     agua: part(today?.waterMl ?? 0, waterTarget),
     peso: null,
@@ -1335,6 +1373,33 @@ function LiveDashboard({
     med: part(today?.medication.taken ?? 0, today?.medication.planned ?? 0),
     streak: streak / 14,
   };
+  // Serviço sem nenhum registro ou dose prevista no período não ocupa lugar no painel.
+  const some = (get: (d: DayMetrics) => number | null | undefined) =>
+    all.slice(-USED_DAYS).some((d) => (get(d) ?? 0) > 0);
+  const used: Record<MetricKey, boolean> = {
+    score: true,
+    agua: some((d) => d.waterMl),
+    bebidas: some((d) => sumOf(d, "bebidas")),
+    miccao: some((d) => d.extras?.urine),
+    cafeina: some((d) => d.extras?.caffeineMg),
+    lactose: some((d) => d.extras?.lactoseG),
+    alcool: some((d) => d.extras?.alcoholG),
+    calorias: some((d) => d.kcal),
+    proteina: some((d) => d.protein),
+    carbs: some((d) => d.carbs),
+    gordura: some((d) => d.fat),
+    med: some((d) => d.medication.planned + d.medication.taken),
+    supl: some((d) => d.supplements.planned + d.supplements.taken),
+    sono: some((d) => d.sleep?.hours),
+    exercicio: some((d) => d.activityMinutes),
+    semana: some((d) => d.activityMinutes),
+    peso: Boolean(lastWeight),
+    imc: Boolean(bmi),
+    metapeso: Boolean(lastWeight && targetKg),
+    streak: streak > 0,
+  };
+  const idle = TILE_ORDER.filter((k) => !used[k]);
+  const tiles = TILE_ORDER.filter((k) => used[k] || showIdle);
   // A cena recebe só registros reais do dia (ou da hora) escolhido.
   const focus = FOCUS[selected];
   const records = today && focus ? intakesFor(today, focus, hourly ? hour : null) : [];
@@ -1557,6 +1622,8 @@ function LiveDashboard({
                 className="lv-hero"
                 data-photo={isStage(heroScene) || heroScene === "sky" || undefined}
                 data-act={isToday && (selected === "peso" || selected === "agua")}
+                data-scene={FULL[selected]}
+                data-scene-day={isToday ? undefined : today?.day}
                 data-list={records.length > 0}
               >
                 {isStage(heroScene) && (
@@ -1663,6 +1730,11 @@ function LiveDashboard({
                     >
                       Ver detalhes <ChevronRight size={15} aria-hidden="true" />
                     </button>
+                    <SceneButton
+                      scene={FULL[selected]}
+                      day={isToday ? undefined : today?.day}
+                      className="pointer-events-auto"
+                    />
                     {!isToday && (
                       <button
                         type="button"
@@ -1848,54 +1920,123 @@ function LiveDashboard({
               </section>
 
               <ul className="lv-tiles">
-                {TILE_ORDER.map((k, i) => {
+                {tiles.map((k, i) => {
                   const v = describe(k);
                   const p = progress[k];
+                  const last = (
+                    v.rows as { label: string; v: number | null; day?: string }[]
+                  ).slice(-7);
+                  const top = Math.max(...last.map((x) => x.v ?? 0), 0.001);
+                  // Peso e IMC mudam pouco: a coluna parte perto da menor medida.
+                  const low =
+                    v.cfg.kind === "area" ? Math.min(...last.map((x) => x.v ?? top)) * 0.985 : 0;
+                  const go = () => {
+                    choose(k);
+                    // No celular a cena fica acima dos cartões: leva a pessoa até ela.
+                    // Depois do redesenho: antes dele, o navegador cancela a rolagem.
+                    if (window.innerWidth < 1024)
+                      window.setTimeout(
+                        () =>
+                          root.current
+                            ?.querySelector(".lv-hero")
+                            ?.scrollIntoView?.({ block: "start", behavior: "smooth" }),
+                        80,
+                      );
+                  };
                   return (
                     <li key={k} className="lv-in" style={{ ["--i" as string]: i }}>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          choose(k);
-                          // No celular a cena fica acima dos cartões: leva a pessoa até ela.
-                          const box = root.current;
-                          if (box && box.scrollTop > 60 && window.innerWidth < 1024)
-                            box.scrollTo({ top: 0, behavior: "smooth" });
-                          jump(e);
-                        }}
-                        onPointerMove={lean}
-                        onPointerLeave={rest}
-                        aria-pressed={selected === k}
-                        aria-label={`${v.meta.title}: ${v.value}`}
+                      <div
                         className="lv-tile"
+                        data-on={selected === k}
+                        data-idle={!used[k]}
+                        style={{ ["--k" as string]: v.cfg.color }}
                       >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            go();
+                            react(e);
+                          }}
+                          aria-pressed={selected === k}
+                          aria-label={`${v.meta.title}: ${v.value}. ${v.sub}`}
+                          className="lv-tile-main"
+                        >
+                          <b>{v.meta.title}</b>
+                          <strong>{v.value === "—" ? "Sem registro" : v.value}</strong>
+                          <small>
+                            {!used[k]
+                              ? "Toque para começar"
+                              : p !== null && !SHORT[k]
+                                ? `${Math.round(p * 100)}% ${LIMITS.has(k) ? "da referência" : "da meta"}`
+                                : v.value === "—"
+                                  ? v.sub
+                                  : (SHORT[k] ?? v.sub)}
+                          </small>
+                        </button>
                         <span className="lv-art" aria-hidden="true">
-                          <MenuIcon name={ART[k]} size={34} />
-                        </span>
-                        <span className="truncate text-[13px] font-medium text-white/75">
-                          {v.meta.title}
-                        </span>
-                        <span className="lv-num truncate text-xl font-extrabold leading-tight tracking-tight tabular-nums">
-                          {v.value === "—" ? (
-                            <span className="text-sm font-semibold text-white/55">
-                              Sem registro
-                            </span>
+                          {PHOTO[k] ? (
+                            <img
+                              src={PHOTO[k] as string}
+                              alt=""
+                              loading="lazy"
+                              className="lv-photo"
+                            />
                           ) : (
-                            v.value
+                            <RealObject
+                              kind={OBJECT[k]}
+                              level={Math.max(0.08, Math.min(1, p ?? 0.6))}
+                              color={v.cfg.color}
+                              text={k === "peso" && lastWeight ? nf(lastWeight.kg, 1) : undefined}
+                              label=""
+                              className="size-full"
+                            />
                           )}
                         </span>
-                        <span className="lv-bar" data-none={p === null}>
-                          <i
-                            style={{
-                              transform: `scaleX(${Math.max(0, Math.min(1, p ?? 0))})`,
-                              background: v.cfg.color,
-                            }}
-                          />
-                        </span>
-                      </button>
+                        {used[k] && (
+                          <div className="lv-spark" role="group" aria-label="Últimos registros">
+                            {last.map((x, n) => (
+                              <button
+                                key={n}
+                                type="button"
+                                disabled={!x.day}
+                                data-on={
+                                  v.cfg.kind === "area"
+                                    ? n === last.length - 1
+                                    : x.day === today?.day
+                                }
+                                title={`${x.label}: ${x.v ? v.fmt(x.v) : "sem registro"}`}
+                                aria-label={`${x.label}: ${x.v ? v.fmt(x.v) : "sem registro"}`}
+                                onClick={() => {
+                                  go();
+                                  if (x.day) pickDay(x.day);
+                                }}
+                              >
+                                <i
+                                  style={{
+                                    transform: `scaleY(${x.v ? Math.max(0.12, (x.v - low) / (top - low || 1)) : 0.05})`,
+                                  }}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
+                {idle.length > 0 && (
+                  <li className="lv-idle">
+                    <button
+                      type="button"
+                      aria-expanded={showIdle}
+                      onClick={() => setShowIdle(!showIdle)}
+                    >
+                      {showIdle
+                        ? "Ocultar serviços sem uso"
+                        : `Mostrar ${idle.length} sem uso: ${idle.map((k) => TILE_META[k].title).join(", ")}`}
+                    </button>
+                  </li>
+                )}
               </ul>
 
               {ups.length > 0 && (
@@ -2038,38 +2179,34 @@ function LiveDashboard({
   return typeof document === "undefined" ? null : createPortal(ui, document.body);
 }
 
+/** Cada medida do painel e a cena que ela abre em tela cheia. */
+const FULL: Record<MetricKey, SceneKey> = {
+  score: "metas",
+  agua: "agua",
+  bebidas: "bebidas",
+  miccao: "miccao",
+  cafeina: "cafeina",
+  peso: "peso",
+  imc: "medidas",
+  metapeso: "peso",
+  sono: "sono",
+  exercicio: "atividade",
+  semana: "atividade",
+  calorias: "calorias",
+  proteina: "proteina",
+  carbs: "carbo",
+  gordura: "gordura",
+  supl: "suplementos",
+  med: "medicacao",
+  lactose: "lactose",
+  alcool: "alcool",
+  streak: "metas",
+};
+
 const liveButtonClass =
   "inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#10151f] px-3 text-xs font-bold text-white ring-1 ring-white/25 transition hover:bg-[#1c2433] [&>svg:first-child]:text-[#3fe0c8]";
 
-type Link = { patientId: string; ownerId: string; name: string; heightCm: number | null };
-async function findPatientLink(): Promise<Link | null> {
-  const db = supabase as any;
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
-  const grant = await db
-    .from("care_patient_access")
-    .select("patient_id")
-    .eq("user_id", data.user.id)
-    .limit(1);
-  const id = grant.data?.[0]?.patient_id;
-  const patient = id
-    ? await db.from("care_patients").select("id,owner_id,full_name,height_cm").eq("id", id).limit(1)
-    : await db
-        .from("care_patients")
-        .select("id,owner_id,full_name,height_cm")
-        .eq("owner_id", data.user.id)
-        .limit(1);
-  const row = patient.data?.[0];
-  return row
-    ? {
-        patientId: row.id,
-        ownerId: row.owner_id,
-        name: row.full_name,
-        heightCm: Number(row.height_cm) || null,
-      }
-    : null;
-}
-
+type Link = PatientLink;
 /** Botão "Ao vivo" para qualquer tela do cliente: aparece sempre e procura o prontuário da conta ao abrir. */
 export function LiveModeLauncher({
   iconOnlyOnMobile = false,

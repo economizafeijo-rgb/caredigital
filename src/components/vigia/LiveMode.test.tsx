@@ -109,6 +109,9 @@ describe("modo ao vivo: nada é gravado sem confirmação", () => {
 
   it("peso: pede confirmação antes de gravar", async () => {
     await openLive();
+    // Serviço sem uso fica fora do painel até a pessoa pedir para ver.
+    expect(screen.queryByRole("button", { name: /^Peso:/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Mostrar \d+ sem uso/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Peso:/ }));
     fireEvent.change(screen.getByLabelText("Peso de hoje em kg"), { target: { value: "80,5" } });
     fireEvent.click(screen.getByRole("button", { name: /Registrar peso de hoje/ }));
@@ -127,6 +130,7 @@ describe("modo ao vivo: nada é gravado sem confirmação", () => {
 describe("modo ao vivo: detalhes do cartão", () => {
   it("tocar num cartão troca o destaque; os detalhes abrem e fecham sem sair do painel", async () => {
     await openLive();
+    fireEvent.click(screen.getByRole("button", { name: /^Mostrar \d+ sem uso/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Sono:/ }));
     expect(screen.getByRole("region", { name: "Em destaque: Sono" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Hidratação:/ }));

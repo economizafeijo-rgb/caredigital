@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useCountUp } from "@/lib/use-count-up";
 import { AREA_METRICS, METRICS, fmt, objectText, useAreaDays } from "./area-metrics";
+import type { SceneKey } from "@/lib/care-now";
 import { RealObject, type ObjectKind } from "./objects/RealObject";
 import { UserRound } from "lucide-react";
 import { clientSectionLabels, type ClientSection } from "@/lib/client-pages";
@@ -127,14 +128,24 @@ export function ClientSectionHeader({
       />
       <div aria-hidden="true" className="nv-hero-shade" />
 
-      <div className="nv-hero-object">
+      <div
+        className="nv-hero-object"
+        data-scene={
+          hero.metric && area !== "agenda"
+            ? stat.key
+            : area === "hoje"
+              ? "metas"
+              : (area as SceneKey)
+        }
+        title="Ver animação em tela cheia"
+      >
         <RealObject
           kind={hero.object}
           level={hasStat ? stat.level : 0.5}
           color={area === "sintomas" ? "#e11d48" : stat.m.color}
           text={stat.text}
           at={0.35}
-          label={`${title}: ${stat.value === null ? "sem registro hoje" : fmt(stat.value, stat.m)}. Arraste para girar, toque para interagir.`}
+          label={`${title}: ${stat.value === null ? "sem registro hoje" : fmt(stat.value, stat.m)}. Arraste para girar, toque para abrir em tela cheia.`}
         />
       </div>
 

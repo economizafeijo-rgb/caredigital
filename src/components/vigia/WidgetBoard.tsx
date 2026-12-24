@@ -9,23 +9,37 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { GripVertical, Minus, PanelTopClose, PictureInPicture2, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  Expand,
+  GripVertical,
+  Minus,
+  PanelTopClose,
+  PictureInPicture2,
+  Plus,
+} from "lucide-react";
 import type { ClientSection } from "@/lib/client-pages";
 import type { DayMetrics } from "@/lib/day-metrics";
 import { METRICS, short, useAreaDays, type MetricKey } from "./area-metrics";
 import { DayIntakeDialog } from "./IntakeViews";
 import { MenuIcon } from "./MenuIcon";
 import { RealObject } from "./objects/RealObject";
+import { ToolBody, ToolRing } from "./ToolWidget";
+import { useQuickWater } from "./useQuickWater";
+import { openScene } from "./SceneButton";
 import {
+  isTool,
   moveKey,
+  widgetColor,
   widgetOf,
   widgetValue,
   type Spot,
+  type WidgetKey,
   type WidgetLayout,
   type WidgetValue,
 } from "./widgets";
 
-type Shared = {
+export type WidgetShared = {
   patientId: string;
   ownerId: string;
   waterTarget: number | null;
@@ -33,31 +47,46 @@ type Shared = {
   layout: WidgetLayout;
   change: (edit: (l: WidgetLayout) => WidgetLayout) => void;
   onOpen: (area: ClientSection) => void;
+  /** O quadro aberto por cima fecha quando um widget é solto na tela. */
+  onRelease?: () => void;
 };
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-/** Miolo do widget: objeto real, valor do dia e os últimos 7 dias tocáveis. */
-function WidgetBody({
-  id,
-  days,
-  v,
-  onOpen,
-  onDay,
-}: {
-  id: MetricKey;
+type Body = {
+  patientId: string;
   days: DayMetrics[] | null;
-  v: WidgetValue;
   onOpen: (area: ClientSection) => void;
   onDay: (day: string) => void;
-}) {
+};
+/** O que o botão do widget faz em cada serviço, dito no próprio botão. */
+const DO: Partial<Record<MetricKey, string>> = {
+  calorias: "Registrar refeição",
+  medicacao: "Ver doses",
+  suplementos: "Ver doses",
+  metas: "Ver metas",
+  sono: "Registrar noite",
+  atividade: "Iniciar atividade",
+  peso: "Registrar peso",
+  miccao: "Registrar",
+  cafeina: "Registrar",
+  lactose: "Registrar",
+  alcool: "Registrar",
+};
+export function WidgetBody({ id, ...p }: Body & { id: WidgetKey }) {
+  return isTool(id) ? <ToolBody id={id} /> : <MetricBody id={id} {...p} />;
+}
+/** Miolo do widget: objeto real, valor do dia, os últimos 7 dias tocáveis e a ação do serviço. */
+function MetricBody({ id, days, onOpen, onDay, patientId }: Body & { id: MetricKey }) {
+  const v: WidgetValue = widgetValue(id, days);
+  const water = useQuickWater(patientId);
   const w = widgetOf(id);
   const m = METRICS[id];
   const week = (days ?? []).slice(-7);
   const top = Math.max(1, ...week.map((d) => m.get(d) ?? 0));
   return (
     <>
-      <div className="nv-wg-main">
+      <div className="nv-wg-main" data-scene={id}>
         {w.object && (
           <RealObject
             kind={w.object}
@@ -98,25 +127,51 @@ function WidgetBody({
           );
         })}
       </div>
+      <div className="nv-wg-do">
+        {id === "agua" ? (
+          [200, 300].map((ml) => (
+            <button
+              key={ml}
+              type="button"
+              disabled={water.busy}
+              onClick={() => void water.add(ml)}
+              aria-label={`Registrar ${ml} ml de água`}
+            >
+              +{ml}
+            </button>
+          ))
+        ) : (
+          <button type="button" onClick={() => onOpen(w.area)}>
+            {DO[id] ?? "Abrir"} <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          data-icon=""
+          onClick={() => openScene(id)}
+          aria-label={`Ver ${w.title} em tela cheia`}
+          title="Ver em tela cheia"
+        >
+          <Expand size={14} aria-hidden="true" />
+        </button>
+      </div>
     </>
   );
 }
 
 /** Quadro de widgets da visão geral: arrasta para reordenar, minimiza e solta na tela. */
-export function WidgetBoard(p: Shared) {
+export function WidgetBoard(p: WidgetShared) {
   const { layout, change, onOpen } = p;
   const { days, failed } = useAreaDays(p.patientId, p.ownerId, p.waterTarget, p.revision);
   const [day, setDay] = useState<{ day: string; id: MetricKey } | null>(null);
   const grid = useRef<HTMLUListElement>(null);
-  const drag = useRef<{ id: MetricKey; gx: number; gy: number; px: number; py: number } | null>(
+  const drag = useRef<{ id: WidgetKey; gx: number; gy: number; px: number; py: number } | null>(
     null,
   );
-  const [held, setHeld] = useState<MetricKey | null>(null);
+  const [held, setHeld] = useState<WidgetKey | null>(null);
   const spots = useRef(new Map<string, { x: number; y: number }>());
 
-  const used = (k: MetricKey) =>
-    !days || days.some((d) => METRICS[k].get(d) !== null || METRICS[k].goal?.(d));
-  const isMini = (k: MetricKey) => layout.mini[k] ?? !used(k);
+  const isMini = (k: WidgetKey) => layout.mini[k] === true;
   const shown = layout.order.filter((k) => !layout.floats[k] && !isMini(k));
   const tray = layout.order.filter((k) => !layout.floats[k] && isMini(k));
   const out = layout.order.filter((k) => layout.floats[k]);
@@ -147,7 +202,7 @@ export function WidgetBoard(p: Shared) {
     follow();
   });
 
-  const grab = (id: MetricKey) => (e: ReactPointerEvent<HTMLElement>) => {
+  const grab = (id: WidgetKey) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button || (e.target as HTMLElement).closest("button:not([data-grip])")) return;
     const el = e.currentTarget.closest<HTMLElement>("[data-id]");
     if (!el) return;
@@ -181,7 +236,7 @@ export function WidgetBoard(p: Shared) {
         y < el.offsetTop + el.offsetHeight,
     );
     if (!over) return;
-    const to = layout.order.indexOf(over.dataset.id as MetricKey);
+    const to = layout.order.indexOf(over.dataset.id as WidgetKey);
     if (to !== layout.order.indexOf(d.id)) {
       navigator.vibrate?.(6);
       change((l) => ({ ...l, order: moveKey(l.order, d.id, to) }));
@@ -199,16 +254,16 @@ export function WidgetBoard(p: Shared) {
     if (!calm())
       el.animate?.([{ transform: from }, { transform: "none" }], { duration: 220, easing: EASE });
   };
-  const nudge = (id: MetricKey) => (e: KeyboardEvent) => {
+  const nudge = (id: WidgetKey) => (e: KeyboardEvent) => {
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
     if (!step) return;
     e.preventDefault();
     const near = shown[shown.indexOf(id) + step];
     if (near) change((l) => ({ ...l, order: moveKey(l.order, id, l.order.indexOf(near)) }));
   };
-  const setMini = (id: MetricKey, on: boolean) =>
+  const setMini = (id: WidgetKey, on: boolean) =>
     change((l) => ({ ...l, mini: { ...l.mini, [id]: on } }));
-  const release = (id: MetricKey) =>
+  const release = (id: WidgetKey) =>
     change((l) => {
       const n = Object.keys(l.floats).length;
       // Canto direito, um abaixo do outro; no celular já nasce como bolha para não cobrir a tela.
@@ -221,6 +276,10 @@ export function WidgetBoard(p: Shared) {
       };
       return { ...l, floats: { ...l.floats, [id]: spot } };
     });
+  const letGo = (id: WidgetKey) => {
+    release(id);
+    p.onRelease?.();
+  };
 
   return (
     <section aria-label="Meus widgets" className="nv-wg-board" data-fit-list="">
@@ -274,7 +333,7 @@ export function WidgetBoard(p: Shared) {
               data-id={k}
               data-held={held === k || undefined}
               className="nv-wg"
-              style={{ "--wc": METRICS[k].color } as CSSProperties}
+              style={{ "--wc": widgetColor(k) } as CSSProperties}
             >
               <header
                 onPointerDown={grab(k)}
@@ -293,7 +352,7 @@ export function WidgetBoard(p: Shared) {
                 <h3>{widgetOf(k).title}</h3>
                 <button
                   type="button"
-                  onClick={() => release(k)}
+                  onClick={() => letGo(k)}
                   aria-label={`Soltar ${widgetOf(k).title} na tela`}
                   title="Soltar na tela"
                 >
@@ -310,10 +369,10 @@ export function WidgetBoard(p: Shared) {
               </header>
               <WidgetBody
                 id={k}
+                patientId={p.patientId}
                 days={days}
-                v={widgetValue(k, days)}
                 onOpen={onOpen}
-                onDay={(d) => setDay({ day: d, id: k })}
+                onDay={(d) => !isTool(k) && setDay({ day: d, id: k })}
               />
             </li>
           ))}
@@ -334,8 +393,49 @@ export function WidgetBoard(p: Shared) {
   );
 }
 
+/** Widget minimizado: anel de progresso com o valor do momento. */
+export function Bubble({
+  id,
+  days,
+  handle,
+  className = "nv-wg-bubble",
+  onClick,
+  pressed,
+}: {
+  id: WidgetKey;
+  days: DayMetrics[] | null;
+  handle?: Record<string, unknown>;
+  className?: string;
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  pressed?: boolean;
+}) {
+  const w = widgetOf(id);
+  const draw = (v: { text: string; ratio: number | null }) => (
+    <button
+      type="button"
+      data-grip=""
+      className={className}
+      style={
+        {
+          "--wc": widgetColor(id),
+          "--p": `${Math.min(1, v.ratio ?? 0) * 100}%`,
+        } as CSSProperties
+      }
+      aria-label={`${w.title}: ${v.text}. Abrir widget`}
+      aria-pressed={pressed}
+      title={w.title}
+      {...handle}
+      onClick={onClick}
+    >
+      <MenuIcon name={w.art} size={24} />
+      <span>{v.text === "Sem registro" ? "Sem dado" : v.text}</span>
+    </button>
+  );
+  return isTool(id) ? <ToolRing id={id}>{draw}</ToolRing> : draw(widgetValue(id, days));
+}
+
 /** Um widget solto: segue a pessoa por todas as áreas, gruda na lateral e vira bolha ao minimizar. */
-function Floating({
+export function Floating({
   spot,
   title,
   onMove,
@@ -433,13 +533,13 @@ function Floating({
   );
 }
 
-export function WidgetLayer(p: Shared) {
+export function WidgetLayer(p: WidgetShared) {
   const { layout, change, onOpen } = p;
   const keys = layout.order.filter((k) => layout.floats[k]);
   const { days } = useAreaDays(p.patientId, p.ownerId, p.waterTarget, p.revision);
   const [day, setDay] = useState<{ day: string; id: MetricKey } | null>(null);
   if (!keys.length || typeof document === "undefined") return null;
-  const edit = (k: MetricKey, s: Partial<Spot> | null) =>
+  const edit = (k: WidgetKey, s: Partial<Spot> | null) =>
     change((l) => {
       const { [k]: old, ...rest } = l.floats;
       return { ...l, floats: s && old ? { ...l.floats, [k]: { ...old, ...s } } : rest };
@@ -449,30 +549,18 @@ export function WidgetLayer(p: Shared) {
       {keys.map((k) => {
         const spot = layout.floats[k] as Spot;
         const w = widgetOf(k);
-        const v = widgetValue(k, days);
         return (
           <Floating key={k} spot={spot} title={w.title} onMove={(x, y) => edit(k, { x, y })}>
             {(handle, moved) =>
               spot.small ? (
-                <button
-                  type="button"
-                  data-grip=""
-                  className="nv-wg-bubble"
-                  style={
-                    {
-                      "--wc": METRICS[k].color,
-                      "--p": `${Math.min(1, v.ratio ?? 0) * 100}%`,
-                    } as CSSProperties
-                  }
-                  aria-label={`${w.title}: ${v.text}. Abrir widget`}
-                  {...handle}
+                <Bubble
+                  id={k}
+                  days={days}
+                  handle={handle}
                   onClick={() => !moved() && edit(k, { small: false })}
-                >
-                  <MenuIcon name={w.art} size={24} />
-                  <span>{v.text}</span>
-                </button>
+                />
               ) : (
-                <div className="nv-wg" style={{ "--wc": METRICS[k].color } as CSSProperties}>
+                <div className="nv-wg" style={{ "--wc": widgetColor(k) } as CSSProperties}>
                   <header {...handle}>
                     <button
                       type="button"
@@ -501,10 +589,10 @@ export function WidgetLayer(p: Shared) {
                   </header>
                   <WidgetBody
                     id={k}
+                    patientId={p.patientId}
                     days={days}
-                    v={v}
                     onOpen={onOpen}
-                    onDay={(d) => setDay({ day: d, id: k })}
+                    onDay={(d) => !isTool(k) && setDay({ day: d, id: k })}
                   />
                 </div>
               )
