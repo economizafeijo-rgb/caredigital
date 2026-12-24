@@ -113,7 +113,7 @@ export function ClientSectionHeader({
   const hasStat = hero.metric;
   const pct = Math.round(Math.min(1, stat.level) * 100);
   return (
-    <header data-area={area} className="nv-hero nv-area-head nv-dark text-white">
+    <header data-area={area} className="nv-hero nv-area-head nv-dark nv-flip text-white">
       <img
         key={area}
         src={theme.image}

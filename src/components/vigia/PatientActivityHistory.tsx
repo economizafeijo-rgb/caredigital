@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity,
@@ -874,7 +875,7 @@ export function PatientActivityHistory({
                     </span>
                     <span
                       className="shrink-0 text-right text-[11px] font-bold tabular-nums"
-                      style={{ color: look.color }}
+                      style={{ color: ink(look.color) }}
                     >
                       {acreHour(entry.occurredAt)}
                     </span>

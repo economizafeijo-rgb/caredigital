@@ -84,6 +84,7 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
   return (
     <div className="grid min-w-0 gap-3">
       <IntakeStage
+        actions={<AlcoholQuickAdd patientId={patientId} />}
         title="Álcool hoje"
         kind="wine"
         color="#c084fc"
@@ -112,7 +113,6 @@ export function ClientAlcoholPage({ patientId, ownerId }: { patientId: string; o
           { label: "Dias com bebida em 14", value: String(drinkingDays) },
         ]}
       />
-      <AlcoholQuickAdd patientId={patientId} />
       <AlcoholPanel
         entries={nutrition.entries}
         alcohol={intake.alcohol}

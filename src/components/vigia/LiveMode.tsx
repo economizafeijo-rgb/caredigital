@@ -354,7 +354,7 @@ const RING_COLORS = ["#3fe0c8", "#38bdf8", "#fbbf24", "#a5b4fc", "#fb7185", "#c0
 
 const LIVE_CSS = `
 .lv-body{display:grid;gap:.75rem;min-height:0;flex:1}
-.lv-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;min-height:34rem;border-radius:1rem;border:1px solid rgb(255 255 255/.1);background:#0d1420;user-select:none}
+.lv-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;min-height:34rem;border-radius:1rem;border:1px solid color-mix(in srgb,var(--color-white) 10%,transparent);background:var(--panel,#0d1420);user-select:none}
 .lv-hero{--lv-chart:11rem}
 .lv-hero>canvas{z-index:0;height:calc(100% - var(--lv-chart))}
 .lv-hero{--lv-list:0rem;--lv-act:0rem}
@@ -366,30 +366,30 @@ const LIVE_CSS = `
 .lv-hero-mid{position:absolute;z-index:2;inset:auto .75rem calc(var(--lv-chart) + var(--lv-list) + var(--lv-act) + .5rem);display:grid;justify-items:center}
 .lv-hero-mid>.nv-in-card{width:100%;max-width:32rem}
 .lv-hero-goals{position:absolute;z-index:2;inset:8.25rem .75rem calc(var(--lv-chart) + .5rem);overflow-y:auto;scrollbar-width:none}
-.lv-hero-empty{position:absolute;z-index:1;inset:6.5rem 1rem calc(var(--lv-chart) + var(--lv-list));display:grid;place-items:center;text-align:center;font-size:.875rem;color:rgb(255 255 255/.7)}
+.lv-hero-empty{position:absolute;z-index:1;inset:6.5rem 1rem calc(var(--lv-chart) + var(--lv-list));display:grid;place-items:center;text-align:center;font-size:.875rem;color:color-mix(in srgb,var(--color-white) 70%,transparent)}
 .lv-days{display:flex;flex-shrink:0;align-items:center;gap:.125rem}
 .lv-days>button{display:grid;height:1.75rem;min-width:1.75rem;place-items:center;border-radius:.5rem;font-size:.75rem;font-weight:700}
 .lv-days>button:disabled{opacity:.3}
 .lv-days>span{min-width:3rem;text-align:center;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums}
 .lv-chart-body .recharts-surface{cursor:pointer}
-.lv-hero-top{position:relative;z-index:1;display:flex;flex:1;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:1rem 1.125rem;pointer-events:none;text-shadow:0 1px 10px rgb(0 0 0/.45)}
+.lv-hero-top{position:relative;z-index:1;display:flex;flex:1;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:1rem 1.125rem;pointer-events:none;text-shadow:0 1px 10px var(--shade,rgb(0 0 0/.45))}
 .lv-hero-act{position:relative;z-index:1;padding:0 .75rem .75rem}
-.lv-hero-chart{position:relative;z-index:1;display:flex;height:var(--lv-chart);flex-shrink:0;flex-direction:column;padding:.625rem .875rem .5rem;background:#0b111b;border-top:1px solid rgb(255 255 255/.1)}
+.lv-hero-chart{position:relative;z-index:1;display:flex;height:var(--lv-chart);flex-shrink:0;flex-direction:column;padding:.625rem .875rem .5rem;background:var(--panel,#0b111b);border-top:1px solid color-mix(in srgb,var(--color-white) 10%,transparent)}
 .lv-tiles{display:grid;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .lv-tiles>li{min-width:0}
-.lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid rgb(255 255 255/.09);background:#111827;text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
+.lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid color-mix(in srgb,var(--color-white) 9%,transparent);background:var(--panel,#111827);text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
 .lv-tile{position:relative;overflow:hidden}
-.lv-art{position:absolute;right:.5rem;top:56%;width:clamp(2.75rem,32%,4.25rem);aspect-ratio:1;margin-top:calc(clamp(2.75rem,32%,4.25rem)/-2);pointer-events:none;transition:transform 220ms cubic-bezier(.23,1,.32,1);filter:drop-shadow(0 6px 8px rgb(0 0 0/.4))}
+.lv-art{position:absolute;right:.5rem;top:56%;width:clamp(2.75rem,32%,4.25rem);aspect-ratio:1;margin-top:calc(clamp(2.75rem,32%,4.25rem)/-2);pointer-events:none;transition:transform 220ms cubic-bezier(.23,1,.32,1);filter:drop-shadow(0 6px 8px var(--shade,rgb(0 0 0/.4)))}
 .lv-art{display:grid;place-items:center}
 .lv-tile>:not(.lv-art){position:relative}
 .lv-tile>.lv-num{padding-right:clamp(2.75rem,32%,4.25rem)}
 .lv-tile:active{transform:scale(.97)}
-.lv-tile[aria-pressed=true]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,#111827)}
-.lv-bar{display:block;height:4px;overflow:hidden;border-radius:4px;background:rgb(255 255 255/.12)}
+.lv-tile[aria-pressed=true]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,var(--panel,#111827))}
+.lv-bar{display:block;height:4px;overflow:hidden;border-radius:4px;background:color-mix(in srgb,var(--color-white) 12%,transparent)}
 .lv-bar[data-none=true]{visibility:hidden}
 .lv-bar>i{display:block;height:100%;border-radius:4px;transform-origin:left;transition:transform 700ms cubic-bezier(.23,1,.32,1)}
 .lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
-@media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:rgb(255 255 255/.28)}}
+@media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:color-mix(in srgb,var(--color-white) 28%,transparent)}}
 @media (max-width:1023px){.lv-hero:has(.lv-hero-goals){min-height:38rem}.lv-hero-goals{top:9rem}}
 @media (min-width:640px){.lv-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
@@ -1012,14 +1012,14 @@ function LiveDashboard({
   const lit = (p: (typeof chartData)[number]) =>
     p.hour !== undefined ? hour === null || hour === p.hour : isToday || p.day === today?.day;
   const tip = {
-    background: "#0f172a",
-    border: "1px solid rgba(255,255,255,.2)",
+    background: "var(--panel, #0f172a)",
+    border: "1px solid color-mix(in srgb, var(--color-white) 20%, transparent)",
     borderRadius: 12,
-    color: "#fff",
+    color: "var(--color-white)",
   } as const;
   const tipText = {
-    itemStyle: { color: "#fff" },
-    labelStyle: { color: "rgba(255,255,255,.75)" },
+    itemStyle: { color: "var(--color-white)" },
+    labelStyle: { color: "color-mix(in srgb, var(--color-white) 75%, transparent)" },
   } as const;
 
   const chartEl = (
@@ -1030,20 +1030,24 @@ function LiveDashboard({
           margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
           onClick={pickPoint}
         >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,.1)" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="color-mix(in srgb, var(--color-white) 10%, transparent)"
+          />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: "rgba(255,255,255,.6)" }}
+            tick={{ fontSize: 11, fill: "color-mix(in srgb, var(--color-white) 60%, transparent)" }}
             interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fontSize: 10, fill: "rgba(255,255,255,.6)" }}
+            tick={{ fontSize: 10, fill: "color-mix(in srgb, var(--color-white) 60%, transparent)" }}
             width={44}
             allowDecimals={chart.unit === "h"}
             domain={[0, (max: number) => Math.ceil(Math.max(max, chart.goal ?? 0))]}
           />
           <Tooltip
-            cursor={{ fill: "rgba(255,255,255,.08)" }}
+            cursor={{ fill: "color-mix(in srgb, var(--color-white) 8%, transparent)" }}
             contentStyle={tip}
             {...tipText}
             formatter={(v: number) => [
@@ -1087,14 +1091,18 @@ function LiveDashboard({
               <stop offset="100%" stopColor={chart.color} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,.1)" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="color-mix(in srgb, var(--color-white) 10%, transparent)"
+          />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: "rgba(255,255,255,.6)" }}
+            tick={{ fontSize: 11, fill: "color-mix(in srgb, var(--color-white) 60%, transparent)" }}
             interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fontSize: 10, fill: "rgba(255,255,255,.6)" }}
+            tick={{ fontSize: 10, fill: "color-mix(in srgb, var(--color-white) 60%, transparent)" }}
             width={44}
             domain={["auto", "auto"]}
           />
@@ -1465,7 +1473,7 @@ function LiveDashboard({
   const ui = (
     <div
       ref={root}
-      className="nv-dark fixed inset-0 z-[500] !max-h-none overflow-y-auto overscroll-contain bg-[#0a0e16] text-white [scrollbar-width:thin] lg:overflow-hidden"
+      className="nv-dark nv-flip nv-live-full fixed inset-0 z-[500] !max-h-none overflow-y-auto overscroll-contain bg-[var(--panel-2,#0a0e16)] text-white [scrollbar-width:thin] lg:overflow-hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       role="dialog"
       aria-modal="true"
@@ -1474,7 +1482,7 @@ function LiveDashboard({
       <style>{LIVE_CSS}</style>
       <div className="relative mx-auto flex min-h-full max-w-[1720px] flex-col gap-3 p-3 pt-0 sm:px-4 lg:h-full lg:min-h-0">
         <header
-          className="sticky top-0 z-20 -mx-3 flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-[#0a0e16] px-3 pb-2 sm:-mx-4 sm:gap-3 sm:px-4"
+          className="sticky top-0 z-20 -mx-3 flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-[var(--panel-2,#0a0e16)] px-3 pb-2 sm:-mx-4 sm:gap-3 sm:px-4"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.5rem)" }}
         >
           {data && (
@@ -1547,6 +1555,7 @@ function LiveDashboard({
               <section
                 aria-label={`Em destaque: ${hero.meta.title}`}
                 className="lv-hero"
+                data-photo={isStage(heroScene) || heroScene === "sky" || undefined}
                 data-act={isToday && (selected === "peso" || selected === "agua")}
                 data-list={records.length > 0}
               >

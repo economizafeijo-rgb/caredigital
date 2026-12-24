@@ -183,7 +183,7 @@ export function TrialTour() {
             Siga os 5 passos para conhecer a plataforma em poucos minutos.
           </p>
         </div>
-        <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-bold">
+        <span className="rounded-full bg-black/25 px-3 py-1 text-sm font-bold">
           {done.length}/{steps.length} · {pct}%
         </span>
         <button

@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Sparkles } from "lucide-react";
 
@@ -218,7 +219,7 @@ export function DayTimeline({
             return (
               <g pointerEvents="none" transform={`translate(${cx - 80} ${Math.max(cy, 0)})`}>
                 <rect width="160" height="34" rx="8" fill="#0f172a" />
-                <text x="80" y="14" textAnchor="middle" fontSize="10" fill="#94a3b8">
+                <text x="80" y="14" textAnchor="middle" fontSize="10" fill={ink("#94a3b8")}>
                   {fmtHour(p.h)} · {hover.completed_at ? "concluído" : "pendente"}
                 </text>
                 <text x="80" y="27" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">

@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, ShoppingBag } from "lucide-react";
@@ -235,7 +236,7 @@ export function LiveProductRail({
               <span className="flex flex-1 flex-col gap-0.5 border-t border-[#f0dce8] p-3">
                 <span
                   className="truncate text-[11.5px] font-bold"
-                  style={{ color: p.vendor.accent_hex ?? "#a3195b" }}
+                  style={{ color: ink(p.vendor.accent_hex ?? "#a3195b") }}
                 >
                   {p.vendor.name}
                 </span>

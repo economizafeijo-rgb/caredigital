@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useId, useRef, useState } from "react";
 import { canAnimate } from "@/lib/motion";
 import { kgText } from "@/lib/weight-format";
@@ -163,7 +164,7 @@ export function BodyScale({
                     dominantBaseline="central"
                     fontSize="17"
                     fontWeight="700"
-                    fill="#1f2933"
+                    fill={ink("#1f2933")}
                   >
                     {k}
                   </text>

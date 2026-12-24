@@ -390,7 +390,7 @@ function AdherenceRing({ done, total }: { done: number; total: number }) {
                 pathLength={100}
                 strokeWidth="12"
                 strokeLinecap="butt"
-                stroke={i < done ? "#fff" : "#ffffff30"}
+                stroke={i < done ? "var(--color-white)" : "#ffffff30"}
                 strokeDasharray={`${seg - gap} ${100 - seg + gap}`}
                 strokeDashoffset={-i * seg}
                 className="nv-dot-in"
@@ -1337,7 +1337,7 @@ export function ClientMedicationManager({
           aplicada.
         </p>
       )}
-      <header className="nv-dark nv-scan relative isolate overflow-hidden border border-rose-400/30 px-2.5 py-2 text-white shadow-card">
+      <header className="nv-dark nv-flip nv-scan relative isolate overflow-hidden border border-rose-400/30 px-2.5 py-2 text-white shadow-card">
         {!doses.length ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {/* Celular: o texto ocupa a linha inteira e os botões vão para a linha de baixo

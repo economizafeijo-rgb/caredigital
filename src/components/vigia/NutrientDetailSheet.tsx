@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Info } from "lucide-react";
 import { CalorieGuide } from "./CalorieGuide";
@@ -108,7 +109,7 @@ export function NutrientDetailSheet({ info, onClose }: { info: DetailInfo; onClo
             <div className="min-w-0">
               <p
                 className="font-display text-2xl font-black leading-none tabular-nums"
-                style={{ color: tone }}
+                style={{ color: ink(tone) }}
               >
                 {nf(info.total, digits)}
                 <span className="ml-1 text-xs font-semibold text-muted-foreground">

@@ -1003,7 +1003,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                     {tasks.length > 0 && (
                       <section
                         aria-label="Próximo cuidado"
-                        className="relative shrink-0 lg:order-last nv-dark isolate overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-card"
+                        className="relative shrink-0 lg:order-last nv-dark nv-flip isolate overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-card"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold opacity-85">
                           <span>Próximo cuidado</span>

@@ -16,7 +16,7 @@ export function useCountUp(value: number, ms = 900) {
     const a = from.current;
     let raf = 0;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
       const eased = 1 - Math.pow(1 - t, 3);
       const current = a + (value - a) * eased;
       from.current = current;

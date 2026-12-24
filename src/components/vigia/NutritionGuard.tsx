@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { PillTabs } from "./PillTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ShieldCheck, TrendingDown, TrendingUp, X } from "lucide-react";
@@ -116,9 +117,9 @@ function Gauge({ r }: { r: RiskInfo }) {
 
 const LevelMark = ({ level }: { level: RiskLevel }) =>
   level === "ok" ? (
-    <ShieldCheck size={15} className="shrink-0" style={{ color: levelColor.ok }} />
+    <ShieldCheck size={15} className="shrink-0" style={{ color: ink(levelColor.ok) }} />
   ) : (
-    <AlertTriangle size={15} className="shrink-0" style={{ color: levelColor[level] }} />
+    <AlertTriangle size={15} className="shrink-0" style={{ color: ink(levelColor[level]) }} />
   );
 
 /** Limites do dia: um medidor por nutriente; o escolhido mostra os alimentos que mais pesaram. */
@@ -328,7 +329,10 @@ export function NutritionGuardWatcher({
         >
           <X size={14} />
         </button>
-        <p className="flex items-center gap-2 pr-6 text-sm font-extrabold" style={{ color: col }}>
+        <p
+          className="flex items-center gap-2 pr-6 text-sm font-extrabold"
+          style={{ color: ink(col) }}
+        >
           <AlertTriangle size={16} /> Acima do limite hoje
         </p>
         <ul className="mt-1.5 grid gap-1.5 text-xs text-white/85">

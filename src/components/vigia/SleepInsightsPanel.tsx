@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { AlarmClock, BedDouble, Coffee, Lightbulb, Scale, UtensilsCrossed } from "lucide-react";
@@ -156,9 +157,12 @@ export function SleepInsightsPanel({
         {tiles.map(([Icon, label, value, sub, color]) => (
           <div key={label} className="border border-border bg-background/40 p-2.5">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-              <Icon size={13} style={{ color }} /> {label}
+              <Icon size={13} style={{ color: ink(color) }} /> {label}
             </p>
-            <p className="mt-1 font-display text-lg font-extrabold tabular-nums" style={{ color }}>
+            <p
+              className="mt-1 font-display text-lg font-extrabold tabular-nums"
+              style={{ color: ink(color) }}
+            >
               {value}
             </p>
             <p className="text-[10px] leading-snug text-muted-foreground sm:truncate">{sub}</p>

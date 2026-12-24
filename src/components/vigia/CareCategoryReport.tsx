@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useDialog } from "@/lib/dialog";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useEffect, useMemo, useState } from "react";
@@ -488,7 +489,7 @@ export function CareCategoryReport({
                 size={110}
                 strokeWidth={1.25}
                 className="pointer-events-none absolute -right-3 -top-3 opacity-[.08]"
-                style={{ color: theme.tone }}
+                style={{ color: ink(theme.tone) }}
               />
               <div className="relative flex min-w-0 items-center gap-3">
                 <span
@@ -498,7 +499,7 @@ export function CareCategoryReport({
                   <ThemeIcon size={22} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold" style={{ color: theme.tone }}>
+                  <p className="text-[11px] font-semibold" style={{ color: ink(theme.tone) }}>
                     Relatório de acompanhamento
                   </p>
                   <h2 className="text-lg font-bold leading-tight sm:text-xl">{labels[category]}</h2>

@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Eraser, ListChecks, Save, X } from "lucide-react";
 import { CareIntakeIcon } from "./CareIntakePicker";
@@ -138,7 +139,7 @@ export function NutritionSummary({
       className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3"
     >
       <p className="leading-none">
-        <strong className="block text-3xl font-extrabold tabular-nums" style={{ color: tone }}>
+        <strong className="block text-3xl font-extrabold tabular-nums" style={{ color: ink(tone) }}>
           {nf(shown)}
         </strong>
         <span className="mt-1 block text-[10px] font-semibold text-muted-foreground">
@@ -483,7 +484,7 @@ export function FocusStrip({
         <p className="text-[10px] text-muted-foreground">porção: {amount}</p>
       </div>
       <p className="leading-none">
-        <strong className="text-xl font-extrabold tabular-nums" style={{ color: tone }}>
+        <strong className="text-xl font-extrabold tabular-nums" style={{ color: ink(tone) }}>
           {nf(kcal)}
         </strong>
         <span className="ml-1 text-[10px] font-semibold text-muted-foreground">kcal</span>

@@ -41,7 +41,7 @@ const finishTime = (ms: number) =>
 const chip = (on: boolean) =>
   "min-h-10 rounded-xl border px-3 text-sm font-semibold transition active:scale-95 " +
   (on
-    ? "border-white bg-white text-[#062019]"
+    ? "border-white bg-white text-slate-950"
     : "border-white/15 bg-white/[.06] text-white/85 hover:bg-white/15");
 
 function MiniRing({ timer, now }: { timer: CookTimer; now: number }) {
@@ -232,7 +232,7 @@ export function CookingTimer({ patientId }: { patientId: string }) {
       )}
 
       {/* Palco do timer */}
-      <div className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#071512] p-4 text-white shadow-card sm:p-5">
+      <div className="nv-dark nv-flip relative isolate overflow-hidden rounded-2xl bg-[#071512] p-4 text-white shadow-card sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 transition-[background] duration-700"
@@ -434,7 +434,7 @@ export function CookingTimer({ patientId }: { patientId: string }) {
                     }
                   >
                     {p.label}{" "}
-                    <span className="tabular-nums opacity-70">{formatDuration(p.minutes)}</span>
+                    <span className="tabular-nums opacity-90">{formatDuration(p.minutes)}</span>
                   </button>
                 ))}
               </div>

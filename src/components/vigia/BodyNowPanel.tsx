@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { WeatherHydrationCard } from "./WeatherHydrationCard";
 import { useEffect, useMemo, useState } from "react";
@@ -273,7 +274,10 @@ function Card({
         </span>
         {title}
       </span>
-      <span className="font-display text-xl font-extrabold tabular-nums" style={{ color }}>
+      <span
+        className="font-display text-xl font-extrabold tabular-nums"
+        style={{ color: ink(color) }}
+      >
         {value}
       </span>
       {children}
@@ -283,10 +287,7 @@ function Card({
         <span>24h</span>
       </span>
       <p className="text-xs leading-snug text-muted-foreground">{note}</p>
-      <span
-        className="mt-auto pt-1 text-[11px] font-bold opacity-80 group-hover:opacity-100"
-        style={{ color }}
-      >
+      <span className="mt-auto pt-1 text-[11px] font-bold" style={{ color: ink(color) }}>
         Abrir área →
       </span>
     </button>

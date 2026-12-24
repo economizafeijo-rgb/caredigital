@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDownRight, ArrowUpRight, Minus, X, type LucideIcon } from "lucide-react";
@@ -113,7 +114,7 @@ export function MetricDetail({
       aria-label={`${title}: registros e análise`}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden border border-white/10 bg-[#10131a] text-white shadow-2xl sm:max-h-[84dvh]">
+      <div className="nv-flip flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden border border-white/10 bg-[#10131a] text-white shadow-2xl sm:max-h-[84dvh]">
         <header className="flex items-start gap-3 border-b border-white/10 p-3.5">
           <span
             className="grid size-9 shrink-0 place-items-center"
@@ -147,7 +148,10 @@ export function MetricDetail({
                 ).map(([k, v]) => (
                   <div key={k} className="bg-white/[.05] px-2 py-2">
                     <dt className="text-[10px] text-white/55">{k}</dt>
-                    <dd className="text-sm font-extrabold tabular-nums" style={{ color }}>
+                    <dd
+                      className="text-sm font-extrabold tabular-nums"
+                      style={{ color: ink(color) }}
+                    >
                       {v}
                     </dd>
                   </div>

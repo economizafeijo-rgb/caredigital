@@ -113,7 +113,7 @@ function Homepage() {
           <HomeStage client={client} panel={panel} firstName={firstName} />
 
           {client && (
-            <div className="nv-dark rounded-2xl border border-white/10 bg-[image:var(--hero)] p-1">
+            <div className="nv-dark nv-flip rounded-2xl border border-white/10 bg-[image:var(--hero)] p-1">
               <HomeNextCareCard panel="/cliente" />
             </div>
           )}

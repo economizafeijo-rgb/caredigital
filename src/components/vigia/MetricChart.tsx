@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useId, useState, type ReactNode } from "react";
 import {
   Area,
@@ -33,7 +34,7 @@ type Row = Record<string, number | string | undefined>;
 export type MetricKind = "area" | "line" | "bars" | "stacked" | "lollipop" | "ring";
 
 const fmt = (v: number, d = 0) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
-const AXIS = { fontSize: 10, fill: "rgba(226,232,240,.55)" } as const;
+const AXIS = { fontSize: 10, fill: "var(--muted-foreground)" } as const;
 
 function Tip({
   active,
@@ -50,7 +51,7 @@ function Tip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-white/15 bg-[#0f1218]/95 px-3 py-2 text-xs text-white shadow-2xl backdrop-blur">
+    <div className="nv-flip rounded-xl border border-white/15 bg-[#0f1218]/95 px-3 py-2 text-xs text-white shadow-2xl backdrop-blur">
       <p className="mb-1 font-semibold text-white/65">{label}</p>
       {payload.map((p) => (
         <p key={p.name} className="flex items-center gap-2 tabular-nums">
@@ -202,7 +203,7 @@ export function MetricPanel({
   );
 
   return (
-    <article className="nv-round relative min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#181c25] to-[#10131a] p-3 text-white shadow-card">
+    <article className="nv-flip nv-round relative min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#181c25] to-[#10131a] p-3 text-white shadow-card">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full opacity-25 blur-3xl"
@@ -222,7 +223,7 @@ export function MetricPanel({
         {has && (
           <span
             className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums"
-            style={{ background: `${color}22`, color }}
+            style={{ background: `${color}22`, color: ink(color) }}
           >
             <DeltaIcon size={13} />
             {delta > 0 ? "+" : ""}
@@ -478,7 +479,8 @@ export function MetricPanel({
             onClick={() => setDetail(true)}
             className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-2 border border-white/15 bg-white/[.04] text-xs font-bold text-white/85 transition-colors hover:bg-white/10"
           >
-            <ListChecks size={15} style={{ color }} /> Ver registros e entender o período
+            <ListChecks size={15} style={{ color: ink(color) }} /> Ver registros e entender o
+            período
           </button>
           {detail && (
             <MetricDetail

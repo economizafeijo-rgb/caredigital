@@ -113,17 +113,20 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
   const field =
     "h-9 min-w-0 border border-border bg-background px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500";
   return (
-    <section className="border border-border bg-card p-2.5" aria-label="Registrar dose de álcool">
+    <section
+      className={open ? "order-last basis-full" : "order-last ml-auto"}
+      aria-label="Registrar dose de álcool"
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex h-10 w-full items-center justify-center gap-2 bg-primary text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:scale-[0.98]"
+        className="flex h-9 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:scale-[0.98]"
       >
         <Plus size={16} aria-hidden /> Registrar dose
       </button>
       {open && (
-        <div className="mt-2 grid gap-2">
+        <div className="mt-2 grid items-end gap-2 lg:grid-cols-[1.2fr_2fr_auto]">
           <label className="grid gap-1 text-[11px] font-medium text-muted-foreground">
             Bebida
             <select className={field} value={sel.key} onChange={(e) => setKey(e.target.value)}>
@@ -210,7 +213,7 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
               />
             </label>
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground lg:order-last lg:col-span-3">
             {unit === "un" ? `${qty} ${plural(v, qty)} de ${sel.ml} ml = ` : ""}
             {nf(amount || 0)} ml · {nf(sel.abv, 1)}% · ≈ {nf(grams, 0)} g de álcool puro · conta nos
             líquidos do dia
@@ -219,7 +222,7 @@ export function AlcoholQuickAdd({ patientId }: { patientId: string }) {
             type="button"
             onClick={save}
             disabled={saving}
-            className="flex h-10 items-center justify-center gap-2 border border-violet-600 text-sm font-bold text-violet-700 transition-colors hover:bg-violet-600/10 disabled:opacity-60 dark:text-violet-300"
+            className="flex h-9 items-center justify-center gap-2 rounded-xl border border-violet-600 px-4 text-sm font-bold text-violet-700 transition-colors hover:bg-violet-600/10 disabled:opacity-60 dark:text-violet-300"
           >
             <Check size={16} aria-hidden /> {saving ? "Salvando…" : "Salvar dose"}
           </button>

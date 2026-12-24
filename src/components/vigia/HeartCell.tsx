@@ -1,3 +1,4 @@
+import { ink as inkFor } from "@/lib/ink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeartPulse, Bluetooth, Square, Activity } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -100,7 +101,7 @@ export function HeartCell({
       >
         <span
           className="grid size-6 shrink-0 place-items-center rounded-lg text-white"
-          style={{ background: COLOR }}
+          style={{ background: inkFor(COLOR) }}
         >
           <HeartPulse size={13} />
         </span>
@@ -125,7 +126,7 @@ export function HeartCell({
           <span className="text-xs text-slate-400">Sem medições nos últimos 7 dias</span>
         )}
         {live ? (
-          <span className="text-[11px] font-semibold" style={{ color: zone.color }}>
+          <span className="text-[11px] font-semibold" style={{ color: inkFor(zone.color) }}>
             {zone.label}
           </span>
         ) : range ? (
@@ -154,7 +155,7 @@ export function HeartCell({
           onClick={start}
           disabled={busy}
           className="inline-flex h-7 w-fit items-center gap-1 px-2.5 text-[11px] font-bold text-white transition hover:brightness-110 disabled:opacity-60"
-          style={{ background: COLOR }}
+          style={{ background: inkFor(COLOR) }}
         >
           {support === "ok" ? <Bluetooth size={12} /> : <Activity size={12} />}
           {busy ? "Conectando…" : support === "ok" ? "Monitorar ao vivo" : "Abrir monitor"}

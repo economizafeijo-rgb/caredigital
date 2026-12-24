@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bucket } from "@/lib/health-ranges";
@@ -360,7 +361,7 @@ export function HealthChart({
                     textAnchor="end"
                     fontSize="10"
                     fontWeight="800"
-                    fill="#f97316"
+                    fill={ink("#f97316")}
                   >
                     °C
                   </text>
@@ -418,7 +419,7 @@ export function HealthChart({
                               textAnchor="middle"
                               fontSize="10.5"
                               fontWeight="800"
-                              fill={c}
+                              fill={ink(c)}
                             >
                               {fmt(v, 0)}°
                             </text>
@@ -560,7 +561,7 @@ export function HealthChart({
                     textAnchor="end"
                     fontSize="10.5"
                     fontWeight="700"
-                    fill={s.color}
+                    fill={ink(s.color)}
                   >
                     {lim.label}
                   </text>

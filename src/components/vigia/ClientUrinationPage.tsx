@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -374,7 +375,7 @@ export function ClientUrinationPage({
                 className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] leading-snug"
                 style={{ borderColor: `${nowFeel.color}55`, background: `${nowFeel.color}14` }}
               >
-                <Thermometer size={13} style={{ color: nowFeel.color }} />
+                <Thermometer size={13} style={{ color: ink(nowFeel.color) }} />
                 <span>
                   <b>{Math.round(wx.now)} °C</b> agora · {nowFeel.label}. Anotado no registro.
                 </span>

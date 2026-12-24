@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { Thermometer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -186,7 +187,7 @@ export function HydrationWeather({
           <Thermometer size={14} className="text-orange-500" />
           Agora em Feijó:{" "}
           {now !== null ? (
-            <strong style={{ color: feel(now).color }}>
+            <strong style={{ color: ink(feel(now).color) }}>
               {nf(now, 0)}°C · {feel(now).label}
             </strong>
           ) : (

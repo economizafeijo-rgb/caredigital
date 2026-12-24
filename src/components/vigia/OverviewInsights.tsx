@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { HeartCell } from "./HeartCell";
 import { CellPhoto, DayExtras, SleepCell, useExtrasWeek } from "./DayExtras";
 import { useEffect, useMemo, useState } from "react";
@@ -280,7 +281,7 @@ function DayBoard({
   return (
     <section
       aria-label="Painel do dia"
-      className="nv-dark nv-scan grid overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1e2833] via-[#16202a] to-[#111a22] text-white shadow-card lg:grid-cols-[16rem_minmax(0,1fr)]"
+      className="nv-dark nv-flip nv-scan grid overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1e2833] via-[#16202a] to-[#111a22] text-white shadow-card lg:grid-cols-[16rem_minmax(0,1fr)]"
     >
       <div className="relative flex flex-col justify-between gap-2 overflow-hidden border-b border-white/10 px-4 py-3 lg:gap-3 lg:border-b-0 lg:border-r lg:p-4">
         <CellPhoto src="/images/card-pontuacao.webp" position="70% 40%" />
@@ -411,7 +412,7 @@ function DayBoard({
                   </span>
                   <span
                     className="inline-flex h-8 w-fit items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] font-bold text-white transition group-hover:brightness-110"
-                    style={{ background: m.color }}
+                    style={{ background: ink(m.color) }}
                   >
                     <Plus size={12} /> {m.empty}
                   </span>

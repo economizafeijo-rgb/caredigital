@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { BedDouble, Coffee, Droplets, Milk, Sparkles, Waves } from "lucide-react";
@@ -680,7 +681,7 @@ export function ClientHealthHub({
                 className={`rounded-3xl bg-gradient-to-br ${t.tone} to-card p-3 text-left ring-1 max-sm:last:odd:col-span-2 ${t.ring} transition active:scale-[.97]`}
               >
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                  <t.icon size={13} style={{ color: t.c }} /> {t.label}
+                  <t.icon size={13} style={{ color: ink(t.c) }} /> {t.label}
                 </p>
                 <p className="mt-1 text-2xl font-black leading-none tabular-nums">
                   {t.v}

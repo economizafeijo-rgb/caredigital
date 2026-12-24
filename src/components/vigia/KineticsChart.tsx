@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   curve,
@@ -244,8 +245,7 @@ export function KineticsChart({
                 y={yAt(g) + 3}
                 textAnchor="end"
                 fontSize="10"
-                fill="currentColor"
-                opacity=".55"
+                fill="var(--muted-foreground)"
               >
                 {pct(g)}
               </text>
@@ -315,7 +315,7 @@ export function KineticsChart({
                 y={PAD.t + 9}
                 fontSize="10"
                 fontWeight="700"
-                fill="#38bdf8"
+                fill={ink("#38bdf8")}
               >
                 agora
               </text>
@@ -336,7 +336,7 @@ export function KineticsChart({
                 y={PAD.t + 9}
                 fontSize="10"
                 fontWeight="700"
-                fill="#10b981"
+                fill={ink("#10b981")}
               >
                 estável
               </text>
@@ -414,7 +414,7 @@ export function KineticsChart({
         </span>
         <span className="text-muted-foreground">
           {view.kind === "days" ? "Nível" : "No sangue"}{" "}
-          <strong className="tabular-nums" style={{ color: accent }}>
+          <strong className="tabular-nums" style={{ color: ink(accent) }}>
             {pct(cur.conc)}
           </strong>
         </span>

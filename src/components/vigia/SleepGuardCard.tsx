@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { AlertTriangle, BedDouble, CheckCircle2, Clock, Coffee, Moon, Wine } from "lucide-react";
 import { acreTimeLabel } from "@/lib/acre-time";
 import { HALF_LIFE_H, fmtHour, residualMg, type CaffeineLog } from "@/lib/caffeine";
@@ -86,7 +87,7 @@ export function SleepGuardCard({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold text-muted-foreground">Cafeína e sono hoje</p>
-          <h3 className="text-[15px] font-extrabold leading-tight" style={{ color: tone.c }}>
+          <h3 className="text-[15px] font-extrabold leading-tight" style={{ color: ink(tone.c) }}>
             {tone.t}
           </h3>
         </div>
@@ -99,7 +100,7 @@ export function SleepGuardCard({
       <div className="mt-4">
         <div className="mb-1.5 flex items-baseline justify-between text-[12px]">
           <span className="font-semibold">Cafeína prevista ao deitar</span>
-          <b className="tabular-nums" style={{ color: tone.c }}>
+          <b className="tabular-nums" style={{ color: ink(tone.c) }}>
             {atBed} mg
           </b>
         </div>
@@ -133,7 +134,7 @@ export function SleepGuardCard({
           <dt className="text-[10.5px] font-semibold text-muted-foreground">Ainda pode tomar</dt>
           <dd
             className="text-lg font-extrabold tabular-nums"
-            style={{ color: canNow ? "#34d399" : tone.c }}
+            style={{ color: ink(canNow ? "#34d399" : tone.c) }}
           >
             {canNow} mg
           </dd>
@@ -159,7 +160,7 @@ export function SleepGuardCard({
         </li>
         {lateCaffeine.length > 0 && (
           <li className="flex items-start gap-2">
-            <Clock size={15} className="mt-0.5 shrink-0" style={{ color: tone.c }} />
+            <Clock size={15} className="mt-0.5 shrink-0" style={{ color: ink(tone.c) }} />
             <span>
               Cafeína depois do horário limite:{" "}
               <b>{lateCaffeine.map((l) => `${l.source} às ${acreTimeLabel(l.at)}`).join(", ")}</b>.
