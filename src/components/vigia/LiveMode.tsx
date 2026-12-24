@@ -29,8 +29,11 @@ import {
   Activity,
   BedDouble,
   Check,
+  ChevronLeft,
   ChevronRight,
   CheckCircle2,
+  Coffee,
+  CupSoda,
   Droplets,
   Flame,
   Info,
@@ -43,6 +46,7 @@ import {
   RefreshCw,
   Scale,
   Sparkles,
+  Toilet,
   Target,
   Trophy,
   Wheat,
@@ -72,11 +76,17 @@ import {
 } from "@/lib/fullscreen";
 import { bmiCategory } from "@/lib/weight-journey";
 import { QrShareCard } from "./QrShareCard";
+import { intakesFor, sumOf, valueIn, valueText, type Focus } from "@/lib/consumed";
+import { foodPhoto } from "@/lib/food-photo";
+import { dayTitle, IntakeCard, IntakeList, IntakeStrip, MacroRow, PillBox } from "./IntakeViews";
 
 type Props = { patientId: string; ownerId: string; heightCm?: number | null; name?: string };
 type MetricKey =
   | "score"
   | "agua"
+  | "bebidas"
+  | "miccao"
+  | "cafeina"
   | "peso"
   | "imc"
   | "metapeso"
@@ -96,6 +106,30 @@ const REFRESH_MS = 30_000;
 const SLEEP_GOAL = 8;
 const EXERCISE_GOAL = 30;
 const WEEK_GOAL = 150;
+/** Medidas que têm registros próprios: a cena, a faixa e a lista mostram cada um deles. */
+const FOCUS: Partial<Record<MetricKey, Focus>> = {
+  agua: "agua",
+  bebidas: "bebidas",
+  miccao: "miccao",
+  cafeina: "cafeina",
+  calorias: "calorias",
+  proteina: "proteina",
+  carbs: "carbs",
+  gordura: "gordura",
+  med: "medicacao",
+  supl: "suplementos",
+};
+const HOURLY = new Set<MetricKey>([
+  "agua",
+  "bebidas",
+  "miccao",
+  "cafeina",
+  "calorias",
+  "proteina",
+  "carbs",
+  "gordura",
+]);
+const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const nf = (v: number, d = 0) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const clockFmt = new Intl.DateTimeFormat("pt-BR", {
@@ -135,6 +169,9 @@ function useCountUp(value: number, ms = 900) {
 const tileArea: Partial<Record<MetricKey, ClientSection>> = {
   score: "hoje",
   agua: "hidratacao",
+  bebidas: "hidratacao",
+  miccao: "miccao",
+  cafeina: "cafeina",
   peso: "peso",
   imc: "peso",
   metapeso: "peso",
@@ -151,8 +188,11 @@ const tileArea: Partial<Record<MetricKey, ClientSection>> = {
 } as Partial<Record<MetricKey, ClientSection>>;
 let openArea: ((area: ClientSection) => void) | null = null;
 const TILE_META: Record<MetricKey, { icon: LucideIcon; title: string }> = {
-  score: { icon: Target, title: "Metas de hoje" },
+  score: { icon: Target, title: "Metas do dia" },
   agua: { icon: Droplets, title: "Hidratação" },
+  bebidas: { icon: CupSoda, title: "Bebidas" },
+  miccao: { icon: Toilet, title: "Micção" },
+  cafeina: { icon: Coffee, title: "Cafeína" },
   peso: { icon: Scale, title: "Peso" },
   imc: { icon: Zap, title: "IMC" },
   metapeso: {
@@ -162,7 +202,7 @@ const TILE_META: Record<MetricKey, { icon: LucideIcon; title: string }> = {
   sono: { icon: BedDouble, title: "Sono" },
   exercicio: {
     icon: Activity,
-    title: "Exercício hoje",
+    title: "Exercício",
   },
   semana: {
     icon: Dumbbell,
@@ -183,6 +223,9 @@ const TILE_ORDER: MetricKey[] = [
   "proteina",
   "carbs",
   "gordura",
+  "bebidas",
+  "miccao",
+  "cafeina",
   "med",
   "supl",
   "sono",
@@ -196,6 +239,9 @@ const TILE_ORDER: MetricKey[] = [
 const SCENE: Record<MetricKey, SceneKind> = {
   score: "rings",
   agua: "liquid",
+  bebidas: "liquid",
+  miccao: "liquid",
+  cafeina: "liquid",
   peso: "scale",
   imc: "bmi",
   metapeso: "climb",
@@ -214,6 +260,9 @@ const SCENE: Record<MetricKey, SceneKind> = {
 const ART: Record<MetricKey, MenuArt> = {
   score: "indicadores",
   agua: "hidratacao",
+  bebidas: "bebidas",
+  miccao: "miccao",
+  cafeina: "cafeina",
   peso: "peso",
   imc: "medidas",
   metapeso: "meta",
@@ -263,13 +312,24 @@ const LIVE_CSS = `
 .lv-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;min-height:34rem;border-radius:1rem;border:1px solid rgb(255 255 255/.1);background:#0d1420;user-select:none}
 .lv-hero{--lv-chart:11rem}
 .lv-hero>canvas{z-index:0;height:calc(100% - var(--lv-chart))}
-.lv-hero[data-act=true]>canvas{height:calc(100% - var(--lv-chart) - 3.75rem)}
+.lv-hero{--lv-list:0rem;--lv-act:0rem}
+.lv-hero[data-list=true]{--lv-list:3.625rem}
+.lv-hero[data-act=true]{--lv-act:3.75rem}
+.lv-hero>canvas{height:calc(100% - var(--lv-chart) - var(--lv-list) - var(--lv-act))}
+.lv-hero-list{position:relative;z-index:1;height:var(--lv-list);flex-shrink:0;padding:0 .75rem .625rem}
+.lv-hero-mid{position:absolute;z-index:2;inset:auto .75rem calc(var(--lv-chart) + var(--lv-list) + var(--lv-act) + .5rem);display:grid;justify-items:center}
+.lv-hero-mid>.nv-in-card{width:100%;max-width:32rem}
+.lv-hero-empty{position:absolute;z-index:1;inset:6.5rem 1rem calc(var(--lv-chart) + var(--lv-list));display:grid;place-items:center;text-align:center;font-size:.875rem;color:rgb(255 255 255/.7)}
+.lv-days{display:flex;flex-shrink:0;align-items:center;gap:.125rem}
+.lv-days>button{display:grid;height:1.75rem;min-width:1.75rem;place-items:center;border-radius:.5rem;font-size:.75rem;font-weight:700}
+.lv-days>button:disabled{opacity:.3}
+.lv-days>span{min-width:3rem;text-align:center;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums}
+.lv-chart-body .recharts-surface{cursor:pointer}
 .lv-hero-top{position:relative;z-index:1;display:flex;flex:1;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:1rem 1.125rem;pointer-events:none;text-shadow:0 1px 10px rgb(0 0 0/.45)}
 .lv-hero-act{position:relative;z-index:1;padding:0 .75rem .75rem}
 .lv-hero-chart{position:relative;z-index:1;display:flex;height:var(--lv-chart);flex-shrink:0;flex-direction:column;padding:.625rem .875rem .5rem;background:#0b111b;border-top:1px solid rgb(255 255 255/.1)}
 .lv-tiles{display:grid;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .lv-tiles>li{min-width:0}
-@media (max-width:639px){.lv-tiles>li:last-child{grid-column:1/-1}}
 .lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid rgb(255 255 255/.09);background:#111827;text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
 .lv-tile{position:relative;overflow:hidden}
 .lv-art{position:absolute;right:.5rem;top:56%;width:clamp(2.75rem,32%,4.25rem);aspect-ratio:1;margin-top:calc(clamp(2.75rem,32%,4.25rem)/-2);pointer-events:none;transition:transform 220ms cubic-bezier(.23,1,.32,1);filter:drop-shadow(0 6px 8px rgb(0 0 0/.4))}
@@ -288,7 +348,7 @@ const LIVE_CSS = `
 .lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .lv-hero{min-height:0;--lv-chart:clamp(8rem,24vh,15rem)}
 .lv-tiles{grid-auto-rows:minmax(0,1fr)}
-.lv-tile{min-height:0;padding-block:.5rem}
+.lv-tile{min-height:0;gap:.125rem;padding-block:.375rem}
 .lv-ups{grid-column:1/-1}
 }
 @keyframes lv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -415,7 +475,11 @@ function LiveDashboard({
   const [detail, setDetail] = useState<MetricKey | null>(null);
   const detailRef = useRef<MetricKey | null>(null);
   detailRef.current = detail;
-  const [waterView, setWaterView] = useState<"dias" | "hoje">("dias");
+  const [view, setView] = useState<"dias" | "hora">("dias");
+  /** Data tocada no gráfico; null acompanha o dia de hoje. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hour, setHour] = useState<number | null>(null);
+  const [item, setItem] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [full, setFull] = useState(isFullscreen());
   const [toast, setToast] = useState("");
@@ -452,7 +516,7 @@ function LiveDashboard({
       ]);
       const waterTarget = Number(profile?.data?.target_ml) || null;
       const targets = resolveTargets(period.prefs, waterTarget);
-      const days = buildDays(period.raw, acreAddDays(today, -13), today, {
+      const days = buildDays(period.raw, from, today, {
         targets,
         nowMs: Date.now(),
       });
@@ -521,16 +585,43 @@ function LiveDashboard({
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const today = data?.days.at(-1) ?? null;
+  const all = data?.days ?? [];
+  const lastDay = all.at(-1) ?? null;
+  const at = picked ? all.findIndex((d) => d.day === picked) : all.length - 1;
+  const today = all[at] ?? lastDay;
+  const isToday = today === lastDay;
+  // O gráfico mostra 14 dias; ao voltar mais no tempo, a janela anda junto.
+  const windowEnd = Math.max(14, at < all.length - 14 ? at + 1 : all.length);
+  const days = useMemo(
+    () => (data?.days ?? []).slice(Math.max(0, windowEnd - 14), windowEnd),
+    [data, windowEnd],
+  );
+  const pickDay = (day: string) => {
+    setPicked(day === lastDay?.day ? null : day);
+    setHour(null);
+    setItem(null);
+  };
+  const choose = (k: MetricKey) => {
+    setSelected(k);
+    setHour(null);
+    setItem(null);
+    if (!HOURLY.has(k)) setView("dias");
+  };
+  const weights = useMemo(
+    () => (data?.weights ?? []).filter((w) => !picked || w.day <= picked),
+    [data, picked],
+  );
   const targets = data?.targets ?? null;
   const goalOf = (m: string) => today?.goals.find((g) => g.metric === m);
   const waterTarget = goalOf("hidratacao")?.target || data?.waterTarget || 0;
+  const todayWater =
+    lastDay?.goals.find((g) => g.metric === "hidratacao")?.target || data?.waterTarget || 0;
   const kcalTarget = goalOf("calorias")?.target || 0;
   const proteinTarget = goalOf("proteina")?.target || 0;
   const carbsTarget = targets?.carbs ?? 0;
   const fatTarget = targets?.fat ?? 0;
-  const lastWeight = data?.weights.at(-1) ?? null;
-  const prevWeight = data && data.weights.length > 1 ? data.weights[data.weights.length - 2] : null;
+  const lastWeight = weights.at(-1) ?? null;
+  const prevWeight = weights.at(-2) ?? null;
   const firstWeight = data?.weights[0] ?? null;
   const h = Number(heightCm) || 0;
   const bmi = lastWeight && h > 0 ? lastWeight.kg / Math.pow(h / 100, 2) : null;
@@ -543,16 +634,21 @@ function LiveDashboard({
         ? 100
         : 0;
   const toGo = lastWeight && targetKg ? lastWeight.kg - targetKg : null;
-  const sleep = [...(data?.days ?? [])].reverse().find((d) => d.sleep)?.sleep ?? null;
-  const sleepNights = (data?.days ?? []).slice(-7).filter((d) => d.sleep);
+  const sleep = isToday
+    ? ([...all]
+        .slice(-14)
+        .reverse()
+        .find((d) => d.sleep)?.sleep ?? null)
+    : (today?.sleep ?? null);
+  const week = all.slice(Math.max(0, at - 6), at + 1);
+  const sleepNights = week.filter((d) => d.sleep);
   const sleepAvg = sleepNights.length
     ? sleepNights.reduce((s, d) => s + (d.sleep?.hours ?? 0), 0) / sleepNights.length
     : null;
-  const week = (data?.days ?? []).slice(-7);
   const weekMin = week.reduce((s, d) => s + d.activityMinutes, 0);
   const weekKm = week.reduce((s, d) => s + d.activityKm, 0);
   const streak = useMemo(() => {
-    const list = [...(data?.days ?? [])].reverse();
+    const list = (data?.days ?? []).slice(0, at + 1).reverse();
     let i = list[0]?.hasData ? 0 : 1;
     let n = 0;
     while (i < list.length && list[i].hasData) {
@@ -560,10 +656,10 @@ function LiveDashboard({
       i += 1;
     }
     return n;
-  }, [data]);
+  }, [data, at]);
   const waterPct = waterTarget && today ? (today.waterMl / waterTarget) * 100 : 0;
   const waterShown = useCountUp(today?.waterMl ?? 0);
-  const nextUps = useNextUps(patientId, ownerId, waterTarget, (data?.at ?? 0) + clockKey);
+  const nextUps = useNextUps(patientId, ownerId, todayWater, (data?.at ?? 0) + clockKey);
   const goalCount = {
     met: today?.goals.filter((g) => g.status === "atingida").length ?? 0,
     missed: today?.goals.filter((g) => g.status === "nao_atingida").length ?? 0,
@@ -654,36 +750,48 @@ function LiveDashboard({
     }
   }
 
+  const hourly = view === "hora" && HOURLY.has(selected);
   const series = useMemo(() => {
-    const days = data?.days ?? [];
-    const label = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const of = (get: (d: DayMetrics) => number | null) =>
+      days.map((d) => ({ label: ddmm(d.day), day: d.day, v: get(d) }));
     const w30 = (data?.weights ?? []).slice(-30);
+    const focus = FOCUS[selected];
     return {
-      agua: days.map((d) => ({ label: label(d.day), v: d.waterMl })),
-      aguaHoje: (days.at(-1)?.hours ?? []).map((x, i) => ({ label: `${i}h`, v: x.water })),
-      sono: days.map((d) => ({
-        label: label(d.day),
-        v: d.sleep ? Math.round(d.sleep.hours * 10) / 10 : null,
+      hora: Array.from({ length: 24 }, (_, i) => ({
+        label: `${i}h`,
+        hour: i,
+        v:
+          today && focus
+            ? Math.round(
+                intakesFor(today, focus, i).reduce((t, x) => t + valueIn(focus, x), 0) * 10,
+              ) / 10
+            : 0,
       })),
-      exercicio: days.map((d) => ({ label: label(d.day), v: d.activityMinutes })),
-      calorias: days.map((d) => ({ label: label(d.day), v: Math.round(d.kcal) })),
-      proteina: days.map((d) => ({ label: label(d.day), v: Math.round(d.protein) })),
-      carbs: days.map((d) => ({ label: label(d.day), v: Math.round(d.carbs) })),
-      gordura: days.map((d) => ({ label: label(d.day), v: Math.round(d.fat) })),
-      supl: days.map((d) => ({ label: label(d.day), v: d.supplements.taken })),
-      med: days.map((d) => ({ label: label(d.day), v: d.medication.taken })),
-      score: days.map((d) => ({ label: label(d.day), v: goalsMetPct(d) })),
-      streak: days.map((d) => ({ label: label(d.day), v: d.hasData ? 1 : 0 })),
-      peso: w30.map((w) => ({ label: label(w.day), v: w.kg })),
+      agua: of((d) => d.waterMl),
+      bebidas: of((d) => sumOf(d, "bebidas")),
+      miccao: of((d) => d.extras?.urine ?? 0),
+      cafeina: of((d) => d.extras?.caffeineMg ?? 0),
+      sono: of((d) => (d.sleep ? Math.round(d.sleep.hours * 10) / 10 : null)),
+      exercicio: of((d) => d.activityMinutes),
+      calorias: of((d) => Math.round(d.kcal)),
+      proteina: of((d) => Math.round(d.protein)),
+      carbs: of((d) => Math.round(d.carbs)),
+      gordura: of((d) => Math.round(d.fat)),
+      supl: of((d) => d.supplements.taken),
+      med: of((d) => d.medication.taken),
+      score: of((d) => goalsMetPct(d)),
+      streak: of((d) => (d.hasData ? 1 : 0)),
+      peso: w30.map((w) => ({ label: ddmm(w.day), day: w.day, v: w.kg })),
       imc:
         h > 0
           ? w30.map((w) => ({
-              label: label(w.day),
+              label: ddmm(w.day),
+              day: w.day,
               v: Math.round((w.kg / Math.pow(h / 100, 2)) * 10) / 10,
             }))
           : [],
     };
-  }, [data, h]);
+  }, [data, days, today, selected, h]);
 
   const CHART: Record<
     MetricKey,
@@ -704,23 +812,35 @@ function LiveDashboard({
       kind: "bar",
       src: "score",
     },
-    agua:
-      waterView === "hoje"
-        ? {
-            title: "Água de hoje, hora a hora",
-            unit: "ml",
-            color: "#38bdf8",
-            kind: "bar",
-            src: "aguaHoje",
-          }
-        : {
-            title: "Água por dia",
-            unit: "ml",
-            color: "#38bdf8",
-            goal: waterTarget || undefined,
-            kind: "bar",
-            src: "agua",
-          },
+    agua: {
+      title: "Líquidos por dia",
+      unit: "ml",
+      color: "#38bdf8",
+      goal: waterTarget || undefined,
+      kind: "bar",
+      src: "agua",
+    },
+    bebidas: {
+      title: "Bebidas por dia, sem contar água",
+      unit: "ml",
+      color: "#f59e5b",
+      kind: "bar",
+      src: "bebidas",
+    },
+    miccao: {
+      title: "Idas ao banheiro por dia",
+      unit: "",
+      color: "#facc15",
+      kind: "bar",
+      src: "miccao",
+    },
+    cafeina: {
+      title: "Cafeína por dia",
+      unit: "mg",
+      color: "#d6a06a",
+      kind: "bar",
+      src: "cafeina",
+    },
     peso: {
       title: "Peso (últimas medidas)",
       unit: "kg",
@@ -816,8 +936,33 @@ function LiveDashboard({
       src: "streak",
     },
   };
-  const chart = CHART[selected];
-  const chartData = series[chart.src] as { label: string; v: number | null }[];
+  const dayChart = CHART[selected];
+  const chart = hourly
+    ? {
+        ...dayChart,
+        title: `${TILE_META[selected].title} hora a hora`,
+        goal: undefined,
+        src: "hora" as const,
+      }
+    : dayChart;
+  const chartData = series[chart.src] as {
+    label: string;
+    v: number | null;
+    day?: string;
+    hour?: number;
+  }[];
+  // Tocar em qualquer ponto da coluna escolhe a data (ou a hora).
+  const pickPoint = (e: { activeTooltipIndex?: number } | null) => {
+    const p = chartData[e?.activeTooltipIndex ?? -1];
+    if (!p) return;
+    if (p.day) pickDay(p.day);
+    else if (p.hour !== undefined) {
+      setHour(hour === p.hour ? null : p.hour);
+      setItem(null);
+    }
+  };
+  const lit = (p: (typeof chartData)[number]) =>
+    p.hour !== undefined ? hour === null || hour === p.hour : isToday || p.day === today?.day;
   const tip = {
     background: "#0f172a",
     border: "1px solid rgba(255,255,255,.2)",
@@ -832,7 +977,11 @@ function LiveDashboard({
   const chartEl = (
     <ResponsiveContainer width="100%" height="100%">
       {chart.kind === "bar" ? (
-        <BarChart data={chartData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+        <BarChart
+          data={chartData}
+          margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+          onClick={pickPoint}
+        >
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,.1)" />
           <XAxis
             dataKey="label"
@@ -842,6 +991,7 @@ function LiveDashboard({
           <YAxis
             tick={{ fontSize: 10, fill: "rgba(255,255,255,.6)" }}
             width={44}
+            allowDecimals={chart.unit === "h"}
             domain={[0, (max: number) => Math.ceil(Math.max(max, chart.goal ?? 0))]}
           />
           <Tooltip
@@ -850,8 +1000,9 @@ function LiveDashboard({
             {...tipText}
             formatter={(v: number) => [
               `${nf(v, chart.unit === "h" ? 1 : 0)} ${chart.unit}`.trim(),
-              chart.title,
+              "",
             ]}
+            separator=""
           />
           {chart.goal ? (
             <ReferenceLine
@@ -870,13 +1021,18 @@ function LiveDashboard({
             {chartData.map((d, i) => (
               <Cell
                 key={i}
+                fillOpacity={lit(d) ? 1 : 0.35}
                 fill={chart.goal && d.v != null && d.v >= chart.goal ? "#34d399" : chart.color}
               />
             ))}
           </Bar>
         </BarChart>
       ) : (
-        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+        <AreaChart
+          data={chartData}
+          margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+          onClick={pickPoint}
+        >
           <defs>
             <linearGradient id="liveArea" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={chart.color} stopOpacity={0.55} />
@@ -897,7 +1053,8 @@ function LiveDashboard({
           <Tooltip
             contentStyle={tip}
             {...tipText}
-            formatter={(v: number) => [`${nf(v, 1)} ${chart.unit}`.trim(), chart.title]}
+            formatter={(v: number) => [`${nf(v, 1)} ${chart.unit}`.trim(), ""]}
+            separator=""
           />
           {chart.goal ? (
             <ReferenceLine
@@ -964,6 +1121,24 @@ function LiveDashboard({
             value: `${nf(Math.max(0, waterTarget - (t?.waterMl ?? 0)))} ml`,
           });
         break;
+      case "bebidas": {
+        const n = t ? intakesFor(t, "bebidas").length : 0;
+        value = `${nf(t ? sumOf(t, "bebidas") : 0)} ml`;
+        sub = n
+          ? `em ${n} ${n === 1 ? "bebida" : "bebidas"}, sem contar água`
+          : "Nenhuma além da água";
+        break;
+      }
+      case "miccao": {
+        const n = t?.extras?.urine ?? 0;
+        value = `${n} ${n === 1 ? "vez" : "vezes"}`;
+        sub = n ? "idas ao banheiro registradas" : "Nenhuma ida registrada";
+        break;
+      }
+      case "cafeina":
+        value = `${nf(t?.extras?.caffeineMg ?? 0)} mg`;
+        sub = "limite de referência: 400 mg por dia";
+        break;
       case "peso":
         value = lastWeight ? `${nf(lastWeight.kg, 1)} kg` : "—";
         sub = lastWeight
@@ -999,7 +1174,11 @@ function LiveDashboard({
         break;
       case "sono":
         value = sleep ? `${nf(sleep.hours, 1)} h` : "—";
-        sub = sleep ? "na última noite registrada" : "Sem noite registrada";
+        sub = sleep
+          ? isToday
+            ? "na última noite registrada"
+            : "nessa noite"
+          : "Sem noite registrada";
         if (sleepAvg != null)
           facts.push({ label: "Média de 7 noites", value: `${nf(sleepAvg, 1)} h` });
         break;
@@ -1007,7 +1186,7 @@ function LiveDashboard({
         value = `${nf(t?.activityMinutes ?? 0)} min`;
         sub = `meta diária de ${EXERCISE_GOAL} min`;
         if (t && t.activityKm > 0)
-          facts.push({ label: "Distância hoje", value: `${nf(t.activityKm, 1)} km` });
+          facts.push({ label: "Distância no dia", value: `${nf(t.activityKm, 1)} km` });
         break;
       case "semana":
         value = `${nf(weekMin)} min`;
@@ -1036,11 +1215,17 @@ function LiveDashboard({
         break;
       case "supl":
         value = `${t?.supplements.taken ?? 0}/${t?.supplements.planned ?? 0}`;
-        sub = "doses de suplementos tomadas hoje";
+        sub =
+          t?.supplements.planned || t?.supplements.taken
+            ? "doses de suplementos tomadas"
+            : "Nenhuma dose prevista";
         break;
       case "med":
         value = `${t?.medication.taken ?? 0}/${t?.medication.planned ?? 0}`;
-        sub = "doses de medicação tomadas hoje";
+        sub =
+          t?.medication.planned || t?.medication.taken
+            ? "doses de medicação tomadas"
+            : "Nenhuma dose prevista";
         break;
       case "streak":
         value = `${streak} ${streak === 1 ? "dia" : "dias"}`;
@@ -1063,6 +1248,9 @@ function LiveDashboard({
   /** Quanto da meta já foi cumprido (0 a 1); null quando a medida não tem meta ou registro. */
   const part = (now: number, goal: number) => (goal > 0 ? now / goal : null);
   const progress: Record<MetricKey, number | null> = {
+    bebidas: null,
+    miccao: null,
+    cafeina: (today?.extras?.caffeineMg ?? 0) / 400,
     score: part(goalCount.met, goalTotal),
     agua: part(today?.waterMl ?? 0, waterTarget),
     peso: null,
@@ -1079,40 +1267,49 @@ function LiveDashboard({
     med: part(today?.medication.taken ?? 0, today?.medication.planned ?? 0),
     streak: streak / 14,
   };
-  const balls = (grams: number | undefined, label: string, color: string) => ({
-    label,
-    value: (grams ?? 0) / 10,
-    color,
-  });
-  const dose = (d: { taken: number; planned: number } | undefined, color: string) => [
-    { label: "tomada", value: d?.taken ?? 0, color },
-    { label: "pendente", value: Math.max(0, (d?.planned ?? 0) - (d?.taken ?? 0)), color },
-  ];
-  const macro = {
-    proteina: balls(today?.protein, "Proteína", "#fb7185"),
-    carbs: balls(today?.carbs, "Carboidrato", "#fbbf24"),
-    gordura: balls(today?.fat, "Gordura", "#a5b4fc"),
+  // A cena recebe só registros reais do dia (ou da hora) escolhido.
+  const focus = FOCUS[selected];
+  const records = today && focus ? intakesFor(today, focus, hourly ? hour : null) : [];
+  const opened = records.find((x) => x.id === item) ?? null;
+  const doses = selected === "med" || selected === "supl";
+  const MACRO_INK = { protein: "#fb7185", carbs: "#fbbf24", fat: "#a5b4fc" };
+  const inkOf = (x: (typeof records)[number]) => {
+    if (selected !== "calorias") return CHART[selected].color;
+    // Borda pelo macronutriente que mais dá energia ao alimento.
+    const kcal = { protein: x.protein * 4, carbs: x.carbs * 4, fat: x.fat * 9 };
+    const top = (Object.keys(kcal) as (keyof typeof kcal)[]).sort((a, b) => kcal[b] - kcal[a])[0];
+    return MACRO_INK[top];
   };
-  const sceneItems: Partial<Record<MetricKey, { label: string; value: number; color: string }[]>> =
-    {
-      score: (today?.goals ?? [])
-        .filter((g) => g.target > 0)
-        .map((g, i) => ({
-          label: g.label,
-          value: g.pct,
-          color: RING_COLORS[i % RING_COLORS.length],
-        })),
-      calorias: Object.values(macro),
-      proteina: [macro.proteina],
-      carbs: [macro.carbs],
-      gordura: [macro.gordura],
-      med: dose(today?.medication, "#fb7185"),
-      supl: dose(today?.supplements, "#c084fc"),
-    };
+  const sceneItems =
+    selected === "score"
+      ? (today?.goals ?? [])
+          .filter((g) => g.target > 0)
+          .map((g, i) => ({
+            label: g.label,
+            value: g.pct,
+            color: RING_COLORS[i % RING_COLORS.length],
+          }))
+      : [...records]
+          .sort((a, b) => (focus ? valueIn(focus, b) - valueIn(focus, a) : 0))
+          .slice(0, 24)
+          .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+          .map((x) => ({
+            id: x.id,
+            label: x.name,
+            value: focus ? valueIn(focus, x) : 0,
+            color: inkOf(x),
+            text:
+              x.kind === "miccao"
+                ? valueText("miccao", x).replace(" ml", "")
+                : x.kind === "bebida" && !foodPhoto(x.name)
+                  ? nf(x.amount ?? x.caffeineMg ?? 0)
+                  : undefined,
+          }));
   const hero = describe(selected);
   const HeroIcon = hero.meta.icon;
   const sceneValue =
     progress[selected] ??
+    (selected === "miccao" || selected === "bebidas" ? Math.min(0.75, records.length / 8) : null) ??
     (selected === "peso" || selected === "imc"
       ? bmi
         ? Math.max(0.03, Math.min(1, (bmi - 15) / 25))
@@ -1259,19 +1456,51 @@ function LiveDashboard({
               <section
                 aria-label={`Em destaque: ${hero.meta.title}`}
                 className="lv-hero"
-                data-act={selected === "peso"}
+                data-act={isToday && (selected === "peso" || selected === "agua")}
+                data-list={records.length > 0}
               >
-                <LiveScene
-                  kind={SCENE[selected]}
-                  value={sceneValue}
-                  color={hero.cfg.color}
-                  items={sceneItems[selected]}
-                  label={`Animação de ${hero.meta.title.toLowerCase()}: ${hero.value}`}
-                />
+                {!doses && (
+                  <LiveScene
+                    kind={SCENE[selected]}
+                    value={sceneValue}
+                    color={hero.cfg.color}
+                    items={sceneItems}
+                    active={item}
+                    onPick={(id) => setItem(id === item ? null : id)}
+                    strict
+                    goalLine={selected === "agua"}
+                    label={`Animação de ${hero.meta.title.toLowerCase()}: ${hero.value}`}
+                  />
+                )}
+                {doses && today && (
+                  <div className="lv-hero-mid !z-[1]">
+                    <PillBox
+                      days={all}
+                      kind={selected === "med" ? "medication" : "supplements"}
+                      color={hero.cfg.color}
+                      active={today.day}
+                      onPick={pickDay}
+                    />
+                  </div>
+                )}
+                {opened && (
+                  <div className="lv-hero-mid">
+                    <IntakeCard x={opened} onClose={() => setItem(null)} />
+                  </div>
+                )}
+                {focus && !doses && !records.length && (
+                  <p className="lv-hero-empty">
+                    {hour !== null && hourly
+                      ? `Nada registrado às ${hour}h.`
+                      : `Nada registrado ${isToday ? "hoje" : `em ${ddmm(today?.day ?? "")}`}.`}
+                  </p>
+                )}
                 <div className="lv-hero-top">
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-2 text-sm font-semibold text-white/85">
-                      <HeroIcon size={17} aria-hidden="true" /> {hero.meta.title}
+                      <HeroIcon size={17} aria-hidden="true" className="shrink-0" />{" "}
+                      {hero.meta.title}
+                      {!isToday && today ? ` · ${dayTitle(today.day)}` : ""}
                     </h2>
                     <p className="mt-1.5 text-4xl font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl">
                       {selected === "agua" ? `${nf(Math.round(waterShown))} ml` : hero.value}
@@ -1280,16 +1509,30 @@ function LiveDashboard({
                       {hero.sub}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setDetail(selected)}
-                    className="pointer-events-auto inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-slate-950/55 pl-3 pr-2 text-[13px] font-semibold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-slate-950/80"
-                  >
-                    Ver detalhes <ChevronRight size={15} aria-hidden="true" />
-                  </button>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setView("dias");
+                        setDetail(selected);
+                      }}
+                      className="pointer-events-auto inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-slate-950/55 pl-3 pr-2 text-[13px] font-semibold ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-slate-950/80"
+                    >
+                      Ver detalhes <ChevronRight size={15} aria-hidden="true" />
+                    </button>
+                    {!isToday && (
+                      <button
+                        type="button"
+                        onClick={() => pickDay(lastDay?.day ?? "")}
+                        className="pointer-events-auto h-9 rounded-xl bg-primary px-3 text-[13px] font-bold text-primary-foreground"
+                      >
+                        Voltar para hoje
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                {selected === "agua" && (
+                {selected === "agua" && isToday && (
                   <div className="lv-hero-act">
                     {customOpen ? (
                       <div className="flex gap-2">
@@ -1346,7 +1589,7 @@ function LiveDashboard({
                     )}
                   </div>
                 )}
-                {selected === "peso" && (
+                {selected === "peso" && isToday && (
                   <div className="lv-hero-act flex gap-2">
                     <button
                       type="button"
@@ -1385,37 +1628,76 @@ function LiveDashboard({
                   </div>
                 )}
 
+                {focus && records.length > 0 && (
+                  <div className="lv-hero-list">
+                    <IntakeStrip
+                      list={records}
+                      focus={focus}
+                      active={item}
+                      onPick={(id) => setItem(id === item ? null : id)}
+                    />
+                  </div>
+                )}
+
                 <div className="lv-hero-chart">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <h3 className="truncate text-[13px] font-semibold text-white/85">
                       {chart.title}
                     </h3>
-                    {selected === "agua" && (
-                      <div
-                        role="group"
-                        aria-label="Período do gráfico de água"
-                        className="inline-flex shrink-0 rounded-lg bg-white/10 p-0.5 text-xs font-semibold"
-                      >
-                        {(["dias", "hoje"] as const).map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() => setWaterView(v)}
-                            aria-pressed={waterView === v}
-                            className={`h-7 rounded-md px-2.5 transition-colors ${waterView === v ? "bg-white text-slate-900" : "text-white/75"}`}
-                          >
-                            {v === "dias" ? "14 dias" : "Hoje"}
-                          </button>
-                        ))}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <div className="lv-days" role="group" aria-label="Dia mostrado">
+                        <button
+                          type="button"
+                          aria-label="Dia anterior"
+                          disabled={at <= 0}
+                          onClick={() => pickDay(all[at - 1].day)}
+                        >
+                          <ChevronLeft size={16} aria-hidden="true" />
+                        </button>
+                        <span aria-live="polite">
+                          {isToday ? "Hoje" : today ? ddmm(today.day) : ""}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Dia seguinte"
+                          disabled={isToday}
+                          onClick={() => pickDay(all[at + 1].day)}
+                        >
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </button>
                       </div>
-                    )}
+                      {HOURLY.has(selected) && (
+                        <div
+                          role="group"
+                          aria-label="Período do gráfico"
+                          className="inline-flex shrink-0 rounded-lg bg-white/10 p-0.5 text-xs font-semibold"
+                        >
+                          {(["dias", "hora"] as const).map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              onClick={() => {
+                                setView(v);
+                                setHour(null);
+                              }}
+                              aria-pressed={view === v}
+                              className={`h-7 rounded-md px-2.5 transition-colors ${view === v ? "bg-white text-slate-900" : "text-white/75"}`}
+                            >
+                              {v === "dias" ? "14 dias" : "Horas"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-h-0 flex-1">
+                  <div className="lv-chart-body min-h-0 flex-1">
                     {chartData.some((d) => d.v) ? (
                       chartEl
                     ) : (
                       <p className="grid h-full place-items-center text-center text-sm text-white/65">
-                        O gráfico começa no seu primeiro registro.
+                        {hourly
+                          ? "Nada registrado neste dia."
+                          : "O gráfico começa no seu primeiro registro."}
                       </p>
                     )}
                   </div>
@@ -1431,7 +1713,11 @@ function LiveDashboard({
                       <button
                         type="button"
                         onClick={(e) => {
-                          setSelected(k);
+                          choose(k);
+                          // No celular a cena fica acima dos cartões: leva a pessoa até ela.
+                          const box = root.current;
+                          if (box && box.scrollTop > 60 && window.innerWidth < 1024)
+                            box.scrollTo({ top: 0, behavior: "smooth" });
                           jump(e);
                         }}
                         onPointerMove={lean}
@@ -1570,28 +1856,25 @@ function LiveDashboard({
               <div className="mt-4 rounded-2xl bg-white/[.04] p-3 ring-1 ring-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold">{detailView.cfg.title}</h3>
-                  {detail === "agua" && (
-                    <div
-                      role="group"
-                      aria-label="Período do gráfico de água"
-                      className="inline-flex rounded-xl bg-white/10 p-1 text-xs font-bold"
-                    >
-                      {(["dias", "hoje"] as const).map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          onClick={() => setWaterView(v)}
-                          aria-pressed={waterView === v}
-                          className={`h-7 rounded-lg px-3 transition ${waterView === v ? "bg-white text-slate-900" : "text-white/70"}`}
-                        >
-                          {v === "dias" ? "14 dias" : "Hoje por hora"}
-                        </button>
-                      ))}
-                    </div>
+                </div>
+                <div className="lv-chart-body mt-2 h-44">{chartEl}</div>
+              </div>
+              {focus && today && (
+                <div className="nv-dark mt-4 rounded-2xl p-3 ring-1 ring-white/10">
+                  <h3 className="text-sm font-bold">
+                    {doses ? "Doses" : selected === "miccao" ? "Idas" : "O que foi consumido"}
+                    {isToday ? " hoje" : ` em ${ddmm(today.day)}`}
+                  </h3>
+                  {["calorias", "proteina", "carbs", "gordura"].includes(selected) && (
+                    <MacroRow of={today} />
+                  )}
+                  {records.length ? (
+                    <IntakeList list={records} focus={focus} />
+                  ) : (
+                    <p className="py-4 text-sm text-white/70">Nada registrado neste dia.</p>
                   )}
                 </div>
-                <div className="mt-2 h-56">{chartEl}</div>
-              </div>
+              )}
               {detailView.recent.length > 0 && (
                 <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-white/10">
                   <table className="w-full text-sm">

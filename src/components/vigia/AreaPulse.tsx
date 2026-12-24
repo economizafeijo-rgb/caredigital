@@ -4,6 +4,7 @@ import { runs, smoothPath } from "@/lib/chart";
 import type { ClientSection } from "@/lib/client-pages";
 import { centerInRow } from "@/lib/center-in-row";
 import { LiveScene } from "./LiveScene";
+import { DayIntakeDialog } from "./IntakeViews";
 import { RealObject } from "./objects/RealObject";
 import {
   AREA_METRICS,
@@ -42,6 +43,7 @@ export function AreaPulse({
   const { days, failed } = useAreaDays(patientId, ownerId, waterTarget, revision);
   const [shape, setShape] = useState<"barras" | "linha">("barras");
   const [peek, setPeek] = useState<number | null>(null);
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const plot = useRef<HTMLDivElement>(null);
 
   const key = chosen ?? keys[start % keys.length];
@@ -86,7 +88,8 @@ export function AreaPulse({
     setPeek(next);
   };
 
-  const object = m.object;
+  // Alimentos aparecem um a um na cena; as demais medidas usam o objeto 3D.
+  const object = m.scene === "food" ? undefined : m.object;
   const sceneLabel = `Animação de ${m.label.toLowerCase()}: ${value === null ? "sem registro" : fmt(value, m)}`;
   const scene = (
     <LiveScene
@@ -94,6 +97,8 @@ export function AreaPulse({
       value={ratio}
       color={m.color}
       items={day ? m.items?.(day) : undefined}
+      strict
+      onPick={() => day && m.focus && setOpenDay(day.day)}
       label={sceneLabel}
     />
   );
@@ -147,7 +152,9 @@ export function AreaPulse({
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <p className="text-xs text-muted-foreground max-sm:hidden">Últimos {DAYS} dias</p>
+            <p className="text-xs text-muted-foreground max-sm:hidden">
+              {m.focus ? "Toque num dia para ver os registros" : `Últimos ${DAYS} dias`}
+            </p>
             <div role="group" aria-label="Forma do gráfico" className="flex gap-0.5">
               {(
                 [
@@ -182,9 +189,11 @@ export function AreaPulse({
           aria-valuetext={`${when}: ${value === null ? "sem registro" : fmt(value, m)}`}
           onPointerMove={(e) => pickAt(e.clientX, e.pointerType === "touch")}
           onPointerDown={(e) => pickAt(e.clientX)}
+          onClick={() => day && m.focus && setOpenDay(day.day)}
           onPointerLeave={(e) => e.pointerType === "mouse" && setPeek(null)}
           onBlur={() => setPeek(null)}
           onKeyDown={(e) => {
+            if (e.key === "Enter" && day && m.focus) setOpenDay(day.day);
             const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
             if (!step) return;
             e.preventDefault();
@@ -325,6 +334,14 @@ export function AreaPulse({
           ) : null}
         </dl>
       </div>
+      {openDay && days && (
+        <DayIntakeDialog
+          days={days}
+          start={openDay}
+          focus={m.focus}
+          onClose={() => setOpenDay(null)}
+        />
+      )}
     </section>
   );
 }

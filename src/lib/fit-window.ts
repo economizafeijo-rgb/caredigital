@@ -190,11 +190,7 @@ function access(root: HTMLElement) {
 }
 
 /** Mede e encaixa. Devolve se alguma coisa precisou ser recolhida. */
-export function fitWindow(
-  root: HTMLElement,
-  budget: number | (() => number),
-  innerScroll = true,
-) {
+export function fitWindow(root: HTMLElement, budget: number | (() => number), innerScroll = true) {
   inner = innerScroll;
   const kept = [...root.querySelectorAll<HTMLElement>("[data-fit-scroll]")]
     .filter((el) => el.scrollTop > 0)
@@ -221,9 +217,28 @@ export function watchFit(
   let frame = 0;
   let timer = 0;
   let last = 0;
+  let seen = "";
+  let streak = 0;
+  /** Retrato do que muda o encaixe: tamanhos. Texto ou etiqueta que muda sem mexer neles não conta. */
+  const shape = () =>
+    [
+      Math.round(root.clientWidth / 4),
+      Math.round((root.parentElement?.clientHeight ?? 0) / 4),
+      window.innerHeight,
+      Math.round(natural(root) / 4),
+      ...[...root.querySelectorAll("[data-fit-scroll]")].map((el) => el.scrollHeight >> 2),
+    ].join();
   const run = () => {
     last = performance.now();
     fitWindow(root, budget, innerScroll());
+    seen = shape();
+  };
+  /** Refaz só quando o tamanho mudou de verdade, e desiste se ficar alternando sozinho. */
+  const recheck = () => {
+    if (shape() === seen) return;
+    streak = performance.now() - last < 700 ? streak + 1 : 0;
+    if (streak > 4) return;
+    run();
   };
   const soon = () => {
     if (frame || timer) return;
@@ -232,7 +247,7 @@ export function watchFit(
       timer = 0;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        run();
+        recheck();
       });
     };
     if (wait) timer = window.setTimeout(go, wait);
@@ -261,6 +276,7 @@ export function watchFit(
   const click = (e: Event) => {
     const bar = barOf(e);
     used = performance.now();
+    streak = 0;
     if (!bar) return touch(e.target);
     e.preventDefault();
     e.stopPropagation();
@@ -279,7 +295,13 @@ export function watchFit(
   const resize = new ResizeObserver(soon);
   resize.observe(root);
   if (root.parentElement) resize.observe(root.parentElement);
-  const change = new MutationObserver((list) => {
+  const change = new MutationObserver((all) => {
+    // Gráficos e cenas se redesenham o tempo todo (etiqueta sob o mouse, animação): não mexem no encaixe.
+    const list = all.filter(
+      (m) =>
+        !(m.target as Element).closest?.("svg,canvas,.recharts-wrapper,[aria-live],[role=slider]"),
+    );
+    if (!list.length) return;
     // O que nasce de um toque (um formulário, por exemplo) já aparece aberto.
     if (performance.now() - used < 1200)
       for (const m of list)
