@@ -87,6 +87,9 @@ export type SceneKey =
 export type SceneOpen = { key: SceneKey; day?: string };
 export const sceneOpen = createStore<SceneOpen | null>(null);
 
+/** Tela do peso ao vivo, aberta de qualquer widget. Quem desenha é a central, acima de tudo. */
+export const pulseOpen = createStore(false);
+
 /** Timer rápido do widget; o fim avisa em qualquer tela. */
 export type QuickTimer = { endsAt: number; total: number };
 const TIMER = "nv-quick-timer";
