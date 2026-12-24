@@ -133,7 +133,7 @@ describe("modo ao vivo: detalhes do cartão", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver detalhes/ }));
     const dialog = await screen.findByRole("dialog", { name: "Detalhes de Hidratação" });
     expect(dialog).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar ao painel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Detalhes de Hidratação" })).toBeNull(),
     );

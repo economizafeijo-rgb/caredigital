@@ -43,7 +43,7 @@ export function AreaPulse({
   const { days, failed } = useAreaDays(patientId, ownerId, waterTarget, revision);
   const [shape, setShape] = useState<"barras" | "linha">("barras");
   const [peek, setPeek] = useState<number | null>(null);
-  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [openDay, setOpenDay] = useState<{ day: string; mark?: string } | null>(null);
   const plot = useRef<HTMLDivElement>(null);
 
   const key = chosen ?? keys[start % keys.length];
@@ -98,7 +98,7 @@ export function AreaPulse({
       color={m.color}
       items={day ? m.items?.(day) : undefined}
       strict
-      onPick={() => day && m.focus && setOpenDay(day.day)}
+      onPick={(id) => day && m.focus && setOpenDay({ day: day.day, mark: id })}
       label={sceneLabel}
     />
   );
@@ -189,11 +189,11 @@ export function AreaPulse({
           aria-valuetext={`${when}: ${value === null ? "sem registro" : fmt(value, m)}`}
           onPointerMove={(e) => pickAt(e.clientX, e.pointerType === "touch")}
           onPointerDown={(e) => pickAt(e.clientX)}
-          onClick={() => day && m.focus && setOpenDay(day.day)}
+          onClick={() => day && m.focus && setOpenDay({ day: day.day })}
           onPointerLeave={(e) => e.pointerType === "mouse" && setPeek(null)}
           onBlur={() => setPeek(null)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && day && m.focus) setOpenDay(day.day);
+            if (e.key === "Enter" && day && m.focus) setOpenDay({ day: day.day });
             const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
             if (!step) return;
             e.preventDefault();
@@ -337,7 +337,8 @@ export function AreaPulse({
       {openDay && days && (
         <DayIntakeDialog
           days={days}
-          start={openDay}
+          start={openDay.day}
+          mark={openDay.mark}
           focus={m.focus}
           onClose={() => setOpenDay(null)}
         />

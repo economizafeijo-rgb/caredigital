@@ -4,8 +4,7 @@ import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
 import type { ClientSection } from "@/lib/client-pages";
 import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
 import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
-import { foodPhoto } from "@/lib/food-photo";
-import { intakesFor, valueIn, type Focus } from "@/lib/consumed";
+import { intakesFor, valueIn, valueText, type Focus } from "@/lib/consumed";
 import type { SceneItem, SceneKind } from "./LiveScene";
 import type { ObjectKind } from "./objects/RealObject";
 
@@ -62,7 +61,7 @@ const eaten = (focus: Focus, color: string) => (d: DayMetrics) =>
       label: x.name,
       value: valueIn(focus, x),
       color,
-      text: x.kind === "bebida" && !foodPhoto(x.name) ? String(x.amount ?? "") : undefined,
+      note: valueText(focus, x),
     }));
 
 export const METRICS: Record<MetricKey, Metric> = {

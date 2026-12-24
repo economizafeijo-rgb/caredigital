@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Droplet, Pill, Toilet, X } from "lucide-react";
 import type { DayMetrics } from "@/lib/day-metrics";
 import {
@@ -127,9 +127,23 @@ export function IntakeCard({ x, onClose }: { x: Intake; onClose: () => void }) {
   );
 }
 
-/** Lista do dia: cada linha abre os nutrientes daquele registro. */
-export function IntakeList({ list, focus }: { list: Intake[]; focus: Focus }) {
-  const [open, setOpen] = useState<string | null>(null);
+/** Lista do dia: cada linha abre os nutrientes daquele registro. `mark` é o registro escolhido na cena. */
+export function IntakeList({
+  list,
+  focus,
+  mark = null,
+}: {
+  list: Intake[];
+  focus: Focus;
+  mark?: string | null;
+}) {
+  const [open, setOpen] = useState<string | null>(mark);
+  const marked = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    // O registro escolhido já aparece aberto e à vista, mesmo no fim de uma lista longa.
+    setOpen(mark);
+    marked.current?.scrollIntoView?.({ block: "center" });
+  }, [mark]);
   const most = Math.max(...list.map((x) => valueIn(focus, x)), 0.001);
   return (
     <ul className="nv-in-list">
@@ -139,7 +153,10 @@ export function IntakeList({ list, focus }: { list: Intake[]; focus: Focus }) {
           <>
             <IntakeArt x={x} />
             <span className="min-w-0 flex-1">
-              <b>{x.name}</b>
+              <b>
+                {x.name}
+                {x.id === mark && <em>Você tocou neste</em>}
+              </b>
               <small>{[clockOf(x.at), amountText(x), x.note].filter(Boolean).join(" · ")}</small>
               {x.kind !== "dose" && x.kind !== "miccao" && (
                 <i style={{ transform: `scaleX(${valueIn(focus, x) / most})` }} />
@@ -149,7 +166,11 @@ export function IntakeList({ list, focus }: { list: Intake[]; focus: Focus }) {
           </>
         );
         return (
-          <li key={x.id}>
+          <li
+            key={x.id}
+            ref={x.id === mark ? marked : undefined}
+            aria-current={x.id === mark || undefined}
+          >
             {more ? (
               <button
                 type="button"
@@ -191,11 +212,14 @@ export function DayIntakeDialog({
   days,
   start,
   focus: first = "tudo",
+  mark,
   onClose,
 }: {
   days: DayMetrics[];
   start: string;
   focus?: Focus;
+  /** Registro tocado na animação: abre marcado. */
+  mark?: string;
   onClose: () => void;
 }) {
   const [day, setDay] = useState(start);
@@ -241,7 +265,7 @@ export function DayIntakeDialog({
         </div>
         <div className="nv-day-body" key={`${d.day}${focus}`}>
           {list.length ? (
-            <IntakeList list={list} focus={focus} />
+            <IntakeList list={list} focus={focus} mark={mark} />
           ) : (
             <p className="nv-day-empty">Nada registrado em {shortDay(d.day)}.</p>
           )}

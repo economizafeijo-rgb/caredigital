@@ -26,6 +26,8 @@ export type SceneItem = {
   color: string;
   /** Registro real: vira uma peça só, com a foto do que foi consumido e tamanho pelo valor. */
   id?: string;
+  /** Valor escrito embaixo do nome. */
+  note?: string;
   /** Texto dentro da peça (ml, horário). */
   text?: string;
 };
@@ -42,6 +44,8 @@ export type SceneProps = {
   active?: string | null;
   /** Só registros reais: dia vazio fica vazio, sem peças de exemplo. */
   strict?: boolean;
+  /** Altura ocupada pelo título sobre a cena; a mesa de alimentos começa abaixo dele. */
+  head?: number;
   /** Desenha a linha da meta no líquido (padrão: sim). */
   goalLine?: boolean;
   className?: string;
@@ -60,6 +64,7 @@ export type Live = {
   goal: boolean;
   active: string | null;
   strict: boolean;
+  head: number;
 };
 type Item = SceneItem;
 export type Scene = {
@@ -99,6 +104,7 @@ function pic(name: string) {
   }
   return im;
 }
+const RIM = "#d5dce6";
 /** Ilustração do alimento sem foto, já convertida em imagem. */
 const drawn = new Map<string, string>();
 /** Peça de um registro: foto real, ilustração ou gota de vidro com o volume escrito. */
@@ -107,9 +113,10 @@ function recordDisc(ctx: CanvasRenderingContext2D, it: SceneItem, r: number, on:
   if (art && !it.text) {
     ctx.save();
     if (art.startsWith("data:")) {
-      foodDisc(ctx, "", r, it.color, true, "#1d2635");
-      ctx.drawImage(pic(art), -r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
-    } else foodDisc(ctx, art, r, it.color, true);
+      // Sem foto: a ilustração vai num prato claro, no mesmo tom das fotos.
+      foodDisc(ctx, "", r, RIM, true, "#e9edf2");
+      ctx.drawImage(pic(art), -r * 0.6, -r * 0.6, r * 1.2, r * 1.2);
+    } else foodDisc(ctx, art, r, RIM, true);
     ctx.restore();
   } else {
     const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
@@ -177,7 +184,7 @@ function foodDisc(
   ctx.arc(0, 0, r, 0, TAU);
   ctx.fillStyle = rim;
   ctx.fill();
-  const k = r - Math.max(2, r * 0.09);
+  const k = r - Math.max(1.5, r * 0.05);
   if (!im) {
     ctx.beginPath();
     ctx.arc(0, 0, k, 0, TAU);
@@ -389,7 +396,6 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
     c: string;
     on: boolean;
     art: string;
-    it?: SceneItem;
   };
   let list: Body[] = [];
   let key = "";
@@ -397,32 +403,6 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
   let hand: Pt = { x: 0, y: 0 };
   const build = (w: number, h: number) => {
     const { items, color, empty } = live();
-    const real = items.filter((i) => i.id);
-    if (real.length) {
-      // Um disco por alimento consumido; quanto mais ele pesa na medida, maior.
-      const most = Math.max(...real.map((i) => i.value), 0.001);
-      const sizes = real.map((i) => 0.5 + 0.5 * Math.sqrt(i.value / most));
-      const area = sizes.reduce((t, k) => t + k * k, 0) * Math.PI;
-      const R = clamp(
-        Math.sqrt((w * Math.max(h * 0.5, h - 118) * 0.5) / area),
-        22,
-        Math.min(78, h * 0.24, w * 0.19),
-      );
-      list = real.map((it, i) => ({
-        c: it.color,
-        on: true,
-        art: "",
-        it,
-        x: rand(R, w - R),
-        y: -R * 2 - i * R * 1.3,
-        vx: rand(-40, 40),
-        vy: 0,
-        a: rand(-0.35, 0.35),
-        va: 0,
-        r: Math.max(17, R * sizes[i]),
-      }));
-      return;
-    }
     // Dia sem registro: nada na tela que possa parecer consumo.
     if (live().strict) {
       list = [];
@@ -456,7 +436,6 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
     }));
   };
   return {
-    hit: (p) => list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r)?.it?.id ?? null,
     down: (p) => {
       hand = p;
       held = list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r * 1.7) ?? null;
@@ -583,11 +562,123 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
             ctx.lineWidth = 1.5;
             ctx.stroke();
           }
-        } else if (b.it) recordDisc(ctx, b.it, b.r, live().active === b.it.id);
-        else foodDisc(ctx, b.art, b.r, b.c, b.on);
+        } else foodDisc(ctx, b.art, b.r, b.c, b.on);
         ctx.restore();
       }
     },
+  };
+}
+
+/** Nome cortado com reticências na largura dada. */
+function clip(ctx: CanvasRenderingContext2D, text: string, max: number) {
+  if (ctx.measureText(text).width <= max) return text;
+  let n = text.length;
+  while (n > 1 && ctx.measureText(`${text.slice(0, n)}…`).width > max) n -= 1;
+  return `${text.slice(0, n).trimEnd()}…`;
+}
+
+/* ── Mesa: um alimento consumido por lugar, com foto, nome e valor; o toque abre o registro ── */
+function table(live: () => Live): Scene {
+  type Plate = Pt & { vx: number; vy: number; r: number; it: SceneItem };
+  let list: Plate[] = [];
+  let key = "";
+  let over: Pt | null = null;
+  let held: Plate | null = null;
+  const at = (p: Pt) => list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 8) ?? null;
+  return {
+    hit: (p) => at(p)?.it.id ?? null,
+    down: (p) => {
+      over = p;
+      held = at(p);
+    },
+    move: (p) => {
+      over = p;
+    },
+    up: () => {
+      held = null;
+      over = null;
+    },
+    frame: (ctx, W, h, _t, dt) => {
+      const real = live().items.filter((i) => i.id);
+      if (!real.length) {
+        list = [];
+        key = "";
+        return;
+      }
+      // Cena baixa: o título fica à esquerda e os alimentos ao lado dele.
+      const { head } = live();
+      const beside = head > 0 && h - head < 90 && W > 300;
+      const HEAD = beside ? 8 : head;
+      const left = beside ? 150 : 0;
+      const w = W - left;
+      const room = Math.max(60, h - HEAD - 8);
+      // Mais colunas só quando as linhas não cabem com nome e tamanho confortável.
+      let cols = Math.min(real.length, Math.max(2, Math.floor(w / 104)));
+      const most = Math.floor(w / 46);
+      while (cols < most && room / Math.ceil(real.length / cols) < 74) cols += 1;
+      const rows = Math.ceil(real.length / cols);
+      const cw = (w - 16) / cols;
+      const named = room / rows >= 72 && cw >= 62;
+      const ch = Math.min(named ? 118 : 78, room / rows);
+      const R = clamp(Math.min(cw * 0.4, (ch - (named ? 36 : 6)) / 2), 12, 34);
+      const now = `${Math.round(W)}|${real.map((i) => i.id).join()}`;
+      const top = h - 8 - rows * ch;
+      const home = (i: number): Pt => {
+        const row = Math.floor(i / cols);
+        const inRow = Math.min(cols, real.length - row * cols);
+        return {
+          x: left + w / 2 + ((i % cols) - (inRow - 1) / 2) * cw,
+          y: top + row * ch + (named ? R + 2 : ch / 2),
+        };
+      };
+      if (now !== key) {
+        key = now;
+        list = real.map((it, i) => ({ ...home(i), y: home(i).y - 26, vx: 0, vy: 0, r: R, it }));
+      }
+      const peak = Math.max(...real.map((i) => i.value), 0.001);
+      list.forEach((b, i) => {
+        b.it = real[i];
+        // O tamanho varia pouco: só sugere quem pesou mais na medida.
+        const size = R * (0.82 + 0.18 * Math.sqrt(b.it.value / peak));
+        const hot = over && !held && Math.hypot(b.x - over.x, b.y - over.y) < b.r + 8;
+        b.r = ease(b.r, size * (hot ? 1.07 : 1), 16, dt);
+        const to = b === held && over ? over : home(i);
+        b.vx = (b.vx + (to.x - b.x) * 190 * dt) * Math.exp(-22 * dt);
+        b.vy = (b.vy + (to.y - b.y) * 190 * dt) * Math.exp(-22 * dt);
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        shade(ctx, b.x, b.y + b.r * 0.98, b.r * 0.8, 0.3);
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        recordDisc(ctx, b.it, b.r, live().active === b.it.id);
+        ctx.restore();
+        if (!named) return;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        ctx.font = "600 11.5px Inter, system-ui, sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,.94)";
+        ctx.fillText(clip(ctx, b.it.label, cw - 8), b.x, b.y + R + 16);
+        if (b.it.note) {
+          ctx.font = "500 11px Inter, system-ui, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,.72)";
+          ctx.fillText(b.it.note, b.x, b.y + R + 30);
+        }
+        ctx.textAlign = "start";
+      });
+    },
+  };
+}
+/** Alimentos: com registros reais, a mesa; sem eles, as peças de exemplo da apresentação. */
+function food(live: () => Live): Scene {
+  const real = table(live);
+  const demo = bodies(live, "ball");
+  const now = () => (live().strict || live().items.some((i) => i.id) ? real : demo);
+  return {
+    hit: (p) => now().hit?.(p) ?? null,
+    down: (p) => now().down?.(p),
+    move: (p, d) => now().move?.(p, d),
+    up: () => now().up?.(),
+    frame: (...a) => now().frame(...a),
   };
 }
 
@@ -845,7 +936,7 @@ function rings(live: () => Live): Scene {
 const make: Record<SceneKind, (live: () => Live) => Scene> = {
   liquid,
   pills: (l) => bodies(l, "pill"),
-  food: (l) => bodies(l, "ball"),
+  food,
   run: (l) => dusk(l, "run"),
   bike: (l) => dusk(l, "bike"),
   sky: night,
@@ -869,6 +960,7 @@ export function LiveScene({
   active = null,
   goalLine,
   strict = false,
+  head = 104,
 }: SceneProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const redraw = useRef<() => void>(() => undefined);
@@ -881,6 +973,7 @@ export function LiveScene({
     goal: true,
     active,
     strict,
+    head,
   });
   live.current = {
     kind,
@@ -891,6 +984,7 @@ export function LiveScene({
     goal: goalLine ?? intro === undefined,
     active,
     strict,
+    head,
   };
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
