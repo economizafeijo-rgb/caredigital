@@ -23,28 +23,35 @@ export function HealthHint({
   food,
   onPick,
   tone = "light",
+  tagsOnly = false,
 }: {
   food: FoodLike;
   onPick?: (id: string) => void;
   tone?: "light" | "dark";
+  /** Só as etiquetas (sem lactose, sem açúcar…), quando outro texto já dá a orientação. */
+  tagsOnly?: boolean;
 }) {
   const h = foodHealth(food);
-  const alt = healthierSwaps(food);
+  const alt = tagsOnly ? [] : healthierSwaps(food);
   const diet = dietTags(food);
   const muted = tone === "dark" ? "text-white/70" : "text-muted-foreground";
   return (
     <div
       className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-snug ${muted}`}
     >
-      <span className="inline-flex items-center gap-1.5">
-        <span className={`size-2 rounded-full ${healthDotClass[h.level]}`} aria-hidden />
-        <strong
-          className={tone === "dark" ? "font-semibold text-white" : "font-semibold text-foreground"}
-        >
-          {h.label}
-        </strong>
-        <span>· {h.reason}</span>
-      </span>
+      {!tagsOnly && (
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`size-2 rounded-full ${healthDotClass[h.level]}`} aria-hidden />
+          <strong
+            className={
+              tone === "dark" ? "font-semibold text-white" : "font-semibold text-foreground"
+            }
+          >
+            {h.label}
+          </strong>
+          <span>· {h.reason}</span>
+        </span>
+      )}
       {diet.length > 0 && (
         <span className="inline-flex flex-wrap items-center gap-1">
           {diet.map((t) => (

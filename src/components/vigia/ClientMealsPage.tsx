@@ -110,12 +110,12 @@ export function ClientMealsPage({
         <div className="flex flex-wrap items-stretch gap-3">
           <Link
             to="/cliente"
-            hash={clientSectionHashes.guia}
+            hash={clientSectionHashes.cardapios}
             className="group flex min-w-0 flex-1 basis-72 items-center gap-3 rounded-2xl border border-border bg-card p-2 pr-4 transition-colors hover:border-foreground/25"
           >
             <FoodPhoto name="Salada" className="size-14" />
             <span className="min-w-0 flex-1">
-              <strong className="block text-sm">Dietas e dicas para o seu objetivo</strong>
+              <strong className="block text-sm">Dietas e cardápios para o seu objetivo</strong>
               <span className="block text-[13px] text-muted-foreground">
                 Emagrecimento, gastrite, diabetes, massa magra e mais
               </span>

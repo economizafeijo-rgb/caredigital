@@ -428,4 +428,24 @@ describe("histórico inteligente NextVita", () => {
       ),
     ).toBe(true);
   });
+  it("filtra um dia escolhido no calendário, pelo horário do Acre", () => {
+    const entry = (id: string, occurredAt: string) => ({
+      id,
+      occurredAt,
+      group: "liquidos" as const,
+      subtype: "agua",
+      status: "registrado" as const,
+      title: "Água",
+    });
+    const list = [entry("a", "2026-12-22T03:00:00Z"), entry("b", "2026-12-22T15:00:00Z")];
+    const only = filterCareHistory(list, {
+      group: "todos",
+      subtype: "todos",
+      status: "todos",
+      period: "2026-12-21",
+      query: "",
+      order: "recentes",
+    });
+    expect(only.map((x) => x.id)).toEqual(["a"]);
+  });
 });

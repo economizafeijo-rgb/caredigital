@@ -40,7 +40,6 @@ const HERO: Record<ClientSection, { object: ObjectKind; metric: boolean }> = {
   hidratacao: { object: "glass", metric: true },
   alimentacao: { object: "apple", metric: true },
   cardapios: { object: "apple", metric: true },
-  guia: { object: "apple", metric: true },
   atividade: { object: "dumbbell", metric: true },
   batimentos: { object: "heart", metric: false },
   peso: { object: "scale", metric: true },

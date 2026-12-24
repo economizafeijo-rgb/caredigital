@@ -596,7 +596,8 @@ export function assembleCareHistory(sources: HistorySources, now = Date.now()): 
   return events.sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
 }
 
-export type HistoryPeriod = "hoje" | "7d" | "30d";
+/** Um dia ("AAAA-MM-DD", no horário do Acre), hoje, ou uma janela até agora. */
+export type HistoryPeriod = "hoje" | "7d" | "30d" | `${number}-${number}-${number}`;
 export type HistoryFilter = {
   group: "todos" | HistoryGroup;
   subtype: string;
@@ -606,7 +607,12 @@ export type HistoryFilter = {
   order: "recentes" | "antigos";
 };
 export function filterCareHistory(items: HistoryEntry[], f: HistoryFilter, now = Date.now()) {
-  const currentDay = acreDay(new Date(now).toISOString());
+  const day =
+    f.period === "hoje"
+      ? acreDay(new Date(now).toISOString())
+      : f.period === "7d" || f.period === "30d"
+        ? null
+        : f.period;
   const cutoff = now - (f.period === "7d" ? 7 : 30) * 86400000;
   const term = normalize(f.query.trim());
   return items
@@ -614,8 +620,8 @@ export function filterCareHistory(items: HistoryEntry[], f: HistoryFilter, now =
       if (f.group !== "todos" && item.group !== f.group) return false;
       if (f.subtype !== "todos" && item.subtype !== f.subtype) return false;
       if (f.status !== "todos" && item.status !== f.status) return false;
-      if (f.period === "hoje" && acreDay(item.occurredAt) !== currentDay) return false;
-      if (f.period !== "hoje" && Date.parse(item.occurredAt) < cutoff) return false;
+      if (day ? acreDay(item.occurredAt) !== day : Date.parse(item.occurredAt) < cutoff)
+        return false;
       if (
         term &&
         !normalize(

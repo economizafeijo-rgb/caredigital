@@ -48,11 +48,11 @@ export function PlateHero({ data, actions }: { data: DailyNutrition; actions: Re
     >
       <div className="mx-auto w-full max-w-[17rem]">
         <DayPlate
-          key={key}
           slices={slices}
           active={active}
           onActive={setActive}
           label={`Prato do dia por ${m.label.toLowerCase()}: ${amount(value)} de ${amount(goal)}`}
+          note={(s) => amount(s.value)}
           describe={(s) => `${nameOf(s)}: ${amount(s.value)}, ${share(s)}% do que você comeu`}
         />
       </div>
