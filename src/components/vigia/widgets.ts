@@ -1,19 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { ClientSection } from "@/lib/client-pages";
 import type { DayMetrics } from "@/lib/day-metrics";
 import { fmt, METRICS, objectText, type MetricKey } from "./area-metrics";
 import type { MenuArt } from "./MenuIcon";
 import type { ObjectKind } from "./objects/RealObject";
 
+/** Ferramentas que não medem nada: horários, timer, respiração e clima. */
+export type ToolKey = "proximos" | "timer" | "respirar" | "clima";
+export type WidgetKey = MetricKey | ToolKey;
 export type Widget = {
-  key: MetricKey;
+  key: WidgetKey;
   title: string;
   area: ClientSection;
   art: MenuArt;
   object?: ObjectKind;
+  /** Cor das ferramentas; as medidas usam a cor da própria medida. */
+  color?: string;
 };
-/** Um widget por função de acompanhamento da plataforma. */
+/** Um widget por função de acompanhamento da plataforma, mais as ferramentas do dia. */
 export const WIDGETS: Widget[] = [
+  { key: "proximos", title: "Próximos", area: "agenda", art: "agenda", color: "#3fe0c8" },
   { key: "agua", title: "Hidratação", area: "hidratacao", art: "hidratacao", object: "glass" },
   {
     key: "calorias",
@@ -38,17 +44,27 @@ export const WIDGETS: Widget[] = [
   { key: "cafeina", title: "Cafeína", area: "cafeina", art: "cafeina", object: "mug" },
   { key: "lactose", title: "Lactose", area: "lactose", art: "lactose", object: "milk" },
   { key: "alcool", title: "Álcool", area: "alcool", art: "alcool", object: "wine" },
+  { key: "timer", title: "Timer", area: "cardapios", art: "timer", color: "#f97316" },
+  { key: "respirar", title: "Respiração", area: "sono", art: "respirar", color: "#a5b4fc" },
+  { key: "clima", title: "Clima", area: "hidratacao", art: "clima", color: "#fbbf24" },
 ];
+export const isTool = (key: WidgetKey): key is ToolKey => !(key in METRICS);
+export const widgetColor = (key: WidgetKey) =>
+  isTool(key) ? (widgetOf(key).color ?? "#3fe0c8") : METRICS[key].color;
 const KEYS = WIDGETS.map((w) => w.key);
-export const widgetOf = (key: MetricKey) => WIDGETS.find((w) => w.key === key) as Widget;
+export const widgetOf = (key: WidgetKey) => WIDGETS.find((w) => w.key === key) as Widget;
 
 /** Posição na tela em fração da área livre, para valer em qualquer tamanho de janela. */
 export type Spot = { x: number; y: number; small: boolean };
 export type WidgetLayout = {
-  order: MetricKey[];
-  /** Escolha da pessoa; sem escolha, só o que ela usa começa aberto. */
-  mini: Partial<Record<MetricKey, boolean>>;
-  floats: Partial<Record<MetricKey, Spot>>;
+  order: WidgetKey[];
+  /** Minimizados pela pessoa. */
+  mini: Partial<Record<WidgetKey, boolean>>;
+  floats: Partial<Record<WidgetKey, Spot>>;
+  /** Barra lateral recolhida: fica só o botão flutuante. */
+  hidden?: boolean;
+  /** Lugar do botão flutuante no celular. */
+  dock?: Spot;
 };
 const EMPTY: WidgetLayout = { order: KEYS, mini: {}, floats: {} };
 
@@ -65,36 +81,60 @@ export function cleanLayout(raw: unknown): WidgetLayout {
     if (f) floats[k] = { x: frac(f.x), y: frac(f.y), small: Boolean(f.small) };
     if (typeof r.mini?.[k] === "boolean") mini[k] = r.mini[k];
   }
-  return { order, mini, floats };
+  return {
+    order,
+    mini,
+    floats,
+    ...(r.hidden === true ? { hidden: true } : {}),
+    ...(r.dock ? { dock: { x: frac(r.dock.x), y: frac(r.dock.y), small: true } } : {}),
+  };
 }
-export function moveKey(order: MetricKey[], key: MetricKey, to: number): MetricKey[] {
+export function moveKey(order: WidgetKey[], key: WidgetKey, to: number): WidgetKey[] {
   const rest = order.filter((k) => k !== key);
   rest.splice(Math.max(0, Math.min(rest.length, to)), 0, key);
   return rest;
 }
 
+/* Uma arrumação só para todas as telas: o quadro e a barra lateral mudam juntos. */
+const layouts = new Map<string, WidgetLayout>();
+const subs = new Set<() => void>();
+function layoutOf(store: string): WidgetLayout {
+  let l = layouts.get(store);
+  if (!l) {
+    try {
+      l = cleanLayout(JSON.parse(window.localStorage.getItem(store) ?? "null"));
+    } catch {
+      l = EMPTY;
+    }
+    layouts.set(store, l);
+  }
+  return l;
+}
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+};
 /** Arrumação dos widgets, guardada neste aparelho para cada pessoa. */
 export function useWidgets(patientId: string | undefined) {
   const store = `nextvita.widgets.${patientId ?? ""}`;
-  const [layout, setLayout] = useState<WidgetLayout>(EMPTY);
-  useEffect(() => {
-    try {
-      setLayout(cleanLayout(JSON.parse(window.localStorage.getItem(store) ?? "null")));
-    } catch {
-      setLayout(EMPTY);
-    }
-  }, [store]);
+  const layout = useSyncExternalStore(
+    subscribe,
+    () => (patientId ? layoutOf(store) : EMPTY),
+    () => EMPTY,
+  );
   const change = useCallback(
-    (edit: (l: WidgetLayout) => WidgetLayout) =>
-      setLayout((old) => {
-        const next = edit(old);
-        try {
-          window.localStorage.setItem(store, JSON.stringify(next));
-        } catch {
-          // Sem espaço ou navegação privada: a arrumação vale só nesta visita.
-        }
-        return next;
-      }),
+    (edit: (l: WidgetLayout) => WidgetLayout) => {
+      const next = edit(layoutOf(store));
+      layouts.set(store, next);
+      try {
+        window.localStorage.setItem(store, JSON.stringify(next));
+      } catch {
+        // Sem espaço ou navegação privada: a arrumação vale só nesta visita.
+      }
+      subs.forEach((f) => f());
+    },
     [store],
   );
   return { layout, change };

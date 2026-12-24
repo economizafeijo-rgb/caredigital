@@ -1,6 +1,14 @@
 import { TapGuard } from "./TapGuard";
 import { ImageGuard } from "./ImageGuard";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { MANUAL_SIGNOUT_KEY } from "./SessionGuard";
 import { releaseStoreDevice } from "@/lib/store-devices";
@@ -33,6 +41,7 @@ import { fmtClock, useNow } from "./ui";
 import { InstallAppButton } from "./InstallApp";
 import { money, STORE_LIVE, useCart } from "@/lib/store";
 import { LiveModeLauncher } from "./LiveMode";
+import { AlertCenter } from "./AlertCenter";
 import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
 import { SiteSearch } from "./site/SiteSearch";
@@ -42,6 +51,8 @@ import { DialogFit } from "./DialogFit";
 import { DepthMotion } from "./DepthMotion";
 import { SiteMotion } from "./SiteMotion";
 import { DialogProvider } from "@/lib/dialog";
+
+const CareHub = lazy(() => import("./CareHub"));
 
 type NavItem = { to: string; hash?: string; label: string; icon: MenuArt };
 type NavGroup = { title: string; items: NavItem[] };
@@ -660,6 +671,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const tools = (
     <>
+      {signedIn && <AlertCenter client={profile === "client"} className={iconButton} />}
       <button
         type="button"
         onClick={() => void toggleFullscreen()}
@@ -886,7 +898,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     panelHome && (
                       <Link
                         to={panelHome}
-                        className="inline-flex h-11 min-w-11 justify-center items-center gap-2 rounded-lg bg-primary px-3 sm:h-9 sm:min-w-0 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110"
+                        className={`${panelHome === "/cliente" ? "max-sm:hidden " : ""}inline-flex h-11 min-w-11 justify-center items-center gap-2 rounded-lg bg-primary px-3 sm:h-9 sm:min-w-0 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110`}
                         title="Voltar ao meu painel"
                       >
                         <LayoutDashboard className="size-[22px] sm:size-[18px]" strokeWidth={2.1} />
@@ -980,6 +992,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </main>
           </div>
+          {profile === "client" && location.pathname !== "/entrar" && (
+            <Suspense fallback={null}>
+              <CareHub rail={!fullScreen && !lojistaArea} />
+            </Suspense>
+          )}
 
           {showAppTabs && access.status !== "loading" && (
             <nav

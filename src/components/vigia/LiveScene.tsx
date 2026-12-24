@@ -34,6 +34,8 @@ export type SceneProps = {
   head?: number;
   /** Desenha a linha da meta no líquido (padrão: sim). */
   goalLine?: boolean;
+  /** Tela cheia: peças maiores e centralizadas. */
+  big?: boolean;
   className?: string;
   label: string;
   /** Apresentação curta: uma gota cai (ou os itens saltam) ao abrir, sem linha de meta. */
@@ -51,6 +53,8 @@ export type Live = {
   active: string | null;
   strict: boolean;
   head: number;
+  /** Tela cheia: peças maiores e centralizadas. */
+  big?: boolean;
 };
 type Item = SceneItem;
 export type Scene = {
@@ -318,7 +322,7 @@ function liquid(live: () => Live): Scene {
       floats.forEach((f, i) => {
         f.it = real[i];
         const slotW = w / cols;
-        const R = clamp(Math.min(slotW * 0.46, (H * 0.62) / rows / 2), 13, 40);
+        const R = clamp(Math.min(slotW * 0.46, (H * 0.62) / rows / 2), 13, live().big ? 58 : 40);
         f.r = R * (0.68 + 0.32 * Math.sqrt(f.it.value / most));
         const row = Math.floor(i / cols);
         const inRow = Math.min(cols, real.length - row * cols);
@@ -592,23 +596,27 @@ function table(live: () => Live): Scene {
         return;
       }
       // Cena baixa: o título fica à esquerda e os alimentos ao lado dele.
-      const { head } = live();
+      const { head, big } = live();
       const beside = head > 0 && h - head < 90 && W > 300;
       const HEAD = beside ? 8 : head;
       const left = beside ? 150 : 0;
       const w = W - left;
       const room = Math.max(60, h - HEAD - 8);
       // Mais colunas só quando as linhas não cabem com nome e tamanho confortável.
-      let cols = Math.min(real.length, Math.max(2, Math.floor(w / 104)));
+      let cols = Math.min(real.length, Math.max(2, Math.floor(w / (big ? 210 : 104))));
       const most = Math.floor(w / 46);
       while (cols < most && room / Math.ceil(real.length / cols) < 74) cols += 1;
       const rows = Math.ceil(real.length / cols);
       const cw = (w - 16) / cols;
       const named = room / rows >= 72 && cw >= 62;
-      const ch = Math.min(named ? 118 : 78, room / rows);
-      const R = clamp(Math.min(cw * 0.4, (ch - (named ? 36 : 6)) / 2), 12, 34);
+      const ch = Math.min(big ? 230 : named ? 118 : 78, room / rows);
+      const R = clamp(
+        Math.min(cw * 0.4, (ch - (named ? (big ? 48 : 36) : 6)) / 2),
+        12,
+        big ? 86 : 34,
+      );
       const now = `${Math.round(W)}|${real.map((i) => i.id).join()}`;
-      const top = h - 8 - rows * ch;
+      const top = big ? HEAD + (room - rows * ch) / 2 : h - 8 - rows * ch;
       const home = (i: number): Pt => {
         const row = Math.floor(i / cols);
         const inRow = Math.min(cols, real.length - row * cols);
@@ -641,12 +649,12 @@ function table(live: () => Live): Scene {
         if (!named) return;
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
-        ctx.font = "600 11.5px Inter, system-ui, sans-serif";
+        ctx.font = `600 ${big ? 14 : 11.5}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = getComputedStyle(ctx.canvas).color;
-        ctx.fillText(clip(ctx, b.it.label, cw - 8), b.x, b.y + R + 16);
+        ctx.fillText(clip(ctx, b.it.label, cw - 8), b.x, b.y + R + (big ? 20 : 16));
         if (b.it.note) {
-          ctx.font = "500 11px Inter, system-ui, sans-serif";
-          ctx.fillText(b.it.note, b.x, b.y + R + 30);
+          ctx.font = `500 ${big ? 13 : 11}px Inter, system-ui, sans-serif`;
+          ctx.fillText(b.it.note, b.x, b.y + R + (big ? 38 : 30));
         }
         ctx.textAlign = "start";
       });
@@ -894,8 +902,8 @@ function rings(live: () => Live): Scene {
       const inner = R - (list.length - 0.4) * gap;
       if (inner > 14 && over < 0) {
         const mean = shown.reduce((a, b) => a + b, 0) / shown.length;
-        ctx.font = `800 ${Math.round(Math.min(26, inner * 0.62))}px Inter, system-ui, sans-serif`;
-        ctx.fillStyle = "#fff";
+        ctx.font = `800 ${Math.round(Math.min(live().big ? 56 : 26, inner * 0.62))}px Inter, system-ui, sans-serif`;
+        ctx.fillStyle = getComputedStyle(ctx.canvas).color;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(`${Math.round(mean * 100)}%`, c.x, c.y + 1);
@@ -940,6 +948,7 @@ export function LiveScene({
   onPick,
   active = null,
   goalLine,
+  big,
   strict = false,
   head = 104,
 }: SceneProps) {
@@ -954,6 +963,7 @@ export function LiveScene({
     goal: true,
     active,
     strict,
+    big,
     head,
   });
   live.current = {
@@ -965,6 +975,7 @@ export function LiveScene({
     goal: goalLine ?? intro === undefined,
     active,
     strict,
+    big,
     head,
   };
   const pickRef = useRef(onPick);
@@ -1064,7 +1075,10 @@ export function LiveScene({
       const p = pt(e);
       const id = from && Math.hypot(p.x - from.x, p.y - from.y) < 8 ? scene.hit?.(from) : null;
       from = null;
-      if (id) pickRef.current?.(id);
+      if (!id || !pickRef.current) return;
+      // O toque foi num registro: não abre a cena em tela cheia junto.
+      e.stopPropagation();
+      pickRef.current(id);
     };
     el.addEventListener("pointerdown", press);
     el.addEventListener("pointerup", release);

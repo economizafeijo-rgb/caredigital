@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
 import {
+  CloudSun,
+  Timer,
+  Wind,
   Activity,
   BadgePercent,
   BellRing,
@@ -116,6 +119,9 @@ const ICONS = {
   destaques: [Sparkles, "amber"],
   entrega: [Truck, "orange"],
   conversa: [MessageCircle, "green"],
+  timer: [Timer, "orange"],
+  respirar: [Wind, "violet"],
+  clima: [CloudSun, "amber"],
   massa: [BicepsFlexed, "orange"],
   casa: [House, "teal"],
   celular: [Smartphone, "slate"],

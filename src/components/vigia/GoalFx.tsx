@@ -1,3 +1,4 @@
+import { playService } from "@/lib/alerts";
 import {
   createContext,
   useCallback,
@@ -199,6 +200,7 @@ export function GoalFxProvider({
   const [queue, setQueue] = useState<FxItem[]>([]);
   const counter = useRef(0);
   const push = useCallback<Push>((item) => {
+    if (item.kind === "hit") playService("meta");
     setQueue((current) => {
       const key = `${item.kind}-${item.metric}-${item.day}`;
       if (

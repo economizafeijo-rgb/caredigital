@@ -250,6 +250,7 @@ export function mountObject(canvas: HTMLCanvasElement, kind: ObjectKind, first: 
     wake();
   };
   if (!calm) {
+    canvas.addEventListener("nv-react", react);
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
@@ -268,6 +269,7 @@ export function mountObject(canvas: HTMLCanvasElement, kind: ObjectKind, first: 
       cancelAnimationFrame(raf);
       size.disconnect();
       seen.disconnect();
+      canvas.removeEventListener("nv-react", react);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);

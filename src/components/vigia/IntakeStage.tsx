@@ -8,6 +8,8 @@ import { detectAlcohol, detectCaffeine, detectLactose } from "@/lib/intake-detec
 import { useCountUp } from "@/lib/use-count-up";
 import { drinkCards, type Card } from "./DrinkBoard";
 import { FoodPhoto } from "./FoodPhoto";
+import type { SceneKey } from "@/lib/care-now";
+import { SceneButton } from "./SceneButton";
 import { RealObject, type ObjectKind } from "./objects/RealObject";
 
 export type StageRecord = { id: string; at: string; name: string; value: number; detail?: string };
@@ -113,6 +115,16 @@ export function IntakeStage({
   const [msg, setMsg] = useState("");
   const row = useRef<HTMLUListElement>(null);
   const dialog = useDialog();
+  const scene: SceneKey =
+    kind === "mug"
+      ? "cafeina"
+      : kind === "milk"
+        ? "lactose"
+        : kind === "wine"
+          ? "alcool"
+          : goal
+            ? "agua"
+            : "bebidas";
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -177,7 +189,8 @@ export function IntakeStage({
       className="nv-is nv-dark nv-flip"
       style={{ "--c": color, "--t": tone } as CSSProperties}
     >
-      <div className="nv-is-scene">
+      <div className="nv-is-scene" data-scene={scene}>
+        <SceneButton scene={scene} className="absolute left-2 top-2 z-[2]" />
         <RealObject
           kind={kind}
           level={Math.min(1, total / (limit || 1000))}

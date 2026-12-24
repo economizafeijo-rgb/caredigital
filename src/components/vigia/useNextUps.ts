@@ -121,7 +121,8 @@ export function useNextUps(
           const n = pending[0];
           if (!n) return null;
           const prev = all.filter((x) => x.ms < n.ms).at(-1);
-          return { at: n.ms, from: prev ? prev.ms : null, detail: label(n.p) };
+          const same = pending.filter((x) => x.ms === n.ms).map((x) => label(x.p));
+          return { at: n.ms, from: prev ? prev.ms : null, detail: same.join(" e ") };
         };
         const medTaken = new Set<string>(
           (medIn.data ?? []).map((r: any) => `${r.medication_id}|${r.slot}`),

@@ -6,6 +6,7 @@ import { centerInRow } from "@/lib/center-in-row";
 import { LiveScene } from "./LiveScene";
 import { StagePhoto } from "./LiveStage";
 import { DayIntakeDialog } from "./IntakeViews";
+import { SceneButton } from "./SceneButton";
 import { RealObject } from "./objects/RealObject";
 import {
   AREA_METRICS,
@@ -109,7 +110,16 @@ export function AreaPulse({
 
   return (
     <section aria-label={`Resumo vivo: ${m.label}`} className="nv-pulse">
-      <div className={`nv-pulse-scene nv-dark ${m.scene === "run" && !object ? "" : "nv-flip"}`}>
+      <div
+        data-scene={key}
+        data-scene-day={at === last ? undefined : day?.day}
+        className={`nv-pulse-scene nv-dark ${m.scene === "run" && !object ? "" : "nv-flip"}`}
+      >
+        <SceneButton
+          scene={key}
+          day={at === last ? undefined : day?.day}
+          className="absolute right-2.5 top-2.5 z-[2]"
+        />
         {object ? (
           <RealObject
             key={object}

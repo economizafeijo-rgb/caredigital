@@ -1,119 +1,45 @@
 import { ink as inkFor } from "@/lib/ink";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  alertPrefs,
+  careHubOn,
+  dueId,
+  fireAlert,
+  playService,
+  setAlertPrefs,
+  useAlertPrefs,
+  type AlertService,
+} from "@/lib/alerts";
+import { useEffect, useId, useState } from "react";
 import { Bell, Check, Pencil, TimerReset, Volume2, VolumeX, X } from "lucide-react";
 
-const SOUND_KEY = "nv-alert-sound";
-let audioCtx: AudioContext | null = null;
+/** Alertas de cuidado que não passam pelo relógio (limites de saúde, fim do cozimento). */
+export const alertSoundOn = () => alertPrefs().on;
 
-/** Libera o áudio do navegador (precisa de um toque do usuário) e devolve o contexto. */
-function audio() {
-  if (typeof window === "undefined") return null;
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return null;
-    audioCtx ??= new Ctx();
-    if (audioCtx.state === "suspended") void audioCtx.resume();
-    return audioCtx;
-  } catch {
-    return null;
-  }
-}
-
-/** O usuário pode silenciar os alertas sonoros pelo ícone de som do relógio. */
-export function alertSoundOn() {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-/** Alarme de limite de saúde: "near" = dois toques descendentes; "over"/"severe" = sirene curta e urgente. */
+/** Alarme de limite de saúde, com o som próprio desse aviso. */
 export function playWarning(level: "near" | "over" | "severe") {
-  const ctx = audio();
-  if (!ctx) return;
-  const seq =
-    level === "near"
-      ? [
-          [660, 0],
-          [494, 0.22],
-        ]
-      : level === "over"
-        ? [
-            [880, 0],
-            [660, 0.18],
-            [880, 0.36],
-            [660, 0.54],
-          ]
-        : [
-            [988, 0],
-            [740, 0.15],
-            [988, 0.3],
-            [740, 0.45],
-            [988, 0.6],
-            [740, 0.75],
-          ];
-  for (const [freq, at] of seq) {
-    const t = ctx.currentTime + at;
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain();
-    osc.type = level === "near" ? "triangle" : "square";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(level === "near" ? 0.16 : 0.09, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.2);
-  }
-}
-
-/** Alerta curto e agradável: três notas ascendentes, como um sino digital. */
-export function playChime(volume = 0.25) {
-  const ctx = audio();
-  if (!ctx) return;
-  const notes = [880, 1174.66, 1567.98];
-  notes.forEach((freq, i) => {
-    const t = ctx.currentTime + i * 0.16;
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(volume, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 1);
-  });
+  playService(level === "near" ? "agenda" : "limite");
 }
 
 export function useAlertSound() {
-  const [on, setOn] = useState(() => {
-    try {
-      return localStorage.getItem(SOUND_KEY) !== "off";
-    } catch {
-      return true;
-    }
-  });
+  const { on } = useAlertPrefs();
   const toggle = () => {
-    const next = !on;
-    setOn(next);
-    try {
-      localStorage.setItem(SOUND_KEY, next ? "on" : "off");
-    } catch {
-      /* sem armazenamento */
-    }
-    if (next) {
-      playChime(0.15);
-      if (typeof Notification !== "undefined" && Notification.permission === "default")
-        void Notification.requestPermission();
-    }
+    setAlertPrefs({ on: !on });
+    if (on) return;
+    playService("agenda", true);
+    if (typeof Notification !== "undefined" && Notification.permission === "default")
+      void Notification.requestPermission();
   };
   return { on, toggle };
 }
+
+const SERVICE: Record<string, AlertService> = {
+  refeicao: "alimentacao",
+  agua: "hidratacao",
+  medicacao: "medicacao",
+  suplemento: "suplementos",
+  atividade: "atividade",
+  sono: "sono",
+};
 
 const clockTime = (ms: number) =>
   new Intl.DateTimeFormat("pt-BR", {
@@ -183,7 +109,6 @@ export function NextUpClock({
   const sound = useAlertSound();
   const gid = useId().replace(/:/g, "");
   const [menu, setMenu] = useState(false);
-  const fired = useRef<string | null>(null);
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
@@ -211,44 +136,12 @@ export function NextUpClock({
   const due = when !== null && when <= now + 1000;
   useEffect(() => {
     if (silent || !due || when === null) return;
-    const id = `${alertKey}:${Math.round(when / 60000)}`;
-    let seen = fired.current === id;
-    try {
-      seen ||= sessionStorage.getItem("nv-alert:" + id) === "1";
-    } catch {
-      /* ok */
-    }
-    if (seen || now - when > 10 * 60_000) return; // não toca alertas antigos ao abrir a página
-    fired.current = id;
-    try {
-      sessionStorage.setItem("nv-alert:" + id, "1");
-    } catch {
-      /* ok */
-    }
-    if (sound.on) {
-      playChime();
-      window.setTimeout(() => playChime(0.18), 1400);
-    }
-    try {
-      navigator.vibrate?.([180, 90, 180]);
-    } catch {
-      /* ok */
-    }
-    try {
-      if (
-        typeof Notification !== "undefined" &&
-        Notification.permission === "granted" &&
-        document.visibilityState !== "visible"
-      )
-        new Notification(`NextVita · ${title}`, {
-          body: detail ?? "Chegou a hora.",
-          tag: alertKey,
-          icon: "/caredigital-icon.svg",
-        });
-    } catch {
-      /* ok */
-    }
-  }, [silent, due, when, alertKey, sound.on, title, detail, now]);
+    if (now - when > 10 * 60_000) return; // não toca alertas antigos ao abrir a página
+    // O vigia global já avisa os horários em qualquer tela; aqui fica só o que foi adiado neste relógio.
+    if (careHubOn() && snooze === null) return;
+    const service = SERVICE[alertKey.replace("ao-vivo-", "")] ?? "agenda";
+    fireAlert({ id: dueId(service, when), service, title, detail });
+  }, [silent, due, when, snooze, alertKey, title, detail, now]);
 
   const start = from ?? (when ? when - 60 * 60_000 : now);
   const span = when ? Math.max(60_000, when - start) : 1;

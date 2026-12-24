@@ -1,6 +1,7 @@
 import { AreaPulse } from "./AreaPulse";
-import { WidgetBoard, WidgetLayer } from "./WidgetBoard";
+import { WidgetBoard } from "./WidgetBoard";
 import { useWidgets } from "./widgets";
+import { waterGoal } from "@/lib/care-now";
 import { CARE_CHANGED_EVENT, watchCareWrites } from "@/lib/care-sync";
 import { Pane, WindowDeck } from "./WindowDeck";
 import { SmartMetricsDashboard } from "@/components/vigia/SmartMetricsDashboard";
@@ -818,6 +819,11 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
     (task) => task.category === "refeicao" && Boolean(task.completed_at),
   ).length;
   const hydrationTarget = Number(hydrationGoal?.target_ml) || 0;
+  const clientId = client?.id;
+  useEffect(() => {
+    if (clientId && hydrationGoal)
+      waterGoal.set({ patientId: clientId, ml: hydrationTarget || null });
+  }, [clientId, hydrationGoal, hydrationTarget]);
   const hydrationConsumed = Number(hydrationGoal?.consumed_ml) || 0;
   const hydrationPercent =
     hydrationTarget > 0
@@ -867,7 +873,6 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
   return (
     <GoalFxProvider onOpenHistory={() => openSection("indicadores")}>
       {client && <WeatherKeeper patientId={client.id} ownerId={client.owner_id} />}
-      {owner && client && !profileLocked && <WidgetLayer {...widgetProps} />}
       {client && <CaffeineProfileKeeper patientId={client.id} />}
       {owner && client && (
         <GoalWatcher

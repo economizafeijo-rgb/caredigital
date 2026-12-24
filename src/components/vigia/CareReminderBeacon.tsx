@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Bell, BellOff, ChevronRight, Clock3, Volume2 } from "lucide-react";
 import { CareClockAlert } from "./CareClockAlert";
+import { playService, SERVICE_OF, setAlertPrefs, snoozeAlert, useAlertPrefs } from "@/lib/alerts";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CARE_REMINDER_WINDOW_MS,
@@ -145,24 +146,6 @@ function ReminderArtwork({
   );
 }
 
-function chime(context: AudioContext) {
-  const t = context.currentTime;
-  // Original two-tone notification, intentionally quieter than a medical alarm.
-  [659, 784].forEach((freq, index) => {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(freq, t + index * 0.18);
-    gain.gain.setValueAtTime(0.0001, t + index * 0.18);
-    gain.gain.exponentialRampToValueAtTime(0.055, t + index * 0.18 + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + index * 0.18 + 0.22);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start(t + index * 0.18);
-    oscillator.stop(t + index * 0.18 + 0.24);
-  });
-}
-
 export function CareReminderBeacon({
   tasks,
   patientId,
@@ -174,11 +157,9 @@ export function CareReminderBeacon({
   compact = false,
 }: Props) {
   const [now, setNow] = useState(() => Date.now());
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [soundNotice, setSoundNotice] = useState("");
-  // Only transient UI state; clinical data stays in Supabase. No storage of task IDs.
-  const [dismissedClockIds, setDismissedClockIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [snoozedClock, setSnoozedClock] = useState<{ taskId: string; until: number } | null>(null);
+  const { on: soundEnabled } = useAlertPrefs();
+  /** O relógio grande só abre quando a pessoa pede; o aviso automático é o discreto, global. */
+  const [openClock, setOpenClock] = useState<string | null>(null);
   const [answeredTaskIds, setAnsweredTaskIds] = useState<ReadonlySet<string>>(() => new Set());
   // Horários (ms) das refeições registradas avulsas nas últimas 26 h.
   const [mealTimes, setMealTimes] = useState<number[]>([]);
@@ -201,12 +182,6 @@ export function CareReminderBeacon({
         .join(","),
     [tasks],
   );
-  const contextRef = useRef<AudioContext | null>(null);
-  useEffect(() => {
-    setDismissedClockIds(new Set());
-    setSnoozedClock(null);
-  }, [patientId]);
-  const lastPlayed = useRef<{ id: string; time: number } | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const timer = window.setInterval(tick, 1000);
@@ -218,15 +193,6 @@ export function CareReminderBeacon({
       document.removeEventListener("visibilitychange", tick);
     };
   }, []);
-  useEffect(
-    () => () => {
-      if (contextRef.current) {
-        void contextRef.current.close();
-        contextRef.current = null;
-      }
-    },
-    [],
-  );
   useEffect(() => {
     const refresh = () => setAnswersRevision((previous) => previous + 1);
     const visible = () => {
@@ -336,66 +302,8 @@ export function CareReminderBeacon({
   const task = primary?.task;
   const due = stage === "due";
   const late = stage === "unconfirmed";
-  const focusId = due ? task?.id : null;
-  // A client-visible modal only exists while the actual task is due and
-  // unresolved. A dismissal never modifies the patient's care record.
-  const showClockAlert = Boolean(
-    due &&
-    task &&
-    answersStatus === "ready" &&
-    !dismissedClockIds.has(task.id) &&
-    !(snoozedClock?.taskId === task.id && now < snoozedClock.until),
-  );
-  function closeClock(taskId: string) {
-    setDismissedClockIds((previous) => new Set([...previous, taskId]));
-  }
-  function snoozeClock(taskId: string, minutes = 3) {
-    setSnoozedClock({ taskId, until: Date.now() + minutes * 60_000 });
-  }
-  // Sound is only generated after explicit user activation. A newly due task
-  // receives periodic short reminders while its 10-minute window is open.
-  useEffect(() => {
-    if (
-      !soundEnabled ||
-      !due ||
-      !focusId ||
-      !contextRef.current ||
-      document.visibilityState !== "visible"
-    )
-      return;
-    const previous = lastPlayed.current;
-    if (previous?.id === focusId && now - previous.time < 180_000) return;
-    const ctx = contextRef.current;
-    lastPlayed.current = { id: focusId, time: now };
-    void ctx
-      .resume()
-      .then(() => {
-        if (ctx.state === "running") chime(ctx);
-      })
-      .catch(() => setSoundNotice("O navegador interrompeu o áudio. Reative o som."));
-  }, [soundEnabled, due, focusId, now]);
-
-  async function toggleAudio() {
-    if (soundEnabled) {
-      setSoundEnabled(false);
-      setSoundNotice("Avisos sonoros desativados. Os avisos visuais permanecem.");
-      if (contextRef.current) void contextRef.current.suspend();
-      return;
-    }
-    try {
-      const ctx = contextRef.current ?? new AudioContext();
-      contextRef.current = ctx;
-      await ctx.resume();
-      if (ctx.state !== "running") throw new Error("audio blocked");
-      chime(ctx);
-      lastPlayed.current = due && task ? { id: task.id, time: Date.now() } : null;
-      setSoundEnabled(true);
-      setSoundNotice("Som ativado neste navegador enquanto a página estiver aberta.");
-    } catch {
-      setSoundEnabled(false);
-      setSoundNotice("O navegador não autorizou o som. Os avisos visuais continuam disponíveis.");
-    }
-  }
+  const showClockAlert = Boolean(due && task && openClock === task.id);
+  const closeClock = () => setOpenClock(null);
   const title = due
     ? "Hora do seu cuidado"
     : late
@@ -430,19 +338,30 @@ export function CareReminderBeacon({
           now={now}
           remainingMs={primary!.remainingMs}
           onDetails={() => {
-            closeClock(task.id);
+            closeClock();
             onOpen(task);
           }}
           onConfirm={() => {
-            closeClock(task.id);
+            closeClock();
             (onConfirm ?? onOpen)(task);
           }}
-          onSnooze={(minutes) => snoozeClock(task.id, minutes)}
+          onSnooze={(minutes) => {
+            closeClock();
+            snoozeAlert(
+              {
+                id: `tarefa:${task.id}`,
+                service: SERVICE_OF[task.category] ?? "agenda",
+                title: "Hora do seu cuidado",
+                detail: task.title,
+              },
+              minutes,
+            );
+          }}
           onChanged={() => {
             setAnswersRevision((v) => v + 1);
             onChanged?.();
           }}
-          onDismiss={() => closeClock(task.id)}
+          onDismiss={() => closeClock()}
         />
       )}
       <section
@@ -493,24 +412,12 @@ export function CareReminderBeacon({
               {unconfirmedCount > 0 ? `${unconfirmedCount} sem confirmação no prazo` : ""}
             </p>
           )}
-          {soundNotice && (
-            <p role="status" className="care-reminder-subtitle mt-0.5 text-[11px]">
-              {soundNotice}
-            </p>
-          )}
         </div>
         <div className="care-reminder-actions flex shrink-0 flex-col items-end justify-center gap-1.5">
           {due && task && !showClockAlert && (
             <button
               type="button"
-              onClick={() => {
-                setDismissedClockIds((previous) => {
-                  const updated = new Set(previous);
-                  updated.delete(task.id);
-                  return updated;
-                });
-                setSnoozedClock(null);
-              }}
+              onClick={() => setOpenClock(task.id)}
               className="care-reminder-open inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold sm:text-[11px]"
             >
               <Clock3 size={13} /> Ver alerta
@@ -527,9 +434,12 @@ export function CareReminderBeacon({
           )}
           <button
             type="button"
-            onClick={() => void toggleAudio()}
+            onClick={() => {
+              setAlertPrefs({ on: !soundEnabled });
+              if (!soundEnabled) playService(SERVICE_OF[task?.category ?? ""] ?? "agenda", true);
+            }}
             aria-pressed={soundEnabled}
-            title={soundEnabled ? "Desativar avisos sonoros" : "Ativar avisos sonoros com teste"}
+            title={soundEnabled ? "Silenciar os avisos" : "Ligar os avisos e ouvir o som"}
             className="care-reminder-sound inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold"
           >
             {soundEnabled ? <BellOff size={13} /> : <Volume2 size={14} />}
