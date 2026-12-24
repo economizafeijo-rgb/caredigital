@@ -709,7 +709,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="nv-rail-link"
       >
         <span className="nv-rail-icon">
-          <MenuIcon name={item.icon} />
+          <MenuIcon name={item.icon} size={24} active={active} color="currentColor" />
         </span>
         <span className="truncate">{item.label}</span>
       </Link>
@@ -728,13 +728,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <div className="shrink-0 border-t border-white/[.07] px-2 pt-1.5">
-        <div className="nv-rail-account flex items-center gap-2 p-0.5">
+        <div className="nv-rail-account flex items-center gap-2.5 p-1">
           <span
-            className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-emerald-700 to-teal-700 text-[11px] font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35)]"
+            className="relative grid size-8 shrink-0 place-items-center rounded-full bg-[#12433f] text-[12px] font-bold text-[#a9f2e4]"
             aria-hidden="true"
           >
             {(access.name || access.email || "C").slice(0, 1).toUpperCase()}
-            <i className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-300 ring-2 ring-[#0b1219]" />
           </span>
           <span className="sidebar-account-copy min-w-0 flex-1 leading-tight">
             <span className="block truncate text-[13px] font-semibold text-white">
@@ -997,7 +996,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <span
                         className={`grid h-8 w-16 place-items-center rounded-full transition-colors duration-200 ${on ? "bg-[color-mix(in_srgb,var(--tc)_20%,transparent)]" : ""}`}
                       >
-                        <MenuIcon name={it.icon} size={28} active={on} />
+                        <MenuIcon name={it.icon} size={28} active={on} color="currentColor" />
                       </span>
                       <span className="max-w-full truncate px-0.5 leading-tight">{it.label}</span>
                     </Link>
@@ -1048,7 +1047,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   const cls = `nv-tab relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[12px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
                   const inner = (
                     <>
-                      <MenuIcon name={it.icon as MenuArt} size={27} active={active} />
+                      <MenuIcon
+                        name={it.icon as MenuArt}
+                        size={27}
+                        active={active}
+                        color="currentColor"
+                      />
                       {it.label}
                       {active && (
                         <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />

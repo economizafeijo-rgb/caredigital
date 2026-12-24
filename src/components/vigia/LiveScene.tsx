@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react";
+import { flame } from "./scenes/flame";
+import { dusk, summit } from "./scenes/motion";
+import { night } from "./scenes/night";
 
 /** Cenas vivas do painel: cada uma tem física própria, reage ao toque e segue o dado do usuário. */
 export type SceneKind =
@@ -28,8 +31,8 @@ export type SceneProps = {
   intro?: boolean;
 };
 
-type Pt = { x: number; y: number };
-type Live = {
+export type Pt = { x: number; y: number };
+export type Live = {
   kind: SceneKind;
   value: number;
   empty: boolean;
@@ -38,7 +41,7 @@ type Live = {
   goal: boolean;
 };
 type Item = { label: string; value: number; color: string };
-type Scene = {
+export type Scene = {
   frame: (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, dt: number) => void;
   down?: (p: Pt) => void;
   move?: (p: Pt, dragging: boolean) => void;
@@ -421,378 +424,6 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
   };
 }
 
-/* ── Movimento: tênis em passada ou bicicleta na estrada; cada toque acelera ── */
-function ride(live: () => Live, what: "tenis" | "bicicleta"): Scene {
-  let phase = 0;
-  let dist = 0;
-  let boost = 0;
-  let hop = 0;
-  const dust: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
-  let lastStep = 0;
-  const trees = Array.from({ length: 7 }, (_, i) => ({
-    x: i * 0.21 + rand(0, 0.08),
-    s: rand(0.7, 1.15),
-    art: i % 3 ? "arvore" : "pinheiro",
-  }));
-  return {
-    down: () => {
-      boost = Math.min(2.6, boost + 1);
-      hop = 1;
-    },
-    frame: (ctx, w, h, _t, dt) => {
-      const { value, color } = live();
-      boost = ease(boost, 0, 0.9, dt);
-      hop = ease(hop, 0, 5, dt);
-      const speed = 0.7 + clamp(value, 0, 1) * 0.7 + boost;
-      phase += speed * 5 * dt;
-      dist += speed * 150 * dt;
-      const ground = h * 0.8;
-      const hill = (k: number, base: number, amp: number, a: number) => {
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w + 8; x += 8) {
-          const q = (x + dist * k) / 150;
-          ctx.lineTo(x, base - (Math.sin(q) * 0.6 + Math.sin(q * 2.3 + 1.4) * 0.4) * amp);
-        }
-        ctx.lineTo(w, h);
-        ctx.fillStyle = tint(color, a);
-        ctx.fill();
-      };
-      hill(0.08, h * 0.56, h * 0.08, 0.1);
-      hill(0.2, h * 0.68, h * 0.06, 0.16);
-      const span = w * 1.5;
-      const size = clamp(h * 0.34, 34, 120);
-      for (const tr of trees) {
-        const x = ((((tr.x * span - dist * 0.55) % span) + span) % span) - size;
-        figure(ctx, tr.art, x, ground - size * tr.s * 0.44, size * tr.s, { alpha: 0.85 });
-      }
-      const road = ctx.createLinearGradient(0, ground, 0, h);
-      road.addColorStop(0, "#39414f");
-      road.addColorStop(1, "#1d232e");
-      ctx.fillStyle = road;
-      ctx.fillRect(0, ground, w, h - ground);
-      ctx.fillStyle = "rgba(255,255,255,.65)";
-      for (let x = -(dist % 96); x < w; x += 96)
-        ctx.fillRect(x, ground + (h - ground) * 0.56, 44, 3);
-
-      const S = clamp(h * 0.46, 54, 190);
-      const cx = w * 0.56;
-      const base = ground + (h - ground) * 0.3;
-      if (what === "bicicleta") {
-        const y = base - S * 0.4 - hop * S * 0.22 - Math.abs(Math.sin(phase * 1.4)) * 2;
-        shade(ctx, cx, base, S * 0.44 * (1 - hop * 0.3));
-        figure(ctx, "bicicleta", cx, y, S, {
-          flip: true,
-          rot: -hop * 0.22 + Math.sin(phase * 0.7) * 0.015,
-        });
-      } else {
-        // Passada: um pé apoia enquanto o outro sobe e avança.
-        for (const side of [Math.PI, 0]) {
-          const p = phase + side;
-          const lift = Math.max(0, Math.sin(p));
-          const x = cx + Math.cos(p) * -S * 0.46;
-          const y = base - S * 0.3 - lift * S * 0.42 - (side ? S * 0.07 : 0);
-          shade(ctx, x, base - (side ? S * 0.05 : 0), S * 0.36 * (1 - lift * 0.45), 0.4);
-          figure(ctx, "tenis", x, y, S * (side ? 0.8 : 0.86), {
-            rot: -0.62 + Math.cos(p) * -0.2 + lift * 0.3,
-          });
-        }
-      }
-      const step = Math.floor(phase / Math.PI);
-      if (step !== lastStep) {
-        lastStep = step;
-        for (let i = 0; i < 5; i += 1)
-          dust.push({
-            x: cx - S * 0.4,
-            y: base,
-            vx: rand(-130, -40) * speed,
-            vy: rand(-60, -10),
-            life: 1,
-          });
-      }
-      for (let i = dust.length - 1; i >= 0; i -= 1) {
-        const d = dust[i];
-        d.life -= dt * 2;
-        if (d.life <= 0) {
-          dust.splice(i, 1);
-          continue;
-        }
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, 5 * (1.5 - d.life), 0, TAU);
-        ctx.fillStyle = `rgba(226,214,196,${0.3 * d.life})`;
-        ctx.fill();
-      }
-    },
-  };
-}
-
-/* ── Fogo: a chama cresce com a sequência de dias; tocar solta faíscas e passar perto a inclina ── */
-function fire(live: () => Live): Scene {
-  let grow = 0;
-  let puff = 0;
-  let lean = 0;
-  let aim = 0;
-  let width = 1;
-  let due = 0;
-  const sparks: { x: number; y: number; vx: number; vy: number; life: number; r: number }[] = [];
-  const spit = (x: number, y: number, n: number, force: number) => {
-    for (let i = 0; i < n; i += 1)
-      sparks.push({
-        x: x + rand(-18, 18),
-        y,
-        vx: rand(-60, 60) * force,
-        vy: rand(-190, -80) * force,
-        life: 1,
-        r: rand(1.4, 3.4),
-      });
-  };
-  return {
-    down: (p) => {
-      puff = 1;
-      spit(p.x, p.y, 26, 1.3);
-    },
-    move: (p) => {
-      aim = clamp((p.x - width * 0.6) / width, -0.5, 0.5);
-    },
-    up: () => {
-      aim = 0;
-    },
-    frame: (ctx, w, h, t, dt) => {
-      width = w;
-      const { value, empty } = live();
-      grow = ease(grow, empty ? 0.35 : 0.6 + clamp(value, 0, 1) * 0.4, 2, dt);
-      puff = ease(puff, 0, 4, dt);
-      lean = ease(lean, aim, 5, dt);
-      const x = w * 0.6;
-      const S = Math.min(h * 0.74, w * 0.5) * grow * (1 + puff * 0.16);
-      const floor = h * 0.93;
-      const glow = ctx.createRadialGradient(x, floor - S * 0.4, 0, x, floor - S * 0.4, S * 1.25);
-      glow.addColorStop(0, `rgba(251,146,60,${0.34 + Math.sin(t * 7) * 0.03})`);
-      glow.addColorStop(1, "rgba(251,146,60,0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-      const sy = 1 + Math.sin(t * 8.3) * 0.025 + Math.sin(t * 13.1) * 0.018 + puff * 0.1;
-      ctx.save();
-      ctx.translate(x, floor);
-      ctx.transform(1, 0, -lean * 0.7 + Math.sin(t * 5) * 0.025, 1, 0, 0);
-      figure(ctx, "fogo", 0, (-S * sy) / 2, S, { sy });
-      ctx.restore();
-      due -= dt;
-      if (due <= 0) {
-        due = 0.16;
-        spit(x + rand(-S * 0.2, S * 0.2), floor - S * 0.6, 1, 0.7);
-      }
-      for (let i = sparks.length - 1; i >= 0; i -= 1) {
-        const k = sparks[i];
-        k.life -= dt * 0.8;
-        if (k.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        k.vx += Math.sin(t * 6 + i) * 90 * dt;
-        k.x += k.vx * dt;
-        k.y += k.vy * dt;
-        ctx.beginPath();
-        ctx.arc(k.x, k.y, k.r * k.life, 0, TAU);
-        ctx.fillStyle = `rgba(255,${Math.round(140 + 90 * k.life)},80,${k.life})`;
-        ctx.fill();
-      }
-    },
-  };
-}
-
-/* ── Subida: quem caminha está onde o progresso está; o troféu espera no alto ── */
-function climb(live: () => Live): Scene {
-  let pos = 0;
-  let hop = 0;
-  let vh = 0;
-  let shine = 0;
-  let size = { w: 1, h: 1 };
-  return {
-    down: (p) => {
-      if (p.x > size.w * 0.72) shine = 1;
-      else vh = 4.2;
-    },
-    frame: (ctx, w, h, t, dt) => {
-      size = { w, h };
-      const { value, color } = live();
-      pos = ease(pos, clamp(value, 0, 1), 1.6, dt);
-      hop += vh * dt;
-      vh -= 14 * dt;
-      if (hop < 0) {
-        hop = 0;
-        vh = 0;
-      }
-      shine = ease(shine, 0, 1.6, dt);
-      const at = (k: number): Pt => ({
-        x: w * (0.1 + 0.76 * k),
-        y: h * (0.88 - 0.34 * k ** 1.5) - Math.sin(k * 9) * h * 0.018,
-      });
-      const back = ctx.createLinearGradient(0, h * 0.3, 0, h);
-      back.addColorStop(0, tint(color, 0.05));
-      back.addColorStop(1, tint(color, 0.24));
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      ctx.lineTo(0, h * 0.7);
-      ctx.lineTo(w * 0.24, h * 0.5);
-      ctx.lineTo(w * 0.42, h * 0.64);
-      ctx.lineTo(w * 0.7, h * 0.34);
-      ctx.lineTo(w, h * 0.6);
-      ctx.lineTo(w, h);
-      ctx.fillStyle = back;
-      ctx.fill();
-      const path = () => {
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.89);
-        for (let k = 0; k <= 1.2; k += 0.03)
-          ctx.lineTo(at(Math.min(k, 1)).x + Math.max(0, k - 1) * w, at(Math.min(k, 1)).y);
-      };
-      path();
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
-      const soil = ctx.createLinearGradient(0, h * 0.5, 0, h);
-      soil.addColorStop(0, "#2f6b45");
-      soil.addColorStop(1, "#123021");
-      ctx.fillStyle = soil;
-      ctx.fill();
-      path();
-      ctx.strokeStyle = "#6fce8f";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      const F = clamp(h * 0.3, 34, 110);
-      for (const [k, art, s] of [
-        [0.3, "pinheiro", 0.8],
-        [0.52, "arvore", 0.7],
-        [0.68, "pinheiro", 0.62],
-      ] as const)
-        figure(ctx, art, at(k).x, at(k).y - F * s * 0.42, F * s);
-      const top = at(1);
-      figure(
-        ctx,
-        "trofeu",
-        top.x,
-        top.y - F * 0.5,
-        F * (1.05 + shine * 0.25 + Math.sin(t * 2) * 0.015),
-        { rot: Math.sin(t * 16) * 0.12 * shine },
-      );
-      const me = at(pos * 0.86);
-      shade(ctx, me.x, me.y, F * 0.24 * (1 - hop * 0.3));
-      figure(ctx, "caminhada", me.x, me.y - F * 0.56 - hop * F * 0.7, F * 1.2, {
-        flip: true,
-        rot: Math.sin(t * 3) * 0.03,
-      });
-    },
-  };
-}
-
-/* ── Noite: a lua sobe conforme as horas dormidas; mover inclina o céu e tocar solta um cometa ── */
-function sky(live: () => Live): Scene {
-  const stars = Array.from({ length: 70 }, () => ({
-    x: Math.random(),
-    y: Math.random() * 0.85,
-    z: rand(0.25, 1),
-    p: rand(0, TAU),
-  }));
-  const comets: { x: number; y: number; life: number }[] = [];
-  let tilt = { x: 0, y: 0 };
-  let aim = { x: 0, y: 0 };
-  let pos = 0;
-  let size = { w: 1, h: 1 };
-  return {
-    down: (p) => comets.push({ x: p.x, y: p.y, life: 1 }),
-    move: (p) => {
-      aim = { x: p.x / size.w - 0.5, y: p.y / size.h - 0.5 };
-    },
-    up: () => {
-      aim = { x: 0, y: 0 };
-    },
-    frame: (ctx, w, h, t, dt) => {
-      size = { w, h };
-      const { value, color } = live();
-      tilt = { x: ease(tilt.x, aim.x, 4, dt), y: ease(tilt.y, aim.y, 4, dt) };
-      pos = ease(pos, clamp(value, 0, 1), 1.8, dt);
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, tint(color, 0.08));
-      g.addColorStop(1, tint(color, 0.42));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      for (const s of stars) {
-        const x = (((s.x * w - tilt.x * 60 * s.z - t * 3 * s.z) % w) + w) % w;
-        const y = s.y * h - tilt.y * 34 * s.z;
-        ctx.beginPath();
-        ctx.arc(x, y, s.z * 1.7, 0, TAU);
-        ctx.fillStyle = `rgba(255,255,255,${(0.35 + 0.45 * Math.sin(t * 1.8 + s.p)) * s.z + 0.12})`;
-        ctx.fill();
-      }
-      // Trajeto da noite e a lua sobre ele.
-      const at = (k: number): Pt => ({
-        x: w * (0.14 + 0.72 * k) - tilt.x * 14,
-        y: h * (0.86 - Math.sin(k * Math.PI * 0.62) * 0.56) - tilt.y * 10,
-      });
-      ctx.beginPath();
-      for (let k = 0; k <= 1.001; k += 0.04) ctx.lineTo(at(k).x, at(k).y);
-      ctx.setLineDash([3, 7]);
-      ctx.strokeStyle = "rgba(255,255,255,.3)";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      const m = at(pos);
-      const R = clamp(h * 0.16, 16, 52);
-      const halo = ctx.createRadialGradient(m.x, m.y, R, m.x, m.y, R * (2.9 + Math.sin(t) * 0.25));
-      halo.addColorStop(0, "rgba(226,232,255,.34)");
-      halo.addColorStop(1, "rgba(226,232,255,0)");
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, w, h);
-      figure(ctx, "lua", m.x, m.y, R * 2.2, { rot: tilt.x * 0.4 });
-      const cloud = (k: number, y: number, s: number, a: number) => {
-        const x =
-          ((((t * 7 * s + k * w - tilt.x * 90 * s) % (w * 1.3)) + w * 1.3) % (w * 1.3)) - w * 0.15;
-        figure(ctx, "nuvem", x, h * y - tilt.y * 26, h * 0.34 * s, { alpha: a });
-      };
-      cloud(0.2, 0.52, 0.8, 0.3);
-      cloud(0.9, 0.66, 1.1, 0.42);
-      for (let layer = 0; layer < 2; layer += 1) {
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w + 8; x += 8)
-          ctx.lineTo(
-            x,
-            h * (0.86 + layer * 0.06) -
-              Math.sin(x / 90 + layer * 2 + tilt.x * (layer + 1)) * h * 0.035,
-          );
-        ctx.lineTo(w, h);
-        ctx.fillStyle = layer ? "#0a0e17" : "#111827";
-        ctx.fill();
-        if (!layer) {
-          const H = clamp(h * 0.26, 28, 84);
-          figure(ctx, "casa", w * 0.8 - tilt.x * 20, h * 0.86 - H * 0.3, H);
-        }
-      }
-      for (let i = comets.length - 1; i >= 0; i -= 1) {
-        const c = comets[i];
-        c.life -= dt * 1.1;
-        if (c.life <= 0) {
-          comets.splice(i, 1);
-          continue;
-        }
-        c.x += 430 * dt;
-        c.y += 170 * dt;
-        const trail = ctx.createLinearGradient(c.x, c.y, c.x - 110, c.y - 44);
-        trail.addColorStop(0, `rgba(255,255,255,${c.life})`);
-        trail.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.beginPath();
-        ctx.moveTo(c.x, c.y);
-        ctx.lineTo(c.x - 110, c.y - 44);
-        ctx.strokeStyle = trail;
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-      }
-    },
-  };
-}
-
 /* ── Batimento: coração e traçado; tocar provoca um batimento ── */
 function pulse(live: () => Live): Scene {
   let clock = 0;
@@ -1018,7 +649,15 @@ function rings(live: () => Live): Scene {
         }
       });
       const inner = R - (list.length - 0.4) * gap;
-      if (inner > 9) figure(ctx, "alvo", c.x, c.y, inner * 1.9, { rot: Math.sin(t * 1.4) * 0.08 });
+      if (inner > 14 && over < 0) {
+        const mean = shown.reduce((a, b) => a + b, 0) / shown.length;
+        ctx.font = `800 ${Math.round(Math.min(26, inner * 0.62))}px Inter, system-ui, sans-serif`;
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${Math.round(mean * 100)}%`, c.x, c.y + 1);
+        ctx.textAlign = "start";
+      }
       if (over >= 0) {
         ctx.font = "700 13px Inter, system-ui, sans-serif";
         const text = `${list[over].label}: ${Math.round(list[over].value)}%`;
@@ -1040,14 +679,14 @@ const make: Record<SceneKind, (live: () => Live) => Scene> = {
   liquid,
   pills: (l) => bodies(l, "pill"),
   food: (l) => bodies(l, "ball"),
-  run: (l) => ride(l, "tenis"),
-  bike: (l) => ride(l, "bicicleta"),
-  sky,
+  run: (l) => dusk(l, "run"),
+  bike: (l) => dusk(l, "bike"),
+  sky: night,
   pulse,
-  fire,
+  fire: flame,
   scale: (l) => scale(l),
   bmi: (l) => scale(l, true),
-  climb,
+  climb: summit,
   rings,
 };
 

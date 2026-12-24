@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChartColumn, ChartSpline } from "lucide-react";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
 import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
+import { runs, smoothPath } from "@/lib/chart";
 import type { ClientSection } from "@/lib/client-pages";
 import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
 import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
@@ -268,6 +270,7 @@ export function AreaPulse({
   const [chosen, setChosen] = useState<Key | null>(null);
   const [days, setDays] = useState<DayMetrics[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [shape, setShape] = useState<"barras" | "linha">("barras");
   const [peek, setPeek] = useState<number | null>(null);
   const [bump, setBump] = useState(0);
   const plot = useRef<HTMLDivElement>(null);
@@ -314,9 +317,10 @@ export function AreaPulse({
   const line = days?.length ? (m.goal?.(days[last]) ?? null) : null;
   const isWeight = key === "peso";
   const low = isWeight && filled.length ? Math.min(...filled) - 1 : 0;
-  const top = Math.max(...filled, line ?? 0, low + 1);
+  // Folga no alto para a etiqueta do dia não cobrir a coluna.
+  const top = low + (Math.max(...filled, line ?? 0, low + 1) - low) * 1.14;
   const span = top - low;
-  const ratio = value === null ? null : goal ? value / goal : (value - low) / span;
+  const ratio = value === null ? null : goal ? value / goal : (value - low) / (span / 1.14);
   const avg = filled.length ? filled.reduce((a, b) => a + b, 0) / filled.length : null;
   const hits = days?.filter((d, i) => {
     const g = m.goal?.(d);
@@ -324,6 +328,12 @@ export function AreaPulse({
     return g && v !== null && v >= g;
   }).length;
   const when = !day ? "" : at === last ? "Hoje" : `${weekday(day.day)}, ${short(day.day)}`;
+
+  // Linha: um ponto por dia com registro, na mesma escala das barras (0 a 100% da altura).
+  const ink = `color-mix(in srgb, ${m.color} 82%, var(--foreground))`;
+  const curve = values.map((v, i) =>
+    v === null ? null : { x: i + 0.5, y: 100 - Math.max(1, ((v - low) / span) * 100) },
+  );
 
   const pickAt = (clientX: number) => {
     const box = plot.current?.getBoundingClientRect();
@@ -372,7 +382,29 @@ export function AreaPulse({
               </button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">Últimos {DAYS} dias</p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs text-muted-foreground max-sm:hidden">Últimos {DAYS} dias</p>
+            <div role="group" aria-label="Forma do gráfico" className="flex gap-0.5">
+              {(
+                [
+                  ["barras", ChartColumn, "Ver em barras"],
+                  ["linha", ChartSpline, "Ver em linha"],
+                ] as const
+              ).map(([v, Icon, name]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={shape === v}
+                  aria-label={name}
+                  title={name}
+                  onClick={() => setShape(v)}
+                  className="nv-pulse-chip !px-2"
+                >
+                  <Icon size={16} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div
@@ -407,19 +439,79 @@ export function AreaPulse({
             const done = v !== null && g ? v >= g : false;
             return (
               <span key={d?.day ?? i} className="nv-pulse-col" data-on={i === at}>
+                {i === at && v !== null && (
+                  <b
+                    className="nv-pulse-tag"
+                    data-line={shape === "linha" || undefined}
+                    style={{ bottom: `min(${((v - low) / span) * 100}%, 100% - 1.25rem)` }}
+                  >
+                    {fmt(v, m)}
+                  </b>
+                )}
                 <i
                   key={key}
+                  hidden={shape === "linha" && v !== null}
                   data-empty={v === null}
                   style={{
                     height: v === null ? "4px" : `${Math.max(3, ((v - low) / span) * 100)}%`,
-                    background: v === null ? undefined : m.color,
-                    opacity: v === null || done || !g ? undefined : 0.62,
+                    background: v === null ? undefined : ink,
+                    opacity: v === null || done || !g ? undefined : 0.5,
                     animationDelay: `${i * 22}ms`,
                   }}
                 />
               </span>
             );
           })}
+          {shape === "linha" && filled.length > 0 && (
+            <>
+              <svg
+                key={key}
+                viewBox={`0 0 ${values.length} 100`}
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 size-full"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id={`nv-area-${key}`} x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stopColor={m.color} stopOpacity="0.35" />
+                    <stop offset="1" stopColor={m.color} stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {runs(curve).map((run) => (
+                  <g key={run[0].x} className="nv-col-fade">
+                    <path
+                      d={`${smoothPath(run)}L${run[run.length - 1].x},100L${run[0].x},100Z`}
+                      fill={`url(#nv-area-${key})`}
+                    />
+                    <path
+                      d={smoothPath(run)}
+                      fill="none"
+                      stroke={ink}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                ))}
+              </svg>
+              {curve.map(
+                (p, i) =>
+                  p && (
+                    <span
+                      key={i}
+                      aria-hidden="true"
+                      className="nv-pulse-dot"
+                      data-on={i === at}
+                      style={{
+                        left: `${(p.x / values.length) * 100}%`,
+                        top: `${p.y}%`,
+                        background: ink,
+                      }}
+                    />
+                  ),
+              )}
+            </>
+          )}
           {!filled.length && (
             <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">
               {failed

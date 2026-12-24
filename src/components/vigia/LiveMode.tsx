@@ -54,6 +54,7 @@ import {
   QrCode as QrIcon,
 } from "lucide-react";
 import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
+import { MenuIcon, type MenuArt } from "./MenuIcon";
 import { LiveScene, type SceneKind } from "./LiveScene";
 import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
@@ -209,23 +210,23 @@ const SCENE: Record<MetricKey, SceneKind> = {
   supl: "pills",
   streak: "fire",
 };
-/** Figura 3D de cada indicador. */
-const ART: Record<MetricKey, string> = {
-  score: "/icons/menu/indicadores.webp",
-  agua: "/icons/menu/hidratacao.webp",
-  peso: "/icons/menu/peso.webp",
-  imc: "/icons/menu/medidas.webp",
-  metapeso: "/icons/cenas/trofeu.webp",
-  sono: "/icons/menu/sono.webp",
-  exercicio: "/icons/cenas/tenis.webp",
-  semana: "/icons/cenas/bicicleta.webp",
-  calorias: "/icons/menu/alimentacao.webp",
-  proteina: "/icons/cenas/ovo.webp",
-  carbs: "/icons/cenas/pao.webp",
-  gordura: "/icons/cenas/abacate.webp",
-  med: "/icons/menu/medicacao.webp",
-  supl: "/icons/menu/suplementos.webp",
-  streak: "/icons/cenas/fogo.webp",
+/** Ícone de cada indicador. */
+const ART: Record<MetricKey, MenuArt> = {
+  score: "indicadores",
+  agua: "hidratacao",
+  peso: "peso",
+  imc: "medidas",
+  metapeso: "meta",
+  sono: "sono",
+  exercicio: "corrida",
+  semana: "bicicleta",
+  calorias: "alimentacao",
+  proteina: "proteina",
+  carbs: "carboidrato",
+  gordura: "gordura",
+  med: "medicacao",
+  supl: "suplementos",
+  streak: "sequencia",
 };
 /** A figura do cartão acompanha o ponteiro, como um objeto virando na mão. */
 function lean(e: ReactPointerEvent<HTMLButtonElement>) {
@@ -244,7 +245,7 @@ function rest(e: ReactPointerEvent<HTMLButtonElement>) {
 function jump(e: ReactMouseEvent<HTMLButtonElement>) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   e.currentTarget
-    .querySelector<HTMLElement>(".lv-art img")
+    .querySelector<HTMLElement>(".lv-art > span")
     ?.animate?.(
       [
         { transform: "translateY(0) scale(1)" },
@@ -272,7 +273,7 @@ const LIVE_CSS = `
 .lv-tile{display:flex;width:100%;height:100%;min-height:5.25rem;flex-direction:column;justify-content:space-between;gap:.375rem;padding:.625rem .75rem;border-radius:.875rem;border:1px solid rgb(255 255 255/.09);background:#111827;text-align:left;transition:background-color 160ms ease,border-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1)}
 .lv-tile{position:relative;overflow:hidden}
 .lv-art{position:absolute;right:.5rem;top:56%;width:clamp(2.75rem,32%,4.25rem);aspect-ratio:1;margin-top:calc(clamp(2.75rem,32%,4.25rem)/-2);pointer-events:none;transition:transform 220ms cubic-bezier(.23,1,.32,1);filter:drop-shadow(0 6px 8px rgb(0 0 0/.4))}
-.lv-art img{width:100%;height:100%;object-fit:contain}
+.lv-art{display:grid;place-items:center}
 .lv-tile>:not(.lv-art){position:relative}
 .lv-tile>.lv-num{padding-right:clamp(2.75rem,32%,4.25rem)}
 .lv-tile:active{transform:scale(.97)}
@@ -1440,7 +1441,7 @@ function LiveDashboard({
                         className="lv-tile"
                       >
                         <span className="lv-art" aria-hidden="true">
-                          <img src={ART[k]} alt="" draggable={false} decoding="async" />
+                          <MenuIcon name={ART[k]} size={34} />
                         </span>
                         <span className="truncate text-[13px] font-medium text-white/75">
                           {v.meta.title}

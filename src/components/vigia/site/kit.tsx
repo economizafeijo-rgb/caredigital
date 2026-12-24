@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { MenuIcon, type MenuArt } from "../MenuIcon";
 import type { StoreCategory } from "@/lib/store";
 
-/** Ícone 3D e cor de cada departamento da loja. */
+/** Ícone e cor de cada departamento da loja. */
 export const departments: Record<
   StoreCategory | "promocoes" | "todos",
   { icon: MenuArt; color: string }
@@ -23,7 +23,7 @@ export const wash = (color: string, pct = 16): CSSProperties => ({
   background: `color-mix(in srgb, ${color} ${pct}%, var(--card))`,
 });
 
-/** Ícone 3D sobre um azulejo da cor da área. */
+/** Ícone sobre um azulejo da cor da área. */
 export function ArtTile({
   icon,
   color = "var(--primary)",
@@ -37,9 +37,9 @@ export function ArtTile({
     <span
       aria-hidden="true"
       className="grid shrink-0 place-items-center rounded-xl"
-      style={{ ...wash(color, 20), width: size, height: size }}
+      style={{ ...wash(color, 14), width: size, height: size }}
     >
-      <MenuIcon name={icon} size={Math.round(size * 0.68)} />
+      <MenuIcon name={icon} size={Math.round(size * 0.64)} color={color} />
     </span>
   );
 }
