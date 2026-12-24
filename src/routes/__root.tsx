@@ -1,4 +1,4 @@
-import { SiteIntro } from "@/components/vigia/SiteIntro";
+import { SiteIntro, introGate } from "@/components/vigia/SiteIntro";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -87,7 +87,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover",
+      },
       { title: "NextVita — Bem-estar conectado" },
       {
         name: "description",
@@ -163,6 +166,7 @@ function RootShell({ children }: { children: ReactNode }) {
               "try{if(localStorage.getItem('caredigital-theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}",
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: introGate }} />
         <HeadContent />
       </head>
       <body>
