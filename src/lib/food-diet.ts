@@ -32,7 +32,7 @@ const NATURAL_LOW_SODIUM = (id: string, group?: string) => {
 
 /** Doces e bebidas que levam açúcar mesmo sem constar no mapa de açúcar adicionado. */
 const SWEET =
-  /^leite|iogurte|requeijao|bolo|sorvete|chocolate|condensado|goiabada|doce|brigadeiro|moleque|canjica|refrigerante(?!_zero)|guarana(?!_antarctica_zero)|coca_cola|fanta|suco_(caixinha|artificial)|achocolatado|neston|mucilon|granola|acai_acucar|mingau|vitamina|limonada|caldo_cana|cerveja|tonica|abacatada|salada_frutas|creme_leite|cafe_com_leite|cafe_leite|crepioca|pe_moleque/;
+  /^leite|iogurte|requeijao|bolo|sorvete|chocolate|condensado|goiabada|doce|brigadeiro|pave|moleque|canjica|refrigerante(?!_zero)|guarana(?!_antarctica_zero)|coca_cola|fanta|suco_(caixinha|artificial)|achocolatado|neston|mucilon|granola|acai_acucar|mingau|vitamina|limonada|caldo_cana|cerveja|tonica|abacatada|salada_frutas|creme_leite|cafe_com_leite|cafe_leite|crepioca|pe_moleque/;
 
 export function dietSodiumMg(f: DietFoodLike): number | null {
   if (f.id in sodiumPer100) return sodiumPer100[f.id];

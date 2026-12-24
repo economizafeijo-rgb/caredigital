@@ -20,6 +20,7 @@ import {
   regionalFoodIds,
   type Ingredient,
 } from "@/lib/nutrition-catalog";
+import { logFoodPortion, saveFoodMeal } from "@/lib/food-save";
 import { baseUnit, clampPortion, startAmount } from "@/lib/portion-units";
 import { foodSlices } from "@/lib/week-menu";
 import { CountText } from "./CountText";
@@ -48,6 +49,8 @@ const GROUPS: { value: Group; label: string }[] = [
 const catalog = ingredients.filter(
   (f) => f.kcal !== null && f.protein !== null && f.carbs !== null && f.fat !== null,
 );
+/** A cópia pessoal de um alimento do aplicativo não aparece duas vezes. */
+const appNames = new Set(catalog.map((f) => f.name));
 export type TrayItem = { food: Ingredient; grams: number };
 
 /** Calculadora: escolha o alimento, sirva a porção e veja o efeito no seu dia. */
@@ -94,7 +97,7 @@ export function NutritionCalculator({
         if (!active || error) return;
         setCustom(
           (data ?? [])
-            .filter((r: any) => !(r.flags ?? []).includes("arquivado"))
+            .filter((r: any) => !(r.flags ?? []).includes("arquivado") && !appNames.has(r.name))
             .map((r: any) => ({ ...foodFromRow(r), provenance: "rotulo" as const })),
         );
       });
@@ -191,7 +194,7 @@ export function NutritionCalculator({
     if (
       await run(
         () =>
-          (supabase as any).rpc("care_log_food_portion", {
+          logFoodPortion({
             p_patient_id: patientId,
             p_food_id: food.id,
             p_grams: amount,
@@ -404,7 +407,7 @@ export function NutritionCalculator({
             if (
               await run(
                 () =>
-                  (supabase as any).rpc("care_save_food_meal", {
+                  saveFoodMeal({
                     p_patient_id: patientId,
                     p_name: name,
                     p_items: tray.map((t) => ({ id: t.food.id, grams: t.grams })),

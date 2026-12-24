@@ -107,6 +107,8 @@ export type BodyLive = {
   error: number | null;
   stage: "comecando" | "aprendendo" | "ajustado";
   burnPerDay: number;
+  /** Gasto do corpo sem contar atividade, já com o que foi aprendido (kcal por dia). */
+  restPerDay: number;
   usualKcal: number | null;
   /** Ritmo de tecido por semana, mantendo a alimentação de costume (kg). */
   weekly: number | null;
@@ -404,6 +406,7 @@ export function buildBodyLive({ days, weights, profile, nowMs }: BodyLiveInput):
     error: recent.length ? mean(recent.map((c) => Math.abs(c.error))) : null,
     stage: checks.length < 2 ? "comecando" : checks.length < 6 ? "aprendendo" : "ajustado",
     burnPerDay,
+    restPerDay: rest + learned.burnKcal,
     usualKcal: usual.kcal,
     weekly: usual.kcal === null ? null : ((usual.kcal - burnPerDay) * 7) / KCAL_PER_KG,
     loggedDays: full.length,

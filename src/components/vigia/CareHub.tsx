@@ -267,6 +267,9 @@ function useBodyWatch(link: PatientLink) {
         kg: live.kg,
         delta: live.delta,
         anchorDay: live.anchor.day,
+        live,
+        today: body.days[body.days.length - 1],
+        at: body.at,
       },
     );
     const day = body.days[body.days.length - 1].day;

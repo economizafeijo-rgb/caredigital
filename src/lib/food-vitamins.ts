@@ -159,15 +159,15 @@ const G = (ids: string, keys: NutrientKey[]) => ids.split(" ").map((id) => [id, 
 /** Destaques de vitaminas do complexo B, E, K, D e minerais que a tabela de micronutrientes não cobre. */
 const extra = new Map<string, NutrientKey[]>([
   ...G(
-    "carne carne_moida carne_assada contrafile_grelhado carne_sol carne_sol_assada charque_cozido charque_cru feijoada_charque churrasco hamburguer_grelhado pacoca_carne_sol panelada",
+    "carne carne_moida carne_assada contrafile_grelhado carne_sol carne_sol_assada charque_cozido charque_cru feijoada_charque churrasco hamburguer_grelhado conserva_carne pacoca_carne_sol panelada",
     ["B12", "B3", "zinco", "ferro"],
   ),
   ...G(
-    "frango frango_frito frango_cozido frango_coxa frango_molho frango_grelhado frango_assado frango_assado_feira galinha_caipira pato_assado pato_assado_pele pato_ensopado pato_frito pato_tucupi pato_cru",
+    "frango frango_frito frango_cozido frango_coxa frango_molho frango_grelhado frango_assado frango_assado_feira galinha_caipira galinha_picante pato_assado pato_assado_pele pato_ensopado pato_frito pato_tucupi pato_cru",
     ["B3", "B6", "selenio"],
   ),
   ...G("peixe tilapia pirarucu matrinxa jaraqui caldo_piranha", ["B12", "B3", "selenio"]),
-  ...G("sardinha tambaqui", ["B12", "D", "B3"]),
+  ...G("sardinha macarrao_sardinha tambaqui", ["B12", "D", "B3"]),
   ...G("ovo ovo_frito omelete crepioca pao_com_ovo baixaria", ["B12", "B2", "D", "selenio"]),
   ...G(
     "leite leite_integral leite_po_integral leite_po_desnatado iogurte iogurte_grego queijo_regional leite_condensado doce_leite creme_leite queijo_minas queijo_coalho queijo_mussarela queijo_prato requeijao cafe_leite_gado cafe_leite_po cafe_com_leite mingau_aveia_leite mingau_maisena cereal_com_leite achocolatado abacatada",

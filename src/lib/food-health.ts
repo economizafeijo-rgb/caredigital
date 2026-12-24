@@ -68,6 +68,19 @@ const overrides: Record<string, [HealthLevel, string]> = {
   charque_cozido: ["moderacao", "Muito sódio mesmo dessalgado: porção pequena e sem sal extra."],
   charque_cru: ["moderacao", "Vem salgado (cerca de 5,9 g de sódio por 100 g): dessalgue antes."],
   farofa_charque: ["moderacao", "Charque e gordura somam sódio alto; sirva uma porção pequena."],
+  galinha_picante: [
+    "moderacao",
+    "Boa proteína; tire a pele e vá com calma na pimenta se tiver gastrite.",
+  ],
+  macarrao_sardinha: [
+    "moderacao",
+    "Sardinha traz ômega-3 e cálcio; escorra o óleo e capriche na salada.",
+  ],
+  conserva_carne: [
+    "ocasional",
+    "Carne processada com muito sódio: porção pequena e sem sal extra.",
+  ],
+  pave_biscoito: ["ocasional", "Muito açúcar e gordura: 1 pedaço pequeno por vez."],
   vatapa: [
     "moderacao",
     "Dendê, leite de coco e amendoim deixam o prato muito calórico: porção pequena.",
@@ -275,6 +288,8 @@ const swaps: Record<string, string[]> = {
   mungunza: ["milho_cozido", "mingau_aveia_leite"],
   pamonha: ["milho_cozido"],
   macarronada: ["arroz", "feijao"],
+  galinha_picante: ["frango_cozido", "frango_grelhado"],
+  conserva_carne: ["carne_moida", "sardinha"],
   hamburguer_grelhado: ["contrafile_grelhado", "frango_grelhado"],
   cereal_milho: ["aveia", "mingau_aveia_leite"],
   mingau_maisena: ["mingau_aveia_leite"],

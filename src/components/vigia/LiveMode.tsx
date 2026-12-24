@@ -70,6 +70,7 @@ import { findPatientLink, OPEN_AREA, type PatientLink, type SceneKey } from "@/l
 import { METRICS } from "./area-metrics";
 import { SceneBackdrop, usePhotosReady } from "./SceneBackdrop";
 import { SceneButton } from "./SceneButton";
+import { PulseSheet, PulseStrip } from "./WeightPulse";
 import { deltaText, kgText, weightNow } from "./useBodyLive";
 import { supabase } from "@/integrations/supabase/client";
 import { acreAddDays, acreDateKey, ACRE_TIME_ZONE } from "@/lib/acre-time";
@@ -414,20 +415,34 @@ const LIVE_CSS = `
 .lv-spark>button[data-on=true] i{opacity:1}
 .lv-idle{grid-column:1/-1}
 .lv-idle>button{width:100%;min-height:2.5rem;overflow:hidden;padding:.25rem .875rem;border-radius:.875rem;border:1px dashed color-mix(in srgb,var(--color-white) 22%,transparent);font-size:.8125rem;font-weight:600;text-overflow:ellipsis;white-space:nowrap;color:color-mix(in srgb,var(--color-white) 78%,transparent)}
+.lv-pulse{position:relative;display:flex;align-items:center;gap:.5rem 1.25rem;min-height:4rem;padding:.25rem 1rem;border-radius:1rem;border:1px solid color-mix(in srgb,var(--pc) 45%,var(--border));background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 22%,var(--card)),var(--card) 60%);--pc:#14b8a6;color:var(--foreground);text-align:left}
+.lv-pulse[data-state=ganhando]{--pc:#f59e0b}
+.lv-pulse[data-state=perdendo]{--pc:#0ea5e9}
+.lv-pulse .nv-pw-scale{width:4.75rem;flex-shrink:0}
+.lv-pulse small{display:block;font-size:.75rem;line-height:1.2;color:var(--muted-foreground)}
+.lv-pulse-kg strong{font-size:1.375rem;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lv-pulse-fact b{font-size:.9375rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lv-pulse-new{margin-left:auto;max-width:16rem;overflow:hidden;padding:.25rem .625rem;border-radius:1rem;background:#f59e0b;color:#111827;font-size:.75rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.lv-pulse-go{margin-left:auto;flex-shrink:0;opacity:.7}
+.lv-pulse-new+.lv-pulse-go{margin-left:0}
+@media (max-width:760px){.lv-pulse{gap:.625rem;padding-inline:.625rem}.lv-pulse-fact,.lv-pulse-new{display:none}}
 .lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
 @media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:var(--k)}.lv-tile:hover .lv-art{transform:scale(1.08)}.lv-spark>button:hover i{opacity:1}}
 @media (max-width:1023px){.lv-hero[data-object]{min-height:41rem}}
 @media (max-width:1023px){.lv-hero:has(.lv-hero-goals){min-height:38rem}.lv-hero-goals{top:9rem}}
 @media (min-width:640px){.lv-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
-.lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.lv-body>.lv-hero{grid-row:2}
+.lv-body>.lv-tiles{grid-row:2}
+.lv-body>.lv-ups{grid-row:3}
 .lv-hero{min-height:0;--lv-chart:clamp(8rem,24vh,15rem)}
 .lv-hero>.lv-hero-object{top:.25rem;left:58%;width:13rem;height:7.75rem}
 .lv-hero[data-roomy]>.lv-hero-object{height:12rem}
 .lv-tiles{grid-auto-rows:minmax(6.75rem,1fr);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .lv-tile{min-height:0}
 .lv-idle{align-self:end}
-.lv-ups{grid-column:1/-1}
+.lv-ups,.lv-pulse{grid-column:1/-1}
 }
 @keyframes lv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes lv-swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -543,6 +558,7 @@ function LiveDashboard({
     window.location.hash = clientSectionHashes[area];
   };
   const root = useRef<HTMLDivElement>(null);
+  const [pulse, setPulse] = useState(false);
   const [data, setData] = useState<{
     days: DayMetrics[];
     weights: { day: string; kg: number }[];
@@ -648,6 +664,7 @@ function LiveDashboard({
         setDetail(null);
         return;
       }
+      if (e.key === "Escape" && document.querySelector(".nv-sheet-up")) return;
       if (e.key === "Escape" && !isFullscreen() && !pendingRef.current) closeRef.current();
     };
     document.addEventListener("fullscreenchange", sync);
@@ -1685,6 +1702,7 @@ function LiveDashboard({
         ) : (
           <>
             <div className="lv-body">
+              <PulseStrip onOpen={() => setPulse(true)} />
               <section
                 aria-label={`Em destaque: ${hero.meta.title}`}
                 className="lv-hero"
@@ -2158,6 +2176,7 @@ function LiveDashboard({
           </>
         )}
       </div>
+      {pulse && <PulseSheet over onClose={() => setPulse(false)} />}
       {qr && (
         <div
           className="fixed inset-0 z-[505] grid place-items-center overflow-y-auto bg-slate-950/80 p-4"

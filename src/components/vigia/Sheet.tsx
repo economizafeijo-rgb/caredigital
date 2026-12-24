@@ -9,6 +9,7 @@ export function Sheet({
   width = 520,
   onClose,
   footer,
+  over = false,
   children,
 }: {
   title: string;
@@ -16,6 +17,8 @@ export function Sheet({
   width?: number;
   onClose: () => void;
   footer?: ReactNode;
+  /** Por cima do painel ao vivo, que ocupa a tela toda. */
+  over?: boolean;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -27,7 +30,7 @@ export function Sheet({
   }, [onClose]);
   return createPortal(
     <div
-      className="fixed inset-0 z-[150] grid grid-cols-[minmax(0,1fr)] items-end justify-items-center bg-black/65 sm:items-center sm:p-4"
+      className={`fixed inset-0 ${over ? "z-[520]" : "z-[150]"} grid grid-cols-[minmax(0,1fr)] items-end justify-items-center bg-black/65 sm:items-center sm:p-4`}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

@@ -170,6 +170,10 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   farofa_charque: [0, 0, 8, 1.2, 150],
   feijoada_charque: [1, 8, 30, 2.1, 300],
   vatapa: [2, 20, 47, 1.4, 209],
+  galinha_picante: [6, 40, 18, 1.2, 230],
+  macarrao_sardinha: [3, 15, 90, 1.4, 180],
+  conserva_carne: [0, 0, 12, 2.1, 136],
+  pave_biscoito: [0, 70, 95, 0.6, 160],
   salgadinho_cheetos: [0, 10, 30, 1.2, 120],
   salgadinho_cebolitos: [0, 10, 30, 1.2, 100],
   galinha_caipira: [0, 20, 12, 1, 230],
@@ -313,6 +317,16 @@ export const foodMicros: Record<string, [number, number, number, number, number]
 
 /** Palavras-chave → alimento do catálogo. Ordem importa: termos mais específicos primeiro. */
 const aliases: Array<[RegExp, string]> = [
+  [/(galinha|frango)( ao molho)? (picante|apimentad[ao])/, "galinha_picante"],
+  [
+    /macarrao_sardinha|(macarr[aã]o|espaguete|macarronada) (de|ao molho de) sardinha/,
+    "macarrao_sardinha",
+  ],
+  [
+    /conservas? de (carne|boi)|carne( bovina| de boi)? (em|de) (conserva|lata)|carne enlatada|kitut\b/,
+    "conserva_carne",
+  ],
+  [/pav[eê]s?(?![a-zà-ú])/, "pave_biscoito"],
   [
     /bolo (confeitado )?de anivers[aá]rio|bolo de festa de anivers[aá]rio/,
     "bolo_aniversario_confeitado",
@@ -975,6 +989,10 @@ const defaultPortion: Record<string, number> = {
   farofa_charque: 60,
   feijoada_charque: 300,
   vatapa: 100,
+  galinha_picante: 150,
+  macarrao_sardinha: 250,
+  conserva_carne: 80,
+  pave_biscoito: 120,
   salgadinho_cheetos: 40,
   salgadinho_cebolitos: 25,
   pacoca_carne_sol: 80,
@@ -1314,7 +1332,9 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     .replace(/pimenta de panela/g, "pimenta da terra")
     .replace(/meio amargo/g, "amargo")
     .replace(/leite com chocolate/g, "achocolatado")
-    .replace(/macarr[aã]o com (molho e )?carne mo[ií]da/g, "macarronada");
+    .replace(/macarr[aã]o com (molho e )?carne mo[ií]da/g, "macarronada")
+    .replace(/(macarr[aã]o|espaguete) com (molho (de|e) )?sardinhas?/g, "macarrao_sardinha")
+    .replace(/(pav[eê]s?( de [a-zà-ú]+)?) com (biscoito|bolacha|chocolate)/g, "$1");
   const segments = source
     .split(/,|;|\+|\be\b|\bcom\b/)
     .map((part) => part.trim())
