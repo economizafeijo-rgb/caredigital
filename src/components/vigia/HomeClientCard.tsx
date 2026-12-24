@@ -69,6 +69,7 @@ import { ClientHealthProfile } from "./ClientHealthProfile";
 import { ClientOverviewIndicators } from "./ClientOverviewIndicators";
 import { TodayGoalsCard } from "./TodayGoalsCard";
 import { Retractable, RetractAllBar } from "./Retractable";
+import { BodyLivePanels } from "./ExcessPanel";
 import { NutritionGuardWatcher } from "./NutritionGuard";
 import { GoalFxProvider } from "./GoalFx";
 import { acreDateKey } from "@/lib/acre-time";
@@ -1193,6 +1194,9 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                         onCompleteProfile={() => setOnboardingSignal((v) => v + 1)}
                       />
                     </Retractable>
+                  </Pane>
+                  <Pane tab="Peso e excessos">
+                    <BodyLivePanels patientId={client.id} ownerId={client.owner_id} />
                   </Pane>
                   <Pane tab="Corpo agora">
                     <BodyNowPanel patientId={client.id} ownerId={client.owner_id} />

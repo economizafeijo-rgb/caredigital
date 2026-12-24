@@ -205,6 +205,11 @@ const NAMES: Partial<Record<Focus, string>> = {
   carbs: "Carboidrato",
   gordura: "Gordura",
   cafeina: "Cafeína",
+  sodio: "Sódio",
+  acucar: "Açúcar",
+  saturada: "Gordura saturada",
+  alcool: "Álcool",
+  lactose: "Lactose",
 };
 
 /** Tudo o que foi registrado numa data, com setas para andar entre os dias. */

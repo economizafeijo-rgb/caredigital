@@ -24,6 +24,7 @@ import { FlowChart } from "./FlowChart";
 import { UrinationAnalysis } from "./UrinationAnalysis";
 import { UrinationTimeline } from "./UrinationTimeline";
 import { BodyNowPanel } from "./BodyNowPanel";
+import { BodyLivePanels } from "./ExcessPanel";
 import { Collapsible, LimitsCard, RangeTabs } from "./HealthBits";
 import { useHealthLimits } from "./useHealthLimits";
 import { useHealthSeries } from "./useHealthSeries";
@@ -765,7 +766,12 @@ export function ClientHealthHub({
         )}
       </Pane>
       <Pane tab={"Corpo agora"}>
-        {!only && <BodyNowPanel patientId={patientId} ownerId={ownerId} />}
+        {!only && (
+          <div className="grid gap-3">
+            <BodyNowPanel patientId={patientId} ownerId={ownerId} />
+            <BodyLivePanels patientId={patientId} ownerId={ownerId} only="excessos" />
+          </div>
+        )}
       </Pane>
       <Pane tab={"Hoje"}>
         {only === "miccao" && (

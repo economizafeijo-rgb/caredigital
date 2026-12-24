@@ -12,6 +12,8 @@ import { LayoutGrid, PanelRightClose, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dueId, fireAlert, flushSnoozed, holdCareHub, SERVICE_OF } from "@/lib/alerts";
+import { EXCESS, isOver } from "@/lib/excess";
+import { todayExcesses, useBodyLive, weightNow } from "./useBodyLive";
 import {
   findPatientLink,
   loadQuickTimer,
@@ -252,6 +254,44 @@ export default function CareHub({ rail }: { rail: boolean }) {
   return link ? <Hub link={link} rail={rail} /> : null;
 }
 
+/** Mantém o peso estimado publicado para todas as telas e avisa quando um limite é passado. */
+function useBodyWatch(link: PatientLink) {
+  const { body } = useBodyLive(link.patientId, link.ownerId, 2500);
+  const seen = useRef<string[] | null>(null);
+  useEffect(() => {
+    if (!body) return;
+    const { live } = body;
+    weightNow.set(
+      live && {
+        patientId: link.patientId,
+        kg: live.kg,
+        delta: live.delta,
+        anchorDay: live.anchor.day,
+      },
+    );
+    const day = body.days[body.days.length - 1].day;
+    const over = todayExcesses(body).filter(isOver);
+    // Na primeira leitura só anota o que já passou: o aviso é para o que acabou de acontecer.
+    const before = seen.current;
+    seen.current = over.map((e) => day + e.key);
+    if (!before) return;
+    // Na área do cliente, o guarda da alimentação já avisa sobre sal e açúcar.
+    const guarded = window.location.pathname.startsWith("/cliente");
+    for (const e of over) {
+      if (before.includes(day + e.key)) continue;
+      const mine = e.key === "alcool" || e.key === "cafeina" || e.key === "lactose";
+      if (!mine && (guarded || (e.key !== "sal" && e.key !== "acucar"))) continue;
+      const info = EXCESS[e.key];
+      fireAlert({
+        id: `limite:${e.key}:${day}`,
+        service: "limite",
+        title: `${info.label} acima do limite`,
+        detail: info.help,
+      });
+    }
+  }, [body, link.patientId]);
+}
+
 function Hub({ link, rail }: { link: PatientLink; rail: boolean }) {
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -273,6 +313,7 @@ function Hub({ link, rail }: { link: PatientLink; rail: boolean }) {
   const waterTarget = useWaterTarget(link, revision);
   useCareWatch(link, waterTarget ?? 0, revision);
   useSceneTaps();
+  useBodyWatch(link);
   const { layout, change } = useWidgets(link.patientId);
   const { days } = useAreaDays(link.patientId, link.ownerId, waterTarget, 0);
   const scene = sceneOpen.use();

@@ -3,8 +3,9 @@ import { acreAddDays, acreDateKey } from "@/lib/acre-time";
 import { supabase } from "@/integrations/supabase/client";
 import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
 import type { ClientSection } from "@/lib/client-pages";
-import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
-import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
+import { buildDays, dayLoad, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
+import { SODIUM_LIMIT_MG } from "@/lib/excess";
+import { loadPeriodRaw, resolveTargets, type PeriodData } from "@/lib/period-data";
 import { intakesFor, valueIn, valueText, type Focus } from "@/lib/consumed";
 import type { SceneItem, SceneKind } from "./LiveScene";
 import type { ObjectKind } from "./objects/RealObject";
@@ -38,6 +39,8 @@ export type MetricKey =
   | "proteina"
   | "carbo"
   | "gordura"
+  | "sodio"
+  | "acucar"
   | "peso"
   | "miccao"
   | "cafeina"
@@ -183,6 +186,28 @@ export const METRICS: Record<MetricKey, Metric> = {
     items: eaten("gordura", "#a5b4fc"),
     focus: "gordura",
   },
+  sodio: {
+    label: "Sódio",
+    unit: "mg",
+    color: "#7dd3fc",
+    scene: "food",
+    object: "salt",
+    get: (d) => some(dayLoad(d).sodiumMg),
+    goal: () => SODIUM_LIMIT_MG,
+    items: eaten("sodio", "#7dd3fc"),
+    focus: "sodio",
+  },
+  acucar: {
+    label: "Açúcar",
+    unit: "g",
+    color: "#f9a8d4",
+    scene: "food",
+    object: "sugar",
+    get: (d) => some(dayLoad(d).sugarG),
+    goal: (d) => Math.max(25, Math.round(((target(d, "calorias") ?? 2000) * 0.1) / 4)),
+    items: eaten("acucar", "#f9a8d4"),
+    focus: "acucar",
+  },
   peso: {
     label: "Peso",
     unit: "kg",
@@ -237,7 +262,7 @@ export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
   medicacao: ["medicacao", "metas"],
   suplementos: ["suplementos", "metas"],
   hidratacao: ["agua", "miccao", "cafeina"],
-  alimentacao: ["calorias", "proteina", "carbo", "gordura"],
+  alimentacao: ["calorias", "proteina", "carbo", "gordura", "sodio", "acucar"],
   cardapios: ["calorias", "proteina", "carbo", "gordura"],
   guia: ["calorias", "proteina", "carbo", "gordura"],
   atividade: ["atividade", "distancia", "peso"],
@@ -256,12 +281,31 @@ export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
 
 /** Uma leitura serve a todas as abas; qualquer registro novo descarta a cópia. */
 let cache: { key: string; at: number; days: Promise<DayMetrics[]> } | null = null;
+let recent: { key: string; at: number; data: Promise<PeriodData> } | null = null;
+/** Registros crus dos últimos 14 dias; o peso ao vivo parte da mesma leitura. */
+export function loadRecent(patientId: string, ownerId: string): Promise<PeriodData> {
+  const today = acreDateKey();
+  const key = `${patientId}|${today}`;
+  if (recent && recent.key === key && Date.now() - recent.at < 60_000) return recent.data;
+  const data = loadPeriodRaw(patientId, ownerId, acreAddDays(today, 1 - DAYS), today);
+  data.catch(() => {
+    recent = null;
+  });
+  recent = { key, at: Date.now(), data };
+  return data;
+}
+/** Registro novo: a próxima leitura vai ao banco. */
+if (typeof window !== "undefined")
+  for (const e of [CARE_CHANGED_EVENT, "nv-intake-changed"])
+    window.addEventListener(e, () => {
+      recent = null;
+    });
 function loadDays(patientId: string, ownerId: string, waterTarget: number | null) {
   const today = acreDateKey();
   const key = `${patientId}|${today}|${waterTarget}`;
   if (cache && cache.key === key && Date.now() - cache.at < 60_000) return cache.days;
   const from = acreAddDays(today, 1 - DAYS);
-  const days = loadPeriodRaw(patientId, ownerId, from, today).then((p) =>
+  const days = loadRecent(patientId, ownerId).then((p) =>
     buildDays(p.raw, from, today, {
       targets: resolveTargets(p.prefs, waterTarget),
       nowMs: Date.now(),

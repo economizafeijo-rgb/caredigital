@@ -64,6 +64,10 @@ export type Scene = {
   up?: () => void;
   /** Registro sob o ponto. */
   hit?: (p: Pt) => string | null;
+  /** Há algo para arrastar sob o ponto (a mão do cursor e a rolagem do celular seguem isto). */
+  grab?: (p: Pt) => boolean;
+  /** Devolve as peças arrastadas ao lugar. */
+  tidy?: () => void;
 };
 
 const TAU = Math.PI * 2;
@@ -189,6 +193,32 @@ function foodDisc(
   ctx.drawImage(im, -k, -k, k * 2, k * 2);
 }
 
+type Mover = Pt & { vx: number; vy: number; r: number };
+/** Peças que se encostam se empurram; a que está na mão não cede. */
+function shove(list: Mover[], held: Mover | null, gap = 4) {
+  for (let i = 0; i < list.length; i += 1)
+    for (let j = i + 1; j < list.length; j += 1) {
+      const a = list[i];
+      const b = list[j];
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 0.01;
+      const lap = a.r + b.r + gap - d;
+      if (lap <= 0) continue;
+      const nx = (b.x - a.x) / d;
+      const ny = (b.y - a.y) / d;
+      const ka = a === held ? 0 : b === held ? 1 : 0.5;
+      a.x -= nx * lap * ka;
+      a.y -= ny * lap * ka;
+      b.x += nx * lap * (1 - ka);
+      b.y += ny * lap * (1 - ka);
+      const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rel >= 0) continue;
+      a.vx += rel * nx * ka * 0.9;
+      a.vy += rel * ny * ka * 0.9;
+      b.vx -= rel * nx * (1 - ka) * 0.9;
+      b.vy -= rel * ny * (1 - ka) * 0.9;
+    }
+}
+
 /* ── Líquido: superfície feita de molas; o toque solta uma gota e o movimento faz onda ── */
 function liquid(live: () => Live): Scene {
   let h: number[] = [];
@@ -204,8 +234,13 @@ function liquid(live: () => Live): Scene {
   }));
   let last: Pt | null = null;
   // Cada bebida (ou ida ao banheiro) registrada fica suspensa no líquido.
-  type Float = Pt & { vx: number; vy: number; r: number; it: SceneItem };
+  // Dá para pegar, erguer para fora e soltar: ela cai, espirra e boia onde ficou.
+  type Float = Mover & { it: SceneItem; /** Onde a pessoa soltou. */ at: number | null };
   let floats: Float[] = [];
+  let held: Float | null = null;
+  let hand: Pt = { x: 0, y: 0 };
+  const under = (p: Pt) =>
+    [...floats].reverse().find((f) => Math.hypot(f.x - p.x, f.y - p.y) < f.r + 4) ?? null;
   let key = "";
   const push = (x: number, force: number) => {
     const i = Math.round((x / size.w) * (h.length - 1));
@@ -213,8 +248,15 @@ function liquid(live: () => Live): Scene {
       if (v[i + k] !== undefined) v[i + k] += force * (1 - Math.abs(k) / 4);
   };
   return {
-    hit: (p) => floats.find((f) => Math.hypot(f.x - p.x, f.y - p.y) < f.r + 4)?.it.id ?? null,
+    hit: (p) => under(p)?.it.id ?? null,
+    grab: (p) => Boolean(held || under(p)),
+    tidy: () => {
+      for (const f of floats) f.at = null;
+    },
     down: (p) => {
+      hand = p;
+      held = under(p);
+      if (held) return;
       drops.push({ x: p.x, y: Math.min(p.y, 24), vy: 60, vx: 0, r: 7, main: true });
       for (const f of floats) {
         const d = Math.max(20, Math.hypot(f.x - p.x, f.y - p.y));
@@ -224,7 +266,8 @@ function liquid(live: () => Live): Scene {
       }
     },
     move: (p) => {
-      if (last) {
+      hand = p;
+      if (last && !held) {
         const speed = p.y - last.y + (p.x - last.x) * 0.4;
         const surface = size.h * (1 - level);
         if (Math.abs(p.y - surface) < 70) push(p.x, clamp(speed, -22, 22) * 9);
@@ -233,6 +276,8 @@ function liquid(live: () => Live): Scene {
     },
     up: () => {
       last = null;
+      if (held) held.at = clamp(held.x + held.vx * 0.12, held.r, size.w - held.r) / size.w;
+      held = null;
     },
     frame: (ctx, w, H, t, dt) => {
       size = { w, h: H };
@@ -242,7 +287,10 @@ function liquid(live: () => Live): Scene {
         v = Array(n).fill(0);
       }
       const { value, color, goal: showGoal } = live();
-      level = ease(level, 0.1 + clamp(value, 0, 1.08) * 0.72, 2.4, dt);
+      // Tela cheia no celular: a meta fica abaixo do título e das setas.
+      const small = live().big && w < 1024;
+      const full = small ? 0.72 : 0.82;
+      level = ease(level, 0.1 + clamp(value, 0, 1.08) * (full - 0.1), 2.4, dt);
       for (let i = 0; i < n; i += 1) {
         const l = h[i - 1] ?? h[i];
         const r = h[i + 1] ?? h[i];
@@ -292,16 +340,31 @@ function liquid(live: () => Live): Scene {
         }
       }
       // Linha da meta.
-      const goal = H * (1 - 0.82);
+      const goal = H * (1 - full);
       if (showGoal) {
-        ctx.setLineDash([5, 6]);
+        const { big } = live();
         ctx.beginPath();
-        ctx.moveTo(w * 0.62, goal);
+        // Começa depois do título, para não riscar o número.
+        ctx.moveTo(small ? 0 : big ? Math.max(w * 0.3, 280) : w * 0.62, goal);
         ctx.lineTo(w, goal);
-        ctx.strokeStyle = "rgba(255,255,255,.4)";
-        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 6]);
+        ctx.strokeStyle = big ? tint(color, 0.95) : "rgba(255,255,255,.4)";
+        ctx.lineWidth = big ? 1.5 : 1;
         ctx.stroke();
         ctx.setLineDash([]);
+        if (big) {
+          ctx.font = "700 13px Inter, system-ui, sans-serif";
+          const said = value >= 1 ? "Meta atingida" : "Meta do dia";
+          const wide = ctx.measureText(said).width + 20;
+          ctx.beginPath();
+          ctx.roundRect(w - wide - 16, goal - 13, wide, 26, 13);
+          ctx.fillStyle = "rgba(8,14,22,.88)";
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.textBaseline = "middle";
+          ctx.fillText(said, w - wide - 6, goal + 1);
+          ctx.textBaseline = "alphabetic";
+        }
       }
       const real = live().items.filter((i) => i.id);
       const now = `${Math.round(w)}|${real.map((i) => i.id).join()}`;
@@ -316,7 +379,9 @@ function liquid(live: () => Live): Scene {
           vy: 0,
           r: 20,
           it,
+          at: null,
         }));
+        held = null;
       }
       const most = Math.max(1, ...real.map((i) => i.value));
       floats.forEach((f, i) => {
@@ -333,19 +398,60 @@ function liquid(live: () => Live): Scene {
           H - 8 - R - (rows - 1) * R * 2.1,
         );
         const hy = first + row * R * 2.1 + Math.sin(t * 1.3 + i) * 4;
-        f.vx += (hx - f.x) * 26 * dt;
-        f.vy += (hy - f.y) * 26 * dt;
-        f.vx *= Math.exp(-4.2 * dt);
-        f.vy *= Math.exp(-4.2 * dt);
         const above = f.y < base;
+        if (f === held) {
+          f.vx = (hand.x - f.x) * 18;
+          f.vy = (hand.y - f.y) * 18;
+        } else if (above) {
+          // No ar só a gravidade manda.
+          f.vy += 1500 * dt;
+          f.vx *= Math.exp(-0.6 * dt);
+        } else {
+          f.vx += ((f.at === null ? hx : f.at * w) - f.x) * (f.at === null ? 26 : 9) * dt;
+          f.vy += (hy - f.y) * 26 * dt;
+          f.vx *= Math.exp(-4.2 * dt);
+          f.vy *= Math.exp(-4.2 * dt);
+        }
         f.x += f.vx * dt;
         f.y += f.vy * dt;
-        if (above && f.y >= base) push(clamp(f.x, 0, w), 120);
+        if (f.x < f.r || f.x > w - f.r) {
+          f.x = clamp(f.x, f.r, w - f.r);
+          f.vx *= -0.45;
+        }
+        f.y = Math.min(f.y, H - f.r);
+        const depth = f.y >= base;
+        if (above === depth) {
+          const x = clamp(f.x, 0, w);
+          const hard = clamp(Math.abs(f.vy), 120, 900);
+          push(x, (depth ? 1 : -1) * hard * 0.42);
+          if (hard > 260 && drops.length < 60)
+            for (let k = 0; k < 9; k += 1)
+              drops.push({
+                x: x + rand(-f.r, f.r) * 0.7,
+                y: base - 6,
+                vy: -rand(0.25, 0.62) * hard,
+                vx: rand(-130, 130),
+                r: rand(1.5, 4),
+                main: false,
+              });
+          if (depth && f !== held) f.vy *= 0.45;
+        }
+      });
+      shove(floats, held);
+      for (const f of held ? [...floats.filter((x) => x !== held), held] : floats) {
+        const lift = f === held ? 1.1 : 1;
         ctx.save();
         ctx.translate(f.x, f.y);
-        recordDisc(ctx, f.it, f.r, live().active === f.it.id);
+        ctx.rotate(clamp(f.vx / 1400, -0.35, 0.35));
+        ctx.scale(lift, lift);
+        if (f === held) {
+          ctx.shadowColor = "rgba(0,0,0,.45)";
+          ctx.shadowBlur = 26;
+          ctx.shadowOffsetY = 14;
+        }
+        recordDisc(ctx, f.it, f.r, f === held || live().active === f.it.id);
         ctx.restore();
-      });
+      }
       for (let i = drops.length - 1; i >= 0; i -= 1) {
         const d = drops[i];
         d.vy += 900 * dt;
@@ -426,6 +532,7 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
     }));
   };
   return {
+    grab: (p) => Boolean(held || list.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r * 1.7)),
     down: (p) => {
       hand = p;
       held = list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r * 1.7) ?? null;
@@ -569,14 +676,19 @@ function clip(ctx: CanvasRenderingContext2D, text: string, max: number) {
 
 /* ── Mesa: um alimento consumido por lugar, com foto, nome e valor; o toque abre o registro ── */
 function table(live: () => Live): Scene {
-  type Plate = Pt & { vx: number; vy: number; r: number; it: SceneItem };
+  type Plate = Mover & { it: SceneItem; /** Lugar escolhido pela pessoa. */ at: Pt | null };
   let list: Plate[] = [];
+  let area = { x0: 0, y0: 0, x1: 1, y1: 1 };
   let key = "";
   let over: Pt | null = null;
   let held: Plate | null = null;
   const at = (p: Pt) => list.find((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 8) ?? null;
   return {
     hit: (p) => at(p)?.it.id ?? null,
+    grab: (p) => Boolean(held || at(p)),
+    tidy: () => {
+      for (const b of list) b.at = null;
+    },
     down: (p) => {
       over = p;
       held = at(p);
@@ -585,6 +697,12 @@ function table(live: () => Live): Scene {
       over = p;
     },
     up: () => {
+      if (held)
+        // Continua um pouco no embalo do arremesso antes de parar.
+        held.at = {
+          x: clamp(held.x + held.vx * 0.16, area.x0, area.x1),
+          y: clamp(held.y + held.vy * 0.16, area.y0, area.y1),
+        };
       held = null;
       over = null;
     },
@@ -627,8 +745,19 @@ function table(live: () => Live): Scene {
       };
       if (now !== key) {
         key = now;
-        list = real.map((it, i) => ({ ...home(i), y: home(i).y - 26, vx: 0, vy: 0, r: R, it }));
+        list = real.map((it, i) => ({
+          ...home(i),
+          y: home(i).y - 26,
+          vx: 0,
+          vy: 0,
+          r: R,
+          it,
+          at: null,
+        }));
+        held = null;
       }
+      const under = named ? (big ? 44 : 32) : 4;
+      area = { x0: left + R, y0: HEAD + R, x1: W - R, y1: h - R - under };
       const peak = Math.max(...real.map((i) => i.value), 0.001);
       list.forEach((b, i) => {
         b.it = real[i];
@@ -636,15 +765,30 @@ function table(live: () => Live): Scene {
         const size = R * (0.82 + 0.18 * Math.sqrt(b.it.value / peak));
         const hot = over && !held && Math.hypot(b.x - over.x, b.y - over.y) < b.r + 8;
         b.r = ease(b.r, size * (hot ? 1.07 : 1), 16, dt);
-        const to = b === held && over ? over : home(i);
-        b.vx = (b.vx + (to.x - b.x) * 190 * dt) * Math.exp(-22 * dt);
-        b.vy = (b.vy + (to.y - b.y) * 190 * dt) * Math.exp(-22 * dt);
+        const to = b === held && over ? over : (b.at ?? home(i));
+        // Mola firme na mão; solta, desliza e assenta com um leve balanço.
+        const [pull, drag] = b === held ? [420, 24] : [90, 11];
+        b.vx = (b.vx + (to.x - b.x) * pull * dt) * Math.exp(-drag * dt);
+        b.vy = (b.vy + (to.y - b.y) * pull * dt) * Math.exp(-drag * dt);
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        shade(ctx, b.x, b.y + b.r * 0.98, b.r * 0.8, 0.3);
+      });
+      if (held || list.some((b) => b.at)) shove(list, held, big ? 10 : 4);
+      const order = held ? [...list.filter((b) => b !== held), held] : list;
+      order.forEach((b) => {
+        const up = b === held ? 1 : 0;
+        shade(
+          ctx,
+          b.x + up * 6,
+          b.y + b.r * (0.98 + up * 0.22),
+          b.r * (0.8 + up * 0.1),
+          0.3 - up * 0.1,
+        );
         ctx.save();
         ctx.translate(b.x, b.y);
-        recordDisc(ctx, b.it, b.r, live().active === b.it.id);
+        ctx.rotate(clamp(b.vx / 1800, -0.25, 0.25));
+        ctx.scale(1 + up * 0.08, 1 + up * 0.08);
+        recordDisc(ctx, b.it, b.r, up === 1 || live().active === b.it.id);
         ctx.restore();
         if (!named) return;
         ctx.textAlign = "center";
@@ -668,6 +812,8 @@ function food(live: () => Live): Scene {
   const now = () => (live().strict || live().items.some((i) => i.id) ? real : demo);
   return {
     hit: (p) => now().hit?.(p) ?? null,
+    grab: (p) => now().grab?.(p) ?? false,
+    tidy: () => now().tidy?.(),
     down: (p) => now().down?.(p),
     move: (p, d) => now().move?.(p, d),
     up: () => now().up?.(),
@@ -854,16 +1000,33 @@ function rings(live: () => Live): Scene {
   let shown: number[] = [];
   let over = -1;
   let at: Pt | null = null;
+  // Arrastar gira o conjunto com inércia; ao soltar, volta para o topo.
+  let turn = 0;
+  let spin = 0;
+  let mid: Pt = { x: 0, y: 0 };
+  let grip: number | null = null;
+  const angle = (p: Pt) => Math.atan2(p.y - mid.y, p.x - mid.x);
   return {
-    down: (p) => {
+    grab: () => true,
+    tidy: () => {
       shown = shown.map(() => 0);
+    },
+    down: (p) => {
       at = p;
+      grip = angle(p);
     },
     move: (p) => {
       at = p;
+      if (grip === null) return;
+      const now = angle(p);
+      const by = Math.atan2(Math.sin(now - grip), Math.cos(now - grip));
+      grip = now;
+      turn += by;
+      spin = clamp(by * 60, -14, 14);
     },
     up: () => {
       at = null;
+      grip = null;
     },
     frame: (ctx, w, h, t, dt) => {
       const { items, color, value } = live();
@@ -871,8 +1034,15 @@ function rings(live: () => Live): Scene {
         items.length ? items : [{ label: "Metas do dia", value: value * 100, color }]
       ).slice(0, 7);
       if (shown.length !== list.length) shown = list.map(() => 0);
-      const c = { x: w * 0.62, y: h * 0.54 };
-      const R = Math.min(w * 0.27, h * 0.4);
+      const c = { x: w * (live().big ? 0.5 : 0.62), y: h * 0.54 };
+      mid = c;
+      if (grip === null) {
+        turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+        spin = (spin - turn * 9 * dt) * Math.exp(-2.4 * dt);
+        turn += spin * dt;
+      }
+      const top = turn - Math.PI / 2;
+      const R = Math.min(w * (live().big ? 0.42 : 0.27), h * (live().big ? 0.36 : 0.4));
       const gap = Math.min(R * 0.2, (R * 0.66) / list.length);
       const d = at ? Math.hypot(at.x - c.x, at.y - c.y) : -1;
       over = d >= 0 ? list.findIndex((_, i) => Math.abs(d - (R - i * gap)) < gap / 2) : -1;
@@ -887,12 +1057,12 @@ function rings(live: () => Live): Scene {
         ctx.strokeStyle = tint(it.color, 0.16);
         ctx.stroke();
         if (shown[i] > 0.004) {
-          const till = -Math.PI / 2 + shown[i] * TAU;
+          const till = top + shown[i] * TAU;
           ctx.beginPath();
-          ctx.arc(c.x, c.y, r, -Math.PI / 2, till);
+          ctx.arc(c.x, c.y, r, top, till);
           ctx.strokeStyle = tint(it.color, over < 0 || over === i ? 1 : 0.4);
           ctx.stroke();
-          const p = -Math.PI / 2 + ((t * 0.22 + i * 0.13) % 1) * shown[i] * TAU;
+          const p = top + ((t * 0.22 + i * 0.13) % 1) * shown[i] * TAU;
           ctx.beginPath();
           ctx.arc(c.x + Math.cos(p) * r, c.y + Math.sin(p) * r, wide * 0.24, 0, TAU);
           ctx.fillStyle = "rgba(255,255,255,.85)";
@@ -901,7 +1071,8 @@ function rings(live: () => Live): Scene {
       });
       const inner = R - (list.length - 0.4) * gap;
       if (inner > 14 && over < 0) {
-        const mean = shown.reduce((a, b) => a + b, 0) / shown.length;
+        // Com título por perto, o centro repete o mesmo número dele: metas batidas no dia.
+        const mean = live().big ? value : shown.reduce((a, b) => a + b, 0) / shown.length;
         ctx.font = `800 ${Math.round(Math.min(live().big ? 56 : 26, inner * 0.62))}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = getComputedStyle(ctx.canvas).color;
         ctx.textAlign = "center";
@@ -1058,12 +1229,26 @@ export function LiveScene({
     };
     const down = (e: PointerEvent) => {
       dragging = true;
+      // Com a peça na mão, o arraste continua mesmo se o dedo sair da cena.
+      if (e.isTrusted && scene.grab?.(pt(e))) el.setPointerCapture?.(e.pointerId);
       scene.move?.(pt(e), false);
       scene.down?.(pt(e));
     };
-    const move = (e: PointerEvent) => scene.move?.(pt(e), dragging);
+    const move = (e: PointerEvent) => {
+      const p = pt(e);
+      scene.move?.(p, dragging);
+      el.style.cursor = !scene.grab?.(p) ? "" : dragging ? "grabbing" : "grab";
+    };
+    // No celular, a página só rola quando o dedo não pegou nenhuma peça.
+    const hold = (e: TouchEvent) => {
+      const r = el.getBoundingClientRect();
+      const f = e.touches[0];
+      if (f && scene.grab?.({ x: f.clientX - r.left, y: f.clientY - r.top })) e.preventDefault();
+    };
+    const tidy = () => scene.tidy?.();
     const up = () => {
       dragging = false;
+      el.style.cursor = "";
       scene.up?.();
     };
     // Toque curto num registro abre os dados dele (vale também com movimento reduzido).
@@ -1089,6 +1274,8 @@ export function LiveScene({
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
       el.addEventListener("pointerleave", up);
+      el.addEventListener("touchmove", hold, { passive: false });
+      el.addEventListener("nv-react", tidy);
     }
     document.addEventListener("visibilitychange", play);
     const still = () => {
@@ -1115,6 +1302,8 @@ export function LiveScene({
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
       el.removeEventListener("pointerleave", up);
+      el.removeEventListener("touchmove", hold);
+      el.removeEventListener("nv-react", tidy);
     };
   }, [kind, intro]);
 

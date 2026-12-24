@@ -20,7 +20,8 @@ import {
 import { acreDayHour } from "./day-metrics";
 import { detectCaffeine, detectLactose } from "./intake-detect";
 import { ingredientById } from "./nutrition-catalog";
-import { goalTargets, parseFoodText, sumNutrients } from "./food-parser";
+import { foodLoad } from "./nutrition-risk";
+import { goalTargets, parseFoodText, sumNutrients, type ParsedFood } from "./food-parser";
 import { ageFromBirth } from "./health-limits";
 import { planMacroTargets, type PlanTargets } from "./weight-plan";
 
@@ -41,6 +42,13 @@ export type PeriodData = { raw: PeriodRaw; prefs: PrefsInfo; warnings: string[] 
 
 const num = (value: unknown) =>
   Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+/** Peso, sódio, açúcar e gordura saturada estimados do que foi reconhecido no texto. */
+const loadOf = (foods: ParsedFood[]) => ({
+  grams: foods.reduce((t, f) => t + f.grams, 0) || undefined,
+  ...foodLoad(foods),
+});
+/** Bebidas que levam açúcar mesmo quando o nome não é reconhecido. */
+const SWEET_DRINKS = new Set(["suco", "energetico", "isotonico", "refrigerante"]);
 const PAGE = 1000;
 
 async function fetchAll(
@@ -242,7 +250,7 @@ export async function loadPeriodRaw(
         .range(a, b),
     ),
     fetchAll((a, b) =>
-      scope(db.from("care_body_measurements").select("recorded_on,weight_kg"))
+      scope(db.from("care_body_measurements").select("recorded_on,weight_kg,created_at"))
         .gte("recorded_on", from)
         .lte("recorded_on", to)
         .order("recorded_on")
@@ -341,8 +349,9 @@ export async function loadPeriodRaw(
     const requestId = typeof row.details?.request_id === "string" ? row.details.request_id : null;
     if (requestId && nutritionRequests.has(requestId)) continue;
     const text = String(row.details?.description || row.details?.title || "");
-    parseFoodText(text).forEach((f) => scan(row.happened_at, f.name, f.grams, true));
-    const total = sumNutrients(parseFoodText(text).map((food) => food.nutrients));
+    const parsed = parseFoodText(text);
+    parsed.forEach((f) => scan(row.happened_at, f.name, f.grams, true));
+    const total = sumNutrients(parsed.map((food) => food.nutrients));
     raw.foods.push({
       at: row.happened_at,
       label: text || "Refeição",
@@ -351,12 +360,14 @@ export async function loadPeriodRaw(
       protein: total.protein,
       carbs: total.carbs,
       fat: total.fat,
+      ...loadOf(parsed),
     });
   }
   for (const row of mealLogs.rows) {
     const items = Array.isArray(row.items) ? row.items.join(", ") : String(row.items ?? "");
     const text = [row.meal_name, items].filter(Boolean).join(": ");
-    parseFoodText(text).forEach((f) => scan(row.recorded_at, f.name, f.grams, true));
+    const parsed = parseFoodText(text);
+    parsed.forEach((f) => scan(row.recorded_at, f.name, f.grams, true));
     raw.foods.push({
       at: row.recorded_at,
       label: text || "Refeição",
@@ -367,6 +378,7 @@ export async function loadPeriodRaw(
       protein: Number(row.protein_g) || 0,
       carbs: Number(row.carbs_g) || 0,
       fat: Number(row.fat_g) || 0,
+      ...loadOf(parsed),
     });
   }
   for (const row of beverages.rows) {
@@ -379,7 +391,8 @@ export async function loadPeriodRaw(
         g: Math.round(Number(row.amount_ml) * 0.048 * 10) / 10,
       });
     // Primeiro tenta reconhecer o alimento pelo nome; se não reconhecer, usa a estimativa do tipo de líquido.
-    const named = parseFoodText(text, Number(row.amount_ml)).map((food) => food.nutrients);
+    const parsed = parseFoodText(text, Number(row.amount_ml));
+    const named = parsed.map((food) => food.nutrients);
     const byKind = isBeverageKind(String(row.kind))
       ? beverageNutrients(row.kind, Number(row.amount_ml))
       : null;
@@ -394,6 +407,8 @@ export async function loadPeriodRaw(
       protein: total.protein,
       carbs: total.carbs,
       fat: total.fat,
+      ...foodLoad(parsed),
+      ...(!parsed.length && SWEET_DRINKS.has(row.kind) ? { sugarG: total.carbs } : {}),
     });
   }
   for (const row of portions.rows) {
@@ -411,6 +426,15 @@ export async function loadPeriodRaw(
       protein: Number(row.protein_g) || 0,
       carbs: Number(row.carbs_g) || 0,
       fat: Number(row.fat_g) || 0,
+      grams: Number(row.grams) || undefined,
+      ...foodLoad([
+        {
+          id: String(row.food_id),
+          name: String(row.food_id),
+          grams: Number(row.grams) || 0,
+          nutrients: { fat: Number(row.fat_g) || 0, carbs: Number(row.carbs_g) || 0 },
+        },
+      ]),
     });
   }
   // A mesma refeição pode vir de mais de uma tabela: um registro por item e horário (±10 min).
@@ -504,7 +528,11 @@ export async function loadPeriodRaw(
     };
   });
   raw.weights = weights.rows
-    .map((row) => ({ day: row.recorded_on, kg: Number(row.weight_kg) }))
+    .map((row) => ({
+      day: row.recorded_on,
+      kg: Number(row.weight_kg),
+      ...(row.created_at ? { at: row.created_at } : {}),
+    }))
     .filter((row) => Number.isFinite(row.kg));
   raw.reviews = reviews.rows.map((row) => ({
     day: row.day,

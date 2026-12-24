@@ -28,6 +28,8 @@ export const WIDGETS: Widget[] = [
     art: "alimentacao",
     object: "apple",
   },
+  { key: "sodio", title: "Sódio", area: "alimentacao", art: "alimentacao", object: "salt" },
+  { key: "acucar", title: "Açúcar", area: "alimentacao", art: "alimentacao", object: "sugar" },
   { key: "medicacao", title: "Medicação", area: "medicacao", art: "medicacao", object: "pills" },
   {
     key: "suplementos",

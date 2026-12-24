@@ -477,6 +477,13 @@ export function evaluateRisks(
   });
 }
 
+/** Sódio (mg), açúcar (g) e gordura saturada (g) de uma lista de alimentos, na mesma conta dos limites. */
+export function foodLoad(foods: FoodLike[]) {
+  const risks = evaluateRisks([{ foods }], { kcal: 2000, fat: 60 });
+  const of = (key: RiskKey) => risks.find((r) => r.key === key)?.value ?? 0;
+  return { sodiumMg: of("sodium"), sugarG: of("sugar"), satFatG: of("satfat") };
+}
+
 /** Alimentos do dia com aviso de perigo próprio (carne processada, bebida açucarada…). */
 export function hazardsFor(entries: EntryLike[]) {
   const seen = new Map<string, { id: string; name: string; text: string }>();

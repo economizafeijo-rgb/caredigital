@@ -27,6 +27,7 @@ import { RealObject } from "./objects/RealObject";
 import { ToolBody, ToolRing } from "./ToolWidget";
 import { useQuickWater } from "./useQuickWater";
 import { openScene } from "./SceneButton";
+import { deltaText, kgText, weightNow } from "./useBodyLive";
 import {
   isTool,
   moveKey,
@@ -62,6 +63,8 @@ type Body = {
 /** O que o botão do widget faz em cada serviço, dito no próprio botão. */
 const DO: Partial<Record<MetricKey, string>> = {
   calorias: "Registrar refeição",
+  sodio: "Ver refeições",
+  acucar: "Ver refeições",
   medicacao: "Ver doses",
   suplementos: "Ver doses",
   metas: "Ver metas",
@@ -80,6 +83,8 @@ export function WidgetBody({ id, ...p }: Body & { id: WidgetKey }) {
 function MetricBody({ id, days, onOpen, onDay, patientId }: Body & { id: MetricKey }) {
   const v: WidgetValue = widgetValue(id, days);
   const water = useQuickWater(patientId);
+  const kg = weightNow.use();
+  const live = id === "peso" && kg?.patientId === patientId ? kg : null;
   const w = widgetOf(id);
   const m = METRICS[id];
   const week = (days ?? []).slice(-7);
@@ -92,7 +97,7 @@ function MetricBody({ id, days, onOpen, onDay, patientId }: Body & { id: MetricK
             kind={w.object}
             level={Math.min(1, v.ratio ?? 0)}
             color={m.color}
-            text={v.objectText}
+            text={live ? live.kg.toFixed(1) : v.objectText}
             label={`${w.title}: ${v.text}`}
             className="nv-wg-object"
             fallback={<MenuIcon name={w.art} size={48} />}
@@ -104,7 +109,7 @@ function MetricBody({ id, days, onOpen, onDay, patientId }: Body & { id: MetricK
           aria-label={`${w.title}: ${v.text}. Abrir área`}
         >
           <strong>{v.text}</strong>
-          <small>{v.sub}</small>
+          <small>{live ? `agora ${kgText(live.kg)} kg (${deltaText(live.delta)})` : v.sub}</small>
         </button>
       </div>
       <div className="nv-wg-week">

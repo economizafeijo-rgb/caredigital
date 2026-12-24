@@ -34,6 +34,7 @@ import {
   CheckCircle2,
   Coffee,
   CupSoda,
+  Candy,
   Droplets,
   Flame,
   Info,
@@ -66,10 +67,19 @@ import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
 import { findPatientLink, OPEN_AREA, type PatientLink, type SceneKey } from "@/lib/care-now";
+import { SceneBackdrop } from "./SceneBackdrop";
 import { SceneButton } from "./SceneButton";
+import { deltaText, kgText, weightNow } from "./useBodyLive";
 import { supabase } from "@/integrations/supabase/client";
 import { acreAddDays, acreDateKey, ACRE_TIME_ZONE } from "@/lib/acre-time";
-import { buildDays, type DayMetrics, type GoalMetric, goalsMetPct } from "@/lib/day-metrics";
+import {
+  buildDays,
+  dayLoad,
+  type DayMetrics,
+  type GoalMetric,
+  goalsMetPct,
+} from "@/lib/day-metrics";
+import { SODIUM_LIMIT_MG } from "@/lib/excess";
 import { loadPeriodRaw, resolveTargets, type PeriodData } from "@/lib/period-data";
 import {
   enterFullscreen,
@@ -103,6 +113,8 @@ type MetricKey =
   | "proteina"
   | "carbs"
   | "gordura"
+  | "sodio"
+  | "acucar"
   | "supl"
   | "med"
   | "lactose"
@@ -128,6 +140,8 @@ const FOCUS: Partial<Record<MetricKey, Focus>> = {
   proteina: "proteina",
   carbs: "carbs",
   gordura: "gordura",
+  sodio: "sodio",
+  acucar: "acucar",
   med: "medicacao",
   supl: "suplementos",
 };
@@ -148,6 +162,8 @@ const OBJECT: Record<MetricKey, ObjectKind> = {
   proteina: "apple",
   carbs: "apple",
   gordura: "apple",
+  sodio: "salt",
+  acucar: "sugar",
   supl: "supplement",
   med: "pills",
   lactose: "milk",
@@ -163,7 +179,7 @@ const GOAL_TILE: Record<GoalMetric, MetricKey> = {
   sono: "sono",
 };
 /** Medidas em que chegar a 100% é o teto, não o objetivo. */
-const LIMITS = new Set<MetricKey>(["cafeina", "lactose", "alcool"]);
+const LIMITS = new Set<MetricKey>(["cafeina", "lactose", "alcool", "sodio", "acucar"]);
 const HOURLY = new Set<MetricKey>([
   "agua",
   "bebidas",
@@ -173,6 +189,8 @@ const HOURLY = new Set<MetricKey>([
   "proteina",
   "carbs",
   "gordura",
+  "sodio",
+  "acucar",
 ]);
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const nf = (v: number, d = 0) =>
@@ -227,6 +245,8 @@ const tileArea: Partial<Record<MetricKey, ClientSection>> = {
   proteina: "alimentacao",
   carbs: "alimentacao",
   gordura: "alimentacao",
+  sodio: "alimentacao",
+  acucar: "alimentacao",
   med: "medicacao",
   supl: "suplementos",
   lactose: "lactose",
@@ -259,6 +279,8 @@ const TILE_META: Record<MetricKey, { icon: LucideIcon; title: string }> = {
   proteina: { icon: Egg, title: "Proteína" },
   carbs: { icon: Wheat, title: "Carboidratos" },
   gordura: { icon: Sparkles, title: "Gorduras" },
+  sodio: { icon: Sparkles, title: "Sódio" },
+  acucar: { icon: Candy, title: "Açúcar" },
   med: { icon: Pill, title: "Medicação" },
   supl: { icon: Sparkles, title: "Suplementos" },
   lactose: { icon: Milk, title: "Lactose" },
@@ -272,6 +294,8 @@ const TILE_ORDER: MetricKey[] = [
   "proteina",
   "carbs",
   "gordura",
+  "sodio",
+  "acucar",
   "bebidas",
   "miccao",
   "cafeina",
@@ -316,6 +340,8 @@ const SCENE: Record<MetricKey, SceneKind | StageKind> = {
   proteina: "food",
   carbs: "food",
   gordura: "food",
+  sodio: "food",
+  acucar: "food",
   med: "pills",
   supl: "pills",
   lactose: "liquid",
@@ -836,6 +862,8 @@ function LiveDashboard({
       proteina: of((d) => Math.round(d.protein)),
       carbs: of((d) => Math.round(d.carbs)),
       gordura: of((d) => Math.round(d.fat)),
+      sodio: of((d) => Math.round(dayLoad(d).sodiumMg)),
+      acucar: of((d) => Math.round(dayLoad(d).sugarG)),
       supl: of((d) => d.supplements.taken),
       med: of((d) => d.medication.taken),
       score: of((d) => goalsMetPct(d)),
@@ -986,6 +1014,20 @@ function LiveDashboard({
       goal: fatTarget || undefined,
       kind: "bar",
       src: "gordura",
+    },
+    sodio: {
+      title: "Sódio por dia (estimado)",
+      unit: "mg",
+      color: "#7dd3fc",
+      kind: "bar",
+      src: "sodio",
+    },
+    acucar: {
+      title: "Açúcar por dia (estimado)",
+      unit: "g",
+      color: "#f9a8d4",
+      kind: "bar",
+      src: "acucar",
     },
     supl: {
       title: "Suplementos tomados por dia",
@@ -1165,6 +1207,10 @@ function LiveDashboard({
     </ResponsiveContainer>
   );
 
+  const kgNow = weightNow.use();
+  const dayFood = today ? dayLoad(today) : { sodiumMg: 0, sugarG: 0, satFatG: 0 };
+  // OMS: açúcares livres até 10% das calorias do dia.
+  const sugarLimit = Math.max(25, Math.round(((kcalTarget || 2000) * 0.1) / 4));
   type Fact = { label: string; value: string };
   const describe = (k: MetricKey) => {
     const meta = TILE_META[k];
@@ -1235,6 +1281,11 @@ function LiveDashboard({
             ? `${nf(lastWeight.kg - prevWeight.kg, 1)} kg desde a medida anterior`
             : "Primeira medida registrada"
           : "Nenhum peso registrado";
+        if (kgNow?.patientId === patientId)
+          facts.push({
+            label: "Estimativa agora",
+            value: `${kgText(kgNow.kg)} kg (${deltaText(kgNow.delta)})`,
+          });
         if (firstWeight && lastWeight)
           facts.push({
             label: "Desde a primeira medida",
@@ -1301,6 +1352,14 @@ function LiveDashboard({
       case "gordura":
         value = `${nf(t?.fat ?? 0)} g`;
         sub = fatTarget ? `meta de ${nf(fatTarget)} g` : "Sem meta definida";
+        break;
+      case "sodio":
+        value = `${nf(dayFood.sodiumMg)} mg`;
+        sub = `limite de ${nf(SODIUM_LIMIT_MG)} mg por dia, cerca de 5 g de sal`;
+        break;
+      case "acucar":
+        value = `${nf(dayFood.sugarG)} g`;
+        sub = `limite de ${nf(sugarLimit)} g por dia`;
         break;
       case "supl":
         value = `${t?.supplements.taken ?? 0}/${t?.supplements.planned ?? 0}`;
@@ -1369,6 +1428,8 @@ function LiveDashboard({
     proteina: part(today?.protein ?? 0, proteinTarget),
     carbs: part(today?.carbs ?? 0, carbsTarget),
     gordura: part(today?.fat ?? 0, fatTarget),
+    sodio: dayFood.sodiumMg / SODIUM_LIMIT_MG,
+    acucar: dayFood.sugarG / sugarLimit,
     supl: part(today?.supplements.taken ?? 0, today?.supplements.planned ?? 0),
     med: part(today?.medication.taken ?? 0, today?.medication.planned ?? 0),
     streak: streak / 14,
@@ -1388,6 +1449,8 @@ function LiveDashboard({
     proteina: some((d) => d.protein),
     carbs: some((d) => d.carbs),
     gordura: some((d) => d.fat),
+    sodio: some((d) => dayLoad(d).sodiumMg),
+    acucar: some((d) => dayLoad(d).sugarG),
     med: some((d) => d.medication.planned + d.medication.taken),
     supl: some((d) => d.supplements.planned + d.supplements.taken),
     sono: some((d) => d.sleep?.hours),
@@ -1626,6 +1689,9 @@ function LiveDashboard({
                 data-scene-day={isToday ? undefined : today?.day}
                 data-list={records.length > 0}
               >
+                {!isStage(heroScene) && heroScene !== "sky" && (
+                  <SceneBackdrop scene={FULL[selected]} />
+                )}
                 {isStage(heroScene) && (
                   <div className="lv-hero-stage">
                     <LiveStage
@@ -2196,6 +2262,8 @@ const FULL: Record<MetricKey, SceneKey> = {
   proteina: "proteina",
   carbs: "carbo",
   gordura: "gordura",
+  sodio: "sodio",
+  acucar: "acucar",
   supl: "suplementos",
   med: "medicacao",
   lactose: "lactose",
