@@ -151,9 +151,11 @@ export function GoalCelebration({
             {item.metric === "sono" ? "h" : item.unit} / {item.target.toLocaleString("pt-BR")}
             {!hit && <> · {item.pct}% da meta</>}
           </p>
-          <p className="mt-1 text-xs leading-snug text-muted-foreground">{item.detail}</p>
+          <p className="mt-1 text-xs leading-snug text-muted-foreground max-sm:hidden">
+            {item.detail}
+          </p>
           {!hit && (
-            <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] max-sm:hidden text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <ClipboardList size={12} aria-hidden="true" /> Observação registrada no seu
                 histórico

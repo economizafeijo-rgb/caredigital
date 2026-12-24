@@ -91,7 +91,7 @@ export function HeartCell({
   const ink = live ? zone.color : has ? COLOR : "#64748b";
 
   return (
-    <div className="group relative flex min-w-0 flex-col gap-2 p-3.5 text-left">
+    <div className="group relative flex min-w-0 flex-col flex-1 gap-2 p-3 text-left sm:p-3.5">
       <button
         type="button"
         onClick={onOpen}
@@ -99,7 +99,7 @@ export function HeartCell({
         aria-label="Coração: abrir detalhes"
       >
         <span
-          className="grid size-6 shrink-0 place-items-center text-white"
+          className="grid size-6 shrink-0 place-items-center rounded-lg text-white"
           style={{ background: COLOR }}
         >
           <HeartPulse size={13} />

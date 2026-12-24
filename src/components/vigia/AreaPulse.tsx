@@ -1,250 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ChartColumn, ChartSpline } from "lucide-react";
-import { acreAddDays, acreDateKey } from "@/lib/acre-time";
-import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
 import { runs, smoothPath } from "@/lib/chart";
 import type { ClientSection } from "@/lib/client-pages";
-import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
-import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
-import { LiveScene, type SceneKind } from "./LiveScene";
-
-const DAYS = 14;
-const WEEK_MOVE_GOAL = 150;
-
-type Metric = {
-  label: string;
-  unit: string;
-  color: string;
-  scene: SceneKind;
-  digits?: number;
-  get: (d: DayMetrics) => number | null;
-  goal?: (d: DayMetrics) => number | null;
-  items?: (d: DayMetrics) => { label: string; value: number; color: string }[];
-};
-type Key =
-  | "metas"
-  | "agua"
-  | "sono"
-  | "atividade"
-  | "distancia"
-  | "medicacao"
-  | "suplementos"
-  | "calorias"
-  | "proteina"
-  | "carbo"
-  | "gordura"
-  | "peso"
-  | "miccao"
-  | "cafeina"
-  | "lactose"
-  | "alcool";
-
-const some = (v: number | null | undefined) => (v && v > 0 ? v : null);
-const target = (d: DayMetrics, metric: string) =>
-  some(d.goals.find((g) => g.metric === metric)?.target);
-const GOAL_COLORS = ["#3fe0c8", "#38bdf8", "#fbbf24", "#a5b4fc", "#fb7185", "#c084fc", "#fb923c"];
-const doses = (taken: number, planned: number, color: string) => [
-  { label: "tomada", value: taken, color },
-  { label: "pendente", value: Math.max(0, planned - taken), color },
-];
-/** Uma esfera a cada 10 g de cada macronutriente. */
-const macros = (d: DayMetrics) => [
-  { label: "Proteína", value: d.protein / 10, color: "#fb7185" },
-  { label: "Carboidrato", value: d.carbs / 10, color: "#fbbf24" },
-  { label: "Gordura", value: d.fat / 10, color: "#a5b4fc" },
-];
-
-const METRICS: Record<Key, Metric> = {
-  metas: {
-    label: "Metas do dia",
-    unit: "%",
-    color: "#3fe0c8",
-    scene: "rings",
-    get: goalsMetPct,
-    goal: () => 100,
-    items: (d) =>
-      d.goals
-        .filter((g) => g.target > 0)
-        .map((g, i) => ({
-          label: g.label,
-          value: g.pct,
-          color: GOAL_COLORS[i % GOAL_COLORS.length],
-        })),
-  },
-  agua: {
-    label: "Água",
-    unit: "ml",
-    color: "#38bdf8",
-    scene: "liquid",
-    get: (d) => some(d.waterMl),
-    goal: (d) => target(d, "hidratacao"),
-  },
-  sono: {
-    label: "Sono",
-    unit: "h",
-    color: "#a5b4fc",
-    scene: "sky",
-    digits: 1,
-    get: (d) => some(d.sleep?.hours),
-    goal: () => 8,
-  },
-  atividade: {
-    label: "Movimento",
-    unit: "min",
-    color: "#fb923c",
-    scene: "run",
-    get: (d) => some(d.activityMinutes),
-    goal: () => Math.round(WEEK_MOVE_GOAL / 7),
-  },
-  distancia: {
-    label: "Distância",
-    unit: "km",
-    color: "#fb923c",
-    scene: "run",
-    digits: 1,
-    get: (d) => some(d.activityKm),
-  },
-  medicacao: {
-    label: "Doses tomadas",
-    unit: "",
-    color: "#fb7185",
-    scene: "pills",
-    get: (d) => some(d.medication.taken),
-    goal: (d) => some(d.medication.planned),
-    items: (d) => doses(d.medication.taken, d.medication.planned, "#fb7185"),
-  },
-  suplementos: {
-    label: "Suplementos tomados",
-    unit: "",
-    color: "#c084fc",
-    scene: "pills",
-    get: (d) => some(d.supplements.taken),
-    goal: (d) => some(d.supplements.planned),
-    items: (d) => doses(d.supplements.taken, d.supplements.planned, "#c084fc"),
-  },
-  calorias: {
-    label: "Calorias",
-    unit: "kcal",
-    color: "#fbbf24",
-    scene: "food",
-    get: (d) => some(d.kcal),
-    goal: (d) => target(d, "calorias"),
-    items: macros,
-  },
-  proteina: {
-    label: "Proteína",
-    unit: "g",
-    color: "#fb7185",
-    scene: "food",
-    get: (d) => some(d.protein),
-    goal: (d) => target(d, "proteina"),
-    items: (d) => macros(d).slice(0, 1),
-  },
-  carbo: {
-    label: "Carboidrato",
-    unit: "g",
-    color: "#fbbf24",
-    scene: "food",
-    get: (d) => some(d.carbs),
-    items: (d) => macros(d).slice(1, 2),
-  },
-  gordura: {
-    label: "Gordura",
-    unit: "g",
-    color: "#a5b4fc",
-    scene: "food",
-    get: (d) => some(d.fat),
-    items: (d) => macros(d).slice(2),
-  },
-  peso: {
-    label: "Peso",
-    unit: "kg",
-    color: "#e879f9",
-    scene: "scale",
-    digits: 1,
-    get: (d) => some(d.weightKg),
-  },
-  miccao: {
-    label: "Idas ao banheiro",
-    unit: "",
-    color: "#facc15",
-    scene: "liquid",
-    get: (d) => some(d.extras?.urine),
-  },
-  cafeina: {
-    label: "Cafeína",
-    unit: "mg",
-    color: "#d6a06a",
-    scene: "liquid",
-    get: (d) => some(d.extras?.caffeineMg),
-  },
-  lactose: {
-    label: "Lactose",
-    unit: "g",
-    color: "#e2e8f0",
-    scene: "liquid",
-    digits: 1,
-    get: (d) => some(d.extras?.lactoseG),
-  },
-  alcool: {
-    label: "Álcool",
-    unit: "g",
-    color: "#f472b6",
-    scene: "liquid",
-    digits: 1,
-    get: (d) => some(d.extras?.alcoholG),
-  },
-};
-
-const AREA: Record<ClientSection, Key[]> = {
-  hoje: ["metas", "agua", "sono", "atividade"],
-  agenda: ["metas", "medicacao", "suplementos", "agua"],
-  historico: ["agua", "calorias", "sono", "atividade"],
-  medicacao: ["medicacao", "metas"],
-  suplementos: ["suplementos", "metas"],
-  hidratacao: ["agua", "miccao", "cafeina"],
-  alimentacao: ["calorias", "proteina", "carbo", "gordura"],
-  cardapios: ["calorias", "proteina", "carbo", "gordura"],
-  guia: ["calorias", "proteina", "carbo", "gordura"],
-  atividade: ["atividade", "distancia", "peso"],
-  batimentos: ["atividade", "sono"],
-  peso: ["peso", "calorias", "atividade"],
-  medidas: ["peso", "atividade"],
-  sono: ["sono", "cafeina", "atividade"],
-  integrado: ["agua", "miccao", "cafeina", "lactose", "sono"],
-  miccao: ["miccao", "agua"],
-  cafeina: ["cafeina", "sono"],
-  lactose: ["lactose", "agua"],
-  alcool: ["alcool", "agua", "sono"],
-  sintomas: ["sono", "agua", "lactose"],
-  indicadores: ["metas", "calorias", "agua", "peso"],
-};
-
-/** Uma leitura serve a todas as abas; qualquer registro novo descarta a cópia. */
-let cache: { key: string; at: number; days: Promise<DayMetrics[]> } | null = null;
-function loadDays(patientId: string, ownerId: string, waterTarget: number | null) {
-  const today = acreDateKey();
-  const key = `${patientId}|${today}|${waterTarget}`;
-  if (cache && cache.key === key && Date.now() - cache.at < 60_000) return cache.days;
-  const from = acreAddDays(today, 1 - DAYS);
-  const days = loadPeriodRaw(patientId, ownerId, from, today).then((p) =>
-    buildDays(p.raw, from, today, {
-      targets: resolveTargets(p.prefs, waterTarget),
-      nowMs: Date.now(),
-    }),
-  );
-  days.catch(() => {
-    cache = null;
-  });
-  cache = { key, at: Date.now(), days };
-  return days;
-}
-
-const fmt = (v: number, m: Metric) =>
-  `${v.toLocaleString("pt-BR", { maximumFractionDigits: m.digits ?? 0 })}${m.unit === "%" ? "%" : m.unit ? ` ${m.unit}` : ""}`;
-const short = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}`;
-const weekday = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" });
+import { centerInRow } from "@/lib/center-in-row";
+import { LiveScene } from "./LiveScene";
+import { RealObject } from "./objects/RealObject";
+import {
+  AREA_METRICS,
+  DAYS,
+  METRICS,
+  fmt,
+  objectText,
+  short,
+  useAreaDays,
+  weekday,
+  type MetricKey,
+} from "./area-metrics";
 
 /**
  * Painel vivo da área: a cena mostra o dia escolhido e o gráfico traz os últimos 14 dias.
@@ -266,41 +37,12 @@ export function AreaPulse({
   waterTarget: number | null;
   revision: number;
 }) {
-  const keys = AREA[area];
-  const [chosen, setChosen] = useState<Key | null>(null);
-  const [days, setDays] = useState<DayMetrics[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const keys = AREA_METRICS[area];
+  const [chosen, setChosen] = useState<MetricKey | null>(null);
+  const { days, failed } = useAreaDays(patientId, ownerId, waterTarget, revision);
   const [shape, setShape] = useState<"barras" | "linha">("barras");
   const [peek, setPeek] = useState<number | null>(null);
-  const [bump, setBump] = useState(0);
   const plot = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const changed = () => {
-      cache = null;
-      setBump((n) => n + 1);
-    };
-    window.addEventListener(CARE_CHANGED_EVENT, changed);
-    window.addEventListener("nv-intake-changed", changed);
-    return () => {
-      window.removeEventListener(CARE_CHANGED_EVENT, changed);
-      window.removeEventListener("nv-intake-changed", changed);
-    };
-  }, []);
-  useEffect(() => {
-    let on = true;
-    loadDays(patientId, ownerId, waterTarget).then(
-      (d) => {
-        if (!on) return;
-        setDays(d);
-        setFailed(false);
-      },
-      () => on && setFailed(true),
-    );
-    return () => {
-      on = false;
-    };
-  }, [patientId, ownerId, waterTarget, revision, bump]);
 
   const key = chosen ?? keys[start % keys.length];
   const m = METRICS[key];
@@ -335,23 +77,44 @@ export function AreaPulse({
     v === null ? null : { x: i + 0.5, y: 100 - Math.max(1, ((v - low) / span) * 100) },
   );
 
-  const pickAt = (clientX: number) => {
+  const pickAt = (clientX: number, touch = false) => {
     const box = plot.current?.getBoundingClientRect();
     if (!box || !values.length) return;
     const i = Math.floor(((clientX - box.left) / box.width) * values.length);
-    setPeek(Math.max(0, Math.min(last, i)));
+    const next = Math.max(0, Math.min(last, i));
+    if (touch && next !== at) navigator.vibrate?.(4);
+    setPeek(next);
   };
+
+  const object = m.object;
+  const sceneLabel = `Animação de ${m.label.toLowerCase()}: ${value === null ? "sem registro" : fmt(value, m)}`;
+  const scene = (
+    <LiveScene
+      kind={m.scene}
+      value={ratio}
+      color={m.color}
+      items={day ? m.items?.(day) : undefined}
+      label={sceneLabel}
+    />
+  );
 
   return (
     <section aria-label={`Resumo vivo: ${m.label}`} className="nv-pulse">
       <div className="nv-pulse-scene nv-dark">
-        <LiveScene
-          kind={area === "batimentos" ? "pulse" : m.scene}
-          value={ratio}
-          color={m.color}
-          items={day ? m.items?.(day) : undefined}
-          label={`Animação de ${m.label.toLowerCase()}: ${value === null ? "sem registro" : fmt(value, m)}`}
-        />
+        {object ? (
+          <RealObject
+            key={object}
+            kind={object}
+            level={ratio ?? 0}
+            color={m.color}
+            text={objectText(key, m, day, value)}
+            label={sceneLabel}
+            className="nv-pulse-object"
+            fallback={scene}
+          />
+        ) : (
+          scene
+        )}
         <div className="pointer-events-none relative flex flex-col items-start p-4">
           <p className="text-[13px] font-semibold text-white/80">{m.label}</p>
           <p className="mt-1 text-[1.75rem] font-extrabold leading-none tracking-tight tabular-nums text-white">
@@ -365,12 +128,13 @@ export function AreaPulse({
       </div>
 
       <div className="nv-pulse-chart">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Medida mostrada" className="flex flex-wrap gap-1">
+        <div className="flex items-center justify-between gap-2 sm:flex-wrap">
+          <div role="group" aria-label="Medida mostrada" className="nv-pulse-keys">
             {keys.map((k) => (
               <button
                 key={k}
                 type="button"
+                ref={k === key ? centerInRow : undefined}
                 aria-pressed={k === key}
                 onClick={() => {
                   setChosen(k);
@@ -382,7 +146,7 @@ export function AreaPulse({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <p className="text-xs text-muted-foreground max-sm:hidden">Últimos {DAYS} dias</p>
             <div role="group" aria-label="Forma do gráfico" className="flex gap-0.5">
               {(
@@ -416,7 +180,7 @@ export function AreaPulse({
           aria-valuemax={Math.max(0, last)}
           aria-valuenow={Math.max(0, at)}
           aria-valuetext={`${when}: ${value === null ? "sem registro" : fmt(value, m)}`}
-          onPointerMove={(e) => pickAt(e.clientX)}
+          onPointerMove={(e) => pickAt(e.clientX, e.pointerType === "touch")}
           onPointerDown={(e) => pickAt(e.clientX)}
           onPointerLeave={(e) => e.pointerType === "mouse" && setPeek(null)}
           onBlur={() => setPeek(null)}
@@ -443,6 +207,7 @@ export function AreaPulse({
                   <b
                     className="nv-pulse-tag"
                     data-line={shape === "linha" || undefined}
+                    data-edge={i > last - 2 ? "end" : i < 2 ? "start" : undefined}
                     style={{ bottom: `min(${((v - low) / span) * 100}%, 100% - 1.25rem)` }}
                   >
                     {fmt(v, m)}
@@ -454,7 +219,11 @@ export function AreaPulse({
                   data-empty={v === null}
                   style={{
                     height: v === null ? "4px" : `${Math.max(3, ((v - low) / span) * 100)}%`,
-                    background: v === null ? undefined : ink,
+                    background:
+                      v === null
+                        ? undefined
+                        : `linear-gradient(to top, color-mix(in srgb, ${ink} 62%, transparent), ${ink})`,
+                    ["--c" as string]: m.color,
                     opacity: v === null || done || !g ? undefined : 0.5,
                     animationDelay: `${i * 22}ms`,
                   }}

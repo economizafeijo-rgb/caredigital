@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
+import { useCountUp } from "@/lib/use-count-up";
+import { AREA_METRICS, METRICS, fmt, objectText, useAreaDays } from "./area-metrics";
+import { RealObject, type ObjectKind } from "./objects/RealObject";
 import { UserRound } from "lucide-react";
-import type { ClientSection } from "@/lib/client-pages";
+import { clientSectionLabels, type ClientSection } from "@/lib/client-pages";
 import { clientSectionTheme } from "@/lib/client-section-theme";
 import { AnimatedLock } from "./AnimatedLock";
 import { ClientQuickIntake } from "./ClientQuickIntake";
@@ -17,18 +20,76 @@ type Props = {
   heightCm: number | null;
   name: string;
   profileLocked: boolean;
+  waterTarget: number | null;
+  revision: number;
   onRecorded: () => void;
   onProfile: () => void;
   extraTools?: ReactNode;
 };
 
-/** Botão quadrado de ferramenta (PDF, ao vivo, perfil): ícone e nome, dividindo a linha no celular. */
-const tool =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-slate-950/60 text-sm font-semibold text-white shadow-md backdrop-blur-md transition hover:bg-slate-900/85 active:scale-95 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2 max-sm:text-[13px] sm:px-3";
+const tool = "nv-hero-tool";
+
+/** Objeto de cada área e a medida que ele mostra. Sem medida diária, o objeto fica só como peça viva. */
+const HERO: Record<ClientSection, { object: ObjectKind; metric: boolean }> = {
+  hoje: { object: "rings", metric: true },
+  agenda: { object: "clock", metric: true },
+  historico: { object: "clock", metric: false },
+  medicacao: { object: "pills", metric: true },
+  suplementos: { object: "supplement", metric: true },
+  hidratacao: { object: "glass", metric: true },
+  alimentacao: { object: "apple", metric: true },
+  cardapios: { object: "apple", metric: true },
+  guia: { object: "apple", metric: true },
+  atividade: { object: "dumbbell", metric: true },
+  batimentos: { object: "heart", metric: false },
+  peso: { object: "scale", metric: true },
+  medidas: { object: "mannequin", metric: false },
+  sono: { object: "moon", metric: true },
+  integrado: { object: "glass", metric: true },
+  miccao: { object: "jar", metric: true },
+  cafeina: { object: "mug", metric: true },
+  lactose: { object: "milk", metric: true },
+  alcool: { object: "wine", metric: true },
+  sintomas: { object: "thermometer", metric: false },
+  indicadores: { object: "rings", metric: true },
+};
+
+/** O número da área hoje, a meta e a comparação com a média de 14 dias. */
+function useHeroStat(
+  area: ClientSection,
+  patientId: string,
+  ownerId: string,
+  waterTarget: number | null,
+  revision: number,
+) {
+  const { days } = useAreaDays(patientId, ownerId, waterTarget, revision);
+  const key = AREA_METRICS[area][0];
+  const m = METRICS[key];
+  const all = (days ?? []).map((d) => m.get(d));
+  const known = all.filter((v): v is number => v !== null);
+  const today = days?.[days.length - 1] ?? null;
+  // Peso não é diário: vale a última pesagem.
+  const value = key === "peso" ? (known[known.length - 1] ?? null) : (all[all.length - 1] ?? null);
+  const goal = today ? (m.goal?.(today) ?? null) : null;
+  const before = all.slice(0, -1).filter((v): v is number => v !== null);
+  const avg = before.length ? before.reduce((a, b) => a + b, 0) / before.length : null;
+  const level = value === null ? 0 : goal ? value / goal : value / Math.max(...known, 1);
+  let note = "";
+  if (!days) note = "Lendo os seus registros…";
+  else if (goal && value !== null)
+    note =
+      value >= goal
+        ? `Meta de ${fmt(goal, m)} batida`
+        : `Faltam ${fmt(goal - value, m)} para a meta`;
+  else if (goal) note = `Meta de ${fmt(goal, m)}`;
+  else if (avg !== null) note = `Média de 14 dias: ${fmt(avg, m)}`;
+  else note = "O primeiro registro aparece aqui";
+  return { key, m, value, goal, level, note, text: objectText(key, m, today, value) };
+}
 
 /**
- * Faixa do topo de cada área do painel do cliente.
- * Celular: o nome da área já está na barra do topo, então aqui ficam só o registro e as ferramentas. Computador: tudo numa linha só.
+ * Faixa do topo de cada área: o objeto vivo, o número de hoje e o botão de registro.
+ * Na primeira aba ela aparece inteira no celular; nas outras encolhe para uma linha (CSS `.nv-hero`).
  */
 export function ClientSectionHeader({
   area,
@@ -39,19 +100,21 @@ export function ClientSectionHeader({
   heightCm,
   name,
   profileLocked,
+  waterTarget,
+  revision,
   onRecorded,
   onProfile,
   extraTools,
 }: Props) {
   const theme = clientSectionTheme[area];
-  const Icon = theme.icon;
+  const hero = HERO[area];
+  const stat = useHeroStat(area, patientId, ownerId, waterTarget, revision);
+  const shown = useCountUp(stat.value ?? 0);
+  const hasStat = hero.metric;
+  const pct = Math.round(Math.min(1, stat.level) * 100);
   return (
-    <header
-      data-depth
-      className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 nv-area-head !px-4 !py-3 max-sm:gap-y-2 max-sm:!p-2.5 text-white shadow-card [&_p]:!text-slate-200"
-    >
+    <header data-area={area} className="nv-hero nv-area-head nv-dark text-white">
       <img
-        data-depth-layer
         key={area}
         src={theme.image}
         alt=""
@@ -60,37 +123,52 @@ export function ClientSectionHeader({
         height={600}
         decoding="async"
         style={{ objectPosition: theme.position }}
-        className="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover sm:w-3/5"
+        className="nv-hero-photo-bg"
       />
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 -z-10 bg-gradient-to-r from-35% via-60% ${theme.overlay}`}
-      />
+      <div aria-hidden="true" className="nv-hero-shade" />
 
-      <div
-        className={`flex min-w-0 flex-1 items-center gap-3 ${area === "hoje" ? "max-sm:basis-full max-sm:px-1" : "max-sm:sr-only"}`}
-      >
-        <span
-          aria-hidden="true"
-          className={`hidden size-10 shrink-0 place-items-center rounded-xl text-white shadow-lg ring-1 ring-white/25 sm:grid ${theme.pill}`}
-        >
-          <Icon size={20} />
-        </span>
-        <div className="min-w-0">
-          <h1 className="truncate !whitespace-nowrap text-lg font-bold leading-tight tracking-tight sm:text-xl">
-            {title}
-          </h1>
-          <p className="truncate sm:!whitespace-nowrap text-xs text-muted-foreground first-letter:uppercase">
-            {subtitle}
-          </p>
-        </div>
+      <div className="nv-hero-object">
+        <RealObject
+          kind={hero.object}
+          level={hasStat ? stat.level : 0.5}
+          color={area === "sintomas" ? "#e11d48" : stat.m.color}
+          text={stat.text}
+          at={0.35}
+          label={`${title}: ${stat.value === null ? "sem registro hoje" : fmt(stat.value, stat.m)}. Arraste para girar, toque para interagir.`}
+        />
       </div>
+
+      <div className={`nv-hero-title ${area === "hoje" ? "" : "max-sm:sr-only"}`}>
+        <h1>{title}</h1>
+        <div className="nv-hero-sub">{subtitle}</div>
+      </div>
+
+      {hasStat ? (
+        <div className={`nv-hero-stat ${area === "hoje" ? "max-sm:!hidden" : ""}`}>
+          <p>{stat.m.label}</p>
+          <strong>{stat.value === null ? "Sem registro" : fmt(shown, stat.m)}</strong>
+          <span
+            role="img"
+            aria-label={stat.goal ? `${pct}% da meta` : undefined}
+            className="nv-hero-bar"
+            hidden={!stat.goal}
+          >
+            <i style={{ width: `${pct}%`, background: stat.m.color }} />
+          </span>
+          <em>{stat.note}</em>
+        </div>
+      ) : (
+        <div className="nv-hero-stat nv-hero-pitch sm:!hidden">
+          <strong className="!text-lg !leading-tight">{clientSectionLabels[area].tagline}</strong>
+          <em className="!whitespace-normal">{subtitle}</em>
+        </div>
+      )}
 
       {/* Registro da área. Alimentação e Hidratação já têm o botão principal dentro da própria página. */}
       <fieldset
         disabled={profileLocked}
         title={profileLocked ? "Complete o cadastro para registrar" : undefined}
-        className="nv-day-actions m-0 flex w-full min-w-0 flex-wrap items-center gap-2 border-0 p-0 empty:hidden disabled:opacity-60 max-sm:[&>*]:flex-1 max-sm:[&>span>button]:w-full max-sm:[&>span>button]:justify-center sm:w-auto"
+        className="nv-day-actions nv-hero-actions"
       >
         {area === "hoje" && (
           <ClientQuickIntake
@@ -131,14 +209,16 @@ export function ClientSectionHeader({
         )}
       </fieldset>
 
-      <div className="flex shrink-0 items-center gap-1.5 max-sm:w-full">
-        <ExportPlanButton patientId={patientId} ownerId={ownerId} label="PDF" className={tool} />
-        <fieldset
-          disabled={profileLocked}
-          className="m-0 flex items-center gap-1.5 border-0 max-sm:min-w-0 max-sm:flex-[2] p-0 disabled:opacity-60"
-        >
+      <div className="nv-hero-tools">
+        <ExportPlanButton
+          patientId={patientId}
+          ownerId={ownerId}
+          label="PDF"
+          className={`${tool} nv-hero-first`}
+        />
+        <fieldset disabled={profileLocked} className="contents disabled:opacity-60">
           <LiveModeButton
-            className="!h-10 !rounded-xl max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:whitespace-nowrap max-sm:!gap-1 max-sm:!px-1 max-sm:!text-[13px] max-[359px]:[&>svg]:hidden max-sm:[&>svg:last-child]:hidden sm:!px-4 sm:!text-[13px]"
+            className={`${tool} nv-hero-live`}
             patientId={patientId}
             ownerId={ownerId}
             heightCm={heightCm}
@@ -149,9 +229,9 @@ export function ClientSectionHeader({
             onClick={onProfile}
             aria-label="Meu perfil"
             title="Meu perfil"
-            className={`${tool} sm:w-10 sm:px-0`}
+            className={`${tool} nv-hero-first`}
           >
-            <UserRound size={17} />
+            <UserRound size={17} aria-hidden="true" />
             <span className="sm:hidden">Perfil</span>
           </button>
           {extraTools}

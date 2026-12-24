@@ -340,7 +340,7 @@ function DayBoard({
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 divide-white/10 max-lg:divide-y xl:grid-cols-4 xl:divide-x">
+      <div className="nv-day-tiles grid grid-cols-2 xl:grid-cols-4">
         {cells.map((c, idx) => {
           const m = meta[c.k];
           if (c.k === "medicacao")
@@ -348,7 +348,7 @@ function DayBoard({
               <div
                 key="coracao"
                 style={{ ["--c" as string]: "#fb7185" }}
-                className={`${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""} relative flex min-w-0 flex-col overflow-hidden hover:bg-white/[.035] [&>*:not(:first-child)]:relative`}
+                className={`relative flex min-w-0 flex-col overflow-hidden hover:bg-white/[.035] [&>*:not(:first-child)]:relative`}
               >
                 <CellPhoto src={PHOTO.medicacao} />
                 <HeartCell
@@ -365,7 +365,7 @@ function DayBoard({
                 key="sono"
                 data={extras}
                 onOpen={() => onOpen("sono" as MetricKey)}
-                className={`${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
+                className={``}
               />
             );
           const peak = Math.max(...c.days, c.target || 0, 1);
@@ -375,7 +375,7 @@ function DayBoard({
               type="button"
               onClick={() => onOpen(c.k)}
               aria-label={c.empty ? `${m.label}: ${m.empty}` : `${m.label}: abrir detalhes`}
-              className={`group relative flex min-w-0 flex-col gap-2 p-3 text-left sm:gap-2 sm:p-3.5 transition-colors hover:bg-white/[.05] ${idx % 2 === 0 ? "max-xl:border-r max-xl:border-white/10" : ""} ${idx > 1 ? "max-xl:border-t max-xl:border-white/10" : ""}`}
+              className={`group relative flex min-w-0 flex-col gap-2 p-3 text-left sm:gap-2 sm:p-3.5 transition-colors hover:bg-white/[.05] `}
               style={{ ["--c" as string]: m.color }}
             >
               <CellPhoto src={PHOTO[c.k]} />
@@ -410,7 +410,7 @@ function DayBoard({
                     ))}
                   </span>
                   <span
-                    className="inline-flex h-8 w-fit items-center gap-1 rounded-full px-3 text-[11px] font-bold text-white transition group-hover:brightness-110"
+                    className="inline-flex h-8 w-fit items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] font-bold text-white transition group-hover:brightness-110"
                     style={{ background: m.color }}
                   >
                     <Plus size={12} /> {m.empty}

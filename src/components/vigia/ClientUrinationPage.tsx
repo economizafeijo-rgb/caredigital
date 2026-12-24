@@ -180,7 +180,7 @@ export function ClientUrinationPage({
       </h2>
       <Pane tab="Hoje">
         <div className="grid gap-1.5 md:grid-cols-[12rem_minmax(0,1fr)]">
-          <div className="flex flex-col gap-1">
+          <div className="flex gap-1.5 md:flex-col md:gap-1">
             <button
               type="button"
               onClick={() => {
@@ -199,9 +199,9 @@ export function ClientUrinationPage({
                 setWhen(acreDateTimeInput(Date.now() - 30 * 60_000));
                 setOpen(true);
               }}
-              className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-sky-500/40 text-[11px] font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-sky-500/40 px-3 text-[11px] md:h-8 font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
             >
-              <Clock size={12} aria-hidden="true" /> Outro dia ou horário
+              <Clock size={12} aria-hidden="true" /> Outro horário
             </button>
             {!remote && loaded && (
               <span className="text-xs text-muted-foreground">

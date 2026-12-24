@@ -83,10 +83,10 @@ export function ClientNutritionStudio({ patientId, ownerId, onLogged }: Props) {
       aria-label="Cardápios e dietas"
       className="nutrition-studio grid min-w-0 gap-3 text-foreground"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 items-center justify-between gap-x-4 gap-y-2 sm:flex-wrap">
         <p className="min-w-0 text-[13px] leading-relaxed text-muted-foreground">
           <b className="text-sm text-foreground">{goal.label}</b>
-          <span className="tabular-nums">
+          <span className="tabular-nums max-sm:hidden">
             {" "}
             com meta de {n0(target.kcal)} kcal, {n0(target.protein)} g de proteína,{" "}
             {n0(target.carbs)} g de carboidrato e {n0(target.fat)} g de gordura por dia

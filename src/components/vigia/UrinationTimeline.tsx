@@ -489,13 +489,13 @@ export function UrinationTimeline({
               Só {dayLabel(daySel + 12 * 3_600_000)} · mostrar todos os dias
             </button>
           )}
-          <ul className="mt-2 grid max-h-56 gap-px overflow-y-auto bg-border text-xs">
+          <ul className="mt-2 max-h-56 divide-y divide-border overflow-y-auto text-xs">
             {[...listed].reverse().map((tp) => (
               <li key={tp.i}>
                 <button
                   type="button"
                   onClick={() => setSel(tp.i)}
-                  className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 bg-card px-3 py-1.5 text-left hover:bg-muted ${focus?.i === tp.i ? "bg-muted" : ""}`}
+                  className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 !rounded-lg px-2 py-2 text-left hover:bg-muted ${focus?.i === tp.i ? "bg-muted" : ""}`}
                 >
                   <span>
                     {dayLabel(tp.t)} · <b className="tabular-nums">{hhmm(tp.t)}</b>

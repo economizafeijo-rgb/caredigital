@@ -6863,3 +6863,623 @@ body[data-site] {
 .nv-pane > * {
   flex-shrink: 0;
 }
+
+/* ── Objetos realistas ── */
+.nv-object {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  transition: opacity 420ms var(--ease-out);
+}
+.nv-object[data-ready="true"] {
+  opacity: 1;
+}
+.nv-object:active {
+  cursor: grabbing;
+}
+.nv-pulse-object {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 64%;
+}
+
+/* ── Topo da área: objeto vivo, número de hoje e registro ── */
+.nv-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  overflow: hidden;
+  padding: 0.375rem 0.875rem;
+  border-radius: 1rem;
+  background: #0d1420;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.nv-hero-photo-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.5;
+}
+.nv-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, #0d1420 26%, rgb(13 20 32 / 0.72) 62%, rgb(13 20 32 / 0.5));
+}
+.nv-hero-object {
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.25rem;
+}
+.nv-hero-title {
+  min-width: 0;
+  flex: 1 1 0;
+}
+.nv-hero-title h1 {
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-hero-sub {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-hero-sub::first-letter {
+  text-transform: uppercase;
+}
+.nv-hero-stat {
+  display: grid;
+  min-width: 9.5rem;
+  max-width: 13rem;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.nv-hero-stat > p {
+  color: #cbd5e1;
+}
+.nv-hero-stat > strong {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nv-hero-stat > em {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  font-style: normal;
+  color: #b6c2d1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-hero-bar {
+  display: block;
+  grid-column: 1 / -1;
+  height: 5px;
+  margin-block: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.16);
+}
+.nv-hero-bar[hidden] {
+  display: none;
+}
+.nv-hero-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 800ms var(--ease-out);
+}
+.nv-hero-actions {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+}
+.nv-hero-actions:empty {
+  display: none;
+}
+.nv-hero-actions:disabled {
+  opacity: 0.6;
+}
+.nv-hero-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+}
+#care-content .nv-hero :is(.nv-hero-tool, .nv-hero-main) {
+  display: inline-flex;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+#care-content .nv-hero .nv-hero-main {
+  padding-inline: 0.875rem;
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--primary-foreground);
+}
+#care-content .nv-hero .nv-hero-live > svg:last-child {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  #care-content .nv-hero .nv-hero-tool:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+}
+@media (max-width: 1279px) {
+  .nv-hero-title .nv-hero-sub {
+    max-width: 22rem;
+  }
+}
+@media (min-width: 640px) and (max-width: 1099px) {
+  .nv-hero-stat {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .nv-hero {
+    display: grid;
+    gap: 0.5rem 0.5rem;
+    min-height: 0;
+    padding: 0.75rem;
+  }
+  .nv-hero-object {
+    grid-area: object;
+    width: 9rem;
+    height: 7rem;
+    margin: -0.5rem -0.5rem -0.25rem 0;
+  }
+  .nv-hero-stat,
+  .nv-hero-title:not(.sr-only) {
+    grid-area: stat;
+    align-self: center;
+  }
+  .nv-hero-stat {
+    display: block;
+    max-width: none;
+  }
+  .nv-hero-stat > p {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .nv-hero-stat > strong {
+    display: block;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .nv-hero-stat > em {
+    display: block;
+    font-size: 0.75rem;
+  }
+  .nv-hero-bar {
+    margin-block: 0.375rem;
+  }
+  .nv-hero-sub {
+    white-space: normal;
+  }
+  /* Registro e ferramentas dividem a mesma linha. */
+  .nv-hero {
+    grid-template-areas: "stat stat object" "main tools tools";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .nv-hero-actions {
+    grid-area: main;
+  }
+  .nv-hero-tools {
+    grid-area: tools;
+  }
+  .nv-hero-actions > span,
+  #care-content .nv-hero .nv-hero-main {
+    width: 100%;
+  }
+  .nv-hero-live > span {
+    display: none;
+  }
+  .nv-hero:not(:has(.nv-hero-actions > *)) .nv-hero-tools {
+    grid-column: 1 / -1;
+  }
+  .nv-hero:not(:has(.nv-hero-actions > *)) .nv-hero-tools > *,
+  .nv-hero:not(:has(.nv-hero-actions > *)) .nv-hero-tools fieldset > * {
+    flex: 1 1 auto;
+  }
+  .nv-hero:has(.nv-hero-actions > *) .nv-hero-first > span {
+    display: none;
+  }
+  .nv-hero:not(:has(.nv-hero-actions > *)) .nv-hero-live > span {
+    display: inline;
+  }
+  .nv-hero[data-area="hoje"] {
+    grid-template-areas: "stat object" "tools object" "main main";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.5rem;
+  }
+  .nv-hero[data-area="hoje"] .nv-hero-actions > * {
+    flex: 1;
+  }
+  /* Nas outras abas o topo encolhe para uma linha e o conteúdo sobe. */
+  section:has(.nv-deck-tab:not(:first-child)[aria-selected="true"]) > .nv-hero {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.25rem 0.375rem;
+    .nv-hero-object {
+      width: 2.75rem;
+      height: 2.75rem;
+      margin: 0;
+    }
+    .nv-hero-stat,
+    .nv-hero-title:not(.sr-only) {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .nv-hero-stat > p,
+    .nv-hero-stat > strong {
+      overflow: hidden;
+      flex-shrink: 1;
+      font-size: 0.8125rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .nv-hero-stat > strong {
+      flex-shrink: 0;
+      font-size: 1rem !important;
+    }
+    .nv-hero-pitch > strong {
+      flex-shrink: 1;
+      font-size: 0.875rem !important;
+    }
+    .nv-hero-stat > em,
+    .nv-hero-bar,
+    .nv-hero-first,
+    .nv-hero-sub,
+    .nv-hero-main > span,
+    .nv-hero-live > span {
+      display: none !important;
+    }
+    .nv-hero-actions > span,
+    .nv-hero-main {
+      width: auto !important;
+    }
+    .nv-hero-tools > * {
+      flex: none !important;
+    }
+  }
+  section:has(.nv-deck-tab:not(:first-child)[aria-selected="true"])
+    > .nv-hero[data-area="hoje"]
+    .nv-hero-actions {
+    display: none;
+  }
+  /* Objeto grande já está no topo: a primeira aba mostra só o gráfico. */
+  .nv-deck:not(:has(.nv-deck-tab:last-child[aria-selected="true"])) .nv-pulse-scene {
+    display: none;
+  }
+  .nv-pulse-scene {
+    min-height: 10rem;
+  }
+  .care-shell:has(#care-client-tab-panel) .nv-shell-credit {
+    display: none;
+  }
+  .nv-hero-pitch > strong {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #care-client-tab-panel .nv-deck-tabs {
+    margin-bottom: 0.5rem;
+    padding: 0.1875rem;
+  }
+  #care-client-tab-panel .nv-deck-tab {
+    height: 2.25rem;
+    padding-inline: 0.8125rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* ── Acesso ── */
+.nv-auth {
+  display: grid;
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  gap: 0;
+}
+.nv-auth-form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.25rem 1rem 1.5rem;
+}
+.nv-auth-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--muted);
+}
+.nv-auth-tabs > button {
+  z-index: 1;
+  height: 2.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  transition: color 160ms ease;
+}
+.nv-auth-tabs > button[aria-current] {
+  color: var(--foreground);
+}
+.nv-auth-tabs > i {
+  position: absolute;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: calc(50% - 0.25rem);
+  border-radius: 0.625rem;
+  background: var(--card);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.2),
+    inset 0 0 0 1px var(--border);
+  transition: transform 260ms var(--ease-out);
+}
+.nv-auth-tabs > i[data-right] {
+  transform: translateX(100%);
+}
+.nv-auth-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  order: -1;
+  min-width: 0;
+  grid-template: "say object" auto / minmax(0, 1fr) 8rem;
+  align-items: center;
+  overflow: hidden;
+  padding: 0.5rem 0.5rem 0.5rem 1.125rem;
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 74% 42%, #1c6a56 0%, #0d3a30 42%, #07211b 100%);
+  color: #fff;
+}
+.nv-auth-say {
+  grid-area: say;
+}
+.nv-auth-say h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.nv-auth-say p {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #cfe6dd;
+}
+.nv-auth-say p b {
+  color: #fff;
+}
+.nv-auth-object {
+  grid-area: object;
+  height: 8rem;
+}
+.nv-auth-picks,
+.nv-auth-safe {
+  display: none;
+}
+@media (min-width: 900px) {
+  .nv-auth {
+    min-height: min(44rem, calc(100dvh - 11.5rem));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .nv-auth-form {
+    padding: 0.5rem 1.5rem;
+  }
+  .nv-auth-stage {
+    order: 1;
+    grid-template: "say" auto "object" minmax(15rem, 1fr) "picks" auto "safe" auto / minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 1.75rem;
+    border-radius: 1.75rem;
+    background: radial-gradient(ellipse at 50% 56%, #217a63 0%, #0f4337 40%, #07211b 100%);
+    text-align: center;
+  }
+  .nv-auth-say h2 {
+    font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+  }
+  .nv-auth-say p {
+    font-size: 0.9375rem;
+  }
+  .nv-auth-object {
+    height: 100%;
+    min-height: 0;
+  }
+  .nv-auth-picks {
+    display: flex;
+    grid-area: picks;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+  .nv-auth-picks > button {
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.09);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #dff2ea;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      transform 160ms var(--ease-out);
+  }
+  .nv-auth-picks > button:active {
+    transform: scale(0.97);
+  }
+  .nv-auth-picks > button[aria-current] {
+    background: #fff;
+    color: #07211b;
+  }
+  .nv-auth-safe {
+    display: flex;
+    grid-area: safe;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: #bcd8cd;
+  }
+}
+
+/* Faixas de período e de medida: uma linha só, que desliza. */
+.nv-period,
+.nv-pulse-keys {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-period::-webkit-scrollbar,
+.nv-pulse-keys::-webkit-scrollbar {
+  display: none;
+}
+.nv-period > * {
+  flex: 1 0 auto !important;
+}
+.nv-pulse-keys {
+  display: flex;
+  min-width: 0;
+  gap: 0.25rem;
+}
+.nv-pulse .nv-pulse-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* A coluna escolhida acende e as outras acompanham a troca de medida. */
+.nv-pulse-col > i {
+  transition:
+    height 420ms var(--ease-out),
+    opacity 160ms ease,
+    box-shadow 200ms ease;
+}
+.nv-pulse-col[data-on="true"] > i:not([data-empty="true"]) {
+  opacity: 1 !important;
+  box-shadow: 0 0 18px -2px var(--c);
+}
+.nv-pulse-tag {
+  transition: bottom 220ms var(--ease-out);
+}
+
+/* Painel do dia: cada medida em seu próprio quadro. */
+.nv-day-tiles {
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+.nv-day-tiles > * {
+  overflow: hidden;
+  border-radius: 0.875rem !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  transition:
+    transform 180ms var(--ease-out),
+    background-color 160ms ease;
+}
+.nv-day-tiles > *:active {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-pulse-col > i,
+  .nv-pulse-tag,
+  .nv-hero-bar > i,
+  .nv-day-tiles > * {
+    transition: none;
+  }
+}
+
+.nv-pulse-tag[data-edge="end"] {
+  right: 0;
+  left: auto !important;
+  translate: none;
+  transform: none;
+}
+.nv-pulse-tag[data-edge="start"] {
+  left: 0 !important;
+  translate: none;
+  transform: none;
+}
+#care-content .nv-period[aria-label="Período"] {
+  border-radius: 0.875rem;
+}
+
+/* Acesso em telas baixas: o objeto encolhe para o formulário caber. */
+@media (max-width: 899px) and (max-height: 780px) {
+  .nv-auth-stage {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+  .nv-auth-object {
+    height: 5.5rem;
+  }
+  .nv-auth-say h2 {
+    font-size: 1.0625rem;
+  }
+  .nv-auth-say p {
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+  }
+  .nv-auth-form {
+    padding-block: 0.75rem;
+  }
+}
+@media (max-height: 720px) {
+  .nv-auth-form h1 {
+    margin-top: 0.75rem;
+    font-size: 1.375rem;
+  }
+  .nv-auth-form form {
+    margin-top: 0.75rem;
+    gap: 0.625rem;
+  }
+}

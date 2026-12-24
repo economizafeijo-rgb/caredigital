@@ -915,6 +915,8 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
               heightCm={client.height_cm}
               name={patientName || client.full_name}
               profileLocked={profileLocked}
+              waterTarget={hydrationTarget || null}
+              revision={tick}
               onRecorded={() => setTick((value) => value + 1)}
               onProfile={() => setShowHealthProfile(true)}
               extraTools={<RetractAllBar />}

@@ -1,3 +1,4 @@
+import { centerInRow } from "@/lib/center-in-row";
 import { Pane } from "./WindowDeck";
 import { useMemo, useState } from "react";
 import {
@@ -125,6 +126,8 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
   const lock = useRecordLock();
 
   const [sel, setSel] = useState<string[]>([]);
+  const groups = Object.keys(SYMPTOM_GROUPS) as SymptomGroup[];
+  const [group, setGroup] = useState<SymptomGroup>(groups[0]);
   const [sev, setSev] = useState(2);
   const [when, setWhen] = useState(() => acreDateTimeInput());
   const [sys, setSys] = useState("");
@@ -192,7 +195,6 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
     if (ok) await remove(r.id);
   }
 
-  const groups = Object.keys(SYMPTOM_GROUPS) as SymptomGroup[];
   const topClues = clues.filter((c) => c.score >= 0.2).slice(0, 6);
 
   return (
@@ -202,7 +204,7 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
       </h2>
 
       <Pane tab="Registrar">
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card [&>:first-child]:!rounded-none">
           <div
             className="flex items-center gap-3 px-3.5 py-2.5"
             style={{ background: `${ACCENT}12` }}
@@ -223,9 +225,31 @@ export function ClientSymptomsPage({ patientId, ownerId }: { patientId: string; 
 
           <div className="grid gap-3 p-3.5">
             <div className="grid gap-3 xl:grid-cols-2 xl:gap-x-6">
+              <div
+                role="group"
+                aria-label="Onde você sente"
+                className="flex gap-1 overflow-x-auto [scrollbar-width:none] sm:hidden"
+              >
+                {groups.map((g) => {
+                  const n = SYMPTOMS.filter((s) => s.group === g && sel.includes(s.key)).length;
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      ref={g === group ? centerInRow : undefined}
+                      aria-pressed={g === group}
+                      onClick={() => setGroup(g)}
+                      className="h-9 shrink-0 whitespace-nowrap px-3 text-[13px] font-semibold text-muted-foreground"
+                    >
+                      {SYMPTOM_GROUPS[g]}
+                      {n ? ` (${n})` : ""}
+                    </button>
+                  );
+                })}
+              </div>
               {groups.map((g) => (
-                <fieldset key={g} className="min-w-0">
-                  <legend className="mb-1 text-xs font-semibold text-muted-foreground">
+                <fieldset key={g} className={`min-w-0 ${g === group ? "" : "max-sm:hidden"}`}>
+                  <legend className="max-sm:sr-only mb-1 text-xs font-semibold text-muted-foreground">
                     {SYMPTOM_GROUPS[g]}
                   </legend>
                   <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 xl:grid-cols-6">

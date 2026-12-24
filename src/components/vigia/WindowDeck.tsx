@@ -20,6 +20,15 @@ const MIN_COMPANION = 80;
 const GAP = 12;
 const LIVE_TAB = "Painel vivo";
 
+/** No celular, altura mínima para o gráfico vivo entrar sem empurrar a página. */
+const PHONE_COMPANION = 230;
+/** Celular: o que sobra da tela abaixo do topo da área, descontada a barra de navegação. */
+const phoneRoom = (view: HTMLElement) => {
+  const page = view.closest<HTMLElement>("#care-content");
+  const top = view.getBoundingClientRect().top + (page?.scrollTop ?? 0);
+  return Math.max(340, window.innerHeight - top - 84);
+};
+
 type Entry = { tab: string; el: HTMLElement };
 type Deck = {
   active: string | null;
@@ -92,7 +101,7 @@ export function WindowDeck({
         setRoom(
           wide.matches
             ? view.clientHeight - inner.offsetHeight - GAP >= MIN_COMPANION
-            : inner.offsetHeight < window.innerHeight * 0.62,
+            : phoneRoom(view) - inner.offsetHeight - GAP >= PHONE_COMPANION,
         );
       }, 180);
     };
@@ -115,7 +124,7 @@ export function WindowDeck({
     const inner = content.current;
     if (!view || !inner) return undefined;
     const wide = () => window.innerWidth >= 1024;
-    return watchFit(inner, () => (wide() ? view.clientHeight : window.innerHeight - 190), wide);
+    return watchFit(inner, () => (wide() ? view.clientHeight : phoneRoom(view)), wide);
   }, [active]);
 
   useLayoutEffect(() => {

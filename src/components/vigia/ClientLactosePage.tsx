@@ -146,17 +146,15 @@ export function ClientLactosePage({ patientId, ownerId }: { patientId: string; o
       <Pane tab="Hoje">
         <div className="rounded-2xl border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
-            <div>
+            <div className="shrink-0">
               <p className="text-xs text-muted-foreground">Lactose hoje</p>
               <p className="text-3xl font-black tabular-nums" style={{ color: status.c }}>
-                {todayG} <span className="text-base font-semibold">g</span>
+                {todayG.toLocaleString("pt-BR")} <span className="text-base font-semibold">g</span>
               </p>
             </div>
-            <div className="text-right text-xs text-muted-foreground">
+            <div className="min-w-0 text-right text-xs text-muted-foreground">
               <p>Limite do dia: {limit} g</p>
-              <p>
-                Maior refeição: {biggest} g (ideal até {T.perMealOk} g)
-              </p>
+              <p>Maior refeição: {biggest.toLocaleString("pt-BR")} g</p>
             </div>
           </div>
           <div
@@ -180,7 +178,7 @@ export function ClientLactosePage({ patientId, ownerId }: { patientId: string; o
 
         <Collapsible
           title="Lactose de hoje, hora a hora"
-          summary={`${todayRecs.length} ${todayRecs.length === 1 ? "registro" : "registros"} · ${todayG} g`}
+          summary={`${todayRecs.length} ${todayRecs.length === 1 ? "registro" : "registros"} · ${todayG.toLocaleString("pt-BR")} g`}
           icon={<Milk size={16} className="text-emerald-500" />}
           defaultOpen
         >

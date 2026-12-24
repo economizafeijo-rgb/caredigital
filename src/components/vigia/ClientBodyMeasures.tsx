@@ -1,3 +1,4 @@
+import { centerInRow } from "@/lib/center-in-row";
 import { Pane } from "./WindowDeck";
 import { Retractable } from "./Retractable";
 import { ensureUnlocked } from "@/lib/record-lock";
@@ -280,7 +281,7 @@ export function ClientBodyMeasures({
                 <span className="text-[11px] font-medium text-white/45">em cm</span>
               </p>
               <div
-                className="flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]"
+                className="relative flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]"
                 aria-label="Medidas"
               >
                 {MEASURES.map((m) => {
@@ -290,6 +291,7 @@ export function ClientBodyMeasures({
                     <button
                       key={m.key}
                       type="button"
+                      ref={on ? centerInRow : undefined}
                       onClick={() => setSelected(m.key)}
                       aria-pressed={on}
                       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition active:scale-95 ${on ? "bg-cyan-300 text-slate-950 shadow-[0_6px_18px_-8px_rgba(103,232,249,.9)]" : "bg-white/[.06] text-white/80 ring-1 ring-white/10 hover:bg-white/10"}`}
