@@ -8690,3 +8690,573 @@ body[data-site] {
     min-height: 19rem;
   }
 }
+
+/* ── Cenas com foto real (exercício, semana, meta de peso e sequência) ── */
+.nv-stage {
+  --px: 0;
+  --py: 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #05070c;
+}
+.nv-st-pic {
+  position: absolute;
+  inset: -3%;
+  transform: translate3d(calc(var(--px) * -1.6%), calc(var(--py) * -1.6%), 0);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nv-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgb(4 8 16 / 0.72), rgb(4 8 16 / 0.18) 46%, transparent 62%),
+    linear-gradient(0deg, rgb(4 8 16 / 0.7), transparent 45%);
+}
+.nv-stage[data-kind="climb"]::after {
+  background: linear-gradient(105deg, rgb(4 8 16 / 0.62), transparent 48%);
+}
+.nv-st-img,
+.nv-st-climb,
+.nv-st-fire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nv-st-run {
+  object-position: 78% 60%;
+  animation: nv-st-pan 26s ease-in-out infinite alternate;
+}
+.nv-st-bike {
+  height: 80%;
+  object-position: 50% 64%;
+  transform-origin: 42% 32%;
+  mask-image: linear-gradient(#000 78%, transparent);
+  animation: nv-st-ride 0.9s ease-in-out infinite alternate;
+}
+@keyframes nv-st-pan {
+  from {
+    transform: scale(1.04) translateX(1.4%);
+  }
+  to {
+    transform: scale(1.14) translateX(-3%);
+  }
+}
+@keyframes nv-st-ride {
+  0% {
+    transform: scale(1.05) translate(0, 0) rotate(-0.12deg);
+  }
+  40% {
+    transform: scale(1.058) translate(0.12%, 0.3%) rotate(0.08deg);
+  }
+  100% {
+    transform: scale(1.07) translate(-0.12%, -0.22%) rotate(0.14deg);
+  }
+}
+.nv-st-climb text {
+  fill: #fff;
+  font-size: 36px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: rgb(4 8 16 / 0.75);
+  stroke-width: 9px;
+  stroke-linejoin: round;
+}
+.nv-st-fog ellipse {
+  fill: rgb(214 220 230 / 0.2);
+  filter: blur(46px);
+  animation: nv-st-fog 19s ease-in-out infinite alternate;
+}
+.nv-st-fog ellipse + ellipse {
+  animation-duration: 27s;
+  animation-direction: alternate-reverse;
+}
+@keyframes nv-st-fog {
+  from {
+    transform: translateX(-130px);
+  }
+  to {
+    transform: translateX(170px);
+  }
+}
+.nv-st-way,
+.nv-st-done {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.6);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0.004 0.018;
+}
+.nv-st-done {
+  stroke: var(--c);
+  stroke-width: 10;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 1.6s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.nv-st-goal circle {
+  fill: rgb(4 8 16 / 0.6);
+  stroke: #fff;
+  stroke-width: 6;
+}
+.nv-st-goal[data-won="true"] circle {
+  fill: var(--c);
+}
+.nv-st-me {
+  fill: var(--c);
+  stroke: #fff;
+  stroke-width: 6;
+}
+.nv-st-ping {
+  fill: var(--c);
+  opacity: 0.5;
+  animation: nv-st-ping 2.2s ease-out infinite;
+}
+@keyframes nv-st-ping {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.nv-st-panel {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0.75rem 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background: rgb(6 11 20 / 0.62);
+  backdrop-filter: blur(14px);
+  color: #fff;
+}
+.nv-st-panel > p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+}
+.nv-st-panel > p > span {
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.nv-st-lane {
+  position: relative;
+  height: 0.5rem;
+  margin: 0.75rem 0.5rem 0.375rem;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.18);
+}
+.nv-st-lane > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--c);
+  transition: width 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nv-st-lane > b {
+  position: absolute;
+  top: 50%;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: -0.5625rem;
+  border: 3px solid #fff;
+  border-radius: 99px;
+  background: var(--c);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  transition: left 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nv-st-marks {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.125rem;
+  color: rgb(255 255 255 / 0.65);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.nv-st-week,
+.nv-st-chain {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+.nv-st-week {
+  margin-top: 0.5rem;
+}
+.nv-st-week > button,
+.nv-st-chain > button {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: 0.25rem 0;
+  border-radius: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.nv-st-week > button:hover,
+.nv-st-chain > button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.nv-st-week > button:active,
+.nv-st-chain > button:active {
+  transform: scale(0.94);
+}
+.nv-st-week > button[aria-current],
+.nv-st-chain > button[aria-current] {
+  background: rgb(255 255 255 / 0.16);
+}
+.nv-st-week strong {
+  font-size: 0.8125rem;
+}
+.nv-st-panel small {
+  color: rgb(255 255 255 / 0.68);
+  font-size: 0.625rem;
+  white-space: nowrap;
+}
+.nv-st-bar {
+  position: relative;
+  width: 0.5rem;
+  height: 2rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.16);
+}
+.nv-st-bar > i {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: inherit;
+  background: var(--c);
+  transition: height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nv-st-chain > button > span {
+  display: grid;
+  width: 1.375rem;
+  height: 1.375rem;
+  place-items: center;
+  border-radius: 99px;
+  border: 1.5px dashed rgb(255 255 255 / 0.35);
+}
+.nv-st-chain > button[data-on="true"] > span {
+  border: 0;
+  background: var(--c);
+  color: #1a1204;
+  animation: nv-st-pop 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes nv-st-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@media (max-width: 639px) {
+  .nv-st-chain > button:nth-last-child(n + 8) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-st-img,
+  .nv-st-fog ellipse,
+  .nv-st-ping,
+  .nv-st-chain > button > span {
+    animation: none !important;
+  }
+  .nv-st-pic {
+    transform: none;
+  }
+}
+
+/* ── Área viva da ingestão (lactose, cafeína, álcool, água e bebidas) ── */
+.nv-is {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  overflow: hidden;
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      60% 120% at 12% 60%,
+      color-mix(in srgb, var(--c) 30%, transparent),
+      transparent
+    ),
+    linear-gradient(120deg, color-mix(in srgb, var(--c) 14%, #0b1220), #0b1220 60%);
+  color: #fff;
+}
+.nv-is-scene {
+  position: relative;
+  min-height: 9.5rem;
+}
+.nv-is-object {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nv-is-main {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+.nv-is-main > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.nv-is-when {
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.nv-is-total {
+  margin-top: 0.125rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.nv-is-total small {
+  font-size: 1rem;
+}
+.nv-is-total span {
+  margin-left: 0.375rem;
+  color: rgb(255 255 255 / 0.68);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.nv-is-status {
+  margin-top: 0.25rem;
+  color: color-mix(in srgb, var(--t) 45%, #fff);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.nv-is-bar {
+  position: relative;
+  display: flex;
+  height: 0.875rem;
+  gap: 2px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.13);
+}
+.nv-is-bar > button,
+.nv-is-ghost {
+  min-width: 5px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--t);
+  transition:
+    width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s ease,
+    transform 0.2s ease;
+}
+.nv-is-bar > :first-child {
+  border-radius: 99px 3px 3px 99px;
+}
+.nv-is-bar > button:hover,
+.nv-is-bar > button[aria-current] {
+  transform: scaleY(1.45);
+}
+.nv-is-bar > [data-off="true"] {
+  opacity: 0.18;
+}
+.nv-is-ghost {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--t) 0 5px,
+    color-mix(in srgb, var(--t) 45%, transparent) 5px 10px
+  );
+}
+.nv-is-bar > b {
+  position: absolute;
+  inset: -0.25rem auto -0.25rem 0;
+  width: 2px;
+  background: #fff;
+}
+.nv-is-day {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+.nv-is-play {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 99px;
+  background: #fff;
+  color: #0b1220;
+  transition: transform 0.18s ease;
+}
+.nv-is-play:hover {
+  transform: scale(1.06);
+}
+.nv-is-play:active {
+  transform: scale(0.94);
+}
+.nv-is-day > ul {
+  position: relative;
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-is-day li {
+  flex: 0 0 auto;
+  transition: opacity 0.3s ease;
+}
+.nv-is-day li[data-off="true"] {
+  opacity: 0.32;
+}
+.nv-is-day li > button,
+.nv-is-picked {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3125rem;
+  border-radius: 0.875rem;
+  background: rgb(255 255 255 / 0.08);
+  text-align: left;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.nv-is-day li > button {
+  max-width: 13.5rem;
+  padding-right: 0.75rem;
+}
+.nv-is-day li > button:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+.nv-is-day li > button:active {
+  transform: scale(0.97);
+}
+.nv-is-day li > button[aria-current] {
+  background: color-mix(in srgb, var(--c) 34%, #101a2b);
+}
+.nv-is-day li span,
+.nv-is-picked p {
+  min-width: 0;
+}
+.nv-is-day li strong,
+.nv-is-day li small,
+.nv-is-picked strong,
+.nv-is-picked small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-is-day li strong,
+.nv-is-picked strong {
+  font-size: 0.8125rem;
+}
+.nv-is-day li small,
+.nv-is-picked small {
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.nv-is-day li small b {
+  color: #fff;
+}
+.nv-is-empty,
+.nv-is-msg {
+  color: rgb(255 255 255 / 0.76);
+  font-size: 0.8125rem;
+}
+.nv-is-try {
+  display: flex;
+  min-height: 3.25rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+}
+.nv-is-try > p {
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.nv-is-try > div:not(.nv-is-picked) {
+  display: flex;
+  min-width: 0;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-is-try > div:not(.nv-is-picked) > button {
+  display: inline-flex;
+  height: 2.375rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0 0.75rem 0 0.25rem;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.nv-is-try > div:not(.nv-is-picked) > button:hover {
+  background: rgb(255 255 255 / 0.2);
+  transform: translateY(-1px);
+}
+.nv-is-picked {
+  width: 100%;
+  max-width: 28rem;
+}
+.nv-is-picked p {
+  flex: 1;
+}
+.nv-is-picked > button {
+  display: inline-flex;
+  height: 2.375rem;
+  min-width: 2.375rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.nv-is-picked > .nv-is-save {
+  padding: 0 0.875rem 0 0.625rem;
+  background: #fff;
+  color: #0b1220;
+}
+.nv-is-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.nv-is-facts dt {
+  color: rgb(255 255 255 / 0.66);
+  font-size: 0.6875rem;
+}
+.nv-is-facts dd {
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+  .nv-is {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+  }
+  .nv-is-main {
+    padding: 1rem 1.25rem 1rem 0.25rem;
+  }
+}

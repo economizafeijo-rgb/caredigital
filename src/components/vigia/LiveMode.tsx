@@ -60,6 +60,7 @@ import {
 import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
 import { MenuIcon, type MenuArt } from "./MenuIcon";
 import { LiveScene, type SceneKind } from "./LiveScene";
+import { LiveStage, type StageKind } from "./LiveStage";
 import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
@@ -267,7 +268,20 @@ const TILE_ORDER: MetricKey[] = [
   "metapeso",
   "streak",
 ];
-const SCENE: Record<MetricKey, SceneKind> = {
+/** Quantos registros o dia tem, somando todas as áreas. */
+const recordsOf = (d: DayMetrics) =>
+  d.foods.length +
+  d.water.length +
+  d.supplements.taken +
+  d.medication.taken +
+  (d.extras?.urine ?? 0) +
+  (d.sleep ? 1 : 0) +
+  (d.weightKg ? 1 : 0) +
+  (d.activityMinutes > 0 ? 1 : 0);
+const STAGES = new Set<string>(["run", "bike", "climb", "fire"]);
+const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: "UTC" });
+const isStage = (k: SceneKind | StageKind): k is StageKind => STAGES.has(k);
+const SCENE: Record<MetricKey, SceneKind | StageKind> = {
   score: "rings",
   agua: "liquid",
   bebidas: "liquid",
@@ -347,6 +361,7 @@ const LIVE_CSS = `
 .lv-hero[data-list=true]{--lv-list:3.625rem}
 .lv-hero[data-act=true]{--lv-act:3.75rem}
 .lv-hero>canvas{height:calc(100% - var(--lv-chart) - var(--lv-list) - var(--lv-act))}
+.lv-hero-stage{position:absolute;z-index:0;inset:0 0 var(--lv-chart)}
 .lv-hero-list{position:relative;z-index:1;height:var(--lv-list);flex-shrink:0;padding:0 .75rem .625rem}
 .lv-hero-mid{position:absolute;z-index:2;inset:auto .75rem calc(var(--lv-chart) + var(--lv-list) + var(--lv-act) + .5rem);display:grid;justify-items:center}
 .lv-hero-mid>.nv-in-card{width:100%;max-width:32rem}
@@ -813,7 +828,7 @@ function LiveDashboard({
       supl: of((d) => d.supplements.taken),
       med: of((d) => d.medication.taken),
       score: of((d) => goalsMetPct(d)),
-      streak: of((d) => (d.hasData ? 1 : 0)),
+      streak: of(recordsOf),
       peso: w30.map((w) => ({ label: ddmm(w.day), day: w.day, v: w.kg })),
       imc:
         h > 0
@@ -962,7 +977,7 @@ function LiveDashboard({
       src: "med",
     },
     streak: {
-      title: "Dias com registros (1 = teve registro)",
+      title: "Registros feitos por dia",
       unit: "",
       color: "#fbbf24",
       kind: "bar",
@@ -1288,6 +1303,7 @@ function LiveDashboard({
           ];
     return { meta, cfg, value, sub, accent, stats, rows, fmt, goal };
   };
+  const heroScene = SCENE[selected];
   const detailView = detail && data ? describe(detail) : null;
   /** Quanto da meta já foi cumprido (0 a 1); null quando a medida não tem meta ou registro. */
   const part = (now: number, goal: number) => (goal > 0 ? now / goal : null);
@@ -1534,9 +1550,46 @@ function LiveDashboard({
                 data-act={isToday && (selected === "peso" || selected === "agua")}
                 data-list={records.length > 0}
               >
-                {!doses && selected !== "score" && (
+                {isStage(heroScene) && (
+                  <div className="lv-hero-stage">
+                    <LiveStage
+                      key={selected}
+                      kind={heroScene}
+                      label={`${hero.meta.title}: ${hero.value}, ${hero.sub}`}
+                      color={hero.cfg.color}
+                      pct={progress[selected]}
+                      done={selected === "semana" ? weekMin : (today?.activityMinutes ?? 0)}
+                      goal={
+                        selected === "metapeso"
+                          ? targetKg || null
+                          : selected === "semana"
+                            ? WEEK_GOAL
+                            : EXERCISE_GOAL
+                      }
+                      km={selected === "semana" ? weekKm : (today?.activityKm ?? 0)}
+                      start={firstWeight?.kg ?? null}
+                      now={lastWeight?.kg ?? null}
+                      days={
+                        selected === "semana"
+                          ? week.map((d) => ({
+                              day: d.day,
+                              label: WEEKDAY.format(new Date(`${d.day}T12:00:00Z`)).slice(0, 3),
+                              v: d.activityMinutes,
+                            }))
+                          : days.map((d) => ({
+                              day: d.day,
+                              label: ddmm(d.day),
+                              v: d.hasData ? 1 : 0,
+                            }))
+                      }
+                      active={today?.day}
+                      onDay={pickDay}
+                    />
+                  </div>
+                )}
+                {!doses && selected !== "score" && !isStage(heroScene) && (
                   <LiveScene
-                    kind={SCENE[selected]}
+                    kind={heroScene}
                     value={sceneValue}
                     color={hero.cfg.color}
                     items={sceneItems}

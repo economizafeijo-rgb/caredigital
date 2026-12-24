@@ -1,3 +1,5 @@
+import { acreDateKey } from "@/lib/acre-time";
+import { IntakeStage, trialsFor } from "./IntakeStage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NiceSelect } from "./NiceSelect";
 import { CheckCircle2, Clock3, Droplets, Minus, Plus, Save, Search } from "lucide-react";
@@ -29,6 +31,8 @@ const formatStamp = (iso: string) =>
     minute: "2-digit",
     second: "2-digit",
   }).format(new Date(iso));
+
+const DRINK_TRIALS = trialsFor("agua");
 
 export function ClientBeverageTracker({
   patientId,
@@ -155,6 +159,7 @@ export function ClientBeverageTracker({
     }
   }
 
+  const todayItems = items.filter((i) => acreDateKey(i.consumed_at) === acreDateKey());
   const ml = Math.max(0, Number(amount) || 0);
   const q = normalize(query);
   const counts = useMemo(() => {
@@ -201,6 +206,31 @@ export function ClientBeverageTracker({
 
   return (
     <section aria-label="Cadastro de chás e bebidas" className="space-y-3">
+      <IntakeStage
+        title="Bebidas de hoje"
+        kind="glass"
+        color="#fb923c"
+        unit="ml"
+        records={todayItems.map((i) => ({
+          id: i.id,
+          at: i.consumed_at,
+          name: i.name,
+          value: i.amount_ml,
+        }))}
+        limit={0}
+        status={
+          todayItems.length
+            ? `${todayItems.length} ${todayItems.length === 1 ? "registro" : "registros"} de bebida hoje.`
+            : "Toque numa bebida para ver e registrar."
+        }
+        trials={DRINK_TRIALS}
+        patientId={patientId}
+        onRecorded={() => {
+          setReload((value) => value + 1);
+          onRecorded?.();
+        }}
+        empty="Nenhuma bebida registrada hoje."
+      />
       <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className={`min-w-0 space-y-2.5 ${showList ? "" : "max-lg:hidden"}`}>
           {browse && hasSelection ? (
@@ -230,7 +260,8 @@ export function ClientBeverageTracker({
                 size={14}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -379,7 +410,8 @@ export function ClientBeverageTracker({
 
           <label className="block text-xs font-semibold text-foreground">
             Nome da bebida
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               className="field mt-1 w-full"
               type="text"
               maxLength={100}
@@ -407,7 +439,8 @@ export function ClientBeverageTracker({
               </button>
               <label className="flex items-baseline gap-1">
                 <span className="sr-only">Volume em ml</span>
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   type="number"
                   min={10}
                   max={1500}
@@ -451,7 +484,8 @@ export function ClientBeverageTracker({
           {kind !== "agua" && (
             <label className="block text-xs font-semibold text-foreground">
               Observações (opcional)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 className="field mt-1 w-full"
                 type="text"
                 maxLength={300}

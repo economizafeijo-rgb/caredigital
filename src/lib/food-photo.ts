@@ -4,18 +4,61 @@ const norm = (v: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-/** Pratos e produtos que citam um alimento da biblioteca, mas têm outra aparência: ficam com a ilustração. */
+/** Nomes que citam um alimento, mas têm outra aparência e ainda não têm foto: ficam com a ilustração. */
 const OTHER =
-  /mingau|vitamina|rapadura|\bdoce\b(?! recheado)|fanta|tipo laranja|quibe|coxinha|salgad(o|inho) de festa|esfirra|pastel|pacoca|pamonha|canjica|mungunza|cereal|cozido de carne|couve-manteiga|creme de leite|achocolatado|^leite .*em po|almondega|bolinha|picadinho|carne moida|confeitado|recheado|macaxeira frita|mandioca frita|macaxeira\/mandioca frita|arroz integral|feijao.(preto|de.corda)|instantaneo|pasta de|farofa de charque|hamburguer bovino|salada de cenoura|banana .*frita|banana frita|uva italia|pizza de (goiabada|prestigio|morango)|caja.manga|castanha/;
+  /rapadura|goiabada|pe de moleque|\bdoce de (coco|melao)|fanta|tipo laranja|quibe|esfirra|pacoca|pamonha|coxinha|couve.(manteiga|flor)|creme de leite|leite condensado|^leite .*em po|salgadinho|confeitado|banana .*frita|banana (frita|doce)|uva italia|pizza (doce )?de (goiabada|prestigio|morango|banana|chocolate)|caja.manga|cana.de|feijao.de.corda|vatapa|panelada|dobradinha|^pato|jambu|baiao|crepioca|mungunza|chibe/;
+
+/** Pratos com foto própria: valem antes da lista geral, onde quer que apareçam no nome. */
+const DISHES: [RegExp, string][] = [
+  [/cerveja|chope/, "cerveja"],
+  [/vinho branco/, "vinhobranco"],
+  [/vinho tinto|^vinho$/, "vinho"],
+  [/champanhe|espumante/, "espumante"],
+  [/whisky|uisque|conhaque|\brum\b/, "destilado"],
+  [/nescau|toddy|achocolatado|chocolate quente/, "achocolatado"],
+  [/vitamina de|milk.?shake/, "vitamina"],
+  [/limonada/, "limonada"],
+  [/suco.*(melancia|acerola|goiaba|morango)/, "sucovermelho"],
+  [/suco.*(maracuja|abacaxi|caju|caja|manga)/, "sucoamarelo"],
+  [/suco verde|abacatada/, "sucoverde"],
+  [/^agua$|(gole|copo|garrafinha|garrafa).*agua$|^agua (mineral|filtrada|gelada)/, "agua"],
+  [/feijoada/, "feijoada"],
+  [/mingau/, "aveia"],
+  [/baixaria/, "cuscuz"],
+  [/cereal|sucrilhos/, "cereal"],
+  [/granola/, "granola"],
+  [/doce de leite/, "docedeleite"],
+  [/brigadeiro/, "brigadeiro"],
+  [/pasta de amendoim/, "amendoim"],
+  [/sanduiche|misto.quente/, "sanduiche"],
+  [/cachorro.quente|hot.?dog|salsicha/, "cachorroquente"],
+  [/almondega|\bbolinha/, "bolinha"],
+  [/pastel/, "pastel"],
+  [/pao de queijo/, "paodequeijo"],
+  [/miojo|instantaneo/, "miojo"],
+  [/carne moida|picadinho/, "carnemoida"],
+  [/cozido de carne|assado de panela|carne de panela|ensopado de carne/, "cozido"],
+  [/(carne|costela|lombo) de porco|bisteca|pernil|^bacon/, "porco"],
+  [/farofa|^farinha/, "farofa"],
+  [/frango (ao|com) molho|galinha (caipira|cozida|ao molho|guisada)/, "frangomolho"],
+  [/frango frito/, "frangofrito"],
+  [/bolo.*chocolate/, "bolochocolate"],
+  [/arroz integral/, "arrozintegral"],
+  [/feijao.preto/, "feijaopreto"],
+  [/caldo de (piranha|peixe)|peixada|moqueca|caldeirada/, "caldopeixe"],
+  [/salada de cenoura/, "salada"],
+  [/macaxeira.*frita|mandioca.*frita/, "batatafrita"],
+  [/cheiro.verde|cebolinha|coentro|salsa\b/, "ervas"],
+];
 
 /** Vence o que aparecer primeiro no nome ("Pão com ovo" é pão); empate, o que vier antes na lista. */
 const RULES: [RegExp, string][] = [
-  [/refrigerante tipo cola|coca/, "refri"],
-  [/cafe com leite|capp?uccino|nescafe com leite/, "cafeleite"],
+  [/refrigerante( zero.*)?$|refrigerante tipo cola|coca/, "refri"],
+  [/(nes)?cafe com leite|capp?uccino|nescafe com leite/, "cafeleite"],
   [/cafe\b(?! da manha)/, "cafe"],
   [/suco (natural )?de laranja|laranjada/, "suco"],
-  [/suco|limonada/, ""],
-  [/leite condensado|leite de coco|bolo de leite/, ""],
+  [/suco|limonada|bala\b|refresco/, ""],
+  [/leite de coco/, ""],
   [/iogurte|coalhada/, "iogurte"],
   [/leite/, "leite"],
   [/pizza/, "pizza"],
@@ -26,9 +69,9 @@ const RULES: [RegExp, string][] = [
   [/biscoito|bolacha/, "biscoito"],
   [/sopa\b|sopao/, "sopa"],
   [/macarr|espaguete/, "massa"],
-  [/farofa|cuscuz/, ""],
+  [/cuscuz/, "cuscuz"],
+  [/tapioca|beiju/, "tapioca"],
   [/hamburguer|x-(tudo|burguer|salada)|cheeseburger/, "hamburguer"],
-  [/pao de queijo/, ""],
   [/pao\b/, "pao"],
   [/queijo/, "queijo"],
   [/manteiga/, "manteiga"],
@@ -38,14 +81,13 @@ const RULES: [RegExp, string][] = [
   [/arroz/, "arroz"],
   [/feijao/, "feijao"],
   [/frango assado/, "frangoassado"],
-  [/frango (frito|ao molho)|sobrecoxa|galinha/, ""],
+  [/sobrecoxa|coxa de frango/, "frangoassado"],
   [/peito de frango|frango/, "frango"],
   [/(linguica )?calabresa/, "calabresa"],
   [/linguica/, "linguica"],
   [/peixe frito/, "peixefrito"],
   [/tilapia|peixe|pirarucu|tambaqui|matrinxa/, "peixe"],
-  [/carne de porco/, ""],
-  [/carne\b|bife|picanha|churrasco|alcatra|costela/, "carne"],
+  [/carne\b|file mignon|bife|picanha|churrasco|alcatra|costela/, "carne"],
   [/salada de frutas/, "fruta"],
   [/salada/, "salada"],
   [/alface/, "alface"],
@@ -56,8 +98,7 @@ const RULES: [RegExp, string][] = [
   [/batata[ -]doce/, ""],
   [/batatas? fritas?/, "batatafrita"],
   [/pure de batata/, "batata"],
-  [/batata/, ""],
-  [/farinha/, ""],
+  [/batata/, "batata"],
   [/macaxeira|mandioca|aipim/, "mandioca"],
   [/milho/, "milho"],
   [/banana/, "banana"],
@@ -70,13 +111,55 @@ const RULES: [RegExp, string][] = [
   [/melancia/, "melancia"],
   [/uva\b/, "uva"],
   [/amendoim/, "amendoim"],
+  [/limao/, "limao"],
+  [/acai/, "acai"],
+  [/\bpera\b/, "pera"],
+  [/maracuja/, "maracuja"],
+  [/\bmelao\b/, "melao"],
+  [/\bcoco\b/, "coco"],
+  [/kiwi/, "kiwi"],
+  [/morango/, "morango"],
+  [/pessego|nectarina/, "pessego"],
+  [/ameixa/, "ameixa"],
+  [/castanha.de.caju/, "caju"],
+  [/castanha/, "castanha"],
+  [/roma\b/, "roma"],
+  [/figo/, "figo"],
+  [/caqui/, "caqui"],
+  [/^frutas?$/, "fruta"],
+  [/presunto|mortadela/, "presunto"],
+  [/maionese|requeijao/, "maionese"],
+  [/margarina/, "manteiga"],
+  [/sardinha/, "sardinha"],
+  [/jaraqui/, "peixefrito"],
+  [/ketchup|molho de tomate/, "ketchup"],
+  [/azeite\b/, "azeite"],
+  [/pepino/, "pepino"],
+  [/beterraba/, "beterraba"],
+  [/abobrinha/, "abobrinha"],
+  [/abobora|jerimum/, "abobora"],
+  [/cebola/, "cebola"],
+  [/pimentao/, "pimentao"],
+  [/berinjela/, "berinjela"],
+  [/quiabo/, "quiabo"],
+  [/azeitona/, "azeitona"],
+  [/vagem/, "vagem"],
+  [/lentilha/, "lentilha"],
+  [/pipoca/, "pipoca"],
+  [/inhame|\bcara\b/, "inhame"],
+  [/aveia/, "granola"],
+  [/^cha\b/, "cha"],
 ];
-export const FOOD_PHOTO_SLUGS = [...new Set(RULES.map(([, slug]) => slug).filter(Boolean))];
+export const FOOD_PHOTO_SLUGS = [
+  ...new Set([...DISHES, ...RULES].map(([, slug]) => slug).filter(Boolean)),
+];
 
 /** Foto do alimento, ou `null` quando só há a ilustração. Nunca mostra um alimento por outro. */
 export function foodPhoto(name: string): string | null {
   const text = norm(name);
   if (OTHER.test(text)) return null;
+  const dish = DISHES.find(([re]) => re.test(text));
+  if (dish) return `/images/alimentos/${dish[1]}.webp`;
   let best: { at: number; slug: string } | null = null;
   for (const [re, slug] of RULES) {
     const at = text.search(re);

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, PencilLine, ShieldCheck, Trash2, X, type LucideIcon } from "lucide-react";
 import { LiveScene, type SceneKind } from "./LiveScene";
+import { StagePhoto } from "./LiveStage";
 
 type Item = { label: string; value: number; color: string };
 type Area = {
   key: string;
   label: string;
   /** Cena animada da área; sem cena, a janela usa só o ícone com o anel que se desenha. */
-  scene?: SceneKind;
+  scene?: SceneKind | "run";
   color: string;
   level?: number;
   items?: Item[];
@@ -260,15 +261,19 @@ export function ConfirmCard({
     <div className="nv-dlg-card" style={{ "--tone": tone } as CSSProperties}>
       {area.scene && (
         <div className="nv-dlg-scene nv-dark">
-          <LiveScene
-            kind={area.scene}
-            value={level}
-            color={area.color}
-            items={area.items}
-            label={`Animação de ${area.label.toLowerCase()}`}
-            intro={!danger}
-            className={area.scene === "scale" ? "!left-auto right-0 !w-[62%]" : ""}
-          />
+          {area.scene === "run" ? (
+            <StagePhoto kind="run" />
+          ) : (
+            <LiveScene
+              kind={area.scene}
+              value={level}
+              color={area.color}
+              items={area.items}
+              label={`Animação de ${area.label.toLowerCase()}`}
+              intro={!danger}
+              className={area.scene === "scale" ? "!left-auto right-0 !w-[62%]" : ""}
+            />
+          )}
           <div className="nv-dlg-amount">
             <span>{area.label}</span>
             {amount && <strong>{amount}</strong>}

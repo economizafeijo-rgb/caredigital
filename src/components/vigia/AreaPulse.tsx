@@ -4,6 +4,7 @@ import { runs, smoothPath } from "@/lib/chart";
 import type { ClientSection } from "@/lib/client-pages";
 import { centerInRow } from "@/lib/center-in-row";
 import { LiveScene } from "./LiveScene";
+import { StagePhoto } from "./LiveStage";
 import { DayIntakeDialog } from "./IntakeViews";
 import { RealObject } from "./objects/RealObject";
 import {
@@ -91,17 +92,20 @@ export function AreaPulse({
   // Alimentos aparecem um a um na cena; as demais medidas usam o objeto 3D.
   const object = m.scene === "food" ? undefined : m.object;
   const sceneLabel = `Animação de ${m.label.toLowerCase()}: ${value === null ? "sem registro" : fmt(value, m)}`;
-  const scene = (
-    <LiveScene
-      kind={m.scene}
-      value={ratio}
-      color={m.color}
-      items={day ? m.items?.(day) : undefined}
-      strict
-      onPick={(id) => day && m.focus && setOpenDay({ day: day.day, mark: id })}
-      label={sceneLabel}
-    />
-  );
+  const scene =
+    m.scene === "run" ? (
+      <StagePhoto kind="run" />
+    ) : (
+      <LiveScene
+        kind={m.scene}
+        value={ratio}
+        color={m.color}
+        items={day ? m.items?.(day) : undefined}
+        strict
+        onPick={(id) => day && m.focus && setOpenDay({ day: day.day, mark: id })}
+        label={sceneLabel}
+      />
+    );
 
   return (
     <section aria-label={`Resumo vivo: ${m.label}`} className="nv-pulse">

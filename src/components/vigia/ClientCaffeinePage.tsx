@@ -25,9 +25,12 @@ import { useIntakeRecords } from "./useIntakeRecords";
 import { useHealthLimits } from "./useHealthLimits";
 import { CaffeineDayChart } from "./CaffeineDayChart";
 import { ClientHealthHub } from "./ClientHealthHub";
+import { IntakeStage, trialsFor } from "./IntakeStage";
 import { SleepGuardCard } from "./SleepGuardCard";
 
 const COLS = "id,at,source,ml,mg";
+
+const CAFFEINE_TRIALS = trialsFor("cafeina");
 
 export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; ownerId: string }) {
   const {
@@ -128,11 +131,7 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
   const fmtCmp = (v: number | null, u = "") =>
     v === null ? "–" : `${String(v).replace(".", ",")}${u}`;
 
-  const pct = Math.min(100, Math.round((total / Math.max(1, limit)) * 100));
   const over = total > limit;
-  const R = 54;
-  const C = 2 * Math.PI * R;
-  const ringColor = over ? "var(--nv-red)" : pct > 75 ? "#f59e0b" : "#10b981";
   const peak = Math.max(50, ...hourly);
   const cw = 340;
   const ch = 150;
@@ -163,84 +162,33 @@ export function ClientCaffeinePage({ patientId, ownerId }: { patientId: string; 
       </h2>
 
       <Pane tab="Hoje">
+        <IntakeStage
+          title="Cafeína hoje"
+          kind="mug"
+          color={over ? "#f87171" : "#f0a63a"}
+          unit="mg"
+          records={todayLogs.map((l) => ({ id: l.id, at: l.at, name: l.source, value: l.mg }))}
+          limit={limit}
+          status={
+            left <= 0
+              ? "Você chegou ao limite de hoje; evite mais cafeína."
+              : `Até ${suggestMg} mg por vez, de preferência até ${fmtHour(cutoff)}.${pastCutoff ? " Já passou desse horário: pode atrapalhar o sono." : ""}`
+          }
+          trials={CAFFEINE_TRIALS}
+          patientId={patientId}
+          empty="Nada hoje. A cafeína entra sozinha ao registrar bebidas e refeições."
+          facts={[
+            { label: "No organismo agora", value: `${residualMg(todayLogs, nowMs)} mg` },
+            { label: "Última dose até", value: fmtHour(cutoff) },
+            { label: "Volume de bebida", value: `${totalMl(todayLogs)} ml` },
+          ]}
+        />
         <SleepGuardCard
           todayLogs={todayLogs}
           alcohol={auto.alcohol.filter((a) => acreDateKey(a.at) === today)}
           bedHour={bedHour}
           dayLeftMg={left}
         />
-
-        <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-amber-500/15 via-card to-card p-4">
-          <div className="flex items-center gap-4">
-            <div className="relative size-32 shrink-0">
-              <svg viewBox="0 0 130 130" className="size-full -rotate-90" aria-hidden="true">
-                <circle
-                  cx="65"
-                  cy="65"
-                  r={R}
-                  fill="none"
-                  strokeWidth="11"
-                  className="stroke-muted"
-                />
-                <circle
-                  cx="65"
-                  cy="65"
-                  r={R}
-                  fill="none"
-                  strokeWidth="11"
-                  strokeLinecap="round"
-                  stroke={ringColor}
-                  strokeDasharray={C}
-                  strokeDashoffset={C * (1 - pct / 100)}
-                  style={{ transition: "stroke-dashoffset 600ms cubic-bezier(0.23,1,0.32,1)" }}
-                />
-              </svg>
-              <div className="absolute inset-0 grid place-items-center text-center">
-                <div>
-                  <p className="text-3xl font-black leading-none tabular-nums">{total}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">de {limit} mg</p>
-                </div>
-              </div>
-            </div>
-            <div className="grid min-w-0 flex-1 gap-2">
-              <div>
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                  <Coffee size={12} /> Hoje
-                </p>
-                <p className="text-sm font-bold">
-                  {over ? "Acima do limite" : left <= 0 ? "No limite" : `Restam ${left} mg`}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {totalMl(todayLogs)} ml de bebida
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold text-muted-foreground">
-                  No organismo agora
-                </p>
-                <p className="text-sm font-bold tabular-nums">{residualMg(todayLogs, nowMs)} mg</p>
-              </div>
-              <div>
-                <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-                  <Moon size={11} /> Última dose até
-                </p>
-                <p className="text-sm font-bold tabular-nums">{fmtHour(cutoff)}</p>
-              </div>
-            </div>
-          </div>
-          <p
-            className={`mt-3 rounded-2xl p-3 text-[13px] leading-snug ${over || pastCutoff ? "bg-amber-500/15" : "bg-muted/50"}`}
-          >
-            {left <= 0
-              ? "Você chegou ao limite de hoje; evite mais cafeína."
-              : `Até ${suggestMg} mg por vez, de preferência até ${fmtHour(cutoff)}.`}
-            {pastCutoff && " Já passou do horário de corte: pode atrapalhar o sono."}
-          </p>
-          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Lock size={11} aria-hidden="true" /> Limite calculado do seu perfil. A cafeína é
-            detectada sozinha ao registrar bebidas e refeições.
-          </p>
-        </div>
       </Pane>
 
       <Pane tab="No corpo">

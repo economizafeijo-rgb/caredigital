@@ -15,7 +15,7 @@ export type Metric = {
   label: string;
   unit: string;
   color: string;
-  scene: SceneKind;
+  scene: SceneKind | "run";
   /** Objeto 3D que mostra a medida; sem ele vale a cena desenhada. */
   object?: ObjectKind;
   digits?: number;
