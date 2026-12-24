@@ -611,8 +611,8 @@ export function SectionInsights({
       </header>
 
       {open && !(data && empty) && (
-        <div className="px-3 pb-3 sm:px-4">
-          <dl className="grid grid-cols-2 overflow-hidden border border-border sm:grid-cols-4">
+        <div className="flex flex-col px-3 pb-3 sm:px-4">
+          <dl className="max-sm:order-last max-sm:mt-2 grid shrink-0 grid-cols-2 overflow-hidden border border-border sm:grid-cols-4">
             {stats.map(({ label, value, icon: Icon, note, tone }, i) => (
               <div
                 key={label}
@@ -660,7 +660,10 @@ export function SectionInsights({
                     ["#10b981", "Na meta (±10%)"],
                     ["#f59e0b", "Acima"],
                   ].map(([c, l]) => (
-                    <span key={l} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <span
+                      key={l}
+                      className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+                    >
                       <i className="size-2.5 rounded-[3px]" style={{ background: c }} />
                       {l}
                     </span>

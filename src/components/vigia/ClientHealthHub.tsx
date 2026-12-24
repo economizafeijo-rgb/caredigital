@@ -554,7 +554,7 @@ export function ClientHealthHub({
         Saúde integrada
       </h2>
       <Pane tab={only === "miccao" ? "Hoje|Gráficos" : only ? "Gráficos" : "Resumo|Gráficos"}>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-1 [&>:first-child]:basis-72">
+        <div className="flex min-w-0 items-center gap-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">
           <RangeTabs
             value={range}
             day={focusDay}

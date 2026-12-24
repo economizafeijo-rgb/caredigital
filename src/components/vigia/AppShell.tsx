@@ -689,10 +689,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const loginButton = (
     <Link
       to="/entrar"
-      className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-buy pl-3.5 pr-3 text-sm font-bold text-buy-foreground transition hover:brightness-110 active:scale-[.97]"
+      className="group inline-flex h-9 items-center gap-1.5 rounded-xl bg-buy pl-3.5 pr-3 text-sm font-bold max-[389px]:px-2.5 text-buy-foreground transition hover:brightness-110 active:scale-[.97]"
     >
       <LogIn size={15} /> Entrar{" "}
-      <ArrowRight size={14} className="-ml-0.5 transition-transform group-hover:translate-x-0.5" />
+      <ArrowRight
+        size={14}
+        className="-ml-0.5 transition-transform group-hover:translate-x-0.5 max-[389px]:hidden"
+      />
     </Link>
   );
 
@@ -937,7 +940,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </div>
             </header>
-            {!internalPage && (
+            {!internalPage && location.pathname !== "/entrar" && (
               <div className="shrink-0 border-b border-border bg-card px-2.5 py-1.5 md:hidden">
                 <SiteSearch />
               </div>

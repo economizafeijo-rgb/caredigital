@@ -1,21 +1,40 @@
-import { BellRing, ChartNoAxesCombined, ShieldCheck, Store } from "lucide-react";
-import { LiveScene } from "./LiveScene";
+import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import { RealObject, type ObjectKind } from "./objects/RealObject";
 
 export type AuthStatus = "idle" | "busy" | "error" | "success";
 
 const TITLES: Record<string, string> = {
-  login: "Bom ter você de volta.",
-  signup: "Comece a cuidar da sua rotina hoje.",
-  forgot: "Vamos recuperar o seu acesso.",
-  reset: "Uma senha nova e pronto.",
+  login: "Bom ter você de volta",
+  signup: "Comece a cuidar da sua rotina",
+  forgot: "Vamos recuperar o seu acesso",
+  reset: "Uma senha nova e pronto",
 };
-const points = [
-  { icon: BellRing, text: "Lembretes de remédio, água e refeições no horário certo" },
-  { icon: ChartNoAxesCombined, text: "Sono, peso e treinos em gráficos fáceis de ler" },
-  { icon: Store, text: "Lojas de Feijó para pedir pelo app" },
+/** Um objeto por cuidado: o escolhido fica em destaque e enche conforme o formulário avança. */
+const CARES: { object: ObjectKind; name: string; text: string; color: string }[] = [
+  {
+    object: "glass",
+    name: "Água",
+    text: "Cada copo registrado soma na meta do dia.",
+    color: "#38bdf8",
+  },
+  { object: "pills", name: "Remédios", text: "Aviso na hora de cada dose.", color: "#fb7185" },
+  {
+    object: "heart",
+    name: "Coração",
+    text: "Batimentos ao vivo com o seu sensor.",
+    color: "#e11d48",
+  },
+  {
+    object: "moon",
+    name: "Sono",
+    text: "Horas dormidas e regularidade das noites.",
+    color: "#a5b4fc",
+  },
+  { object: "scale", name: "Peso", text: "Cada pesagem no gráfico até a meta.", color: "#3fe0c8" },
 ];
 
-/** Lado visual do acesso: a noite no lago. A lua sobe conforme o formulário é preenchido. */
+/** Lado visual do acesso: os objetos do app, para girar e tocar. */
 export function AuthStage({
   mode,
   progress,
@@ -26,6 +45,9 @@ export function AuthStage({
   progress: number;
   status: AuthStatus;
 }) {
+  const [at, setAt] = useState(0);
+  const care = CARES[at];
+  const level = status === "success" ? 1 : 0.3 + progress * 0.65;
   const caption =
     status === "success"
       ? "Acesso liberado. Abrindo o seu painel."
@@ -33,36 +55,38 @@ export function AuthStage({
         ? "Validando o seu acesso…"
         : "Seus dados são individuais e protegidos.";
   return (
-    <aside className="nv-dark relative isolate min-h-44 overflow-hidden bg-[#070d14] text-white lg:min-h-0">
-      <LiveScene
-        kind="sky"
-        value={status === "success" ? 1 : progress}
-        color="#3f9f86"
-        label="Lua sobre um lago à noite"
-        className="-z-10"
-      />
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-[#050a12] via-[#050a12]/60 to-transparent max-lg:hidden" />
-      <div className="pointer-events-none flex h-full flex-col justify-between p-5 lg:p-9">
-        <p className="max-w-[13ch] text-balance font-display text-[1.65rem] font-bold leading-[1.1] tracking-tight [text-shadow:0_1px_12px_rgb(4_8_14/.6)] lg:text-[2.5rem]">
-          {TITLES[mode] ?? TITLES.login}
+    <aside className="nv-auth-stage nv-dark">
+      <div className="nv-auth-say">
+        <h2>{TITLES[mode] ?? TITLES.login}</h2>
+        <p key={care.name} className="nv-auth-in">
+          <b>{care.name}.</b> {care.text}
         </p>
-        <div className="max-lg:hidden">
-          <ul className="grid gap-3">
-            {points.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-[14px] text-white/90">
-                <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
-                {text}
-              </li>
-            ))}
-          </ul>
-          <p
-            role="status"
-            className="mt-6 flex items-center gap-2 border-t border-white/15 pt-4 text-[13px] text-white/75"
-          >
-            <ShieldCheck size={16} aria-hidden="true" /> {caption}
-          </p>
-        </div>
       </div>
+      <div className="nv-auth-object">
+        <RealObject
+          key={care.object}
+          kind={care.object}
+          level={level}
+          color={care.color}
+          text={care.object === "pills" ? "3/5" : care.object === "scale" ? "72.4" : undefined}
+          label={`${care.name}: arraste para girar, toque para interagir`}
+        />
+      </div>
+      <div role="group" aria-label="O que você acompanha no app" className="nv-auth-picks">
+        {CARES.map((c, i) => (
+          <button
+            key={c.name}
+            type="button"
+            aria-current={i === at ? "true" : undefined}
+            onClick={() => setAt(i)}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+      <p className="nv-auth-safe" aria-live="polite">
+        <ShieldCheck size={16} aria-hidden="true" /> {caption}
+      </p>
     </aside>
   );
 }

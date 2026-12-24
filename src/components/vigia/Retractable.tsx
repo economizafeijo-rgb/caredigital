@@ -120,8 +120,7 @@ export function RetractAllBar() {
   const fire = (v: boolean) =>
     window.dispatchEvent(new CustomEvent<boolean>(RETRACT_ALL_EVENT, { detail: v }));
   const [open, setOpen] = useState(true);
-  const cls =
-    "grid size-10 shrink-0 place-items-center rounded-xl border border-white/30 bg-slate-950/60 text-white shadow-md backdrop-blur-md transition hover:bg-slate-900/85 active:scale-95";
+  const cls = "nv-hero-tool";
   return (
     <button
       type="button"

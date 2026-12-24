@@ -1407,7 +1407,7 @@ export function ClientMedicationManager({
                   patientId={patientId}
                   ownerId={ownerId}
                   label="Exportar"
-                  className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97]"
+                  className="inline-flex h-8 items-center gap-1.5 border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-[.97] max-sm:hidden"
                 />
               </div>
             </div>

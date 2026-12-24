@@ -240,9 +240,7 @@ export function HealthChart({
         aria-live="polite"
       >
         <p className="truncate text-[10.5px] font-semibold text-muted-foreground">
-          {cur !== null
-            ? buckets[cur].long
-            : "Total do período · clique numa barra para ver os registros"}
+          {cur !== null ? buckets[cur].long : "Total do período · toque numa barra"}
         </p>
         <div className="mt-0.5 flex gap-x-4 overflow-hidden whitespace-nowrap">
           {vis.map((s) => {

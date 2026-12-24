@@ -1,0 +1,320 @@
+import { useEffect, useState } from "react";
+import { acreAddDays, acreDateKey } from "@/lib/acre-time";
+import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
+import type { ClientSection } from "@/lib/client-pages";
+import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
+import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
+import type { SceneKind } from "./LiveScene";
+import type { ObjectKind } from "./objects/RealObject";
+
+export const DAYS = 14;
+const WEEK_MOVE_GOAL = 150;
+
+export type Metric = {
+  label: string;
+  unit: string;
+  color: string;
+  scene: SceneKind;
+  /** Objeto 3D que mostra a medida; sem ele vale a cena desenhada. */
+  object?: ObjectKind;
+  digits?: number;
+  get: (d: DayMetrics) => number | null;
+  goal?: (d: DayMetrics) => number | null;
+  items?: (d: DayMetrics) => { label: string; value: number; color: string }[];
+};
+export type MetricKey =
+  | "metas"
+  | "agua"
+  | "sono"
+  | "atividade"
+  | "distancia"
+  | "medicacao"
+  | "suplementos"
+  | "calorias"
+  | "proteina"
+  | "carbo"
+  | "gordura"
+  | "peso"
+  | "miccao"
+  | "cafeina"
+  | "lactose"
+  | "alcool";
+
+const some = (v: number | null | undefined) => (v && v > 0 ? v : null);
+const target = (d: DayMetrics, metric: string) =>
+  some(d.goals.find((g) => g.metric === metric)?.target);
+const GOAL_COLORS = ["#3fe0c8", "#38bdf8", "#fbbf24", "#a5b4fc", "#fb7185", "#c084fc", "#fb923c"];
+const doses = (taken: number, planned: number, color: string) => [
+  { label: "tomada", value: taken, color },
+  { label: "pendente", value: Math.max(0, planned - taken), color },
+];
+/** Uma esfera a cada 10 g de cada macronutriente. */
+const macros = (d: DayMetrics) => [
+  { label: "Proteína", value: d.protein / 10, color: "#fb7185" },
+  { label: "Carboidrato", value: d.carbs / 10, color: "#fbbf24" },
+  { label: "Gordura", value: d.fat / 10, color: "#a5b4fc" },
+];
+
+export const METRICS: Record<MetricKey, Metric> = {
+  metas: {
+    label: "Metas do dia",
+    unit: "%",
+    color: "#3fe0c8",
+    scene: "rings",
+    object: "rings",
+    get: goalsMetPct,
+    goal: () => 100,
+    items: (d) =>
+      d.goals
+        .filter((g) => g.target > 0)
+        .map((g, i) => ({
+          label: g.label,
+          value: g.pct,
+          color: GOAL_COLORS[i % GOAL_COLORS.length],
+        })),
+  },
+  agua: {
+    label: "Água",
+    unit: "ml",
+    color: "#38bdf8",
+    scene: "liquid",
+    object: "glass",
+    get: (d) => some(d.waterMl),
+    goal: (d) => target(d, "hidratacao"),
+  },
+  sono: {
+    label: "Sono",
+    unit: "h",
+    color: "#a5b4fc",
+    scene: "sky",
+    digits: 1,
+    get: (d) => some(d.sleep?.hours),
+    goal: () => 8,
+  },
+  atividade: {
+    label: "Movimento",
+    unit: "min",
+    color: "#fb923c",
+    scene: "run",
+    get: (d) => some(d.activityMinutes),
+    goal: () => Math.round(WEEK_MOVE_GOAL / 7),
+  },
+  distancia: {
+    label: "Distância",
+    unit: "km",
+    color: "#fb923c",
+    scene: "run",
+    digits: 1,
+    get: (d) => some(d.activityKm),
+  },
+  medicacao: {
+    label: "Doses tomadas",
+    unit: "",
+    color: "#fb7185",
+    scene: "pills",
+    object: "pills",
+    get: (d) => some(d.medication.taken),
+    goal: (d) => some(d.medication.planned),
+    items: (d) => doses(d.medication.taken, d.medication.planned, "#fb7185"),
+  },
+  suplementos: {
+    label: "Suplementos tomados",
+    unit: "",
+    color: "#c084fc",
+    scene: "pills",
+    object: "supplement",
+    get: (d) => some(d.supplements.taken),
+    goal: (d) => some(d.supplements.planned),
+    items: (d) => doses(d.supplements.taken, d.supplements.planned, "#c084fc"),
+  },
+  calorias: {
+    label: "Calorias",
+    unit: "kcal",
+    color: "#fbbf24",
+    scene: "food",
+    object: "apple",
+    get: (d) => some(d.kcal),
+    goal: (d) => target(d, "calorias"),
+    items: macros,
+  },
+  proteina: {
+    label: "Proteína",
+    unit: "g",
+    color: "#fb7185",
+    scene: "food",
+    object: "apple",
+    get: (d) => some(d.protein),
+    goal: (d) => target(d, "proteina"),
+    items: (d) => macros(d).slice(0, 1),
+  },
+  carbo: {
+    label: "Carboidrato",
+    unit: "g",
+    color: "#fbbf24",
+    scene: "food",
+    object: "apple",
+    get: (d) => some(d.carbs),
+    items: (d) => macros(d).slice(1, 2),
+  },
+  gordura: {
+    label: "Gordura",
+    unit: "g",
+    color: "#a5b4fc",
+    scene: "food",
+    object: "apple",
+    get: (d) => some(d.fat),
+    items: (d) => macros(d).slice(2),
+  },
+  peso: {
+    label: "Peso",
+    unit: "kg",
+    color: "#e879f9",
+    scene: "scale",
+    object: "scale",
+    digits: 1,
+    get: (d) => some(d.weightKg),
+  },
+  miccao: {
+    label: "Idas ao banheiro",
+    unit: "",
+    color: "#facc15",
+    scene: "liquid",
+    object: "jar",
+    get: (d) => some(d.extras?.urine),
+  },
+  cafeina: {
+    label: "Cafeína",
+    unit: "mg",
+    color: "#d6a06a",
+    scene: "liquid",
+    object: "mug",
+    get: (d) => some(d.extras?.caffeineMg),
+  },
+  lactose: {
+    label: "Lactose",
+    unit: "g",
+    color: "#e2e8f0",
+    scene: "liquid",
+    object: "milk",
+    digits: 1,
+    get: (d) => some(d.extras?.lactoseG),
+  },
+  alcool: {
+    label: "Álcool",
+    unit: "g",
+    color: "#f472b6",
+    scene: "liquid",
+    object: "wine",
+    digits: 1,
+    get: (d) => some(d.extras?.alcoholG),
+  },
+};
+
+export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
+  hoje: ["metas", "agua", "sono", "atividade"],
+  agenda: ["metas", "medicacao", "suplementos", "agua"],
+  historico: ["agua", "calorias", "sono", "atividade"],
+  medicacao: ["medicacao", "metas"],
+  suplementos: ["suplementos", "metas"],
+  hidratacao: ["agua", "miccao", "cafeina"],
+  alimentacao: ["calorias", "proteina", "carbo", "gordura"],
+  cardapios: ["calorias", "proteina", "carbo", "gordura"],
+  guia: ["calorias", "proteina", "carbo", "gordura"],
+  atividade: ["atividade", "distancia", "peso"],
+  batimentos: ["atividade", "sono"],
+  peso: ["peso", "calorias", "atividade"],
+  medidas: ["peso", "atividade"],
+  sono: ["sono", "cafeina", "atividade"],
+  integrado: ["agua", "miccao", "cafeina", "lactose", "sono"],
+  miccao: ["miccao", "agua"],
+  cafeina: ["cafeina", "sono"],
+  lactose: ["lactose", "agua"],
+  alcool: ["alcool", "agua", "sono"],
+  sintomas: ["sono", "agua", "lactose"],
+  indicadores: ["metas", "calorias", "agua", "peso"],
+};
+
+/** Uma leitura serve a todas as abas; qualquer registro novo descarta a cópia. */
+let cache: { key: string; at: number; days: Promise<DayMetrics[]> } | null = null;
+function loadDays(patientId: string, ownerId: string, waterTarget: number | null) {
+  const today = acreDateKey();
+  const key = `${patientId}|${today}|${waterTarget}`;
+  if (cache && cache.key === key && Date.now() - cache.at < 60_000) return cache.days;
+  const from = acreAddDays(today, 1 - DAYS);
+  const days = loadPeriodRaw(patientId, ownerId, from, today).then((p) =>
+    buildDays(p.raw, from, today, {
+      targets: resolveTargets(p.prefs, waterTarget),
+      nowMs: Date.now(),
+    }),
+  );
+  days.catch(() => {
+    cache = null;
+  });
+  cache = { key, at: Date.now(), days };
+  return days;
+}
+
+export const fmt = (v: number, m: Metric) =>
+  `${v.toLocaleString("pt-BR", { maximumFractionDigits: m.digits ?? 0 })}${m.unit === "%" ? "%" : m.unit ? ` ${m.unit}` : ""}`;
+export const short = (day: string) => `${day.slice(8)}/${day.slice(5, 7)}`;
+export const weekday = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" });
+
+/** Os últimos 14 dias do usuário, atualizados a cada registro novo. */
+export function useAreaDays(
+  patientId: string,
+  ownerId: string,
+  waterTarget: number | null,
+  revision: number,
+) {
+  const [days, setDays] = useState<DayMetrics[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    const changed = () => {
+      cache = null;
+      setBump((n) => n + 1);
+    };
+    window.addEventListener(CARE_CHANGED_EVENT, changed);
+    window.addEventListener("nv-intake-changed", changed);
+    return () => {
+      window.removeEventListener(CARE_CHANGED_EVENT, changed);
+      window.removeEventListener("nv-intake-changed", changed);
+    };
+  }, []);
+  useEffect(() => {
+    let on = true;
+    loadDays(patientId, ownerId, waterTarget).then(
+      (d) => {
+        if (!on) return;
+        setDays(d);
+        setFailed(false);
+      },
+      () => on && setFailed(true),
+    );
+    return () => {
+      on = false;
+    };
+  }, [patientId, ownerId, waterTarget, revision, bump]);
+  return { days, failed };
+}
+
+/** Texto que alguns objetos leem: doses "2/5", metas "80/45/60" ou o peso no visor. */
+export function objectText(
+  key: MetricKey,
+  m: Metric,
+  day: DayMetrics | null,
+  value: number | null,
+) {
+  if (!day) return undefined;
+  const items = m.items?.(day) ?? [];
+  if (key === "medicacao" || key === "suplementos")
+    return `${items[0]?.value ?? 0}/${(items[0]?.value ?? 0) + (items[1]?.value ?? 0)}`;
+  if (key === "metas")
+    return items
+      .slice(0, 3)
+      .map((i) => Math.round(i.value))
+      .join("/");
+  if (key === "peso" && value !== null) return value.toFixed(1);
+  return undefined;
+}

@@ -1,7 +1,6 @@
-import { FitPage } from "@/components/vigia/FitPage";
 import { endOtherSessions } from "@/components/vigia/SessionGuard";
 import { AuthStage, type AuthStatus } from "@/components/vigia/AuthStage";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   useEffect,
   useId,
@@ -467,7 +466,7 @@ function Entrar() {
   };
   const title =
     mode === "login"
-      ? "Entrar"
+      ? "Acesse a sua conta"
       : mode === "signup"
         ? "Criar conta grátis"
         : mode === "forgot"
@@ -540,18 +539,11 @@ function Entrar() {
   const textButton = "font-semibold text-primary underline-offset-4 hover:underline";
 
   return (
-    <FitPage
-      label="Acesso NextVita"
-      className="mx-auto grid w-full max-w-6xl items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[minmax(0,41rem)] lg:content-center"
-    >
-      <section className="order-2 flex min-h-0 flex-col justify-center-safe overflow-y-auto overflow-x-hidden border-border bg-card px-5 py-6 [scrollbar-width:thin] max-lg:rounded-b-2xl max-lg:border max-lg:border-t-0 max-lg:pb-8 sm:px-10 lg:order-1 lg:rounded-l-3xl lg:border lg:border-r-0 lg:px-12">
-        <div className="mx-auto w-full max-w-md">
+    <div role="region" aria-label="Acesso NextVita" className="nv-auth">
+      <section className="nv-auth-form">
+        <div className="mx-auto w-full max-w-[27rem]">
           {mode === "login" || mode === "signup" ? (
-            <div
-              role="group"
-              aria-label="Entrar ou criar conta"
-              className="relative grid grid-cols-2 border-b border-border"
-            >
+            <div role="group" aria-label="Entrar ou criar conta" className="nv-auth-tabs">
               {(
                 [
                   ["login", "Entrar"],
@@ -564,16 +556,11 @@ function Entrar() {
                   aria-current={mode === key ? "true" : undefined}
                   disabled={busy}
                   onClick={() => goTo(key)}
-                  className={`h-11 text-[15px] font-semibold transition-colors ${mode === key ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   {label}
                 </button>
               ))}
-              <i
-                aria-hidden="true"
-                className="absolute -bottom-px left-0 h-0.5 w-1/2 bg-primary transition-transform duration-300 ease-out motion-reduce:transition-none"
-                style={{ transform: mode === "signup" ? "translateX(100%)" : "none" }}
-              />
+              <i aria-hidden="true" data-right={mode === "signup" || undefined} />
             </div>
           ) : (
             <button
@@ -586,10 +573,10 @@ function Entrar() {
           )}
 
           <div key={`${mode}-${signupStep}`} className="nv-auth-in">
-            <h1 className="mt-6 font-display text-[1.75rem] font-bold leading-tight tracking-tight">
+            <h1 className="mt-5 font-display text-[1.625rem] font-bold leading-tight tracking-tight">
               {title}
             </h1>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">{lead}</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">{lead}</p>
 
             {configurationIssue && <Message type="error">{configurationIssue}</Message>}
             {notice && <Message type={notice.type}>{notice.message}</Message>}
@@ -605,7 +592,7 @@ function Entrar() {
             )}
 
             {mode === "login" && (
-              <form className="mt-6 grid gap-4" onSubmit={(event) => void handleLogin(event)}>
+              <form className="mt-5 grid gap-4" onSubmit={(event) => void handleLogin(event)}>
                 <AuthField
                   label="E-mail"
                   icon={Mail}
@@ -805,7 +792,7 @@ function Entrar() {
             )}
 
             {mode === "forgot" && (
-              <form className="mt-6 grid gap-4" onSubmit={(event) => void handleForgot(event)}>
+              <form className="mt-5 grid gap-4" onSubmit={(event) => void handleForgot(event)}>
                 <AuthField
                   label="E-mail da conta"
                   icon={Mail}
@@ -823,7 +810,7 @@ function Entrar() {
             )}
 
             {mode === "reset" && (
-              <form className="mt-6 grid gap-4" onSubmit={(event) => void handleReset(event)}>
+              <form className="mt-5 grid gap-4" onSubmit={(event) => void handleReset(event)}>
                 <div>
                   <AuthField
                     label="Nova senha"
@@ -862,19 +849,10 @@ function Entrar() {
               </form>
             )}
           </div>
-
-          <Link
-            to="/"
-            className="mt-6 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft size={14} aria-hidden="true" /> Voltar ao site
-          </Link>
         </div>
       </section>
-      <div className="order-1 grid overflow-hidden max-lg:rounded-t-2xl lg:order-2 lg:rounded-r-3xl">
-        <AuthStage mode={mode} progress={progress} status={authStatus} />
-      </div>
-    </FitPage>
+      <AuthStage mode={mode} progress={progress} status={authStatus} />
+    </div>
   );
 }
 
