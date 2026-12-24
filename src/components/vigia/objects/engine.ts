@@ -166,10 +166,13 @@ export function mountObject(canvas: HTMLCanvasElement, kind: ObjectKind, first: 
 
   const step = (now: number) => {
     raf = 0;
-    const dt = Math.min(0.05, before ? (now - before) / 1000 : 0.016);
+    const real = before ? (now - before) / 1000 : 0.016;
+    const dt = Math.min(0.05, real);
     before = now;
     const k = 1 - Math.exp(-3.2 * dt);
-    shown.level += (state.level - shown.level) * k;
+    // O nível segue o relógio, não os quadros: em aparelho lento ele chega ao mesmo valor.
+    shown.level += (state.level - shown.level) * (1 - Math.exp(-3.2 * Math.min(0.4, real)));
+    if (Math.abs(state.level - shown.level) < 0.002) shown.level = state.level;
     shown.at = (shown.at ?? 0) + ((state.at ?? 0) - (shown.at ?? 0)) * k;
     shown.color = state.color;
     shown.text = state.text;
@@ -189,7 +192,12 @@ export function mountObject(canvas: HTMLCanvasElement, kind: ObjectKind, first: 
     hop += hopV * dt;
     tap = Math.max(0, tap - dt * 1.4);
     draw(now, dt);
-    if (visible && !document.hidden && (model.alive || drag || now < awakeUntil)) play();
+    if (
+      visible &&
+      !document.hidden &&
+      (model.alive || drag || now < awakeUntil || shown.level !== state.level)
+    )
+      play();
   };
   function play() {
     if (!raf && !calm) raf = requestAnimationFrame(step);

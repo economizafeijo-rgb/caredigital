@@ -553,7 +553,7 @@ export function ClientHealthHub({
   return (
     <section className="grid min-w-0 gap-3" aria-labelledby="hub-title">
       <h2 id="hub-title" className="sr-only">
-        Saúde integrada
+        {only ? "Gráficos da área" : "Saúde integrada"}
       </h2>
       <Pane tab={only === "miccao" ? "Hoje|Gráficos" : only ? "Gráficos" : "Resumo|Gráficos"}>
         <div className="flex min-w-0 items-center gap-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-1">

@@ -1,3 +1,5 @@
+import { URINE_GUESS } from "@/lib/body-engine";
+import { jarLevel } from "./objects/jar";
 import { useEffect, useState } from "react";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +25,10 @@ export type Metric = {
   digits?: number;
   get: (d: DayMetrics) => number | null;
   goal?: (d: DayMetrics) => number | null;
+  /** Quanto o objeto 3D enche, quando não é a fração da meta. */
+  fill?: (d: DayMetrics) => number;
+  /** Complemento da legenda do dia. */
+  extra?: (d: DayMetrics) => string;
   items?: (d: DayMetrics) => SceneItem[];
   /** Registros por trás da medida: abrem ao tocar numa data. */
   focus?: Focus;
@@ -46,6 +52,15 @@ export type MetricKey =
   | "cafeina"
   | "lactose"
   | "alcool";
+
+/** Total urinado no dia; ida sem ml entra com o volume usual da opção marcada. */
+export function urineOf(d: DayMetrics) {
+  const log = d.extras?.urineLog ?? [];
+  return {
+    ml: log.reduce((t, u) => t + (u.ml ?? URINE_GUESS[u.volume ?? ""] ?? URINE_GUESS.moderado), 0),
+    exact: log.every((u) => u.ml),
+  };
+}
 
 const some = (v: number | null | undefined) => (v && v > 0 ? v : null);
 const target = (d: DayMetrics, metric: string) =>
@@ -225,6 +240,11 @@ export const METRICS: Record<MetricKey, Metric> = {
     object: "jar",
     focus: "miccao",
     get: (d) => some(d.extras?.urine),
+    fill: (d) => jarLevel(urineOf(d).ml),
+    extra: (d) => {
+      const { ml, exact } = urineOf(d);
+      return ml ? `${exact ? "" : "cerca de "}${ml.toLocaleString("pt-BR")} ml no total` : "";
+    },
   },
   cafeina: {
     label: "Cafeína",
@@ -255,30 +275,46 @@ export const METRICS: Record<MetricKey, Metric> = {
   },
 };
 
-/** A primeira medida é a da própria área: é ela que abre em todas as abas. */
+/**
+ * Área de um serviço mostra só a medida dela; as áreas gerais reúnem várias.
+ * A primeira é a que abre em todas as abas.
+ */
 export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
   hoje: ["metas", "agua", "sono", "atividade"],
   agenda: ["metas", "medicacao", "suplementos", "agua"],
-  historico: ["agua", "calorias", "sono", "atividade"],
-  medicacao: ["medicacao", "metas"],
-  suplementos: ["suplementos", "metas"],
-  hidratacao: ["agua", "miccao", "cafeina"],
+  historico: ["metas", "agua", "calorias", "sono", "atividade"],
+  medicacao: ["medicacao"],
+  suplementos: ["suplementos"],
+  hidratacao: ["agua"],
   alimentacao: ["calorias", "proteina", "carbo", "gordura", "sodio", "acucar"],
   cardapios: ["calorias", "proteina", "carbo", "gordura"],
   guia: ["calorias", "proteina", "carbo", "gordura"],
-  atividade: ["atividade", "distancia", "peso"],
+  atividade: ["atividade", "distancia"],
   batimentos: ["atividade", "sono"],
-  peso: ["peso", "calorias", "atividade"],
-  medidas: ["peso", "atividade"],
-  sono: ["sono", "cafeina", "atividade"],
-  integrado: ["agua", "miccao", "cafeina", "lactose", "sono"],
+  peso: ["peso"],
+  medidas: ["peso"],
+  sono: ["sono"],
+  integrado: ["metas", "agua", "miccao", "cafeina", "lactose", "sono"],
   miccao: ["miccao"],
-  cafeina: ["cafeina", "sono"],
-  lactose: ["lactose", "agua"],
-  alcool: ["alcool", "agua", "sono"],
+  cafeina: ["cafeina"],
+  lactose: ["lactose"],
+  alcool: ["alcool"],
   sintomas: ["sono", "agua", "lactose"],
   indicadores: ["metas", "calorias", "agua", "peso"],
 };
+
+/**
+ * Áreas sem painel vivo: nas três primeiras ele mostraria a medida de outra área;
+ * em Peso, Cardápios e Dietas ele repetiria um gráfico que já existe.
+ */
+export const NO_PULSE = new Set<ClientSection>([
+  "sintomas",
+  "batimentos",
+  "medidas",
+  "peso",
+  "cardapios",
+  "guia",
+]);
 
 /** Uma leitura serve a todas as abas; qualquer registro novo descarta a cópia. */
 let cache: { key: string; at: number; days: Promise<DayMetrics[]> } | null = null;

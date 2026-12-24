@@ -170,7 +170,7 @@ export function widgetValue(key: MetricKey, days: DayMetrics[] | null): WidgetVa
         : fmt(v, m),
     sub: dose ? "doses hoje" : goal && key !== "metas" ? `${when} · meta ${fmt(goal, m)}` : when,
     // Peso não tem barra de progresso, mas o objeto precisa de um nível para aparecer.
-    ratio: v === null ? 0 : goal ? v / goal : 0.6,
+    ratio: v === null ? 0 : (m.fill?.(day) ?? (goal ? v / goal : 0.6)),
     objectText: objectText(key, m, day, v),
   };
 }

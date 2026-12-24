@@ -67,6 +67,7 @@ import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
 import { findPatientLink, OPEN_AREA, type PatientLink, type SceneKey } from "@/lib/care-now";
+import { METRICS } from "./area-metrics";
 import { SceneBackdrop, usePhotosReady } from "./SceneBackdrop";
 import { SceneButton } from "./SceneButton";
 import { deltaText, kgText, weightNow } from "./useBodyLive";
@@ -2076,7 +2077,11 @@ function LiveDashboard({
                           ) : (
                             <RealObject
                               kind={OBJECT[k]}
-                              level={Math.max(0.08, Math.min(1, p ?? 0.6))}
+                              level={
+                                k === "miccao" && today
+                                  ? METRICS.miccao.fill!(today)
+                                  : Math.max(0.08, Math.min(1, p ?? 0.6))
+                              }
                               color={v.cfg.color}
                               text={k === "peso" && lastWeight ? nf(lastWeight.kg, 1) : undefined}
                               label=""
@@ -2202,7 +2207,11 @@ function LiveDashboard({
               <RealObject
                 key={detail}
                 kind={OBJECT[detail]}
-                level={Math.min(1, Math.max(0, sceneValue ?? 0))}
+                level={
+                  detail === "miccao"
+                    ? METRICS.miccao.fill!(today)
+                    : Math.min(1, Math.max(0, sceneValue ?? 0))
+                }
                 color={detailView.cfg.color}
                 text={
                   detail === "peso" && lastWeight

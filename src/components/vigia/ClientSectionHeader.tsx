@@ -74,7 +74,14 @@ function useHeroStat(
   const goal = today ? (m.goal?.(today) ?? null) : null;
   const before = all.slice(0, -1).filter((v): v is number => v !== null);
   const avg = before.length ? before.reduce((a, b) => a + b, 0) / before.length : null;
-  const level = value === null ? 0 : goal ? value / goal : value / Math.max(...known, 1);
+  const level =
+    value === null
+      ? 0
+      : today && m.fill
+        ? m.fill(today)
+        : goal
+          ? value / goal
+          : value / Math.max(...known, 1);
   let note = "";
   if (!days) note = "Lendo os seus registros…";
   else if (goal && value !== null)

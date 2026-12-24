@@ -15,13 +15,8 @@ import { watchFit } from "@/lib/fit-window";
 /** Evento para abrir a aba que contém um elemento antes de rolar até ele. */
 export const REVEAL_EVENT = "nv-reveal";
 
-/** Altura mínima, em px, para o bloco vivo caber sem espremer o conteúdo. */
-const MIN_COMPANION = 80;
-const GAP = 12;
 const LIVE_TAB = "Painel vivo";
 
-/** No celular, altura mínima para o gráfico vivo entrar sem empurrar a página. */
-const PHONE_COMPANION = 230;
 /** Celular: o que sobra da tela abaixo do topo da área, descontada a barra de navegação. */
 const phoneRoom = (view: HTMLElement) => {
   const page = view.closest<HTMLElement>("#care-content");
@@ -53,8 +48,8 @@ export function WindowDeck({
 }: {
   id: string;
   label: string;
-  /** Bloco que ocupa a sobra da janela em cada aba. Recebe a posição da aba aberta. */
-  companion?: (tab: number) => ReactNode;
+  /** Bloco da aba "Painel vivo"; numa área sem abas, entra embaixo do conteúdo. */
+  companion?: () => ReactNode;
   children: ReactNode;
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -85,37 +80,29 @@ export function WindowDeck({
     if (scroller) scroller.scrollTop = 0;
   }, []);
 
-  // Computador: o bloco vivo entra sempre que o conteúdo da aba deixa espaço na janela.
-  // Celular: a página rola, então ele entra só quando a aba é curta.
-  const tabIndex = Math.max(0, active ? tabs.indexOf(active) : 0);
-  const [room, setRoom] = useState(false);
+  // Aba só com faixas fechadas ficaria quase vazia: abre os blocos dela enquanto houver espaço.
   useEffect(() => {
     const view = body.current;
     const inner = content.current;
-    if (!companion || !view || !inner || typeof ResizeObserver === "undefined") return undefined;
-    const wide = window.matchMedia("(min-width: 1024px)");
+    if (!view || !inner || live) return undefined;
+    const tried = new Set<Element>();
     let timer = 0;
-    const measure = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setRoom(
-          wide.matches
-            ? view.clientHeight - inner.offsetHeight - GAP >= MIN_COMPANION
-            : phoneRoom(view) - inner.offsetHeight - GAP >= PHONE_COMPANION,
-        );
-      }, 180);
+    const next = () => {
+      const room = window.innerWidth >= 1024 ? view.clientHeight : phoneRoom(view);
+      if (tried.size >= 4 || inner.offsetHeight >= room * 0.5) return;
+      const bar = [
+        ...inner.querySelectorAll<HTMLElement>(
+          '[data-retract="closed"] > button[aria-expanded="false"],[data-retract="closed"] > div > button[aria-expanded="false"]',
+        ),
+      ].find((b) => !tried.has(b) && b.getClientRects().length > 0);
+      if (!bar) return;
+      tried.add(bar);
+      bar.click();
+      timer = window.setTimeout(next, 120);
     };
-    const watch = new ResizeObserver(measure);
-    watch.observe(view);
-    watch.observe(inner);
-    wide.addEventListener("change", measure);
-    measure();
-    return () => {
-      window.clearTimeout(timer);
-      watch.disconnect();
-      wide.removeEventListener("change", measure);
-    };
-  }, [hasCompanion, tabIndex]);
+    timer = window.setTimeout(next, 160);
+    return () => window.clearTimeout(timer);
+  }, [active, live]);
 
   // Tela única: o que não couber na janela vira faixa retrátil. No celular a página ainda rola,
   // então a conta usa a altura da tela.
@@ -182,8 +169,8 @@ export function WindowDeck({
           <div ref={content} className="nv-deck-content">
             {children}
           </div>
-          {companion && (room || live) ? (
-            <div className="nv-deck-fill">{companion(live ? 0 : tabIndex)}</div>
+          {companion && (live || tabs.length < 2) ? (
+            <div className="nv-deck-fill">{companion()}</div>
           ) : null}
         </div>
       </div>
