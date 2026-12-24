@@ -6,7 +6,7 @@ import { NiceSelect } from "./NiceSelect";
 import { ActivityDaysChart, ActivityHero } from "./ActivityHero";
 import { RecordInfo } from "./RecordInfo";
 import { WorkoutLive, WorkoutReady, WorkoutShell } from "./LiveWorkoutScreen";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Activity,
   Bike,
@@ -17,10 +17,6 @@ import {
   Search,
   Waves,
   Dumbbell,
-  MapPin,
-  Pause,
-  Play,
-  Square,
   Trash2,
   X,
 } from "lucide-react";
@@ -33,6 +29,9 @@ import {
   initialTracker,
   isStopped,
   trackerConfig,
+  createStepCounter,
+  smoothFix,
+  type Smooth,
   type TrackerState,
 } from "@/lib/gps-tracker";
 import { buildMetrics, hms, mmss, type WorkoutMetrics } from "@/lib/workout-metrics";
@@ -209,10 +208,13 @@ function metricRows(m: Partial<WorkoutMetrics>, distanceKm?: number | null): [st
 export function ClientActivityPage({
   patientId,
   ownerId,
+  name = "",
   revision,
   onRecorded,
 }: {
   patientId: string;
+  /** Nome mostrado na tela do treino. */
+  name?: string;
   ownerId: string;
   revision: number;
   onRecorded: () => void;
@@ -257,6 +259,14 @@ export function ClientActivityPage({
     pace: string;
     points: number;
   } | null>(null);
+  const [accuracy, setAccuracy] = useState<number>();
+  const [speed, setSpeed] = useState(0);
+  const [steps, setSteps] = useState({ total: 0, cadence: 0 });
+  const smoothRef = useRef<Smooth | null>(null);
+  const stepsRef = useRef(createStepCounter());
+  const watchAtRef = useRef(0);
+  const trackingRef = useRef(false);
+  trackingRef.current = tracking;
   const watchRef = useRef<number | null>(null);
   const startedRef = useRef(0);
   const pausedRef = useRef(false);
@@ -365,8 +375,17 @@ export function ClientActivityPage({
         setStillPrompt(PROMPT_SECONDS);
       }
       // Sinal do GPS: sem leitura há 20 s.
-      if (!pausedRef.current && lastFixAtRef.current)
-        setGpsLost(now - lastFixAtRef.current > 20_000);
+      if (!pausedRef.current && lastFixAtRef.current) {
+        const silent = now - lastFixAtRef.current;
+        setGpsLost(silent > 20_000);
+        // Alguns celulares param de enviar a posição: religa o GPS a cada 20 s, sem perder o ponto.
+        if (silent > 20_000 && now - watchAtRef.current > 20_000) beginWatch(false);
+      }
+      const c = stepsRef.current;
+      setSteps((old) => {
+        const cadence = c.cadence(now);
+        return old.total === c.steps && old.cadence === cadence ? old : { total: c.steps, cadence };
+      });
       if (pausedRef.current) return;
       const stopped = isStopped(trackerRef.current, Date.now(), motionAtRef.current);
       if (stopped && !autoPausedRef.current) {
@@ -393,6 +412,8 @@ export function ClientActivityPage({
           : g && g.x !== null
             ? Math.abs(Math.hypot(g.x ?? 0, g.y ?? 0, g.z ?? 0) - 9.81)
             : 0;
+      if (g && g.x !== null && !pausedRef.current)
+        stepsRef.current.push(Math.hypot(g.x ?? 0, g.y ?? 0, g.z ?? 0), Date.now());
       if (mag > 1.6) {
         motionAtRef.current = Date.now();
         // Movimento do corpo retoma a contagem de tempo mesmo antes do GPS confirmar.
@@ -570,6 +591,8 @@ export function ClientActivityPage({
     setError("");
     setReady(true);
     setCountdown(null);
+    // O GPS já esquenta enquanto a pessoa escolhe a atividade.
+    beginWatch();
   }
   function requestDeviceExtras() {
     // iOS exige permissão explícita (dada por este toque) para o sensor de movimento.
@@ -596,7 +619,7 @@ export function ClientActivityPage({
   /** Toque em "Iniciar": contagem 3-2-1 enquanto o GPS já procura o sinal. */
   function confirmStart() {
     requestDeviceExtras();
-    beginWatch();
+    if (watchRef.current === null) beginWatch();
     setCountdown(3);
   }
   useEffect(() => {
@@ -628,6 +651,10 @@ export function ClientActivityPage({
     autoPausesRef.current = restore?.autoPauses ?? 0;
     setStartedAt(restore?.startedAt ?? new Date().toISOString());
     trackerRef.current = { ...initialTracker(), distanceKm: restore?.distanceKm ?? 0 };
+    smoothRef.current = null;
+    stepsRef.current = createStepCounter();
+    setSteps({ total: 0, cadence: 0 });
+    setSpeed(0);
     motionAtRef.current = Date.now();
     startedRef.current = Date.now() - (restore?.elapsed ?? 0) * 1000;
     pauseAtRef.current = 0;
@@ -636,10 +663,14 @@ export function ClientActivityPage({
     setTracking(true);
     setPaused(false);
   }
-  function beginWatch() {
-    setGpsState("searching");
-    trackerRef.current = { ...trackerRef.current, anchor: null };
-    const cfg = trackerConfig(typeRef.current);
+  function beginWatch(fresh = true) {
+    watchAtRef.current = Date.now();
+    if (fresh) {
+      setGpsState("searching");
+      setAccuracy(undefined);
+      smoothRef.current = null;
+      trackerRef.current = { ...trackerRef.current, anchor: null };
+    }
     if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
     watchRef.current = navigator.geolocation.watchPosition(
       (position) => {
@@ -647,27 +678,46 @@ export function ClientActivityPage({
         setGpsState("ok");
         lastFixAtRef.current = Date.now();
         setGpsLost(false);
-        if (pausedRef.current) return;
-        const { state, accepted } = ingest(
-          trackerRef.current,
-          {
-            latitude: c.latitude,
-            longitude: c.longitude,
-            accuracy: c.accuracy,
-            speed: c.speed,
-            t: position.timestamp,
-          },
-          cfg,
-        );
+        setAccuracy(c.accuracy);
+        if (!trackingRef.current || pausedRef.current) return;
+        const cfg = trackerConfig(typeRef.current);
+        const raw = {
+          latitude: c.latitude,
+          longitude: c.longitude,
+          accuracy: c.accuracy,
+          speed: c.speed,
+          t: position.timestamp,
+        };
+        // Leitura ruim demais não entra no filtro.
+        const usable = (c.accuracy ?? 0) <= cfg.maxAccuracy;
+        const clean = usable ? smoothFix(smoothRef.current, raw, typeRef.current) : null;
+        if (clean) smoothRef.current = clean.smooth;
+        const fix = clean?.fix ?? raw;
+        const last = trackerRef.current.anchor;
+        const { state, accepted } = ingest(trackerRef.current, fix, cfg);
         trackerRef.current = state;
+        if (usable) {
+          // Sem a velocidade do aparelho, usa o deslocamento entre os dois últimos pontos aceitos.
+          const measured =
+            typeof c.speed === "number" && c.speed >= 0
+              ? c.speed
+              : accepted && last && fix.t > last.t
+                ? metersBetween(last, fix) / ((fix.t - last.t) / 1000)
+                : null;
+          if (measured !== null)
+            setSpeed((v) => {
+              const next = v + (Math.min(measured, cfg.maxSpeed) - v) * 0.45;
+              return next < 0.25 ? 0 : next;
+            });
+        }
         if (!accepted) return;
         setGpsDistance(state.distanceKm);
         if (state.moving && autoPausedRef.current) setAutoPaused(false);
         setRoute((current) => [
           ...current,
           {
-            latitude: c.latitude,
-            longitude: c.longitude,
+            latitude: fix.latitude,
+            longitude: fix.longitude,
             accuracy: c.accuracy,
             speed: state.moving ? c.speed : 0,
             t: position.timestamp,
@@ -776,6 +826,7 @@ export function ClientActivityPage({
       autoPauses: autoPausesRef.current,
       avgBpm,
       maxBpm,
+      steps: stepsRef.current.steps,
     });
     setMetrics(built);
     setIntensity(built.effort);
@@ -925,6 +976,13 @@ export function ClientActivityPage({
       {(ready || countdown !== null) && !tracking && (
         <WorkoutShell label="Preparar treino">
           <WorkoutReady
+            name={name}
+            accuracy={accuracy}
+            denied={gpsState === "denied"}
+            onRetryGps={() => {
+              setError("");
+              beginWatch();
+            }}
             type={type}
             onType={(t) => setType(t as typeof type)}
             onStart={confirmStart}
@@ -936,6 +994,11 @@ export function ClientActivityPage({
       {tracking && (
         <WorkoutShell label="Treino em andamento" moving={liveStatus === "moving"}>
           <WorkoutLive
+            name={name}
+            speed={speed}
+            steps={steps.total}
+            cadence={steps.cadence}
+            accuracy={accuracy}
             type={type}
             status={liveStatus}
             elapsed={elapsed}
@@ -1088,8 +1151,11 @@ export function ClientActivityPage({
       <Pane tab="Hoje">
         <ActivityHero
           items={items}
+          name={name}
+          type={type}
+          onType={setType}
           onStartGps={startGps}
-          gpsLabel={type === "corrida" ? "Iniciar corrida com GPS" : "Iniciar caminhada com GPS"}
+          training={tracking || ready}
         />
 
         <div className="grid shrink-0 gap-3 lg:grid-cols-[minmax(300px,.85fr)_minmax(0,1.15fr)]">
@@ -1109,48 +1175,7 @@ export function ClientActivityPage({
                 </p>
               </div>
             </div>
-            <div className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
-              <div className="flex items-center gap-2">
-                <MapPin size={17} className="text-primary" />
-                <div>
-                  <p className="text-xs font-bold">Caminhada e corrida com GPS</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Tempo {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} ·{" "}
-                    {routeDistance.toFixed(2)} km
-                  </p>
-                </div>
-              </div>
-              <div className="mt-2 flex gap-2">
-                {!tracking ? (
-                  <button
-                    type="button"
-                    onClick={startGps}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
-                  >
-                    <Play size={14} /> Começar
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setPaused((v) => !v)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold"
-                    >
-                      {paused ? <Play size={14} /> : <Pause size={14} />}{" "}
-                      {paused ? "Retomar" : "Pausar"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void stopGps()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-2 text-xs font-bold text-white"
-                    >
-                      <Square size={14} /> Parar
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="nv-ac-kinds">
               {activityOptions.map((option) => {
                 const Icon = option.icon;
                 return (
@@ -1158,67 +1183,85 @@ export function ClientActivityPage({
                     key={option.value}
                     type="button"
                     onClick={() => setType(option.value)}
-                    aria-pressed={type === option.value}
-                    className={`flex min-h-10 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition ${type === option.value ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}
+                    aria-current={type === option.value ? "true" : undefined}
                   >
-                    <Icon size={15} />
+                    <Icon size={18} />
                     {option.label}
                   </button>
                 );
               })}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <label className="text-xs font-semibold">
-                Duração (min)
-                <input
-                  autoComplete="off"
-                  type="number"
-                  min="1"
-                  max="1440"
-                  step="1"
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  className="field mt-1 w-full"
-                />
-              </label>
-              <label className="text-xs font-semibold">
-                Distância (km)
-                <input
-                  autoComplete="off"
-                  type="text"
-                  inputMode="decimal"
-                  value={distance}
-                  onChange={(e) => setDistance(e.target.value)}
-                  placeholder="Opcional"
-                  className="field mt-1 w-full"
-                />
-              </label>
-              <label className="col-span-2 text-xs font-semibold">
-                Intensidade
-                <NiceSelect
-                  className="mt-1"
-                  ariaLabel="Intensidade"
-                  value={intensity}
-                  onChange={setIntensity}
-                  options={[
-                    { value: "leve", label: "Leve" },
-                    { value: "moderada", label: "Moderada" },
-                    { value: "intensa", label: "Intensa" },
-                  ]}
-                />
-              </label>
-              <label className="col-span-2 text-xs font-semibold">
-                Observações
-                <textarea
-                  rows={2}
-                  maxLength={500}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Percurso, sensação ou detalhes (opcional)"
-                  className="field mt-1 w-full resize-y"
-                />
-              </label>
+            <div className="mt-3">
+              <div className="flex items-end justify-between gap-3">
+                <label className="text-xs font-semibold">
+                  Duração (min)
+                  <input
+                    autoComplete="off"
+                    type="number"
+                    min="1"
+                    max="1440"
+                    step="1"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    className="field mt-1 w-24 text-lg font-extrabold"
+                  />
+                </label>
+                <label className="text-xs font-semibold">
+                  Distância (km)
+                  <input
+                    autoComplete="off"
+                    type="text"
+                    inputMode="decimal"
+                    value={distance}
+                    onChange={(e) => setDistance(e.target.value)}
+                    placeholder="Opcional"
+                    className="field mt-1 w-28"
+                  />
+                </label>
+              </div>
+              <input
+                type="range"
+                min="5"
+                max="120"
+                step="5"
+                aria-label="Ajustar duração"
+                value={Math.min(120, Math.max(5, Number(duration) || 5))}
+                onChange={(e) => setDuration(e.target.value)}
+                className="nv-ac-range"
+                style={
+                  {
+                    "--v": `${((Math.min(120, Math.max(5, Number(duration) || 5)) - 5) / 115) * 100}%`,
+                  } as CSSProperties
+                }
+              />
             </div>
+            <div className="nv-ac-seg" role="radiogroup" aria-label="Intensidade">
+              {(["leve", "moderada", "intensa"] as const).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  role="radio"
+                  aria-checked={intensity === level}
+                  onClick={() => setIntensity(level)}
+                >
+                  {level[0].toUpperCase() + level.slice(1)}
+                </button>
+              ))}
+            </div>
+            <details className="mt-3 text-xs" open={notes ? true : undefined}>
+              <summary className="cursor-pointer font-semibold text-muted-foreground">
+                Adicionar observação
+              </summary>
+              <textarea
+                aria-label="Observações"
+                rows={2}
+                maxLength={500}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Percurso, sensação ou detalhes"
+                className="field mt-1.5 w-full resize-y"
+              />
+            </details>
             <button
               type="button"
               disabled={saving}

@@ -1,0 +1,2 @@
+Fotos em domínio público ou CC0, da coleção PD12M (Spawning / Source.Plus):
+https://huggingface.co/datasets/Spawning/PD12M
