@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bmiCategory, movingAverage } from "@/components/vigia/ClientWeightPage";
+import { bmiCategory, movingAverage } from "./weight-journey";
 
 describe("weight helpers", () => {
   it("classifica o IMC pelas faixas da OMS", () => {

@@ -3,7 +3,6 @@ import {
   Bell,
   BellOff,
   Check,
-  Flame,
   Minus,
   Pause,
   Play,
@@ -14,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useCookTimers } from "@/hooks/use-cook-timers";
+import { PillTabs } from "./PillTabs";
 import { playChime, useAlertSound } from "./NextUpClock";
 import { CookingDial, GlyphIcon } from "./CookingScene";
 import { cookInfo } from "@/lib/cooking-info";
@@ -161,104 +161,83 @@ export function CookingTimer({ patientId }: { patientId: string }) {
   const doneTimers = timers.filter((t) => t.status === "done");
 
   return (
-    <section
-      aria-label="Tempo de preparo"
-      className={"grid gap-3 " + (focused ? "" : "lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]")}
-    >
-      {/* Escolha do alimento */}
-      <div
-        className={
-          (focused ? "hidden " : "") +
-          "rounded-2xl border border-border bg-card p-3 lg:sticky lg:top-2 lg:self-start"
-        }
-      >
-        <h3 className="px-1 text-base font-bold">Tempo de preparo</h3>
-        <p className="px-1 text-xs text-muted-foreground">
-          Escolha o alimento, ajuste a quantidade e inicie o timer.
-        </p>
-        <label className="relative mt-3 block">
-          <Search
-            size={15}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <input autoComplete="off"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar: ovo, batata-doce, arroz…"
-            aria-label="Buscar alimento para cozinhar"
-            className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
-          />
-        </label>
-        <div
-          className="mt-2 flex gap-1 overflow-x-auto pb-1"
-          role="group"
-          aria-label="Grupo de alimentos"
-        >
-          {(
-            [["todos", "Todos"], ...cookGroups.map((g) => [g.key, g.label])] as [string, string][]
-          ).map(([k, l]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={group === k}
-              onClick={() => setGroup(k as CookGroup | "todos")}
-              className={
-                "h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition " +
-                (group === k
-                  ? "bg-foreground text-background"
-                  : "bg-muted/60 text-muted-foreground hover:text-foreground")
-              }
-            >
-              {l}
-            </button>
-          ))}
+    <section aria-label="Tempo de preparo" className="grid min-w-0 gap-3">
+      {!focused && (
+        <div className="grid min-w-0 gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <label className="relative min-w-0 flex-1 basis-56">
+              <Search
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                autoComplete="off"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="O que você vai cozinhar?"
+                aria-label="Buscar alimento para cozinhar"
+                className="h-10 w-full !rounded-xl border border-border bg-card !pl-9 pr-3 text-sm"
+              />
+            </label>
+            <PillTabs
+              value={group}
+              onChange={setGroup}
+              label="Grupo de alimentos"
+              className="[&_button]:!h-9 [&_button]:!text-[13px]"
+              options={[
+                { value: "todos" as CookGroup | "todos", label: "Todos" },
+                ...cookGroups.map((g) => ({ value: g.key, label: g.label })),
+              ]}
+            />
+          </div>
+          {list.length ? (
+            <ul className="flex min-w-0 snap-x gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
+              {list.map((f) => {
+                const sel = f.id === foodId;
+                return (
+                  <li key={f.id} className="w-28 shrink-0 snap-start">
+                    <button
+                      type="button"
+                      onClick={() => pickFood(f)}
+                      aria-current={sel ? "true" : undefined}
+                      className={`flex h-full w-full flex-col items-center gap-1.5 !rounded-2xl border p-2 text-center transition-colors ${sel ? "border-primary bg-primary/10" : "border-border bg-card hover:border-foreground/25"}`}
+                    >
+                      <span
+                        className="grid size-14 place-items-center rounded-full"
+                        style={{
+                          background: `radial-gradient(circle at 40% 30%, color-mix(in srgb, ${f.color} 40%, #12241f), #0b1a16)`,
+                        }}
+                      >
+                        <GlyphIcon glyph={f.glyph} color={f.color} className="size-10" />
+                      </span>
+                      <span className="line-clamp-2 flex-1 text-[13px] font-semibold leading-snug">
+                        {f.name}
+                      </span>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {formatDuration(presetOf(f, f.defaultPreset).minutes)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+              Nenhum alimento encontrado. Tente outro nome.
+            </p>
+          )}
         </div>
-        <ul className="mt-2 grid max-h-[26rem] gap-1 overflow-y-auto pr-1">
-          {list.map((f) => {
-            const sel = !focused && f.id === foodId;
-            return (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => pickFood(f)}
-                  aria-pressed={sel}
-                  className={
-                    "flex w-full items-center gap-3 rounded-xl border p-2 text-left transition active:scale-[.99] " +
-                    (sel ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted/60")
-                  }
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#0d211c]">
-                    <GlyphIcon glyph={f.glyph} color={f.color} className="size-9" />
-                  </span>
-                  <span className="min-w-0">
-                    <strong className="block truncate text-sm">{f.name}</strong>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDuration(presetOf(f, f.defaultPreset).minutes)} ·{" "}
-                      {f.vessel === "frigideira" ? "frigideira" : "panela"}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {!list.length && (
-          <p className="mt-2 rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
-            Nenhum alimento encontrado. Tente outro nome.
-          </p>
-        )}
-      </div>
+      )}
 
       {/* Palco do timer */}
       <div className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#071512] p-4 text-white shadow-card sm:p-5">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 opacity-60"
+          className="pointer-events-none absolute inset-0 -z-10 transition-[background] duration-700"
           style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)",
-            backgroundSize: "22px 22px",
+            background: `radial-gradient(38rem 26rem at 18% 38%, color-mix(in srgb, ${food.color} ${status === "running" ? 34 : 20}%, transparent), transparent 70%)`,
           }}
         />
 
@@ -297,11 +276,11 @@ export function CookingTimer({ patientId }: { patientId: string }) {
 
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-emerald-200">
-              {focused ? "Em preparo" : "Programar preparo"}
+            <h3 className="font-display text-3xl font-extrabold leading-tight">{food.name}</h3>
+            <p className="text-sm text-white/75">
+              {preset.label}
+              {focused ? ", em preparo" : ""}
             </p>
-            <h3 className="font-display text-2xl font-extrabold leading-tight">{food.name}</h3>
-            <p className="text-sm text-white/70">{preset.label}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {focused && (
@@ -328,7 +307,9 @@ export function CookingTimer({ patientId }: { patientId: string }) {
         <div
           className={
             "mt-4 grid items-start gap-5 " +
-            (focused ? "justify-items-center" : "md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]")
+            (focused
+              ? "justify-items-center"
+              : "md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:gap-8")
           }
         >
           {/* Mostrador */}
@@ -364,7 +345,7 @@ export function CookingTimer({ patientId }: { patientId: string }) {
             >
               {clock}
             </p>
-            <p className="mt-1 text-center text-xs text-white/60">
+            <p className="mt-1 text-center text-[13px] text-white/70">
               {status === "running" && focused
                 ? `Pronto às ${finishTime(focused.endsAt)}`
                 : status === "paused"
@@ -453,11 +434,11 @@ export function CookingTimer({ patientId }: { patientId: string }) {
                     }
                   >
                     {p.label}{" "}
-                    <span className="tabular-nums opacity-70">· {formatDuration(p.minutes)}</span>
+                    <span className="tabular-nums opacity-70">{formatDuration(p.minutes)}</span>
                   </button>
                 ))}
               </div>
-              {preset.note && <p className="mt-2 text-xs text-white/65">{preset.note}</p>}
+              {preset.note && <p className="mt-2 text-[13px] text-white/75">{preset.note}</p>}
             </div>
 
             {cfg && (
@@ -543,7 +524,7 @@ export function CookingTimer({ patientId }: { patientId: string }) {
         </div>
 
         {!focused && cookInfo[food.id] && (
-          <div className="mt-5 grid gap-px border border-white/10 bg-white/10 text-sm sm:grid-cols-3">
+          <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-white/10 pt-5 sm:grid-cols-3">
             {(
               [
                 ["Tipo de alimento", cookInfo[food.id].kind],
@@ -551,44 +532,44 @@ export function CookingTimer({ patientId }: { patientId: string }) {
                 ["Como preparar", cookInfo[food.id].prep],
               ] as const
             ).map(([t, v]) => (
-              <div key={t} className="bg-[#0b1d19] p-3">
-                <p className="text-[11px] font-bold text-emerald-200">{t}</p>
-                <p className="mt-1 text-xs leading-relaxed text-white/85">{v}</p>
+              <div key={t}>
+                <dt className="text-[13px] font-bold">{t}</dt>
+                <dd className="mt-1 text-[13px] leading-relaxed text-white/80">{v}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         )}
 
         <div
           className={
             (focused ? "hidden " : "") +
-            "mt-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
+            "mt-5 grid gap-6 border-t border-white/10 pt-5 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]"
           }
         >
           <div>
-            <h4 className="flex items-center gap-1.5 text-sm font-bold">
-              <Flame size={15} className="text-amber-300" /> Como fazer
-            </h4>
-            <ol className="mt-2 grid gap-2 text-sm leading-relaxed text-white/85">
+            <h4 className="text-base font-bold">Como fazer</h4>
+            <ol className="mt-3 text-sm leading-relaxed text-white/85">
               {food.steps.map((s, i) => (
-                <li key={i} className="flex gap-2.5">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-bold tabular-nums">
+                <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
+                  {i < food.steps.length - 1 && (
+                    <i
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-[.8125rem] top-7 w-px bg-white/20"
+                    />
+                  )}
+                  <span className="grid size-[1.625rem] shrink-0 place-items-center rounded-full bg-white/15 text-xs font-bold tabular-nums">
                     {i + 1}
                   </span>
-                  <span>{s}</span>
+                  <span className="pt-0.5">{s}</span>
                 </li>
               ))}
             </ol>
-            {food.after && (
-              <p className="mt-3 rounded-xl border border-white/10 bg-white/[.05] p-3 text-xs text-white/80">
-                {food.after}
-              </p>
-            )}
+            {food.after && <p className="mt-3 text-[13px] text-white/75">{food.after}</p>}
           </div>
           {nutrition && (
-            <div className="self-start rounded-xl border border-white/10 bg-white/[.06] p-3">
-              <p className="text-xs text-white/60">
-                {shownQty} {unit} · cerca de {nutrition.grams} g
+            <div className="self-start">
+              <p className="text-[13px] text-white/70">
+                {shownQty} {unit}, cerca de {nutrition.grams} g
               </p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums">
                 {nutrition.kcal} <span className="text-sm font-semibold text-white/60">kcal</span>

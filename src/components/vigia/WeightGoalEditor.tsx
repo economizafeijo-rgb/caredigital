@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flag, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useDialog } from "@/lib/dialog";
 import {
   MAX_GOAL_KG,
@@ -8,9 +8,10 @@ import {
   parseGoalKg,
   saveWeightGoal,
 } from "@/lib/weight-goal";
-
-const nf = (n: number) =>
-  n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+import { kgText } from "@/lib/weight-format";
+import { bmiCategory, bmiOf } from "@/lib/weight-journey";
+import { Sheet } from "./Sheet";
+import { WeightRuler } from "./WeightRuler";
 
 type Props = {
   patientId: string;
@@ -18,6 +19,7 @@ type Props = {
   current: number | null;
   lastWeight: number | null;
   heightCm: number | null;
+  adult: boolean;
   onClose: () => void;
 };
 
@@ -28,24 +30,27 @@ export function WeightGoalEditor({
   current,
   lastWeight,
   heightCm,
+  adult,
   onClose,
 }: Props) {
   const dialog = useDialog();
-  const [value, setValue] = useState(current ? String(current).replace(".", ",") : "");
+  const range = adult ? healthyWeightRange(heightCm) : null;
+  const start = current ?? lastWeight ?? 70;
+  const [value, setValue] = useState(String(start).replace(".", ","));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const range = healthyWeightRange(heightCm);
-  const parsed = parseGoalKg(value);
-  const diff = parsed !== null && lastWeight ? lastWeight - parsed : null;
+  const kg = parseGoalKg(value);
+  const diff = kg !== null && lastWeight ? kg - lastWeight : null;
+  const bmi = kg !== null && heightCm ? bmiOf(kg, heightCm) : null;
 
-  async function persist(kg: number | null) {
+  async function persist(next: number | null) {
     if (saving) return;
     setSaving(true);
     setError("");
     try {
-      await saveWeightGoal(patientId, ownerId, kg);
+      await saveWeightGoal(patientId, ownerId, next);
       dialog.notify(
-        kg === null ? "Meta de peso removida." : `Meta atualizada para ${nf(kg)} kg.`,
+        next === null ? "Meta de peso removida." : `Meta atualizada para ${kgText(next)} kg.`,
         "success",
       );
       onClose();
@@ -56,108 +61,113 @@ export function WeightGoalEditor({
     }
   }
 
-  const suggestions = range ? [range.max, Math.round(((range.min + range.max) / 2) * 10) / 10] : [];
+  const ideas = [
+    ...(lastWeight && (!range || lastWeight * 0.95 >= range.min)
+      ? [{ kg: Math.round(lastWeight * 9.5) / 10, label: "5% a menos" }]
+      : []),
+    ...(range
+      ? [
+          { kg: range.max, label: "topo da faixa adequada" },
+          { kg: Math.round(((range.min + range.max) / 2) * 10) / 10, label: "meio da faixa" },
+        ]
+      : []),
+  ];
 
   return (
-    <section
-      className="border border-border bg-card p-3 shadow-card"
-      aria-label="Ajustar meta de peso"
-    >
-      <div className="flex items-center gap-2">
-        <Flag size={16} className="text-[#a78bfa]" />
-        <h3 className="font-display text-sm font-bold">Meta de peso</h3>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fechar"
-          className="ml-auto grid size-8 place-items-center text-muted-foreground hover:bg-muted"
-        >
-          <X size={16} />
-        </button>
-      </div>
-      <form
-        className="mt-2 flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (parsed === null) {
-            setError(`Informe um peso entre ${MIN_GOAL_KG} e ${MAX_GOAL_KG} kg.`);
-            return;
-          }
-          void persist(parsed);
-        }}
-      >
-        <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
-          Peso desejado (kg)
-          <input autoComplete="off"
-            inputMode="decimal"
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
-              setError("");
-            }}
-            placeholder="Ex.: 80,0"
-            className="h-11 w-36 border border-border bg-background px-3 text-base font-bold tabular-nums text-foreground"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex h-11 items-center gap-2 bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
-        >
-          {saving && <Loader2 size={15} className="animate-spin" />}
-          Salvar meta
-        </button>
-        {current !== null && (
+    <Sheet
+      title="Meta de peso"
+      subtitle={
+        range
+          ? `Faixa adequada na sua altura: ${kgText(range.min)} a ${kgText(range.max)} kg.`
+          : undefined
+      }
+      onClose={onClose}
+      footer={
+        <>
+          {current !== null && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                const ok = await dialog.confirm(
+                  "Remover meta de peso?",
+                  "Os gráficos e indicadores deixam de mostrar a linha da meta.",
+                  true,
+                  "Remover",
+                );
+                if (ok) void persist(null);
+              }}
+              className="mr-auto h-11 !rounded-xl px-3 text-sm font-semibold text-destructive hover:bg-destructive/10"
+            >
+              Remover meta
+            </button>
+          )}
           <button
             type="button"
             disabled={saving}
-            onClick={async () => {
-              const ok = await dialog.confirm(
-                "Remover meta de peso?",
-                "Os gráficos e indicadores deixam de mostrar a linha da meta.",
-                true,
-                "Remover",
-              );
-              if (ok) void persist(null);
-            }}
-            className="h-11 border border-border px-3 text-sm font-semibold text-muted-foreground hover:bg-muted"
+            onClick={() =>
+              kg === null
+                ? setError(`Informe um peso entre ${MIN_GOAL_KG} e ${MAX_GOAL_KG} kg.`)
+                : void persist(kg)
+            }
+            className="inline-flex h-11 items-center gap-2 !rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
-            Remover
+            {saving && <Loader2 size={16} className="animate-spin" />}
+            Salvar meta
           </button>
+        </>
+      }
+    >
+      <WeightRuler
+        label="Meta"
+        unit="kg"
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          setError("");
+        }}
+        min={MIN_GOAL_KG}
+        max={MAX_GOAL_KG}
+        step={0.1}
+        fallback={start}
+        marks={lastWeight ? [{ at: lastWeight, label: "hoje", color: "#0d9488" }] : []}
+      />
+      <p className="mt-3 text-center text-sm">
+        {diff !== null &&
+          (Math.abs(diff) < 0.1
+            ? "É o seu peso de hoje: uma meta de manutenção."
+            : `${kgText(Math.abs(diff))} kg para ${diff < 0 ? "perder" : "ganhar"}.`)}{" "}
+        {bmi && adult && (
+          <span className="text-muted-foreground">
+            IMC {kgText(bmi)}, {bmiCategory(bmi).label.toLowerCase()}.
+          </span>
         )}
-      </form>
-      {diff !== null && Math.abs(diff) >= 0.1 && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {diff > 0 ? `Faltam ${nf(diff)} kg para perder` : `Faltam ${nf(-diff)} kg para ganhar`} a
-          partir do peso atual ({nf(lastWeight as number)} kg).
+      </p>
+      {range && kg !== null && kg < range.min && (
+        <p className="mt-3 rounded-xl bg-amber-500/15 p-3 text-sm">
+          Essa meta fica abaixo da faixa adequada. Converse com um profissional antes de segui-la.
         </p>
       )}
-      {range && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span>
-            Faixa saudável para {Math.round(heightCm as number)} cm: {nf(range.min)} a{" "}
-            {nf(range.max)} kg.
-          </span>
-          {suggestions.map((kg) => (
+      {ideas.length > 0 && (
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          {ideas.map((s) => (
             <button
-              key={kg}
+              key={s.label}
               type="button"
-              onClick={() => {
-                setValue(String(kg).replace(".", ","));
-                setError("");
-              }}
-              className="border border-border px-2 py-1 font-semibold text-foreground hover:bg-muted"
+              onClick={() => setValue(String(s.kg).replace(".", ","))}
+              className="!rounded-xl border border-border p-3 text-left transition hover:bg-muted"
             >
-              {nf(kg)} kg
+              <b className="block text-base tabular-nums">{kgText(s.kg)} kg</b>
+              <span className="text-xs text-muted-foreground">{s.label}</span>
             </button>
           ))}
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs font-semibold text-destructive">
+        <p role="alert" className="mt-3 text-sm font-semibold text-destructive">
           {error}
         </p>
       )}
-    </section>
+    </Sheet>
   );
 }

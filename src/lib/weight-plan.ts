@@ -48,6 +48,23 @@ export type WeightPlan =
       careNote: string | null;
     };
 
+/** Gasto diário estimado; null quando faltam idade, altura ou sexo. */
+export function maintenanceOf(i: PlanInput): number | null {
+  if (!i.weightKg || !i.heightCm) return null;
+  return (
+    estimateObjectiveNutrition({
+      weight: i.weightKg,
+      age: i.age,
+      heightCm: i.heightCm,
+      sex: i.sex,
+      objective: "equilibrio",
+      activityFactor: Math.min(1.725, ACTIVITY[i.activity ?? ""] ?? 1.375),
+    }).maintenance ?? null
+  );
+}
+/** Mínimo de calorias por dia sem acompanhamento médico. */
+export const minKcalOf = (sex: string | null) => (sex?.toLowerCase().startsWith("f") ? 1200 : 1500);
+
 export function buildWeightPlan(i: PlanInput): WeightPlan {
   const { weightKg: w, heightCm: h, age } = i;
   if (!w || !h) return { ok: false, reason: "Informe peso e altura no perfil para calcular." };
@@ -76,17 +93,8 @@ export function buildWeightPlan(i: PlanInput): WeightPlan {
     Math.max(0, Math.ceil(kg / kgPerWeek[1])),
     Math.max(0, Math.ceil(kg / kgPerWeek[0])),
   ];
-  const factor = ACTIVITY[i.activity ?? ""] ?? 1.375;
-  const est = estimateObjectiveNutrition({
-    weight: w,
-    age,
-    heightCm: h,
-    sex: i.sex,
-    objective: "equilibrio",
-    activityFactor: Math.min(1.725, factor),
-  });
-  const maintenanceKcal = est.maintenance ?? null;
-  const floor = i.sex?.toLowerCase().startsWith("f") ? 1200 : 1500;
+  const maintenanceKcal = maintenanceOf(i);
+  const floor = minKcalOf(i.sex);
   let kcal: number | null = null;
   let deficit: number | null = null;
   if (maintenanceKcal) {

@@ -6,7 +6,7 @@ import {
   kmSplits,
   paceLabel,
 } from "@/components/vigia/LiveWorkoutVisual";
-import { goalDate, weeklyTrend } from "@/components/vigia/WeightExplorer";
+import { goalDate, weeklyTrend } from "./weight-journey";
 import { nextPlanSlot } from "@/components/vigia/HomeModalityTimers";
 
 const night = (h: number, quality = 4, awakenings = 0) => ({

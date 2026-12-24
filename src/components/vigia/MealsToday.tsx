@@ -5,6 +5,7 @@ import { reminderClock } from "@/lib/care-reminders";
 import { entryItems, entryNutrients, mealTitle } from "@/lib/day-plate";
 import { microTargets } from "@/lib/food-parser";
 import type { DailyNutrition } from "./DailyNutritionPanel";
+import { FoodCover } from "./FoodCover";
 import { FoodPhoto } from "./FoodPhoto";
 import { MACRO_COLORS } from "./MacroBreakdown";
 import { MealEditDialog, mealIsLocked } from "./MealEditDialog";
@@ -37,34 +38,12 @@ function MacroStrip({ e }: { e: Entry }) {
   );
 }
 
-/** Até três fotos do que havia no registro, a maior para o que somou mais calorias. */
+/** Fotos do registro, a maior para o que somou mais calorias. */
 function Cover({ e }: { e: Entry }) {
   const names = entryItems(e)
     .sort((a, b) => b.n.kcal - a.n.kcal)
-    .slice(0, 3)
     .map((i) => i.name);
-  return (
-    <span
-      className="grid size-full gap-0.5"
-      style={{
-        gridTemplateColumns: names.length > 1 ? "1.7fr 1fr" : "1fr",
-        gridTemplateRows: names.length > 2 ? "1fr 1fr" : "1fr",
-      }}
-    >
-      {names.map((name, i) => (
-        <span
-          key={i}
-          className="min-h-0 min-w-0 overflow-hidden"
-          style={i === 0 && names.length > 2 ? { gridRow: "span 2" } : undefined}
-        >
-          <FoodPhoto
-            name={name}
-            className="size-full !rounded-none transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transform-none"
-          />
-        </span>
-      ))}
-    </span>
-  );
+  return <FoodCover names={names} />;
 }
 
 /** Tudo o que entrou no dia, com foto: refeições, bebidas e alimentos avulsos. */

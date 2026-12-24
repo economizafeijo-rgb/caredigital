@@ -6626,3 +6626,99 @@ body[data-site] {
     transition: none;
   }
 }
+
+/* ── Cardápios e biblioteca: porção em escala, copo e troca de refeição ── */
+.nv-serve {
+  transform: scale(var(--nv-serve, 1));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: nv-serve 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes nv-serve {
+  from {
+    transform: scale(calc(var(--nv-serve, 1) * 0.6));
+    opacity: 0;
+  }
+}
+.nv-pour {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nv-wave {
+  animation: nv-wave 3.2s linear infinite;
+}
+@keyframes nv-wave {
+  to {
+    transform: translateX(70px);
+  }
+}
+.nv-swap-in {
+  animation: nv-swap-in 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes nv-swap-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-serve,
+  .nv-wave,
+  .nv-swap-in {
+    animation: none;
+  }
+  .nv-serve,
+  .nv-pour {
+    transition: none;
+  }
+}
+
+/* ── Peso e evolução ── */
+.nv-scale {
+  --scale-a: #ffffff;
+  --scale-b: #d3dbdf;
+  --scale-edge: #aab5bb;
+  --scale-ink: #45525a;
+  --scale-shine: 0.7;
+}
+.dark .nv-scale,
+.nv-dark .nv-scale {
+  --scale-a: #33424a;
+  --scale-b: #131b20;
+  --scale-edge: #4a5a63;
+  --scale-ink: #c3ced3;
+  --scale-shine: 0.14;
+}
+.nv-grow-x {
+  transform-origin: left;
+  animation: nv-grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.nv-grow-y {
+  transform-box: fill-box;
+  animation: nv-habit-bar 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nv-walker {
+  transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nv-saved {
+  animation: nv-saved 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-saved {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-grow-x,
+  .nv-grow-y,
+  .nv-saved {
+    animation: none;
+  }
+  .nv-walker {
+    transition: none;
+  }
+}
