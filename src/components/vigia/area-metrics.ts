@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
+import { supabase } from "@/integrations/supabase/client";
 import { CARE_CHANGED_EVENT } from "@/lib/care-sync";
 import type { ClientSection } from "@/lib/client-pages";
 import { buildDays, goalsMetPct, type DayMetrics } from "@/lib/day-metrics";
@@ -316,6 +317,29 @@ export function useAreaDays(
     };
   }, [patientId, ownerId, waterTarget, revision, bump]);
   return { days, failed };
+}
+
+/** Dias já carregados para uma tela que só conhece o usuário; aproveita a leitura feita pelas áreas. */
+export function useMealDays(patientId?: string) {
+  const [days, setDays] = useState<DayMetrics[] | null>(null);
+  useEffect(() => {
+    if (!patientId) return;
+    let on = true;
+    const load = async () => {
+      if (cache?.key.startsWith(`${patientId}|${acreDateKey()}|`)) return cache.days;
+      const { data } = await supabase.auth.getSession();
+      return data.session ? loadDays(patientId, data.session.user.id, null) : null;
+    };
+    // Sem as metas a refeição continua podendo ser registrada: só o comparativo não aparece.
+    load().then(
+      (d) => on && setDays(d),
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+  }, [patientId]);
+  return days;
 }
 
 /** Texto que alguns objetos leem: doses "2/5", metas "80/45/60" ou o peso no visor. */

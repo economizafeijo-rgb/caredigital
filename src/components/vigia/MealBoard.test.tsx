@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { foodKinds } from "@/lib/care-intake-categories";
 import { MealBoard } from "./MealBoard";
+import { plateItems, withoutItem } from "./PlateBuilder";
 import { foodVisual } from "./FoodArt";
 
 const noop = () => {};
@@ -37,6 +38,12 @@ describe("MealBoard", () => {
     expect(html.match(/data-intake-group="food"/g)?.length).toBe(foodKinds.length);
     expect(html).toContain("Seu prato");
     expect(html).toContain("kcal no prato");
+  });
+  it("tirar um alimento do prato mantém os outros", () => {
+    const text = "arroz 100 g, feijão 80 g";
+    const items = plateItems(text);
+    expect(items).toHaveLength(2);
+    expect(withoutItem(text, items[0])).toBe("feijão 80 g");
   });
   it("usa imagem genérica quando não reconhece o alimento", () => {
     expect(foodVisual("xyzzy", "xyzzy").generic).toBe(true);

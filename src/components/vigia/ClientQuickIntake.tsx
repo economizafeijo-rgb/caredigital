@@ -704,6 +704,7 @@ export function ClientQuickIntake({
               >
                 {isFood ? (
                   <MealBoard
+                    patientId={patientId}
                     kind={kind as FoodKind}
                     onKind={(selected) => {
                       setKind(selected);

@@ -23,6 +23,7 @@ const DISHES: [RegExp, string][] = [
   [/suco verde|abacatada/, "sucoverde"],
   [/^agua$|(gole|copo|garrafinha|garrafa).*agua$|^agua (mineral|filtrada|gelada)/, "agua"],
   [/feijoada/, "feijoada"],
+  [/(mixto|misto|mix) de carnes/, "carne"],
   [/mingau/, "aveia"],
   [/baixaria/, "cuscuz"],
   [/cereal|sucrilhos/, "cereal"],

@@ -137,7 +137,8 @@ export function PlateBuilder({
                   size={14}
                   className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                 />
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -225,7 +226,8 @@ export function PlateBuilder({
                     >
                       <Minus size={13} />
                     </button>
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       inputMode="decimal"
                       value={qty}
                       onChange={(e) => setQty(e.target.value)}
@@ -294,7 +296,8 @@ function GramsInput({
     if (!focused.current) setText(String(Math.round(grams)));
   }, [grams]);
   return (
-    <input autoComplete="off"
+    <input
+      autoComplete="off"
       inputMode="decimal"
       value={text}
       aria-label={label}
@@ -340,11 +343,7 @@ export function explicit(food: Parsed, g: number): string | null {
     const text = `${c} ${clampGrams(g)} ${measureUnit(food.id)}`;
     const back = parseFoodText(text);
     // O texto precisa voltar com o mesmo alimento E a mesma quantidade; senão a edição "some".
-    if (
-      back.length === 1 &&
-      back[0].id === food.id &&
-      Math.abs(back[0].grams - clampGrams(g)) < 1
-    )
+    if (back.length === 1 && back[0].id === food.id && Math.abs(back[0].grams - clampGrams(g)) < 1)
       return text;
   }
   return null;
@@ -375,6 +374,30 @@ const BREAD_CHOICES: Record<string, Array<[string, number]>> = {
   pao_forma_bauducco_fermentacao_natural: FORMA,
 };
 
+export type PlateItem = { idx: number; j: number; food: Parsed; foods: Parsed[] };
+
+/** Cada alimento reconhecido no texto do prato, com a posição do trecho em que está escrito. */
+export const plateItems = (description: string): PlateItem[] =>
+  pieces(description).flatMap((text, idx) => {
+    const foods = parseFoodText(text);
+    return foods.map((food, j) => ({ idx, j, food, foods }));
+  });
+
+/** Texto do prato sem um dos alimentos; se o resto do trecho não puder ser reescrito, fica igual. */
+export function withoutItem(
+  description: string,
+  { idx, j, foods }: Pick<PlateItem, "idx" | "j" | "foods">,
+) {
+  const parts = pieces(description);
+  if (foods.length === 1) parts.splice(idx, 1);
+  else {
+    const rest = foods.filter((_, k) => k !== j).map((food) => explicit(food, food.grams));
+    if (!rest.every((t): t is string => t !== null)) return description;
+    parts[idx] = rest.join(", ");
+  }
+  return parts.join(", ");
+}
+
 export function PlateRows({
   description,
   onDescription,
@@ -385,10 +408,12 @@ export function PlateRows({
   fallback?: ReactNode;
 }) {
   const parts = pieces(description);
-  const rows = parts.flatMap((text, idx) => {
-    const foods = parseFoodText(text);
-    return foods.map((f, j) => ({ idx, j, f, foods }));
-  });
+  const rows = plateItems(description).map(({ idx, j, food, foods }) => ({
+    idx,
+    j,
+    f: food,
+    foods,
+  }));
   if (rows.length === 0) return <>{fallback}</>;
 
   const rewrite = (idx: number, next: string | null) => {
@@ -403,11 +428,8 @@ export function PlateRows({
     // Se algum alimento não puder ser escrito de forma legível, mantém o trecho como está.
     if (next.every((t): t is string => t !== null)) rewrite(idx, next.join(", "));
   };
-  const remove = (idx: number, j: number, foods: Parsed[]) => {
-    if (foods.length === 1) return rewrite(idx, null);
-    const rest = foods.filter((_, k) => k !== j).map((food) => explicit(food, food.grams));
-    if (rest.every((t): t is string => t !== null)) rewrite(idx, rest.join(", "));
-  };
+  const remove = (idx: number, j: number, foods: Parsed[]) =>
+    onDescription(withoutItem(description, { idx, j, foods }));
 
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
