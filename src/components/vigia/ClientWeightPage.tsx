@@ -9,6 +9,7 @@ import { WeightOverview } from "./WeightOverview";
 import { WeightPlan } from "./WeightPlan";
 import { WeightRegister } from "./WeightRegister";
 import { WeightVariation } from "./WeightVariation";
+import { BodyLivePanels } from "./ExcessPanel";
 import { Pane } from "./WindowDeck";
 import { BodyScale } from "./BodyScale";
 
@@ -40,6 +41,11 @@ export function ClientWeightPage({
   const changed = () => {
     setRevision((v) => v + 1);
     onRecorded?.();
+  };
+
+  const goRegister = () => {
+    const el = document.querySelector('[data-register-target="Inserir peso"]');
+    if (el) revealElement(el as HTMLElement, "start");
   };
 
   useEffect(() => {
@@ -83,16 +89,16 @@ export function ClientWeightPage({
             </p>
             <button
               type="button"
-              onClick={() => {
-                const el = document.querySelector('[data-register-target="Inserir peso"]');
-                if (el) revealElement(el as HTMLElement, "start");
-              }}
+              onClick={goRegister}
               className="h-11 !rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
             >
               Registrar meu peso
             </button>
           </section>
         )}
+      </Pane>
+      <Pane tab="Ao vivo">
+        <BodyLivePanels patientId={patientId} ownerId={ownerId} onRegister={goRegister} />
       </Pane>
       <Pane tab="Registrar">
         <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

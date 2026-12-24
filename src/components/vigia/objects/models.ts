@@ -1357,6 +1357,319 @@ function rings(): Model {
   };
 }
 
+/* ── Saleiro de vidro: o sal sobe até o limite do dia ── */
+function saltShaker(): Model {
+  const root = new THREE.Group();
+  ground(root, -1.11, 1.25);
+  const wall = [V(0.6, -1.08), V(0.64, -1.02), V(0.58, 0.2), V(0.5, 0.56)];
+  glass(root, [V(0, -1.1), V(0.56, -1.1), ...wall], 0xf5fbff, 0.2);
+  const inner = [V(0.54, -1.0), V(0.58, -0.94), V(0.53, 0.18), V(0.46, 0.5)];
+  const grains = paint(256, 256, (c) => {
+    c.fillStyle = "#f1f4f7";
+    c.fillRect(0, 0, 256, 256);
+    const r = seeded(11);
+    for (let i = 0; i < 5200; i++) {
+      const v = 196 + r() * 59;
+      c.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+      c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2);
+    }
+  });
+  grains.wrapS = grains.wrapT = THREE.RepeatWrapping;
+  grains.repeat.set(3, 2);
+  const white = new THREE.MeshStandardMaterial({
+    map: grains,
+    bumpMap: grains,
+    bumpScale: 0.8,
+    roughness: 0.9,
+  });
+  const pile = new THREE.Group();
+  root.add(pile);
+  let shape = -1;
+  const steel = new THREE.MeshPhysicalMaterial({ color: 0xd9dee3, metalness: 1, roughness: 0.2 });
+  const cap = lathe(
+    curve([
+      [0.53, 0.5],
+      [0.55, 0.56],
+      [0.54, 0.78],
+      [0.46, 0.98],
+      [0.24, 1.09],
+      [0, 1.11],
+    ]),
+    steel,
+  );
+  const hole = new THREE.MeshBasicMaterial({ color: 0x20262c });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 6) * TAU;
+    const d = i === 6 ? 0 : 0.17;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 8), hole);
+    h.scale.y = 0.4;
+    h.position.set(Math.cos(a) * d, d ? 1.098 : 1.112, Math.sin(a) * d);
+    cap.add(h);
+  }
+  root.add(cap);
+  // Pitada que cai ao tocar.
+  const fall = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.028, 0.028, 0.028),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
+    70,
+  );
+  const m4 = new THREE.Matrix4();
+  const r = seeded(3);
+  const seeds = Array.from({ length: 70 }, () => [r() * TAU, r(), r()]);
+  root.add(fall);
+  return {
+    root,
+    view: { dist: 6.4, y: 1.7, look: 0 },
+    update(s, _t, _dt, tilt, tap) {
+      const v = Math.min(1, Math.max(0, s.level));
+      const key = Math.round(v * 60);
+      if (key !== shape) {
+        shape = key;
+        pile.children.forEach((c) => (c as THREE.Mesh).geometry.dispose());
+        pile.clear();
+        const top = -1 + 1.42 * (key / 60);
+        if (key > 0) {
+          const side = inner.filter((p) => p.y < top);
+          const edge = radiusAt(inner, top);
+          pile.add(
+            lathe(
+              [
+                V(0, inner[0].y),
+                ...side,
+                V(edge, top),
+                V(edge * 0.55, top + 0.07),
+                V(0, top + 0.12),
+              ],
+              white,
+            ),
+          );
+        }
+      }
+      root.rotation.z = tilt.x * 0.25 + Math.sin(tap * 18) * tap * 0.12;
+      cap.rotation.y = tap * 1.2;
+      fall.visible = tap > 0.02;
+      if (!fall.visible) return;
+      const go = 1 - tap;
+      seeds.forEach(([a, b, c], i) => {
+        const far = 0.3 + b * 0.75;
+        const y = Math.max(-1.09, 1.1 + go * 1.5 * (0.5 + c) - go * go * 7);
+        fall.setMatrixAt(
+          i,
+          m4
+            .makeRotationY(a + go * 6)
+            .setPosition(
+              Math.cos(a) * far * Math.min(1, go * 1.6),
+              y,
+              Math.sin(a) * far * Math.min(1, go * 1.6),
+            ),
+        );
+      });
+      fall.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+/* ── Torrões de açúcar empilhados num pires ── */
+function sugarCubes(): Model {
+  const root = new THREE.Group();
+  ground(root, -0.86, 1.7);
+  root.add(
+    lathe(
+      curve([
+        [0, -0.82],
+        [0.6, -0.83],
+        [1.05, -0.74],
+        [1.38, -0.6],
+        [1.4, -0.57],
+        [1.05, -0.68],
+        [0.6, -0.76],
+        [0, -0.76],
+      ]),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x2f5d73,
+        roughness: 0.18,
+        clearcoat: 1,
+        clearcoatRoughness: 0.05,
+        side: THREE.DoubleSide,
+      }),
+    ),
+  );
+  const grain = paint(128, 128, (c) => {
+    c.fillStyle = "#fbf8f1";
+    c.fillRect(0, 0, 128, 128);
+    const r = seeded(23);
+    for (let i = 0; i < 2600; i++) {
+      const v = 214 + r() * 41;
+      c.fillStyle = `rgb(${v},${v - 3},${v - 9})`;
+      c.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1 + r() * 2);
+    }
+  });
+  const mat = new THREE.MeshStandardMaterial({
+    map: grain,
+    bumpMap: grain,
+    bumpScale: 1.4,
+    roughness: 0.82,
+  });
+  const S = 0.36;
+  const geo = new THREE.BoxGeometry(S, S, S);
+  const r = seeded(9);
+  // Pirâmide 3×3, 2×2 e 1: a última fica no alto quando o limite do dia é atingido.
+  const spots: [number, number, number][] = [];
+  for (const [side, row] of [
+    [3, 0],
+    [2, 1],
+    [1, 2],
+  ])
+    for (let x = 0; x < side; x++)
+      for (let z = 0; z < side; z++)
+        spots.push([
+          (x - (side - 1) / 2) * (S + 0.03),
+          -0.57 + row * (S + 0.004),
+          (z - (side - 1) / 2) * (S + 0.03),
+        ]);
+  const cubes = spots.map((p) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...p);
+    m.rotation.y = (r() - 0.5) * 0.34;
+    root.add(m);
+    return { m, y: p[1], turn: m.rotation.y, on: 0 };
+  });
+  return {
+    root,
+    view: { dist: 6, y: 2.3, look: -0.12 },
+    update(s, _t, dt, tilt, tap) {
+      const n = s.level <= 0 ? 0 : Math.max(1, Math.round(Math.min(1, s.level) * cubes.length));
+      cubes.forEach((c, i) => {
+        c.on += ((i < n ? 1 : 0) - c.on) * (dt ? 1 - Math.exp(-9 * dt) : 1);
+        c.m.visible = c.on > 0.02;
+        const jump = Math.max(0, Math.sin(tap * Math.PI * 2 + i * 0.5)) * tap * (0.14 + i * 0.018);
+        c.m.position.y = c.y + (1 - c.on) * 1.5 + jump;
+        c.m.rotation.y = c.turn + tilt.x * 0.4 + jump * 2;
+        c.m.rotation.z = jump * 1.3;
+      });
+    },
+  };
+}
+
+/* ── Pão fatiado: uma fatia por parte da meta de carboidrato ── */
+function breadSlices(): Model {
+  const root = new THREE.Group();
+  ground(root, -0.86, 1.7);
+  const wood = paint(256, 256, (c) => {
+    c.fillStyle = "#a9713f";
+    c.fillRect(0, 0, 256, 256);
+    const r = seeded(31);
+    for (let i = 0; i < 90; i++) {
+      const y = r() * 256;
+      c.strokeStyle = `rgba(${70 + r() * 40},${36 + r() * 20},14,${0.08 + r() * 0.2})`;
+      c.lineWidth = 0.6 + r() * 2;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.bezierCurveTo(80, y + r() * 14 - 7, 170, y + r() * 14 - 7, 256, y + r() * 8 - 4);
+      c.stroke();
+    }
+  });
+  const board = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.42, 1.42, 0.13, 72),
+    new THREE.MeshPhysicalMaterial({ map: wood, roughness: 0.5, clearcoat: 0.25 }),
+  );
+  board.position.y = -0.79;
+  root.add(board);
+  const outline = new THREE.Shape();
+  outline.moveTo(-0.5, -0.5);
+  outline.lineTo(0.5, -0.5);
+  outline.quadraticCurveTo(0.58, -0.5, 0.57, -0.4);
+  outline.lineTo(0.55, 0.12);
+  outline.bezierCurveTo(0.82, 0.22, 0.74, 0.62, 0.36, 0.6);
+  outline.quadraticCurveTo(0, 0.7, -0.36, 0.6);
+  outline.bezierCurveTo(-0.74, 0.62, -0.82, 0.22, -0.55, 0.12);
+  outline.lineTo(-0.57, -0.4);
+  outline.quadraticCurveTo(-0.58, -0.5, -0.5, -0.5);
+  const crumb = paint(256, 256, (c) => {
+    c.fillStyle = "#f0d9ac";
+    c.fillRect(0, 0, 256, 256);
+    const r = seeded(17);
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = r() > 0.45 ? "rgba(196,150,88,.28)" : "rgba(255,246,222,.5)";
+      c.beginPath();
+      c.ellipse(r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 2.6, r() * 3, 0, TAU);
+      c.fill();
+    }
+  });
+  crumb.wrapS = crumb.wrapT = THREE.RepeatWrapping;
+  crumb.offset.set(0.5, 0.5);
+  crumb.repeat.set(0.75, 0.75);
+  const geo = new THREE.ExtrudeGeometry(outline, {
+    depth: 0.15,
+    bevelSize: 0.035,
+    bevelThickness: 0.03,
+    bevelSegments: 4,
+    curveSegments: 24,
+  });
+  const mats = [
+    new THREE.MeshStandardMaterial({ map: crumb, bumpMap: crumb, bumpScale: 1.6, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: 0x9a5a22, roughness: 0.72 }),
+  ];
+  const slices = Array.from({ length: 6 }, (_, i) => {
+    const m = new THREE.Mesh(geo, mats);
+    m.scale.setScalar(0.98);
+    root.add(m);
+    return { m, z: 0.62 - i * 0.26, on: 0 };
+  });
+  return {
+    root,
+    view: { dist: 6.2, y: 1.9, look: -0.12 },
+    update(s, _t, dt, tilt, tap) {
+      const n = s.level <= 0 ? 0 : Math.max(1, Math.round(Math.min(1, s.level) * slices.length));
+      slices.forEach((c, i) => {
+        c.on += ((i < n ? 1 : 0) - c.on) * (dt ? 1 - Math.exp(-8 * dt) : 1);
+        c.m.visible = c.on > 0.02;
+        const jump = Math.max(0, Math.sin(tap * Math.PI * 2 - i * 0.6)) * tap * 0.2;
+        c.m.position.set(0, -0.2 + (1 - c.on) * 1.3 + jump, c.z);
+        c.m.rotation.set(-0.2 - tilt.y * 0.4, 0, tilt.x * 0.3);
+      });
+    },
+  };
+}
+
+/* ── Garrafa de óleo ── */
+function oilBottle(): Model {
+  const root = new THREE.Group();
+  ground(root, -1.21, 1.15);
+  const body = curve(
+    [
+      [0.5, -1.18],
+      [0.54, -1.08],
+      [0.54, 0.1],
+      [0.46, 0.42],
+      [0.2, 0.68],
+      [0.17, 1.02],
+    ],
+    70,
+  );
+  glass(root, [V(0, -1.2), V(0.46, -1.2), ...body], 0xf7ffe9, 0.2);
+  const oil = liquid(
+    root,
+    body.filter((p) => p.y < 0.66).map((p) => V(Math.max(0.02, p.x - 0.045), p.y + 0.05)),
+    0.82,
+  );
+  const cork = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.17, 0.145, 0.3, 32),
+    new THREE.MeshStandardMaterial({ color: 0xb98a58, roughness: 0.9 }),
+  );
+  cork.position.y = 1.12;
+  root.add(cork);
+  return {
+    root,
+    view: { dist: 6.8, y: 1.5, look: 0 },
+    update(s, _t, _dt, tilt, tap) {
+      oil.set(s.level, "#d9a514", tilt, 0.25);
+      cork.position.y = 1.12 + tap * 0.25;
+      cork.rotation.y = tap * 3;
+    },
+  };
+}
+
 export const BUILD: Record<ObjectKind, () => Model> = {
   glass: waterGlass,
   mug: coffee,
@@ -1374,4 +1687,8 @@ export const BUILD: Record<ObjectKind, () => Model> = {
   apple,
   clock,
   rings,
+  salt: saltShaker,
+  sugar: sugarCubes,
+  bread: breadSlices,
+  oil: oilBottle,
 };

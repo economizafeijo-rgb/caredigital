@@ -46,6 +46,12 @@ export type FoodEntry = {
   protein: number;
   carbs: number;
   fat: number;
+  /** Peso do que foi comido (g); bebidas contam pelo volume e ficam sem ele. */
+  grams?: number;
+  /** Estimativas pela composição de cada alimento. */
+  sodiumMg?: number;
+  sugarG?: number;
+  satFatG?: number;
 };
 export type UrineLog = { at: string; ml?: number | null; volume?: string | null };
 export type DoseEntry = {
@@ -76,7 +82,11 @@ export type SleepEntry = {
   wakeAt: string;
 };
 export type ActivityEntry = { at: string; type: string; minutes: number; km: number | null };
-export type WeightEntry = { day: string; kg: number };
+export type WeightEntry = {
+  day: string;
+  kg: number;
+  /** Instante em que o peso foi gravado. */ at?: string;
+};
 export type PlanInfo = {
   id: string;
   name: string;
@@ -196,6 +206,13 @@ export type DayMetrics = {
     caffeineLog?: { at: string; mg: number; label?: string }[];
   };
 };
+
+/** Sódio, açúcar e gordura saturada somados no dia. */
+export function dayLoad(d: Pick<DayMetrics, "foods">) {
+  const sum = (k: "sodiumMg" | "sugarG" | "satFatG") =>
+    d.foods.reduce((t, f) => t + (f[k] ?? 0), 0);
+  return { sodiumMg: sum("sodiumMg"), sugarG: sum("sugarG"), satFatG: sum("satFatG") };
+}
 
 /* --------------------------------- tempo --------------------------------- */
 

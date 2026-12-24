@@ -19,7 +19,11 @@ export type ObjectKind =
   | "scale"
   | "apple"
   | "clock"
-  | "rings";
+  | "rings"
+  | "salt"
+  | "sugar"
+  | "bread"
+  | "oil";
 
 export type ObjectState = {
   /** 0 a 1: quanto da meta (nível do líquido, fase da lua, anéis). */

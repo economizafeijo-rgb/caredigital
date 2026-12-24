@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { sceneOpen, openArea, type PatientLink, type SceneKey } from "@/lib/care-now";
 import type { ClientSection } from "@/lib/client-pages";
-import { clientSectionTheme } from "@/lib/client-section-theme";
 import { intakesFor, sumOf, valueIn, valueText, type Focus } from "@/lib/consumed";
 import type { DayMetrics } from "@/lib/day-metrics";
 import { foodPhoto } from "@/lib/food-photo";
@@ -25,7 +24,9 @@ import { IntakeCard, IntakeStrip, PillBox } from "./IntakeViews";
 import { LiveScene, type SceneItem, type SceneKind } from "./LiveScene";
 import { StagePhoto } from "./LiveStage";
 import { RealObject, type ObjectKind } from "./objects/RealObject";
+import { SceneBackdrop } from "./SceneBackdrop";
 import { closeScene } from "./SceneButton";
+import { deltaText, kgText, weightNow } from "./useBodyLive";
 import { useQuickWater } from "./useQuickWater";
 
 type Def = {
@@ -60,6 +61,8 @@ export const SCENES: Record<SceneKey, Def> = {
   proteina: def("Proteína", "alimentacao", "apple", METRICS.proteina, "food"),
   carbo: def("Carboidrato", "alimentacao", "apple", METRICS.carbo, "food"),
   gordura: def("Gordura", "alimentacao", "apple", METRICS.gordura, "food"),
+  sodio: def("Sódio", "alimentacao", "salt", METRICS.sodio, "food"),
+  acucar: def("Açúcar", "alimentacao", "sugar", METRICS.acucar, "food"),
   medicacao: def("Medicação", "medicacao", "pills", METRICS.medicacao, undefined),
   suplementos: def("Suplementos", "suplementos", "supplement", METRICS.suplementos, undefined),
   sono: def("Sono", "sono", "moon", METRICS.sono, "sky"),
@@ -82,6 +85,8 @@ const TOUR: SceneKey[] = [
   "agua",
   "bebidas",
   "calorias",
+  "sodio",
+  "acucar",
   "medicacao",
   "suplementos",
   "atividade",
@@ -281,8 +286,9 @@ function Stage({
     setPicked(d);
   };
 
+  const kg = weightNow.use();
+  const live = at === "peso" && !picked && kg?.patientId === link.patientId ? kg : null;
   const label = `${s.title}: ${value === null || !m ? "sem registro" : fmt(value, m)}`;
-  const theme = clientSectionTheme[s.area];
   const doses = at === "medicacao" || at === "suplementos";
   return createPortal(
     <div
@@ -296,15 +302,7 @@ function Stage({
       className="nv-full nv-dark nv-flip"
       style={{ "--c": color } as CSSProperties}
     >
-      {(solid || !s.scene) && (
-        <img
-          src={theme.image}
-          alt=""
-          aria-hidden="true"
-          className="nv-full-photo"
-          style={{ objectPosition: theme.position }}
-        />
-      )}
+      <SceneBackdrop scene={at} />
       <div ref={stage} className="nv-full-stage" data-solid={solid}>
         {solid || !s.scene ? (
           <RealObject
@@ -357,6 +355,18 @@ function Stage({
                     ? ` · ${Math.round(level * 100)}% de ${fmt(goal, m)}`
                     : ""}
               </p>
+              {live && (
+                <button
+                  type="button"
+                  className="nv-full-live"
+                  onClick={() => {
+                    close();
+                    openArea("peso");
+                  }}
+                >
+                  Agora: cerca de {kgText(live.kg)} kg ({deltaText(live.delta)})
+                </button>
+              )}
             </>
           ) : (
             <p>Arraste para girar e toque para interagir.</p>

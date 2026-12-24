@@ -1,6 +1,7 @@
 import { acreDayHour, type DayMetrics, type FoodEntry } from "./day-metrics";
 import { isLiquid, parseFoodText } from "./food-parser";
-import { detectCaffeine } from "./intake-detect";
+import { detectAlcohol, detectCaffeine, detectLactose } from "./intake-detect";
+import { foodLoad } from "./nutrition-risk";
 
 /** Um registro real do dia (alimento, bebida, ida ao banheiro ou dose), pronto para mostrar. */
 export type Intake = {
@@ -16,6 +17,9 @@ export type Intake = {
   carbs: number;
   fat: number;
   caffeineMg?: number;
+  sodiumMg?: number;
+  sugarG?: number;
+  satFatG?: number;
   note?: string;
 };
 export type Focus =
@@ -27,6 +31,11 @@ export type Focus =
   | "agua"
   | "bebidas"
   | "cafeina"
+  | "sodio"
+  | "acucar"
+  | "saturada"
+  | "alcool"
+  | "lactose"
   | "miccao"
   | "medicacao"
   | "suplementos";
@@ -58,6 +67,7 @@ function split(f: FoodEntry, n: number): Intake[] {
       { ...base, ...pickMacros(f), id: `a${f.at}-${n}`, name: f.label, amount: null, unit: "g" },
     ];
   const sum = (k: (typeof MACROS)[number]) => parts.reduce((t, p) => t + p.nutrients[k], 0);
+  const loads = parts.map((p) => foodLoad([p]));
   const weight = parts.reduce((t, p) => t + p.grams, 0);
   return parts.map((p, i) => {
     const own = { ...none };
@@ -68,6 +78,9 @@ function split(f: FoodEntry, n: number): Intake[] {
     return {
       ...base,
       ...own,
+      sodiumMg: loads[i].sodiumMg,
+      sugarG: loads[i].sugarG,
+      satFatG: loads[i].satFatG,
       id: `a${f.at}-${n}-${i}`,
       name: p.name,
       amount: p.grams,
@@ -76,6 +89,9 @@ function split(f: FoodEntry, n: number): Intake[] {
   });
 }
 const pickMacros = (f: FoodEntry) => ({
+  sodiumMg: f.sodiumMg,
+  sugarG: f.sugarG,
+  satFatG: f.satFatG,
   kcal: f.kcal,
   protein: f.protein,
   carbs: f.carbs,
@@ -165,6 +181,18 @@ export function valueIn(focus: Focus, x: Intake): number {
       return x.fat;
     case "cafeina":
       return x.caffeineMg ?? 0;
+    case "sodio":
+      return x.sodiumMg ?? 0;
+    case "acucar":
+      return x.sugarG ?? 0;
+    case "saturada":
+      return x.satFatG ?? 0;
+    case "alcool":
+      return x.kind === "bebida" ? (detectAlcohol(x.name, x.amount ?? 0)?.g ?? 0) : 0;
+    case "lactose":
+      return x.kind === "alimento" || x.kind === "bebida"
+        ? (detectLactose(x.name, x.amount ?? 0)?.g ?? 0)
+        : 0;
     case "agua":
     case "bebidas":
       return x.amount ?? 0;
@@ -220,6 +248,7 @@ export function valueText(focus: Focus, x: Intake): string {
   if (x.kind === "miccao") return x.amount ? `${n(x.amount)} ml` : clockOf(x.at);
   if (focus === "agua" || focus === "bebidas") return `${n(x.amount ?? 0)} ml`;
   if (focus === "cafeina") return `${n(x.caffeineMg ?? 0)} mg`;
+  if (focus === "sodio") return `${n(x.sodiumMg ?? 0)} mg de sódio`;
   if (focus === "calorias") return `${n(x.kcal)} kcal`;
   if (focus === "tudo")
     return x.kcal >= 1 ? `${n(x.kcal)} kcal` : x.amount ? `${n(x.amount)} ${x.unit}` : "";
