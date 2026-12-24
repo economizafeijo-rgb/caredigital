@@ -1,3 +1,4 @@
+import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { acreDateKey } from "@/lib/acre-time";
 import { HOUR, caffeineAt, caffeineBelowAt, getCaffeineHalfLife } from "@/lib/body-engine";
@@ -83,7 +84,7 @@ export function CaffeineDayChart({
   const nowMg = caffeineAt(pts, now);
   const peak = Math.max(sleepLimit * 1.6, ...curve.map((p) => p.v));
   const top = Math.ceil(peak / 50) * 50;
-  const H = 200;
+  const H = useChartHeight(200);
   const pad = { l: 40, r: 10, t: 14, b: 24 };
   const iw = w - pad.l - pad.r;
   const ih = H - pad.t - pad.b;

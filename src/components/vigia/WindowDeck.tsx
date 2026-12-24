@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { watchFit } from "@/lib/fit-window";
 
 /** Evento para abrir a aba que contém um elemento antes de rolar até ele. */
 export const REVEAL_EVENT = "nv-reveal";
@@ -106,6 +107,16 @@ export function WindowDeck({
       wide.removeEventListener("change", measure);
     };
   }, [hasCompanion, tabIndex]);
+
+  // Tela única: o que não couber na janela vira faixa retrátil. No celular a página ainda rola,
+  // então a conta usa a altura da tela.
+  useLayoutEffect(() => {
+    const view = body.current;
+    const inner = content.current;
+    if (!view || !inner) return undefined;
+    const wide = () => window.innerWidth >= 1024;
+    return watchFit(inner, () => (wide() ? view.clientHeight : window.innerHeight - 190), wide);
+  }, [active]);
 
   useLayoutEffect(() => {
     const el = root.current;

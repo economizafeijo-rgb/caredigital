@@ -1,3 +1,4 @@
+import { useChartHeight } from "@/hooks/use-chart-height";
 import {
   useEffect,
   useId,
@@ -148,7 +149,7 @@ export function EvoChart({
   band,
   goal,
   nowX,
-  height = 220,
+  height: baseHeight = 220,
   selectedX = null,
   onPick,
   tip,
@@ -157,6 +158,7 @@ export function EvoChart({
   ariaLabel,
   className = "",
 }: Props) {
+  const height = useChartHeight(baseHeight);
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
   const [hoverX, setHoverX] = useState<number | null>(null);

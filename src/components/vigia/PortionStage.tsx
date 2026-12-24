@@ -26,7 +26,7 @@ export function PortionPlate({ food, amount }: { food: Ingredient; amount: numbe
         viewBox="-90 -112 180 224"
         role="img"
         aria-label={`Copo com ${n1(amount)} ml de ${food.name}`}
-        className="mx-auto block h-full max-h-60 w-full"
+        className="mx-auto block h-full max-h-44 w-full lg:[@media(max-height:860px)]:max-h-32"
       >
         <defs>
           <clipPath id={`${uid}cup`}>
@@ -80,7 +80,7 @@ export function PortionPlate({ food, amount }: { food: Ingredient; amount: numbe
     <div
       role="img"
       aria-label={`Prato com ${n1(amount)} g de ${food.name}`}
-      className="relative mx-auto aspect-square w-full max-w-60"
+      className="relative mx-auto aspect-square w-full max-w-48 lg:[@media(max-height:860px)]:max-w-32"
     >
       <svg viewBox="-150 -150 300 300" className="nv-plate" aria-hidden="true">
         <Crockery uid={uid} />
@@ -124,7 +124,7 @@ export function PortionControls({
   const step =
     "grid size-10 shrink-0 place-items-center rounded-xl bg-muted transition-transform hover:brightness-110 active:scale-90";
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <button
           type="button"

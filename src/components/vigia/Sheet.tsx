@@ -37,9 +37,9 @@ export function Sheet({
         style={{ maxWidth: width }}
         className="nv-sheet-up flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden rounded-t-3xl border border-border bg-card text-card-foreground shadow-2xl sm:rounded-3xl"
       >
-        <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2 pt-4 sm:px-5">
+        <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-1.5 pt-3 sm:px-5">
           <div className="min-w-0">
-            <h2 className="text-xl font-bold leading-tight">{title}</h2>
+            <h2 className="text-lg font-bold leading-tight">{title}</h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p>}
           </div>
           <button
@@ -47,14 +47,14 @@ export function Sheet({
             autoFocus
             aria-label="Fechar"
             onClick={onClose}
-            className="-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+            className="-mr-1.5 -mt-0.5 grid size-9 max-sm:size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
           >
             <X size={18} />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 sm:px-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-1 sm:px-5">{children}</div>
         {footer && (
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-5">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] [&>:is(button,a)]:h-10 sm:px-5">
             {footer}
           </footer>
         )}

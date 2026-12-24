@@ -1,3 +1,4 @@
+import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Droplets, Waves } from "lucide-react";
 import type { Bucket } from "@/lib/health-ranges";
@@ -77,7 +78,7 @@ export function FlowChart({
   const trips = rows.reduce((a, r) => a + r.trips, 0);
   const diff = totalIn - totalOut;
   const n = rows.length;
-  const H = 190;
+  const H = useChartHeight(190);
   const PAD = { l: 38, r: 10, t: 10, b: 22 };
   const pw = W - PAD.l - PAD.r;
   const ph = H - PAD.t - PAD.b;

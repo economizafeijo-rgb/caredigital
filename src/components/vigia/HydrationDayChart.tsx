@@ -1,3 +1,4 @@
+import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Info, X } from "lucide-react";
@@ -117,7 +118,7 @@ export function HydrationDayChart({
   const padL = 40,
     padR = 8,
     padT = 8,
-    plotH = 150,
+    plotH = useChartHeight(150),
     axisH = 22;
   const H = padT + plotH + axisH;
   const pw = W - padL - padR;

@@ -194,7 +194,7 @@ function EntryDetail({
         style={{ maxWidth: 520 }}
         className="nv-sheet-up flex max-h-[90dvh] w-full min-w-0 flex-col overflow-hidden rounded-t-3xl border border-border bg-card text-card-foreground shadow-2xl sm:rounded-3xl"
       >
-        <header className="group relative h-40 shrink-0 bg-muted">
+        <header className="group relative h-28 shrink-0 bg-muted">
           <Cover e={entry} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
           <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3 text-white">
@@ -216,7 +216,7 @@ function EntryDetail({
             <X size={18} />
           </button>
         </header>
-        <div className="grid min-h-0 gap-4 overflow-y-auto p-4">
+        <div className="grid min-h-0 gap-3 overflow-y-auto p-4">
           <div className="grid gap-2">
             <MacroStrip e={entry} />
             <dl className="grid grid-cols-3 gap-3">

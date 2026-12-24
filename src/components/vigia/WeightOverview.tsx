@@ -58,52 +58,60 @@ export function WeightOverview({
   const eta = target ? goalDate(last.kg, target, trend, new Date(X(last.day))) : null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <section className={`${card} flex flex-col items-center`} aria-label="Balança">
-        <BodyScale
-          kg={focus.kg}
-          target={target}
-          healthy={healthy}
-          caption={dayText(focus.day)}
-          className="max-w-[17rem]"
-        />
-        <p className="mt-3 text-center text-base font-semibold">
-          {prev ? changeText(focus.kg - prev.kg) : "Primeiro registro"}
-        </p>
-        {prev && (
-          <p className="text-center text-[13px] text-muted-foreground">
-            {Math.abs(focus.kg - prev.kg) < 0.05 ? "desde" : "que em"} {dayText(prev.day)}
+    <div className="grid grid-cols-1 gap-3">
+      <div
+        data-fold-title="Balança e gráfico"
+        className="grid grid-cols-1 gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]"
+      >
+        <section className={`${card} flex flex-col items-center`} aria-label="Balança">
+          <BodyScale
+            kg={focus.kg}
+            target={target}
+            healthy={healthy}
+            caption={dayText(focus.day)}
+            className="max-w-[13rem]"
+          />
+          <p className="mt-3 text-center text-base font-semibold">
+            {prev ? changeText(focus.kg - prev.kg) : "Primeiro registro"}
           </p>
-        )}
-        <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onDay(focus.day)}
-            className="h-10 !rounded-xl bg-muted px-4 text-[13px] font-semibold transition hover:bg-muted/70"
-          >
-            Ver esse dia
-          </button>
-          {focus !== last && (
+          {prev && (
+            <p className="text-center text-[13px] text-muted-foreground">
+              {Math.abs(focus.kg - prev.kg) < 0.05 ? "desde" : "que em"} {dayText(prev.day)}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
             <button
               type="button"
-              onClick={() => setPicked(null)}
-              className="h-10 !rounded-xl px-3 text-[13px] font-semibold text-primary"
+              onClick={() => onDay(focus.day)}
+              className="h-10 !rounded-xl bg-muted px-4 text-[13px] font-semibold transition hover:bg-muted/70"
             >
-              Voltar ao último
+              Ver esse dia
             </button>
-          )}
-        </div>
-      </section>
-      <Evolution
-        points={points}
-        target={target}
-        healthy={healthy}
-        trend={trend}
-        picked={picked}
-        onPick={setPicked}
-      />
+            {focus !== last && (
+              <button
+                type="button"
+                onClick={() => setPicked(null)}
+                className="h-10 !rounded-xl px-3 text-[13px] font-semibold text-primary"
+              >
+                Voltar ao último
+              </button>
+            )}
+          </div>
+        </section>
+        <Evolution
+          points={points}
+          target={target}
+          healthy={healthy}
+          trend={trend}
+          picked={picked}
+          onPick={setPicked}
+        />
+      </div>
       <JourneyTrack points={points} target={target} eta={eta} onGoal={onGoal} onPick={setPicked} />
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:col-span-2 xl:grid-cols-3">
+      <div
+        data-fold-title="Ritmo, IMC e constância"
+        className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+      >
         <Pace kg={last.kg} trend={trend} />
         <BmiCard kg={focus.kg} heightCm={heightCm} adult={adult} />
         <Consistency points={points} onPick={setPicked} />

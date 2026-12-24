@@ -1,3 +1,4 @@
+import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bucket } from "@/lib/health-ranges";
 
@@ -102,7 +103,7 @@ export function HealthChart({
     (s) => (s.axis ?? "a") === "b" && series.some((x) => (x.axis ?? "a") === "a" && !off.has(x.id)),
   );
   const main = vis.filter((s) => !lanes.includes(s));
-  const plotH = W > 560 ? 168 : 190;
+  const plotH = useChartHeight(W > 560 ? 168 : 190);
   const lanesH = lanes.reduce((t, s) => t + laneH(s), 0);
   const H = PAD.t + plotH + lanesH + PAD.b;
   useEffect(() => {
@@ -215,7 +216,7 @@ export function HealthChart({
       </div>
 
       {vis.some(canCum) && (
-        <div className="mb-2 inline-flex border border-border text-[11px] font-semibold">
+        <div className="relative mb-2 inline-flex border border-border text-[11px] font-semibold lg:-mt-10 lg:ml-auto lg:flex lg:w-fit">
           {[
             [false, n === 24 ? "Hora a hora" : "Por período"],
             [true, "Acumulado"],
