@@ -21,7 +21,8 @@ import { EvoChart } from "./EvoChart";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dayTempStats, feel, useHourlyTemps } from "@/lib/weather";
-import { goalTargets, parseFoodText, sumNutrients } from "@/lib/food-parser";
+import { buildDays } from "@/lib/day-metrics";
+import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
 import type { ClientSection } from "@/lib/client-pages";
 import { HydrationDaysChart } from "./HydrationDaysChart";
 import { drinkKind, drinkTags } from "@/lib/drink-kind";
@@ -66,7 +67,7 @@ const configs: Record<InsightSection, Config> = {
   alimentacao: {
     goalLabel: "Meta",
     title: "Calorias registradas por dia",
-    subtitle: "Estimativa a partir das refeições descritas",
+    subtitle: "Refeições, bebidas e porções registradas",
     unit: "kcal",
     a: { label: "Calorias", color: "#059669", to: "#84cc16" },
     b: { label: "Proteína (g)", color: "#e11d48", to: "#fb7185" },
@@ -291,42 +292,25 @@ async function load(
     }
     goal = Number(profile.data?.target_ml) || null;
   } else if (section === "alimentacao") {
-    const rows = await db
-      .from("care_activity_log")
-      .select("happened_at,details")
-      .eq("patient_id", patientId)
-      .eq("category", "refeicao")
-      .in("event_type", ["confirmed", "logged"])
-      .gte("happened_at", since)
-      .limit(2000);
-    for (const r of rows.data ?? []) {
-      const total = sumNutrients(
-        parseFoodText(String(r.details?.description || r.details?.title || "")).map(
-          (food) => food.nutrients,
-        ),
+    // Mesmo cálculo do relatório do mês: refeições, bebidas e porções, sem versões já editadas.
+    const from = acreDateKey(new Date(since));
+    const to = acreDateKey();
+    const period = await loadPeriodRaw(patientId, ownerId, from, to);
+    const targets = resolveTargets(period.prefs, null);
+    for (const d of buildDays(period.raw, from, to, { targets, nowMs: Date.now() })) {
+      if (!d.foods.length) continue;
+      add(d.day, Math.round(d.kcal), Math.round(d.protein));
+      drinks.set(
+        d.day,
+        d.foods.map((f) => ({
+          at: f.at,
+          name: f.label,
+          ml: Math.round(f.kcal),
+          unit: "kcal",
+        })),
       );
-      add(dayOf(r.happened_at), Math.round(total.kcal), Math.round(total.protein));
-      const day = dayOf(r.happened_at);
-      const list = drinks.get(day) ?? [];
-      list.push({
-        at: r.happened_at,
-        name: String(r.details?.description || r.details?.title || "Refeição"),
-        ml: Math.round(total.kcal),
-        unit: "kcal",
-      });
-      drinks.set(day, list);
     }
-    // Linha de referência: meta de calorias do perfil (ou estimada pelo objetivo e peso).
-    const pref = await db
-      .from("care_nutrition_preferences")
-      .select("objective,weight_kg,target_kcal")
-      .eq("patient_id", patientId)
-      .eq("owner_id", ownerId)
-      .maybeSingle();
-    const p = pref.data;
-    goal =
-      Number(p?.target_kcal) ||
-      (p ? goalTargets(p.objective, Number(p.weight_kg) || null).kcal : null);
+    goal = targets.kcal;
   } else if (section === "atividade") {
     const rows = await db
       .from("care_activity_log")

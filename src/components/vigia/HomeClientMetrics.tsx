@@ -283,7 +283,7 @@ export function HomeClientMetrics() {
         />
       </div>
       <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
-        <DailyNutritionPanel data={nutrition} compact />
+        <DailyNutritionPanel data={nutrition} />
         <Link
           to="/cliente"
           hash={clientSectionHashes.suplementos}

@@ -74,10 +74,13 @@ export function AreaMonthReport({
   patientId,
   ownerId,
   area,
+  flat = false,
 }: {
   patientId: string;
   ownerId: string;
   area: MonthArea;
+  /** Sempre aberto, em cartão próprio, quando a aba inteira é do relatório. */
+  flat?: boolean;
 }) {
   const spec = SPECS[area];
   const months = lastMonths(12);
@@ -145,20 +148,8 @@ export function AreaMonthReport({
   const focus = sel !== null ? rows[sel] : null;
   const dm = (k: string) => `${k.slice(8)}/${k.slice(5, 7)}`;
 
-  return (
-    <Retractable
-      id={`mes-${area}`}
-      eyebrow="Relatório por mês"
-      title={spec.title}
-      accent={spec.accent}
-      summary={
-        state?.ym === ym
-          ? `${monthLabel(ym)} · média ${vals.length ? spec.fmt(avg) : "—"} · ${vals.length} ${vals.length === 1 ? "dia" : "dias"} com registro`
-          : "Carregando…"
-      }
-      defaultOpen={false}
-      bodyClassName="px-3.5 pb-3.5"
-    >
+  const body = (
+    <>
       <div
         className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs"
         role="group"
@@ -242,6 +233,33 @@ export function AreaMonthReport({
         day={detail}
         onClose={() => setDetail(null)}
       />
+    </>
+  );
+  if (flat)
+    return (
+      <section
+        aria-label={spec.title}
+        className="min-w-0 rounded-2xl border border-border bg-card p-4"
+      >
+        <h3 className="mb-3 text-base font-bold">{spec.title}</h3>
+        {body}
+      </section>
+    );
+  return (
+    <Retractable
+      id={`mes-${area}`}
+      eyebrow="Relatório por mês"
+      title={spec.title}
+      accent={spec.accent}
+      summary={
+        state?.ym === ym
+          ? `${monthLabel(ym)} · média ${vals.length ? spec.fmt(avg) : "—"} · ${vals.length} ${vals.length === 1 ? "dia" : "dias"} com registro`
+          : "Carregando…"
+      }
+      defaultOpen={false}
+      bodyClassName="px-3.5 pb-3.5"
+    >
+      {body}
     </Retractable>
   );
 }
@@ -344,10 +362,11 @@ function DayBars({
   w,
 }: DaysProps & { target: number | null; w: number }) {
   const plotH = 170;
-  const pad = { l: 46, r: 6, t: 14, b: 22 };
+  const ticks = axisTicks(Math.max(target ? target * 1.15 : 0, ...rows.map((r) => r.v ?? 0), 1));
+  // Margem do tamanho do maior número do eixo ("3.000 kcal" não cabia em uma margem fixa).
+  const pad = { l: 14 + Math.max(...ticks.map((t) => fmt(t).length)) * 6, r: 6, t: 14, b: 22 };
   const slot = (w - pad.l - pad.r) / Math.max(rows.length, 28);
   const bw = Math.max(3, Math.min(20, slot - 2, slot * 0.66));
-  const ticks = axisTicks(Math.max(target ? target * 1.15 : 0, ...rows.map((r) => r.v ?? 0), 1));
   const top = ticks[ticks.length - 1];
   const y = (v: number) => pad.t + plotH - (v / top) * plotH;
   const cx = (i: number) => pad.l + slot * i + slot / 2;

@@ -1,0 +1,4 @@
+Fotos de alimentos em domínio público ou CC0, da coleção PD12M (Spawning / Source.Plus):
+https://huggingface.co/datasets/Spawning/PD12M
+
+frango.webp, legumes.webp e salada.webp são recortes de /images/caredigital-alimentacao.webp.

@@ -61,37 +61,19 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const ease = (from: number, to: number, speed: number, dt: number) =>
   from + (to - from) * (1 - Math.exp(-speed * dt));
 
-/* ── Figuras 3D das cenas (Microsoft Fluent Emoji, licença MIT em /icons/cenas/LICENSE.txt) ── */
+/* ── Fotos dos alimentos usadas nas cenas ── */
 const pics = new Map<string, HTMLImageElement>();
 const onPic = new Set<() => void>();
 function pic(name: string) {
-  let im = pics.get(name);
+  const src = `/images/alimentos/${name}.webp`;
+  let im = pics.get(src);
   if (!im) {
     im = new Image();
     im.onload = () => onPic.forEach((f) => f());
-    im.src = `/icons/cenas/${name}.webp`;
-    pics.set(name, im);
+    im.src = src;
+    pics.set(src, im);
   }
   return im;
-}
-/** Desenha a figura centrada no ponto, com giro, espelho e sombra opcionais. */
-function figure(
-  ctx: CanvasRenderingContext2D,
-  name: string,
-  x: number,
-  y: number,
-  size: number,
-  opt: { rot?: number; flip?: boolean; alpha?: number; sy?: number } = {},
-) {
-  const im = pic(name);
-  if (!im.complete || !im.naturalWidth) return;
-  ctx.save();
-  ctx.translate(x, y);
-  if (opt.rot) ctx.rotate(opt.rot);
-  ctx.scale(opt.flip ? -1 : 1, opt.sy ?? 1);
-  ctx.globalAlpha = opt.alpha ?? 1;
-  ctx.drawImage(im, -size / 2, -size / 2, size, size);
-  ctx.restore();
 }
 /** Sombra de contato no chão. */
 function shade(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, a = 0.35) {
@@ -100,12 +82,13 @@ function shade(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, 
   ctx.fillStyle = `rgba(0,0,0,${a})`;
   ctx.fill();
 }
-/** Alimentos que representam cada macronutriente. */
+/** Alimentos que representam cada macronutriente (fotos de /images/alimentos). */
 const FOODS = {
-  proteina: ["ovo", "frango", "peixe", "carne", "leite", "camarao"],
-  carbs: ["pao", "arroz", "banana", "batata", "macarrao", "milho"],
-  gordura: ["abacate", "queijo", "azeitona", "amendoim", "manteiga", "coco"],
+  proteina: ["frango", "ovocozido", "peixe", "feijao", "carne", "iogurte"],
+  carbs: ["arroz", "banana", "pao", "batata", "milho", "laranja"],
+  gordura: ["abacate", "queijo", "amendoim", "manteiga", "ovo"],
 };
+const MIXED = ["ovocozido", "pao", "abacate", "frango", "banana", "salada", "arroz"];
 const foodsOf = (label: string) =>
   /prote/i.test(label)
     ? FOODS.proteina
@@ -113,7 +96,28 @@ const foodsOf = (label: string) =>
       ? FOODS.carbs
       : /gord/i.test(label)
         ? FOODS.gordura
-        : ["ovo", "pao", "abacate", "frango", "banana", "queijo", "arroz"];
+        : MIXED;
+/** Foto do alimento numa ficha redonda, com borda da cor do macronutriente. */
+function foodDisc(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  r: number,
+  rim: string,
+  on: boolean,
+) {
+  const im = pic(name);
+  ctx.globalAlpha = on ? 1 : 0.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, TAU);
+  ctx.fillStyle = rim;
+  ctx.fill();
+  if (!im.complete || !im.naturalWidth) return;
+  const k = r - Math.max(2, r * 0.09);
+  ctx.beginPath();
+  ctx.arc(0, 0, k, 0, TAU);
+  ctx.clip();
+  ctx.drawImage(im, -k, -k, k * 2, k * 2);
+}
 
 /* ── Líquido: superfície feita de molas; o toque solta uma gota e o movimento faz onda ── */
 function liquid(live: () => Live): Scene {
@@ -273,7 +277,7 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
         });
     if (!next.length)
       for (let i = 0; i < 7; i += 1)
-        next.push({ c: color, on: false, art: foodsOf(items[0]?.label ?? "")[i % 6] });
+        next.push({ c: color, on: false, art: foodsOf(items[0]?.label ?? "")[i % 5] });
     const r =
       shape === "pill"
         ? clamp(Math.min(w, h) * 0.085, 12, 26) * (next.length < 11 ? 1.55 : 1)
@@ -417,7 +421,7 @@ function bodies(live: () => Live, shape: "pill" | "ball"): Scene {
             ctx.lineWidth = 1.5;
             ctx.stroke();
           }
-        } else figure(ctx, b.art, 0, 0, b.r * 2.3, { alpha: b.on ? 1 : 0.3 });
+        } else foodDisc(ctx, b.art, b.r, b.c, b.on);
         ctx.restore();
       }
     },

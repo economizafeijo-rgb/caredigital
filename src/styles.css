@@ -6555,3 +6555,74 @@ body[data-site] {
     }
   }
 }
+
+/* ── Alimentação: prato do dia, cartões de refeição e medidores ── */
+.nv-plate {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.nv-plate-sweep {
+  stroke-dasharray: 100 100;
+  animation: nv-plate-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-plate-sweep {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.nv-plate-slice {
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease-out;
+}
+.nv-plate-slice[data-dim] {
+  opacity: 0.45;
+}
+.nv-plate-slice:focus-visible {
+  filter: drop-shadow(0 0 3px var(--ring)) drop-shadow(0 0 3px var(--ring));
+}
+.nv-meal-card {
+  animation: nv-meal-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-meal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.nv-sheet-up {
+  animation: nv-meal-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nv-gauge-fill {
+  animation: nv-gauge-fill 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-gauge-fill {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+.nv-habit-bar {
+  transform-origin: bottom;
+  animation: nv-habit-bar 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-habit-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-plate-sweep,
+  .nv-meal-card,
+  .nv-sheet-up,
+  .nv-gauge-fill,
+  .nv-habit-bar {
+    animation: none;
+  }
+  .nv-plate-slice {
+    transition: none;
+  }
+}
