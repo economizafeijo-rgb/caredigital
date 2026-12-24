@@ -9260,3 +9260,249 @@ body[data-site] {
     padding: 1rem 1.25rem 1rem 0.25rem;
   }
 }
+
+/* ── Atividade física: abertura com o caminho em movimento ── */
+.nv-ac {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex-shrink: 0;
+  gap: 1rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  padding: 1rem;
+  background: #07110f;
+  color: #fff;
+}
+.nv-ac > .nvw-trail,
+.nv-ac > .nvw-trail > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nv-ac > .nvw-trail {
+  z-index: -1;
+}
+.nv-ac > .nvw-trail::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, rgb(4 14 12 / 0.93) 20%, rgb(4 14 12 / 0.35) 70%);
+  content: "";
+}
+.nv-ac-main {
+  min-width: 0;
+}
+.nv-ac-hi {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.nv-ac-num {
+  margin-top: 0.125rem;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.nv-ac-num small {
+  font-size: 1.125rem;
+  letter-spacing: 0;
+}
+.nv-ac-num span {
+  margin-left: 0.5rem;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.nv-ac-week {
+  display: grid;
+  max-width: 25rem;
+  margin-top: 0.75rem;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+.nv-ac-week > button {
+  display: grid;
+  justify-items: center;
+  gap: 0.1875rem;
+  padding: 0.25rem 0;
+  border-radius: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.18s ease;
+}
+.nv-ac-week > button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.nv-ac-week > button[aria-current] {
+  background: rgb(255 255 255 / 0.18);
+}
+.nv-ac-week b {
+  height: 1rem;
+  font-size: 0.75rem;
+}
+.nv-ac-week i {
+  width: 0.625rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.18);
+}
+.nv-ac-week i > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #a3e635;
+  transform-origin: bottom;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nv-ac-week small {
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.75rem;
+}
+.nv-ac-day {
+  margin-top: 0.5rem;
+  color: rgb(255 255 255 / 0.82);
+  font-size: 0.8125rem;
+}
+.nv-ac-go {
+  display: grid;
+  min-width: 0;
+  align-content: end;
+  gap: 0.625rem;
+}
+.nv-ac-types {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: rgb(4 14 12 / 0.7);
+}
+.nv-ac-types > button {
+  display: inline-flex;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.nv-ac-types > button[aria-checked="true"] {
+  background: #fff;
+  color: #07110f;
+}
+.nv-ac-start {
+  display: inline-flex;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background: #a3e635;
+  color: #16250a;
+  font-size: 1rem;
+  font-weight: 800;
+  transition:
+    transform 0.16s ease,
+    background 0.2s ease;
+}
+.nv-ac-start:hover {
+  background: #bef264;
+}
+.nv-ac-start:active {
+  transform: scale(0.97);
+}
+.nv-ac-kinds {
+  display: grid;
+  margin-top: 0.75rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+}
+.nv-ac-kinds > button {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.16s ease;
+}
+.nv-ac-kinds > button:active {
+  transform: scale(0.96);
+}
+.nv-ac-kinds > button[aria-current] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--foreground);
+}
+.nv-ac-range {
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.875rem;
+  appearance: none;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    var(--primary) var(--v),
+    color-mix(in srgb, var(--foreground) 14%, transparent) var(--v)
+  );
+}
+.nv-ac-range::-webkit-slider-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  appearance: none;
+  border: 4px solid var(--primary);
+  border-radius: 99px;
+  background: #fff;
+  cursor: grab;
+}
+.nv-ac-range::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 4px solid var(--primary);
+  border-radius: 99px;
+  background: #fff;
+}
+.nv-ac-seg {
+  display: grid;
+  margin-top: 0.875rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+.nv-ac-seg > button {
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+.nv-ac-seg > button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+@media (min-width: 900px) {
+  .nv-ac {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    padding: 1.25rem;
+  }
+}

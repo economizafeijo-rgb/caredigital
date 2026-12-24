@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  advanceMeters,
+  createStepCounter,
+  smoothFix,
+  type Smooth,
   formatPace,
   ingest,
   initialTracker,
@@ -57,6 +61,48 @@ describe("rastreamento GPS", () => {
     expect(isStopped(s, 4000, 0)).toBe(false);
     expect(isStopped(s, 12000, 0)).toBe(true);
     expect(isStopped(s, 12000, 10000)).toBe(false);
+  });
+  it("o filtro reduz o zigue-zague sem perder a distância real", () => {
+    const noise = [0, 4, -4, 3, -3, 4, -2, 3, -4, 2];
+    const lon = 1 / (111320 * Math.cos((9.97 * Math.PI) / 180));
+    const walk = Array.from({ length: 121 }, (_, i) => ({
+      ...fix(i * 1.4, i * 1000, { speed: 1.4 }),
+      longitude: -67.8 + noise[i % 10] * lon,
+    }));
+    let f: Smooth | null = null;
+    const clean = walk.map((w) => {
+      const r = smoothFix(f, w, "caminhada");
+      f = r.smooth;
+      return r.fix;
+    });
+    const real = 0.168;
+    expect(Math.abs(run(clean).distanceKm - real)).toBeLessThan(
+      Math.abs(run(walk).distanceKm - real),
+    );
+    expect(run(clean).distanceKm).toBeGreaterThan(real * 0.94);
+    expect(run(clean).distanceKm).toBeLessThan(real * 1.1);
+  });
+  it("os metros da tela andam entre as leituras sem se afastar do confirmado", () => {
+    let m = 100;
+    for (let i = 0; i < 600; i++) m = advanceMeters(m, 100, 3, 1 / 60, true);
+    expect(m).toBeGreaterThan(103);
+    expect(m).toBeLessThanOrEqual(104);
+    for (let i = 0; i < 300; i++) m = advanceMeters(m, 100, 0, 1 / 60, false);
+    expect(m).toBeCloseTo(100, 1);
+  });
+  it("conta passos do acelerômetro e ignora um solavanco isolado", () => {
+    const c = createStepCounter();
+    for (let t = 0; t < 10_000; t += 20)
+      c.push(9.81 + 3 * Math.sin((2 * Math.PI * t) / 500), 5000 + t);
+    expect(c.steps).toBeGreaterThanOrEqual(19);
+    expect(c.steps).toBeLessThanOrEqual(21);
+    expect(c.cadence(15_000)).toBeGreaterThan(110);
+    expect(c.cadence(20_000)).toBe(0);
+    const one = createStepCounter();
+    one.push(9.8, 1000);
+    one.push(16, 1020);
+    one.push(9.8, 1100);
+    expect(one.steps).toBe(0);
   });
   it("formata o ritmo em min/km", () => {
     expect(formatPace(1, 360)).toBe("6:00");

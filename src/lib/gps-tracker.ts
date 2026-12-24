@@ -94,6 +94,102 @@ export function ingest(
   };
 }
 
+/** Filtro de posição (Kalman simples): leituras precisas pesam mais e o zigue-zague do GPS diminui. */
+export type Smooth = {
+  latitude: number;
+  longitude: number;
+  variance: number;
+  t: number;
+  out: number;
+};
+const DRIFT: Record<string, number> = { caminhada: 3, corrida: 5, ciclismo: 10 };
+
+export function smoothFix(
+  prev: Smooth | null,
+  fix: Fix,
+  type: string,
+): { smooth: Smooth; fix: Fix } {
+  const acc = Math.max(3, fix.accuracy ?? 10);
+  const fresh = {
+    latitude: fix.latitude,
+    longitude: fix.longitude,
+    variance: acc * acc,
+    t: fix.t,
+    out: 0,
+  };
+  const dt = prev ? (fix.t - prev.t) / 1000 : 0;
+  if (!prev || dt <= 0 || dt > 12) return { smooth: fresh, fix };
+  const d = metersBetween({ ...prev }, fix);
+  if (d > acc * 3 && d / dt > trackerConfig(type).maxSpeed * 1.5) {
+    // Salto: o filtro não acompanha. Se insistir, aceita o novo lugar.
+    if (prev.out >= 5) return { smooth: fresh, fix };
+    return { smooth: { ...prev, out: prev.out + 1 }, fix };
+  }
+  const variance = prev.variance + dt * (DRIFT[type] ?? 4) ** 2;
+  const k = variance / (variance + acc * acc);
+  const latitude = prev.latitude + k * (fix.latitude - prev.latitude);
+  const longitude = prev.longitude + k * (fix.longitude - prev.longitude);
+  return {
+    smooth: { latitude, longitude, variance: (1 - k) * variance, t: fix.t, out: 0 },
+    fix: { ...fix, latitude, longitude },
+  };
+}
+
+/**
+ * Metros mostrados na tela entre uma leitura do GPS e outra. Avança na velocidade atual, no máximo
+ * 4 m à frente do que já foi confirmado, e volta ao valor confirmado quando a pessoa para.
+ */
+export function advanceMeters(
+  shown: number,
+  confirmed: number,
+  speed: number,
+  dt: number,
+  live: boolean,
+) {
+  if (confirmed - shown > 60) return confirmed;
+  if (!live) return shown + (confirmed - shown) * Math.min(1, dt * 3);
+  const step = shown + speed * dt;
+  if (confirmed > step) return step + (confirmed - step) * Math.min(1, dt * 1.6);
+  return Math.max(shown, Math.min(step, confirmed + Math.min(4, speed * 2)));
+}
+
+/** Conta passos pelo acelerômetro: um pico por passo, em ritmo humano e com pelo menos 4 seguidos. */
+export function createStepCounter() {
+  let mean = 9.81;
+  let high = false;
+  let last = 0;
+  let run = 0;
+  let steps = 0;
+  const times: number[] = [];
+  return {
+    push(magnitude: number, t: number) {
+      mean += (magnitude - mean) * 0.05;
+      const a = magnitude - mean;
+      if (!high && a > 1.1) {
+        high = true;
+        const gap = t - last;
+        if (gap < 260) return steps;
+        run = gap < 1500 ? run + 1 : 1;
+        last = t;
+        if (run === 4) steps += 4;
+        else if (run > 4) steps += 1;
+        times.push(t);
+        if (times.length > 9) times.shift();
+      } else if (high && a < 0.3) high = false;
+      return steps;
+    },
+    /** Passos por minuto nos últimos passos; 0 quando parou. */
+    cadence(now: number) {
+      if (run < 4 || now - last > 2500 || times.length < 4) return 0;
+      const span = times[times.length - 1] - times[0];
+      return span > 0 ? Math.round(((times.length - 1) * 60_000) / span) : 0;
+    },
+    get steps() {
+      return steps;
+    },
+  };
+}
+
 /** Parado: sem deslocamento do GPS e sem movimento do corpo há tempo suficiente. */
 export const isStopped = (
   state: TrackerState,

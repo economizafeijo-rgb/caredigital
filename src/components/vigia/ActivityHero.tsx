@@ -1,6 +1,9 @@
 import { EvoChart, EvoLegend } from "./EvoChart";
-import { useMemo } from "react";
-import { Footprints, MapPin, Timer, Trophy } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Play } from "lucide-react";
+import { useCountUp } from "@/lib/use-count-up";
+import { WORKOUT_TYPES } from "./LiveWorkoutScreen";
+import { TrailView, type Odometer } from "./TrailView";
 import { NextUpClock } from "./NextUpClock";
 
 type Item = {
@@ -11,16 +14,28 @@ const tz = "America/Rio_Branco";
 const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
 const WEEK_GOAL = 150; // recomendação da OMS: 150 min de atividade moderada por semana
 
-/** Cartão principal da Atividade: anel da meta semanal, números da semana e acesso ao GPS. */
+/**
+ * Abertura da Atividade: o caminho em movimento, a semana dia a dia e o início do treino com GPS.
+ * Trocar a modalidade troca o cenário; tocar num dia mostra o que foi feito nele.
+ */
 export function ActivityHero({
   items,
+  name,
+  type,
+  onType,
   onStartGps,
-  gpsLabel,
+  training = false,
 }: {
   items: Item[];
+  name: string;
+  type: string;
+  onType: (type: "caminhada" | "corrida" | "ciclismo") => void;
   onStartGps: () => void;
-  gpsLabel: string;
+  /** Com a tela de treino aberta, o cenário daqui descansa. */
+  training?: boolean;
 }) {
+  const still = useRef<Odometer>({ meters: 0, speed: 0 });
+  const [picked, setPicked] = useState<string | null>(null);
   const days = useMemo(() => {
     const map = new Map<string, { min: number; km: number; n: number }>();
     for (const it of items) {
@@ -49,144 +64,86 @@ export function ActivityHero({
     });
   }, [items]);
   const week = days.slice(7);
-  const prev = days.slice(0, 7);
+  const pMin = days.slice(0, 7).reduce((a, d) => a + d.min, 0);
   const wMin = week.reduce((a, d) => a + d.min, 0);
-  const pMin = prev.reduce((a, d) => a + d.min, 0);
   const wKm = week.reduce((a, d) => a + d.km, 0);
-  const active = week.filter((d) => d.min > 0).length;
-  let streak = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
-    if (days[i].min > 0) streak++;
-    else if (i === days.length - 1) continue;
-    else break;
-  }
-  const pct = Math.min(100, Math.round((wMin / WEEK_GOAL) * 100));
+  const shown = useCountUp(wMin);
+  const day = week.find((d) => d.key === picked) ?? null;
+  const max = Math.max(45, ...week.map((d) => d.min));
   // Sem atividade hoje: lembrete às 17h30 (fim de tarde, mais fresco no Acre).
   const todayMin = days[days.length - 1].min;
   const moveAt = Date.parse(dayKey(new Date()) + "T17:30:00-05:00");
   const moveTarget = todayMin > 0 || Date.now() > moveAt + 3 * 3_600_000 ? null : moveAt;
-  const trend = pMin ? Math.round(((wMin - pMin) / pMin) * 100) : null;
-  const stats = [
-    { icon: Timer, label: "Dias ativos", value: `${active} de 7` },
-    {
-      icon: MapPin,
-      label: "Distância",
-      value: `${wKm.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`,
-    },
-    { icon: Trophy, label: "Sequência", value: `${streak} ${streak === 1 ? "dia" : "dias"}` },
-  ];
+  const sport = WORKOUT_TYPES.find((t) => t.value === type) ?? WORKOUT_TYPES[0];
+  const km = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   return (
-    <header className="nv-dark relative isolate shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-[#06231f] via-[#0b4a43] to-[#0e7490] p-3 text-white shadow-card sm:p-3.5">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-20 -z-10 size-72 rounded-full bg-cyan-300/15 blur-3xl"
+    <header className="nv-ac nv-dark">
+      <TrailView
+        type={sport.value}
+        odometer={still}
+        live={false}
+        drift={0.8}
+        marks={false}
+        sleeping={training}
+        focus={[0.72, 0.5]}
       />
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 400 80"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-16 w-full text-white/[.06]"
-      >
-        <path d="M0 60 Q50 20 100 45 T200 40 T300 30 T400 50 V80 H0Z" fill="currentColor" />
-      </svg>
-      <div className="grid items-center gap-4 max-sm:gap-3 lg:grid-cols-[auto_minmax(0,1fr)_17rem] lg:gap-x-5">
-        <div
-          className="relative mx-auto size-24 shrink-0 max-sm:absolute max-sm:right-3 max-sm:top-3 max-sm:size-[5.25rem] lg:mx-0 lg:size-20"
-          role="img"
-          aria-label={`${wMin} de ${WEEK_GOAL} minutos na semana`}
-        >
-          <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1f" strokeWidth="10" />
-            <circle
-              cx="60"
-              cy="60"
-              r="52"
-              fill="none"
-              stroke="url(#nv-act-grad)"
-              strokeWidth="10"
-              strokeLinecap="round"
-              pathLength={100}
-              strokeDasharray={`${Math.max(pct, 0.5)} 100`}
-              className="nv-ring-draw"
-            />
-            <defs>
-              <linearGradient id="nv-act-grad" x1="0" x2="1">
-                <stop offset="0" stopColor="#5eead4" />
-                <stop offset="1" stopColor="#a3e635" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <div className="absolute inset-[20%] grid place-items-center rounded-full bg-white/[.07] text-center shadow-inner">
-            <span className="leading-none">
-              <strong className="block text-lg font-extrabold tabular-nums">{pct}%</strong>
-              <span className="text-[10px] font-semibold text-white/70">da meta</span>
-            </span>
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 max-sm:pr-24">
-            <p className="text-2xl font-extrabold tabular-nums sm:text-3xl">
-              {wMin}{" "}
-              <span className="text-base font-semibold text-white/65">
-                de {WEEK_GOAL} min na semana
-              </span>
-            </p>
-            {trend !== null && (
-              <span
-                className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${trend >= 0 ? "bg-lime-300/20 text-lime-100" : "bg-amber-300/20 text-amber-100"}`}
-              >
-                {trend >= 0 ? "+" : ""}
-                {trend}% vs semana anterior
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-white/80 max-sm:pr-24">
-            {!items.length
-              ? "Registre uma caminhada, treino ou pedalada para começar."
-              : wMin >= WEEK_GOAL
-                ? "Meta semanal alcançada. Mantenha o ritmo."
-                : `Faltam ${WEEK_GOAL - wMin} min nos últimos 7 dias (recomendação da OMS).`}
-          </p>
-          <ul className="mt-2 grid max-sm:mt-3 grid-cols-3 gap-1.5">
-            {stats.map((s) => (
-              <li
-                key={s.label}
-                className="flex items-center gap-2 rounded-xl border border-white/12 bg-white/[.07] px-2 py-1.5 backdrop-blur transition-colors hover:bg-white/[.12]"
-              >
-                <span className="hidden size-7 shrink-0 place-items-center rounded-lg bg-white/10 text-teal-200 sm:grid">
-                  <s.icon size={14} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[11px] font-semibold text-white/65">
-                    {s.label}
-                  </span>
-                  <strong className="block truncate text-sm tabular-nums">{s.value}</strong>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-[1.25fr_1fr] max-sm:[&>*]:h-11 max-sm:[&>*]:justify-center max-sm:[&>*]:whitespace-nowrap max-sm:[&>*]:px-2">
+      <div className="nv-ac-main">
+        <p className="nv-ac-hi">
+          {name ? `${name.split(" ")[0]}, ` : ""}
+          {wMin >= WEEK_GOAL
+            ? "sua meta da semana está cumprida"
+            : `faltam ${WEEK_GOAL - wMin} min para a meta da semana`}
+        </p>
+        <p className="nv-ac-num">
+          {Math.round(shown)} <small>min</small>
+          <span>
+            de {WEEK_GOAL} · {km(wKm)} km em 7 dias
+          </span>
+        </p>
+        <div className="nv-ac-week" role="group" aria-label="Minutos por dia nos últimos 7 dias">
+          {week.map((d) => (
             <button
+              key={d.key}
               type="button"
-              onClick={onStartGps}
-              className="nv-bump inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-bold text-teal-900 shadow-sm transition hover:bg-white/90 active:scale-[.97]"
+              aria-current={picked === d.key ? "true" : undefined}
+              aria-label={`${d.label}, ${d.date}: ${d.min} min`}
+              onClick={() => setPicked(picked === d.key ? null : d.key)}
             >
-              <Footprints size={16} />
-              <span>
-                <span className="max-sm:hidden">{gpsLabel}</span>
-                <span className="sm:hidden">Iniciar com GPS</span>
-              </span>
+              <b>{d.min || ""}</b>
+              <i>
+                <span style={{ transform: `scaleY(${d.min / max})` }} />
+              </i>
+              <small>{d.label}</small>
             </button>
-            <a
-              href="#nv-activity-form"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-[13px] font-bold text-white backdrop-blur transition hover:bg-white/20"
-            >
-              <span>
-                Registrar<span className="max-sm:hidden"> manualmente</span>
-              </span>
-            </a>
-          </div>
+          ))}
         </div>
+        <p className="nv-ac-day" aria-live="polite">
+          {day
+            ? day.n
+              ? `${day.date}: ${day.n} ${day.n === 1 ? "atividade" : "atividades"}, ${day.min} min${day.km ? ` e ${km(day.km)} km` : ""}.`
+              : `${day.date}: nenhuma atividade registrada.`
+            : pMin
+              ? `Na semana anterior foram ${pMin} min. Toque num dia para ver.`
+              : "Toque num dia para ver o que foi feito."}
+        </p>
+      </div>
+      <div className="nv-ac-go">
+        <div role="radiogroup" aria-label="Modalidade do treino com GPS" className="nv-ac-types">
+          {WORKOUT_TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="radio"
+              aria-checked={sport.value === t.value}
+              onClick={() => onType(t.value)}
+            >
+              <t.icon size={17} aria-hidden="true" /> {t.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={onStartGps} className="nv-ac-start">
+          <Play size={20} fill="currentColor" aria-hidden="true" /> Iniciar com GPS
+        </button>
         <NextUpClock
           compact
           alertKey="atividade"

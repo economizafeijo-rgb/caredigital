@@ -1383,6 +1383,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                     )}
                     {activeTab === "atividade" && (
                       <ClientActivityPage
+                        name={patientName || client.full_name}
                         patientId={client.id}
                         ownerId={client.owner_id}
                         revision={tick}

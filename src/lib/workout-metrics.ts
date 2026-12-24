@@ -75,6 +75,8 @@ export function buildMetrics(args: {
   avgBpm?: number;
   maxBpm?: number;
   weightKg?: number;
+  /** Passos contados pelo sensor do aparelho, quando houver. */
+  steps?: number;
 }): WorkoutMetrics {
   const { route, distanceKm, movingSeconds } = args;
   const avgSpeed = movingSeconds > 0 && distanceKm > 0 ? distanceKm / (movingSeconds / 3600) : null;
@@ -114,7 +116,11 @@ export function buildMetrics(args: {
         }
       : {}),
     steps_est:
-      args.type === "ciclismo" || distanceKm <= 0 ? null : Math.round((distanceKm * 1000) / stride),
+      args.type === "ciclismo" || distanceKm <= 0
+        ? null
+        : args.steps && args.steps > 50
+          ? args.steps
+          : Math.round((distanceKm * 1000) / stride),
     gps_points: route.length,
     auto_pauses: args.autoPauses,
     splits_s: splits,
