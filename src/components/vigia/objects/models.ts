@@ -1670,6 +1670,82 @@ function oilBottle(): Model {
   };
 }
 
+/* ── Ovos na cartela: seis completam a meta de proteína ── */
+function eggCarton(): Model {
+  const root = new THREE.Group();
+  ground(root, -0.72, 1.9);
+  const pulp = paint(256, 256, (c) => {
+    c.fillStyle = "#8f8b84";
+    c.fillRect(0, 0, 256, 256);
+    const r = seeded(41);
+    for (let i = 0; i < 2600; i++) {
+      const v = 112 + r() * 60;
+      c.fillStyle = `rgba(${v},${v - 4},${v - 11},.5)`;
+      c.fillRect(r() * 256, r() * 256, 1 + r() * 5, 1);
+    }
+  });
+  const card = new THREE.MeshStandardMaterial({
+    map: pulp,
+    bumpMap: pulp,
+    bumpScale: 1.2,
+    roughness: 0.96,
+    side: THREE.DoubleSide,
+  });
+  const cup = curve([
+    [0, -0.68],
+    [0.26, -0.68],
+    [0.34, -0.6],
+    [0.45, -0.2],
+    [0.52, -0.14],
+  ]);
+  const shell = curve(
+    [
+      [0.001, -0.52],
+      [0.2, -0.47],
+      [0.36, -0.26],
+      [0.4, -0.02],
+      [0.33, 0.27],
+      [0.17, 0.48],
+      [0.001, 0.54],
+    ],
+    48,
+  );
+  const r = seeded(5);
+  const eggs = [0, 1, 2, 3, 4, 5].map((i) => {
+    const x = ((i % 3) - 1) * 0.96;
+    const z = i < 3 ? 0.46 : -0.46;
+    const c = lathe(cup, card);
+    c.position.set(x, 0, z);
+    root.add(c);
+    const tone = new THREE.Color().setHSL(0.065 + r() * 0.012, 0.48, 0.6 + r() * 0.08);
+    const m = lathe(
+      shell,
+      new THREE.MeshPhysicalMaterial({ color: tone, roughness: 0.52, clearcoat: 0.18 }),
+    );
+    m.position.set(x, 0, z);
+    m.rotation.set((r() - 0.5) * 0.16, r() * TAU, (r() - 0.5) * 0.16);
+    root.add(m);
+    return { m, tip: m.rotation.z, on: 0 };
+  });
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.05, 1.98), card);
+  rim.position.y = -0.2;
+  root.add(rim);
+  return {
+    root,
+    view: { dist: 7, y: 2.9, look: -0.1 },
+    update(s, _t, dt, tilt, tap) {
+      const n = s.level <= 0 ? 0 : Math.max(1, Math.round(Math.min(1, s.level) * eggs.length));
+      eggs.forEach((e, i) => {
+        e.on += ((i < n ? 1 : 0) - e.on) * (dt ? 1 - Math.exp(-8 * dt) : 1);
+        e.m.visible = e.on > 0.02;
+        const jump = Math.max(0, Math.sin(tap * Math.PI * 2 + i * 0.7)) * tap * 0.3;
+        e.m.position.y = 0.06 + (1 - e.on) * 1.4 + jump;
+        e.m.rotation.z = e.tip + tilt.x * 0.2 + jump * 0.5;
+      });
+    },
+  };
+}
+
 export const BUILD: Record<ObjectKind, () => Model> = {
   glass: waterGlass,
   mug: coffee,
@@ -1691,4 +1767,5 @@ export const BUILD: Record<ObjectKind, () => Model> = {
   sugar: sugarCubes,
   bread: breadSlices,
   oil: oilBottle,
+  eggs: eggCarton,
 };

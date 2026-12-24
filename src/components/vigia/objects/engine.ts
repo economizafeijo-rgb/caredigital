@@ -23,7 +23,8 @@ export type ObjectKind =
   | "salt"
   | "sugar"
   | "bread"
-  | "oil";
+  | "oil"
+  | "eggs";
 
 export type ObjectState = {
   /** 0 a 1: quanto da meta (nível do líquido, fase da lua, anéis). */

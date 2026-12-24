@@ -852,7 +852,6 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
         <AreaPulse
           key={`${activeTab}-${tab}`}
           area={activeTab}
-          start={tab}
           patientId={client.id}
           ownerId={client.owner_id}
           waterTarget={hydrationTarget || null}

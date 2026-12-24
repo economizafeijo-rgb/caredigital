@@ -67,7 +67,7 @@ import { NextUpClock } from "./NextUpClock";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
 import { findPatientLink, OPEN_AREA, type PatientLink, type SceneKey } from "@/lib/care-now";
-import { SceneBackdrop } from "./SceneBackdrop";
+import { SceneBackdrop, usePhotosReady } from "./SceneBackdrop";
 import { SceneButton } from "./SceneButton";
 import { deltaText, kgText, weightNow } from "./useBodyLive";
 import { supabase } from "@/integrations/supabase/client";
@@ -159,9 +159,9 @@ const OBJECT: Record<MetricKey, ObjectKind> = {
   exercicio: "dumbbell",
   semana: "dumbbell",
   calorias: "apple",
-  proteina: "apple",
-  carbs: "apple",
-  gordura: "apple",
+  proteina: "eggs",
+  carbs: "bread",
+  gordura: "oil",
   sodio: "salt",
   acucar: "sugar",
   supl: "supplement",
@@ -348,13 +348,8 @@ const SCENE: Record<MetricKey, SceneKind | StageKind> = {
   alcool: "liquid",
   streak: "fire",
 };
-/** Medidas que dividem o mesmo objeto 3D ganham uma foto própria no cartão. */
-const PHOTO: Partial<Record<MetricKey, string | null>> = {
-  proteina: foodPhoto("Ovo cozido"),
-  carbs: foodPhoto("Pão francês"),
-  gordura: foodPhoto("Abacate"),
-  bebidas: foodPhoto("Laranja"),
-};
+/** Bebidas dividem a xícara com a cafeína: no cartão, uma foto diferencia. */
+const PHOTO: Partial<Record<MetricKey, string | null>> = { bebidas: foodPhoto("Laranja") };
 /** Legenda curta do cartão; o texto inteiro fica na cena em destaque. */
 const SHORT: Partial<Record<MetricKey, string>> = {
   score: "metas atingidas",
@@ -380,6 +375,8 @@ const LIVE_CSS = `
 .lv-hero[data-list=true]{--lv-list:3.625rem}
 .lv-hero[data-act=true]{--lv-act:3.75rem}
 .lv-hero>canvas{height:calc(100% - var(--lv-chart) - var(--lv-list) - var(--lv-act))}
+.lv-hero{border-color:color-mix(in srgb,var(--k,transparent) 45%,transparent);transition:border-color 200ms ease}
+.lv-hero>.lv-hero-object{position:absolute;z-index:1;top:6.75rem;left:50%;width:12rem;height:8.75rem;margin-left:-6rem;cursor:grab}
 .lv-hero-stage{position:absolute;z-index:0;inset:0 0 var(--lv-chart)}
 .lv-hero-list{position:relative;z-index:1;height:var(--lv-list);flex-shrink:0;padding:0 .75rem .625rem}
 .lv-hero-mid{position:absolute;z-index:2;inset:auto .75rem calc(var(--lv-chart) + var(--lv-list) + var(--lv-act) + .5rem);display:grid;justify-items:center}
@@ -418,21 +415,26 @@ const LIVE_CSS = `
 .lv-idle>button{width:100%;min-height:2.5rem;overflow:hidden;padding:.25rem .875rem;border-radius:.875rem;border:1px dashed color-mix(in srgb,var(--color-white) 22%,transparent);font-size:.8125rem;font-weight:600;text-overflow:ellipsis;white-space:nowrap;color:color-mix(in srgb,var(--color-white) 78%,transparent)}
 .lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
 @media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:var(--k)}.lv-tile:hover .lv-art{transform:scale(1.08)}.lv-spark>button:hover i{opacity:1}}
+@media (max-width:1023px){.lv-hero[data-object]{min-height:41rem}}
 @media (max-width:1023px){.lv-hero:has(.lv-hero-goals){min-height:38rem}.lv-hero-goals{top:9rem}}
 @media (min-width:640px){.lv-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
 .lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 .lv-hero{min-height:0;--lv-chart:clamp(8rem,24vh,15rem)}
+.lv-hero>.lv-hero-object{top:.25rem;left:58%;width:13rem;height:7.75rem}
+.lv-hero[data-roomy]>.lv-hero-object{height:12rem}
 .lv-tiles{grid-auto-rows:minmax(6.75rem,1fr);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .lv-tile{min-height:0}
 .lv-idle{align-self:end}
 .lv-ups{grid-column:1/-1}
 }
 @keyframes lv-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lv-swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes lv-tick{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .lv-in{animation:lv-in .3s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i,0)*30ms)}
+.lv-swap,.lv-hero-object{animation:lv-swap .22s cubic-bezier(.23,1,.32,1)}
 .lv-tick{transform-origin:left;animation:lv-tick 30s linear both}
-@media (prefers-reduced-motion:reduce){.lv-in,.lv-tick{animation:none}}
+@media (prefers-reduced-motion:reduce){.lv-in,.lv-tick,.lv-swap,.lv-hero-object{animation:none}}
 `;
 
 function HeaderBtn({
@@ -684,6 +686,7 @@ function LiveDashboard({
     setHour(null);
     setItem(null);
   };
+  usePhotosReady();
   const choose = (k: MetricKey) => {
     setSelected(k);
     setHour(null);
@@ -1407,6 +1410,7 @@ function LiveDashboard({
     return { meta, cfg, value, sub, accent, stats, rows, fmt, goal };
   };
   const heroScene = SCENE[selected];
+  const wideHero = window.innerWidth >= 1024;
   const detailView = detail && data ? describe(detail) : null;
   /** Quanto da meta já foi cumprido (0 a 1); null quando a medida não tem meta ou registro. */
   const part = (now: number, goal: number) => (goal > 0 ? now / goal : null);
@@ -1688,9 +1692,23 @@ function LiveDashboard({
                 data-scene={FULL[selected]}
                 data-scene-day={isToday ? undefined : today?.day}
                 data-list={records.length > 0}
+                data-object={heroScene === "food" || undefined}
+                data-roomy={sceneItems.length <= 5 || undefined}
+                style={{ ["--k" as string]: hero.cfg.color }}
               >
                 {!isStage(heroScene) && heroScene !== "sky" && (
                   <SceneBackdrop scene={FULL[selected]} />
+                )}
+                {heroScene === "food" && (
+                  <RealObject
+                    key={selected}
+                    kind={OBJECT[selected]}
+                    level={Math.max(0.04, Math.min(1, progress[selected] ?? 0))}
+                    color={hero.cfg.color}
+                    at={0.35}
+                    label={`${hero.meta.title}: ${hero.value}. Arraste para girar.`}
+                    className="lv-hero-object"
+                  />
                 )}
                 {isStage(heroScene) && (
                   <div className="lv-hero-stage">
@@ -1738,7 +1756,15 @@ function LiveDashboard({
                     active={item}
                     onPick={(id) => setItem(id === item ? null : id)}
                     strict
-                    head={126}
+                    head={
+                      heroScene !== "food"
+                        ? 126
+                        : wideHero
+                          ? sceneItems.length <= 5
+                            ? 196
+                            : 132
+                          : 258
+                    }
                     goalLine={selected === "agua"}
                     label={`Animação de ${hero.meta.title.toLowerCase()}: ${hero.value}`}
                   />
@@ -1772,7 +1798,7 @@ function LiveDashboard({
                   </p>
                 )}
                 <div className="lv-hero-top">
-                  <div className="min-w-0">
+                  <div key={selected} className="lv-swap min-w-0">
                     <h2 className="flex items-center gap-2 text-sm font-semibold text-white/85">
                       <HeroIcon size={17} aria-hidden="true" className="shrink-0" />{" "}
                       {hero.meta.title}

@@ -128,6 +128,19 @@ describe("modo ao vivo: nada é gravado sem confirmação", () => {
 });
 
 describe("modo ao vivo: detalhes do cartão", () => {
+  it("cada categoria tocada vira o destaque, sem exceção", async () => {
+    await openLive();
+    fireEvent.click(screen.getByRole("button", { name: /^Mostrar \d+ sem uso/ }));
+    const tiles = [...document.querySelectorAll<HTMLButtonElement>(".lv-tile-main")];
+    expect(tiles.length).toBeGreaterThan(12);
+    for (const tile of tiles) {
+      const title = tile.querySelector("b")!.textContent!;
+      fireEvent.click(tile);
+      expect(document.querySelector(".lv-hero h2")?.textContent).toContain(title);
+      expect(tile.getAttribute("aria-pressed")).toBe("true");
+    }
+  }, 20_000);
+
   it("tocar num cartão troca o destaque; os detalhes abrem e fecham sem sair do painel", async () => {
     await openLive();
     fireEvent.click(screen.getByRole("button", { name: /^Mostrar \d+ sem uso/ }));
