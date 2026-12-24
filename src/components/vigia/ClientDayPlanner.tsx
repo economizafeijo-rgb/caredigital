@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { WeatherHydrationCard } from "./WeatherHydrationCard";
 import {
   useEffect,
@@ -1190,7 +1191,7 @@ export function ClientDayPlanner({
 
   return (
     <section className="flex min-w-0 flex-col gap-3" aria-label="Meu dia">
-      <header className="nv-dark relative isolate overflow-hidden rounded-3xl border border-indigo-400/25 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 p-4 text-white shadow-card">
+      <header className="nv-dark nv-flip relative isolate overflow-hidden rounded-3xl border border-indigo-400/25 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 p-4 text-white shadow-card">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-fuchsia-500/20 blur-3xl"
@@ -1366,7 +1367,7 @@ export function ClientDayPlanner({
                 aria-label={p.label}
               >
                 <header className="mb-1.5 flex items-center gap-2 px-1">
-                  <p.icon size={15} style={{ color: p.color }} />
+                  <p.icon size={15} style={{ color: ink(p.color) }} />
                   <strong className="text-sm">{p.label}</strong>
                   {isNow && (
                     <span
@@ -1626,7 +1627,7 @@ function Row({
     >
       <span
         className="whitespace-nowrap font-mono text-[11.5px] font-bold tabular-nums"
-        style={{ color: done ? undefined : k.color }}
+        style={{ color: ink(done ? undefined : k.color) }}
       >
         <span className={done ? "text-muted-foreground" : ""}>{hm(item.at)}</span>
       </span>

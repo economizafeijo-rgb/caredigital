@@ -14,7 +14,7 @@ export function useCountUp(target: number) {
       begin = from.current;
     let raf = 0;
     const step = (now: number) => {
-      const p = Math.min(1, (now - start) / 450),
+      const p = Math.min(1, Math.max(0, (now - start) / 450)),
         eased = 1 - Math.pow(1 - p, 3);
       const current = begin + (target - begin) * eased;
       from.current = current;

@@ -718,9 +718,9 @@ export function ClientHydrationTab({
                     disabled={Boolean(action)}
                     onClick={() => void quickDrink(ml)}
                     aria-label={`Registrar ${ml} ml de água`}
-                    className="nv-water-chip group relative inline-flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-white px-2.5 text-[13px] font-bold text-sky-900 shadow-lg shadow-sky-950/30 transition active:scale-95 disabled:opacity-60 sm:h-9"
+                    className="nv-water-chip group relative inline-flex h-10 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-white px-2.5 text-[13px] font-bold text-[#0c4a6e] shadow-lg shadow-sky-950/30 transition active:scale-95 disabled:opacity-60 sm:h-9"
                   >
-                    <span className="grid size-5 place-items-center rounded-full bg-sky-100 text-sky-600 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110">
+                    <span className="grid size-5 place-items-center rounded-full bg-[#e0f2fe] text-[#0369a1] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110">
                       <Droplets size={13} />
                     </span>
                     +{ml} ml

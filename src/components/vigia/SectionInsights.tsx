@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { CountText } from "./CountText";
 import { revealElement } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
@@ -619,7 +620,7 @@ export function SectionInsights({
                 className={`min-w-0 px-3 py-1.5 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} border-border`}
               >
                 <dt className="flex items-center gap-1.5 truncate text-[11px] font-semibold text-muted-foreground">
-                  <Icon size={13} style={{ color: config.a.color }} />
+                  <Icon size={13} style={{ color: ink(config.a.color) }} />
                   {label}
                 </dt>
                 <dd className="truncate text-base font-extrabold tabular-nums leading-tight">
@@ -783,7 +784,7 @@ export function SectionInsights({
                       className="mx-auto mb-2 block h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
                     />
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                      <CalendarDays size={13} style={{ color: config.a.color }} />
+                      <CalendarDays size={13} style={{ color: ink(config.a.color) }} />
                       {selected ? "Dia selecionado" : "Hoje"}
                     </p>
                     <p className="text-sm font-bold capitalize">
@@ -791,7 +792,7 @@ export function SectionInsights({
                     </p>
                     <p
                       className="mt-2 text-3xl font-extrabold tabular-nums leading-none"
-                      style={{ color: config.a.color }}
+                      style={{ color: ink(config.a.color) }}
                     >
                       {compact(picked.a)}
                       <span className="ml-1 text-sm font-semibold text-muted-foreground">
@@ -980,7 +981,7 @@ export function SectionInsights({
             role="status"
             className="fixed inset-x-0 top-4 z-[11700] mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-2.5 rounded-xl border border-border bg-card px-4 py-2.5 text-sm shadow-2xl"
           >
-            <CalendarDays size={16} style={{ color: config.a.color }} />
+            <CalendarDays size={16} style={{ color: ink(config.a.color) }} />
             <span>
               <strong>Sem registros em {empty_}.</strong>{" "}
               <span className="text-muted-foreground">Nada foi registrado nesse dia.</span>
@@ -1308,10 +1309,13 @@ function DayComposition({
                   key={i}
                   className="flex items-center gap-2.5 border-t border-border/60 px-3 py-1.5 text-[12px]"
                 >
-                  <time className="w-11 shrink-0 font-semibold tabular-nums" style={{ color }}>
+                  <time
+                    className="w-11 shrink-0 font-semibold tabular-nums"
+                    style={{ color: ink(color) }}
+                  >
                     {clockAcre(l.at)}
                   </time>
-                  {KI && <KI size={14} className="shrink-0" style={{ color: k!.color }} />}
+                  {KI && <KI size={14} className="shrink-0" style={{ color: ink(k!.color) }} />}
                   <span className="min-w-0 flex-1 truncate" title={l.name}>
                     {l.name}
                   </span>

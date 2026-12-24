@@ -174,7 +174,7 @@ export function IntakeStage({
   return (
     <section
       aria-label={title}
-      className="nv-is nv-dark"
+      className="nv-is nv-dark nv-flip"
       style={{ "--c": color, "--t": tone } as CSSProperties}
     >
       <div className="nv-is-scene">
@@ -216,6 +216,16 @@ export function IntakeStage({
                 : status}
             </p>
           </div>
+          {facts.length > 0 && (
+            <dl className="nv-is-facts">
+              {facts.map((f) => (
+                <div key={f.label}>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {aside}
         </header>
 
@@ -242,116 +252,108 @@ export function IntakeStage({
           )}
         </div>
 
-        {list.length ? (
-          <div className="nv-is-day">
-            <button
-              type="button"
-              className="nv-is-play"
-              aria-label={playing ? "Pausar" : "Rever o dia"}
-              title={playing ? "Pausar" : "Rever o dia"}
-              onClick={() => {
-                setTrial(null);
-                if (!playing) setStep(0);
-                setPlaying(!playing);
-              }}
-            >
-              {playing ? <Pause size={17} /> : <Play size={17} />}
-            </button>
-            <ul ref={row} aria-label="Registros de hoje">
-              {list.map((r, i) => (
-                <li key={r.id} data-off={step !== null && i > step}>
-                  <button
-                    type="button"
-                    aria-current={step === i ? "true" : undefined}
-                    onClick={() => {
-                      setPlaying(false);
-                      setTrial(null);
-                      setStep(step === i ? null : i);
-                    }}
-                  >
-                    <FoodPhoto name={r.name} className="size-10" />
-                    <span>
-                      <strong>{r.name}</strong>
-                      <small>
-                        {acreTimeLabel(r.at)} · <b>{say(r.value)}</b>
-                      </small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="nv-is-empty">{empty}</p>
-        )}
-
-        {actions}
-
-        {trials.length > 0 && (
-          <div className="nv-is-try">
-            {trial ? (
-              <div className="nv-is-picked">
-                <FoodPhoto name={trial.name} className="size-10" />
-                <p>
-                  <strong>{trial.name}</strong>
-                  <small>
-                    {trial.card.ml} ml{unit === "ml" ? "" : ` · soma ${say(trial.value)}`}
-                  </small>
-                </p>
-                <button
-                  type="button"
-                  className="nv-is-save"
-                  disabled={saving}
-                  onClick={() => void register(trial)}
-                >
-                  <Plus size={16} aria-hidden="true" /> {saving ? "Salvando…" : "Registrar"}
-                </button>
-                <button
-                  type="button"
-                  aria-label="Desfazer simulação"
-                  onClick={() => setTrial(null)}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ) : (
-              <>
-                <p>E se eu tomar…</p>
-                <div>
-                  {trials.map((t) => (
+        <div className="nv-is-row">
+          {list.length ? (
+            <div className="nv-is-day">
+              <button
+                type="button"
+                className="nv-is-play"
+                aria-label={playing ? "Pausar" : "Rever o dia"}
+                title={playing ? "Pausar" : "Rever o dia"}
+                onClick={() => {
+                  setTrial(null);
+                  if (!playing) setStep(0);
+                  setPlaying(!playing);
+                }}
+              >
+                {playing ? <Pause size={17} /> : <Play size={17} />}
+              </button>
+              <ul ref={row} aria-label="Registros de hoje">
+                {list.map((r, i) => (
+                  <li key={r.id} data-off={step !== null && i > step}>
                     <button
-                      key={t.card.key}
                       type="button"
+                      aria-current={step === i ? "true" : undefined}
                       onClick={() => {
                         setPlaying(false);
-                        setStep(null);
-                        setMsg("");
-                        setTrial(t);
+                        setTrial(null);
+                        setStep(step === i ? null : i);
                       }}
                     >
-                      <FoodPhoto name={t.name} className="size-7 !rounded-full" />
-                      {t.name}
+                      <FoodPhoto name={r.name} className="size-10" />
+                      <span>
+                        <strong>{r.name}</strong>
+                        <small>
+                          {acreTimeLabel(r.at)} · <b>{say(r.value)}</b>
+                        </small>
+                      </span>
                     </button>
-                  ))}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : trials.length === 0 ? (
+            <p className="nv-is-empty">{empty}</p>
+          ) : null}
+
+          {actions}
+
+          {trials.length > 0 && (
+            <div className="nv-is-try">
+              {trial ? (
+                <div className="nv-is-picked">
+                  <FoodPhoto name={trial.name} className="size-10" />
+                  <p>
+                    <strong>{trial.name}</strong>
+                    <small>
+                      {trial.card.ml} ml{unit === "ml" ? "" : ` · soma ${say(trial.value)}`}
+                    </small>
+                  </p>
+                  <button
+                    type="button"
+                    className="nv-is-save"
+                    disabled={saving}
+                    onClick={() => void register(trial)}
+                  >
+                    <Plus size={16} aria-hidden="true" /> {saving ? "Salvando…" : "Registrar"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Desfazer simulação"
+                    onClick={() => setTrial(null)}
+                  >
+                    <X size={16} />
+                  </button>
                 </div>
-              </>
-            )}
-          </div>
-        )}
+              ) : (
+                <>
+                  <p>E se eu tomar…</p>
+                  <div>
+                    {trials.map((t) => (
+                      <button
+                        key={t.card.key}
+                        type="button"
+                        onClick={() => {
+                          setPlaying(false);
+                          setStep(null);
+                          setMsg("");
+                          setTrial(t);
+                        }}
+                      >
+                        <FoodPhoto name={t.name} className="size-7 !rounded-full" />
+                        {t.name}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
         {msg && (
           <p role="status" className="nv-is-msg">
             {msg}
           </p>
-        )}
-        {facts.length > 0 && (
-          <dl className="nv-is-facts">
-            {facts.map((f) => (
-              <div key={f.label}>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
         )}
       </div>
     </section>

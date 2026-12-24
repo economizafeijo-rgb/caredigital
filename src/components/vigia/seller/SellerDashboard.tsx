@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Menu, Search } from "lucide-react";
 import {
@@ -366,7 +367,7 @@ export function SellerDashboard({
         {/* Menu lateral: identidade da loja, navegação e ações */}
         <aside
           aria-label="Menu do lojista"
-          className="nv-dark relative z-20 flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card/95 p-2 backdrop-blur max-lg:hidden lg:p-3 lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:self-start"
+          className="nv-dark nv-flip relative z-20 flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card/95 p-2 backdrop-blur max-lg:hidden lg:p-3 lg:sticky lg:top-2 lg:h-[calc(100dvh-5.5rem)] lg:self-start"
         >
           <div
             className="relative overflow-hidden rounded-xl p-3 text-white max-lg:hidden"
@@ -377,7 +378,7 @@ export function SellerDashboard({
             <div className="flex items-center gap-3">
               <span
                 className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-sm font-black shadow-lg"
-                style={{ color: accent }}
+                style={{ color: ink(accent) }}
               >
                 {vendor.logo_url ? (
                   <img src={vendor.logo_url} alt="" className="size-full object-cover" />
@@ -572,7 +573,7 @@ export function SellerDashboard({
                 {vendor.logo_url ? (
                   <img src={vendor.logo_url} alt="" className="size-full object-contain" />
                 ) : (
-                  <span className="text-xl font-black" style={{ color: accent }}>
+                  <span className="text-xl font-black" style={{ color: ink(accent) }}>
                     {vendor.name.slice(0, 1)}
                   </span>
                 )}

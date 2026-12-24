@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useRef, useState } from "react";
 import { acreDateKey } from "@/lib/acre-time";
 
@@ -79,7 +80,10 @@ export function IntakeDayBars({
             {focus ? `${hhmm(focus.t)} · ${focus.label}${sel === null ? " · último" : ""}` : ""}
           </p>
           <p className="flex items-baseline gap-1.5">
-            <span className="font-display text-2xl font-extrabold tabular-nums" style={{ color }}>
+            <span
+              className="font-display text-2xl font-extrabold tabular-nums"
+              style={{ color: ink(color) }}
+            >
               {focus ? fmt(focus.value) : "—"}
             </span>
             <span className="text-xs font-semibold text-muted-foreground">{unit}</span>

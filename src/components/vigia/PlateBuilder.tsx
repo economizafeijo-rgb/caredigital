@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus, Search, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { FoodThumb } from "./FoodArt";
@@ -255,8 +256,8 @@ export function PlateBuilder({
                       {nf(amount)} {measureUnit(pick.id)}
                     </span>
                     <span className="font-semibold tabular-nums">
-                      <b style={{ color: tone }}>{nf(est.kcal)} kcal</b> · P {nf(est.protein, 1)} ·
-                      C {nf(est.carbs, 1)} · G {nf(est.fat, 1)}
+                      <b style={{ color: ink(tone) }}>{nf(est.kcal)} kcal</b> · P{" "}
+                      {nf(est.protein, 1)} · C {nf(est.carbs, 1)} · G {nf(est.fat, 1)}
                     </span>
                   </>
                 ) : (

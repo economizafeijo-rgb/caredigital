@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { Pane } from "./WindowDeck";
 import { InsightCard } from "./InsightCard";
 import { Retractable } from "./Retractable";
@@ -283,7 +284,7 @@ export function ClientHeartRate({
       <Pane tab="Ao vivo">
         <section
           aria-label="Frequência cardíaca ao vivo"
-          className="nv-dark relative isolate overflow-hidden border border-white/10 bg-[#070b12] p-3.5 text-white shadow-pop sm:p-4"
+          className="nv-dark nv-flip relative isolate overflow-hidden border border-white/10 bg-[#070b12] p-3.5 text-white shadow-pop sm:p-4"
           style={{ "--hr": zone.color, "--beat": `${beat}s` } as CSSProperties}
         >
           <div
@@ -336,7 +337,7 @@ export function ClientHeartRate({
                 <HeartPulse
                   size={18}
                   className={active && bpm ? "nv-hr-heart" : "opacity-40"}
-                  style={{ color: zone.color }}
+                  style={{ color: ink(zone.color) }}
                   aria-hidden
                 />
                 <p
@@ -356,7 +357,7 @@ export function ClientHeartRate({
                   className="inline-flex items-center gap-1.5 px-2 py-0.5 font-bold"
                   style={{
                     background: `color-mix(in srgb, ${zone.color} 22%, transparent)`,
-                    color: zone.color,
+                    color: ink(zone.color),
                   }}
                 >
                   <span className="size-1.5 rounded-full" style={{ background: zone.color }} />
@@ -467,7 +468,7 @@ export function ClientHeartRate({
               return (
                 <li
                   key={l as string}
-                  className={`group bg-[#0a1019] px-3 py-1.5 transition-colors hover:bg-[#101a28] ${i === 4 ? "col-span-2 sm:col-span-1" : ""}`}
+                  className={`group bg-[var(--panel,#0a1019)] px-3 py-1.5 transition-colors hover:bg-[var(--panel-2,#101a28)] ${i === 4 ? "col-span-2 sm:col-span-1" : ""}`}
                 >
                   <p className="flex items-center gap-1.5 text-[10px] font-semibold text-white/50">
                     <Icon size={11} className="transition-transform group-hover:scale-125" />{" "}
@@ -535,7 +536,7 @@ export function ClientHeartRate({
                   : 0;
                 return (
                   <>
-                    <span className="font-semibold" style={{ color: z.color }}>
+                    <span className="font-semibold" style={{ color: ink(z.color) }}>
                       {z.label} · {z.from}–{z.to > 250 ? "+" : z.to} bpm
                     </span>
                     <span className="tabular-nums">{share}% do tempo na sessão</span>

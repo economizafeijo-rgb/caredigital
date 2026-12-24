@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { acreDateKey } from "@/lib/acre-time";
 import { IntakeStage, trialsFor } from "./IntakeStage";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -503,8 +504,8 @@ export function ClientBeverageTracker({
               </>
             ) : kcal !== null ? (
               <>
-                <strong style={{ color: tone }}>{Math.round(kcal)} kcal</strong> estimadas para {ml}{" "}
-                ml (valor aproximado).
+                <strong style={{ color: ink(tone) }}>{Math.round(kcal)} kcal</strong> estimadas para{" "}
+                {ml} ml (valor aproximado).
               </>
             ) : (
               <span className="text-muted-foreground">

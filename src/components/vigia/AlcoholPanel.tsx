@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GlassWater, Wine } from "lucide-react";
 import { HOUR } from "@/lib/body-engine";
@@ -292,7 +293,10 @@ function Body({
             </span>
             {/* O álcool leva 30–60 min para chegar ao sangue: mostra para onde está indo. */}
             {peakStage && peak.t > now && peakStage.key !== cur?.key && (
-              <span className="text-[11px] font-semibold" style={{ color: COLOR[peakStage.tone] }}>
+              <span
+                className="text-[11px] font-semibold"
+                style={{ color: ink(COLOR[peakStage.tone]) }}
+              >
                 → {peakStage.label} por volta das {hhmm(peak.t)}
               </span>
             )}
@@ -341,7 +345,7 @@ function Body({
           </span>
           <span
             className="font-semibold tabular-nums"
-            style={{ color: hs ? COLOR[hs.tone] : COLOR.ok }}
+            style={{ color: ink(hs ? COLOR[hs.tone] : COLOR.ok) }}
           >
             {nf(hp.v, 2)} g/L · {hs ? hs.label : "sem efeito"}
           </span>
@@ -406,7 +410,13 @@ function Body({
                 strokeDasharray="3 3"
                 strokeWidth="0.75"
               />
-              <text x={W - PAD.r - 2} y={y(0.6) - 2} textAnchor="end" fontSize="8.5" fill="var(--nv-red)">
+              <text
+                x={W - PAD.r - 2}
+                y={y(0.6) - 2}
+                textAnchor="end"
+                fontSize="8.5"
+                fill="var(--nv-red)"
+              >
                 0,6 g/L limite do crime de trânsito
               </text>
             </>

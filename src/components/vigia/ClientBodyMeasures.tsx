@@ -265,7 +265,7 @@ export function ClientBodyMeasures({
     <section className="flex min-w-0 flex-col gap-3" aria-label="Medidas do corpo">
       {/* Painel principal */}
       <Pane tab="Medidas">
-        <div className="nv-dark relative isolate overflow-hidden rounded-2xl bg-[#030b14] text-white shadow-card">
+        <div className="nv-dark nv-flip relative isolate overflow-hidden rounded-2xl bg-[#030b14] text-white shadow-card">
           <div
             aria-hidden
             className="absolute inset-0 -z-10 opacity-[.12] [background-image:linear-gradient(rgba(103,232,249,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,.6)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(circle_at_30%_50%,#000,transparent_75%)]"

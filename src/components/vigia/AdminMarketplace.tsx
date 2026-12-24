@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
@@ -330,7 +331,8 @@ export function AdminMarketplace() {
                     size={15}
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="Buscar por nome, endereço, cidade ou telefone"
@@ -384,7 +386,7 @@ export function AdminMarketplace() {
                         >
                           <span
                             className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-sm font-black shadow-sm ring-1 ring-border"
-                            style={{ color: accent }}
+                            style={{ color: ink(accent) }}
                           >
                             {v.logo_url ? (
                               <img src={v.logo_url} alt="" className="size-full object-cover" />
@@ -477,7 +479,8 @@ export function AdminMarketplace() {
                 <div className="flex items-end gap-2">
                   <label className="text-[11px] font-semibold">
                     Mês
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       type="month"
                       value={period}
                       onChange={(e) => setPeriod(e.target.value)}

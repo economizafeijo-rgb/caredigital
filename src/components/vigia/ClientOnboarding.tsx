@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -819,14 +820,14 @@ function OnboardingStudio({
                   <Icon
                     size={30}
                     className="relative transition-transform duration-300 group-hover:scale-110"
-                    style={{ color: on ? c : "rgba(255,255,255,.6)" }}
+                    style={{ color: ink(on ? c : "rgba(255,255,255,.6)") }}
                   />
                   <span className="relative text-sm font-bold text-white">{l}</span>
                   {on && (
                     <Check
                       size={16}
                       className="nv-bump absolute right-3 top-3"
-                      style={{ color: c }}
+                      style={{ color: ink(c) }}
                     />
                   )}
                 </button>
@@ -1534,7 +1535,7 @@ function OnboardingStudio({
               </div>
               <div className="rounded-2xl bg-black/25 p-3">
                 <p className="text-[11px] font-semibold text-white/50">Objetivo</p>
-                <p className="mt-1 truncate font-bold" style={{ color: gl?.color }}>
+                <p className="mt-1 truncate font-bold" style={{ color: ink(gl?.color) }}>
                   {gl?.label ?? "—"}
                 </p>
                 <p className="truncate text-xs text-white/50">

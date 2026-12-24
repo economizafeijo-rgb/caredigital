@@ -192,7 +192,7 @@ function Brand({ onDark = false }: { onDark?: boolean }) {
         className={`sidebar-brand-wordmark font-display text-[19px] font-extrabold tracking-tight max-[359px]:text-[16px] ${onDark ? "text-white" : "text-foreground"}`}
       >
         Next
-        <span className={onDark ? "text-[#7ef0cc]" : "text-primary"}>Vita</span>
+        <span className={onDark ? "text-[var(--vita,#7ef0cc)]" : "text-primary"}>Vita</span>
       </span>
     </Link>
   );
@@ -810,7 +810,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) setSidebarExpanded(false);
                 }}
                 data-collapsed={railOpen ? undefined : ""}
-                className={`sidebar-shell absolute inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-white/[.08] bg-sidebar transition-[width,box-shadow,transform] duration-300 ease-out ${railOpen || fullScreen ? "w-60" : "w-14"} ${fullScreen && !sidebarExpanded ? "-translate-x-full" : ""} ${sidebarExpanded && !sidebarPinned ? "shadow-[24px_0_48px_-20px_rgba(0,0,0,.55)]" : ""}`}
+                className={`nv-flip nv-side sidebar-shell absolute inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-white/[.08] bg-sidebar transition-[width,box-shadow,transform] duration-300 ease-out ${railOpen || fullScreen ? "w-60" : "w-14"} ${fullScreen && !sidebarExpanded ? "-translate-x-full" : ""} ${sidebarExpanded && !sidebarPinned ? "shadow-[24px_0_48px_-20px_rgba(0,0,0,.55)]" : ""}`}
               >
                 <div className="relative flex h-14 shrink-0 items-center gap-2 border-b border-white/[.08] px-2.5">
                   <Brand onDark />
@@ -1104,7 +1104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen(false)}
               />
               <div
-                className={`nv-drawer absolute inset-y-0 left-0 flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl ${internalPage ? "w-[min(19rem,84vw)] bg-sidebar" : "w-[min(22rem,90vw)] bg-card"}`}
+                className={`nv-drawer absolute inset-y-0 left-0 flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl ${internalPage ? "nv-flip nv-side w-[min(19rem,84vw)] bg-sidebar" : "w-[min(22rem,90vw)] bg-card"}`}
               >
                 <div
                   className={`flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4 ${internalPage ? "" : "bg-[#0a4a2f] dark:bg-[#0b3523]"}`}

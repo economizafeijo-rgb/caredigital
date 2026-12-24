@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import {
   useEffect,
   useMemo,
@@ -301,7 +302,7 @@ function PublicStore({
         logo={
           <span
             className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-lg font-black"
-            style={{ color: accent }}
+            style={{ color: ink(accent) }}
           >
             {vendor.logo_url ? (
               <img
@@ -669,7 +670,7 @@ function PublicStore({
               <div className="flex min-w-0 flex-col p-4 sm:max-h-[min(86vh,480px)] sm:overflow-y-auto sm:p-5">
                 <p
                   className="text-[11.5px] font-semibold uppercase tracking-wide"
-                  style={{ color: accent }}
+                  style={{ color: ink(accent) }}
                 >
                   {categoryName(detail.category)}
                 </p>

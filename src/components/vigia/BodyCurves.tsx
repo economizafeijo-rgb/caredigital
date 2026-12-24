@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useMemo, useRef, useState } from "react";
 import { caffeineAt, HOUR, series, type Activity, type Profile } from "@/lib/body-engine";
 import type { ReactNode } from "react";
@@ -101,7 +102,7 @@ function DayChart({ tab, now, start }: { tab: Tab; now: number; start: number })
           {hover === null ? "Agora" : hhmm(hover)}{" "}
           {hover !== null && hover > now ? "(projeção)" : ""}
         </span>
-        <strong className="font-display text-lg tabular-nums" style={{ color: tab.color }}>
+        <strong className="font-display text-lg tabular-nums" style={{ color: ink(tab.color) }}>
           {tab.fmt(val)}
         </strong>
         {band && <span className={`text-xs font-semibold ${TONE[band.tone]}`}>{band.label}</span>}
@@ -172,7 +173,7 @@ function DayChart({ tab, now, start }: { tab: Tab; now: number; start: number })
                 y={y(r.v) - 4}
                 textAnchor="end"
                 fontSize="10"
-                fill={REF_STROKE[r.tone]}
+                fill={ink(REF_STROKE[r.tone])}
               >
                 {r.label}
               </text>
@@ -490,7 +491,9 @@ export function BodyCurves({
             aria-selected={t.id === tab.id}
             onClick={() => setTabId(t.id)}
             className={`h-9 shrink-0 border px-3 text-xs font-bold transition ${t.id === tab.id ? "text-white" : "border-border text-muted-foreground hover:bg-muted"}`}
-            style={t.id === tab.id ? { background: t.color, borderColor: t.color } : undefined}
+            style={
+              t.id === tab.id ? { background: ink(t.color), borderColor: ink(t.color) } : undefined
+            }
           >
             {t.label}
           </button>

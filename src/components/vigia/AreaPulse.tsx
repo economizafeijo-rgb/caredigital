@@ -109,7 +109,7 @@ export function AreaPulse({
 
   return (
     <section aria-label={`Resumo vivo: ${m.label}`} className="nv-pulse">
-      <div className="nv-pulse-scene nv-dark">
+      <div className={`nv-pulse-scene nv-dark ${m.scene === "run" && !object ? "" : "nv-flip"}`}>
         {object ? (
           <RealObject
             key={object}

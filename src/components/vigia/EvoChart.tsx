@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useChartHeight } from "@/hooks/use-chart-height";
 import {
   useEffect,
@@ -382,8 +383,7 @@ export function EvoChart({
                   y={sy(Math.min(yTop, band.to)) + 13}
                   fontSize="10"
                   fontWeight="600"
-                  fill={band.color ?? "#10b981"}
-                  opacity=".8"
+                  fill={ink(band.color ?? "#10b981")}
                 >
                   {band.label}
                 </text>
@@ -415,7 +415,7 @@ export function EvoChart({
                   textAnchor="end"
                   fontSize="10.5"
                   fontWeight="700"
-                  fill={goal.color ?? "#10b981"}
+                  fill={ink(goal.color ?? "#10b981")}
                 >
                   {goal.label}
                 </text>
@@ -604,7 +604,7 @@ export function EvoChart({
                         textAnchor="middle"
                         fontSize="10"
                         fontWeight="700"
-                        fill={primary.color}
+                        fill={ink(primary.color)}
                         className="tabular-nums"
                       >
                         {up ? "▲ " : "▼ "}

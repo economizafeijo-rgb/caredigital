@@ -1,3 +1,4 @@
+import { ink as inkFor } from "@/lib/ink";
 import { useEffect, useId, useRef, useState } from "react";
 import { Bell, Check, Pencil, TimerReset, Volume2, VolumeX, X } from "lucide-react";
 
@@ -349,11 +350,11 @@ export function NextUpClock({
                   <Bell
                     size={compact ? 14 : 15}
                     className="nv-bell-swing relative"
-                    style={{ color: PEND }}
+                    style={{ color: inkFor(PEND) }}
                   />
                 </span>
               ) : idle ? (
-                <Check size={compact ? 18 : 20} strokeWidth={3} style={{ color: ink }} />
+                <Check size={compact ? 18 : 20} strokeWidth={3} style={{ color: inkFor(ink) }} />
               ) : (
                 <span className="text-[13px] font-extrabold tabular-nums text-white/90">
                   {Math.round(progress * 100)}
@@ -385,7 +386,7 @@ export function NextUpClock({
             ) : due ? (
               <p
                 className={`mt-0.5 flex items-baseline gap-2 whitespace-nowrap text-lg font-extrabold leading-none`}
-                style={{ color: PEND }}
+                style={{ color: inkFor(PEND) }}
               >
                 {lateMin < 1 ? "É hora!" : "Pendente"}
                 {lateMin >= 1 && (

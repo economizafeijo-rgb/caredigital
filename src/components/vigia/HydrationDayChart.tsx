@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -153,7 +154,7 @@ export function HydrationDayChart({
             <dt className="text-muted-foreground">Acumulado</dt>
             <dd
               className="text-base font-extrabold tabular-nums leading-tight"
-              style={{ color: WATER }}
+              style={{ color: ink(WATER) }}
             >
               {fmt(total)}
               {goal > 0 && (
@@ -218,7 +219,7 @@ export function HydrationDayChart({
                 textAnchor="end"
                 fontSize="10"
                 fontWeight="700"
-                fill={IDEAL}
+                fill={ink(IDEAL)}
               >
                 ideal {fmt(Math.round(ideal))}/h
               </text>

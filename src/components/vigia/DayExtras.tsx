@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -167,7 +168,7 @@ export function CellPhoto({ src, position = "center" }: { src: string; position?
         className="size-full object-cover opacity-[.16] saturate-[.8]"
         style={{ objectPosition: position }}
       />
-      <span className="absolute inset-0 bg-gradient-to-t from-[#16202a] via-[#16202a]/70 to-transparent" />
+      <span className="nv-cell-fade absolute inset-0 bg-gradient-to-t from-[#16202a] via-[#16202a]/70 to-transparent" />
     </span>
   );
 }
@@ -471,7 +472,7 @@ export function DayExtras({
             ) : (
               <span
                 className="relative mt-auto inline-flex h-8 w-fit items-center rounded-full px-3 text-[11px] font-bold text-white transition group-hover:brightness-110"
-                style={{ background: t.color }}
+                style={{ background: ink(t.color) }}
               >
                 + {t.empty}
               </span>

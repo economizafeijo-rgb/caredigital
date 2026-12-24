@@ -642,11 +642,10 @@ function table(live: () => Live): Scene {
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
         ctx.font = "600 11.5px Inter, system-ui, sans-serif";
-        ctx.fillStyle = "rgba(255,255,255,.94)";
+        ctx.fillStyle = getComputedStyle(ctx.canvas).color;
         ctx.fillText(clip(ctx, b.it.label, cw - 8), b.x, b.y + R + 16);
         if (b.it.note) {
           ctx.font = "500 11px Inter, system-ui, sans-serif";
-          ctx.fillStyle = "rgba(255,255,255,.72)";
           ctx.fillText(b.it.note, b.x, b.y + R + 30);
         }
         ctx.textAlign = "start";

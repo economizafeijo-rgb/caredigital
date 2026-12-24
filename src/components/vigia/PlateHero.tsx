@@ -171,7 +171,7 @@ export function PlateHero({ data, actions }: { data: DailyNutrition; actions: Re
             </p>
           )}
         </div>
-        <div className="nv-dark rounded-xl bg-[#10242a] text-white">
+        <div className="nv-dark nv-flip rounded-xl bg-[#10242a] text-white">
           <NextUpClock
             alertKey="refeicao"
             title="Próxima refeição"

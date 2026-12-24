@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight, Minus, X, type LucideIcon } from "lucide-react";
 import { runs, smoothPath } from "@/lib/chart";
@@ -319,7 +320,7 @@ export function LiveDetail({
 }) {
   const at = days.findIndex((d) => d.day === day.day);
   return (
-    <div className="nv-ld-back nv-dark" onClick={onClose}>
+    <div className="nv-ld-back nv-dark nv-flip" onClick={onClose}>
       <section
         role="dialog"
         aria-modal="true"
@@ -330,7 +331,7 @@ export function LiveDetail({
         style={{ "--c": color } as CSSProperties}
       >
         <header>
-          <Icon size={20} aria-hidden="true" style={{ color }} />
+          <Icon size={20} aria-hidden="true" style={{ color: ink(color) }} />
           <h2>{title}</h2>
           <div className="nv-ld-days">
             <button

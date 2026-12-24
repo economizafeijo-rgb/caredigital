@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Droplets, Scale } from "lucide-react";
@@ -201,13 +202,13 @@ export function WaterUrineCompare({ patientId, ownerId }: { patientId: string; o
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="border border-border p-2">
               <div className="text-[10px] font-semibold text-muted-foreground">Ingerido</div>
-              <div className="text-base font-bold tabular-nums" style={{ color: IN }}>
+              <div className="text-base font-bold tabular-nums" style={{ color: ink(IN) }}>
                 {nf(t.inMl)} ml
               </div>
             </div>
             <div className="border border-border p-2">
               <div className="text-[10px] font-semibold text-muted-foreground">Urinado</div>
-              <div className="text-base font-bold tabular-nums" style={{ color: OUT }}>
+              <div className="text-base font-bold tabular-nums" style={{ color: ink(OUT) }}>
                 {nf(t.outMl)} ml
               </div>
               <div className="text-[10px] text-muted-foreground">

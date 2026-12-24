@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { Apple, Beef, Droplet, Flame, Sparkles, Target, Wheat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -292,7 +293,7 @@ function Ring({
           />
         </svg>
         <span className="absolute inset-0 grid place-items-center">
-          <Icon size={22} style={{ color }} />
+          <Icon size={22} style={{ color: ink(color) }} />
         </span>
       </div>
       <strong className="text-base tabular-nums">

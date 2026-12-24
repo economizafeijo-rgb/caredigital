@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Droplets, Waves } from "lucide-react";
@@ -146,7 +147,7 @@ export function FlowChart({
       <div className="mt-2 grid grid-cols-3 gap-2 text-center">
         <div className="border-l-4 bg-muted/40 px-2 py-1.5 text-left" style={{ borderColor: IN }}>
           <div className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
-            <Droplets size={11} style={{ color: IN }} /> Ingerido
+            <Droplets size={11} style={{ color: ink(IN) }} /> Ingerido
           </div>
           <div className="text-[17px] font-extrabold tabular-nums leading-tight">
             {nf(totalIn)}
@@ -155,7 +156,7 @@ export function FlowChart({
         </div>
         <div className="border-l-4 bg-muted/40 px-2 py-1.5 text-left" style={{ borderColor: OUT }}>
           <div className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
-            <Waves size={11} style={{ color: OUT }} /> Urinado
+            <Waves size={11} style={{ color: ink(OUT) }} /> Urinado
           </div>
           <div className="text-[17px] font-extrabold tabular-nums leading-tight">
             {nf(totalOut)}
@@ -182,8 +183,8 @@ export function FlowChart({
       <div className="mt-2 min-h-[34px] text-xs tabular-nums" aria-live="polite">
         {sel ? (
           <>
-            <b>{sel.b.long}</b> <span style={{ color: IN }}>entrou {nf(sel.inMl)} ml</span> ·{" "}
-            <span style={{ color: OUT }}>saiu {nf(sel.outMl)} ml</span> · {sel.trips}{" "}
+            <b>{sel.b.long}</b> <span style={{ color: ink(IN) }}>entrou {nf(sel.inMl)} ml</span> ·{" "}
+            <span style={{ color: ink(OUT) }}>saiu {nf(sel.outMl)} ml</span> · {sel.trips}{" "}
             {sel.trips === 1 ? "ida" : "idas"}
             {mode === "acum" && !sel.future && (
               <span className="block text-muted-foreground">

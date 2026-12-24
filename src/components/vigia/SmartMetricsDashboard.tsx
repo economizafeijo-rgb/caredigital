@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useState } from "react";
 import {
   Activity,
@@ -355,7 +356,7 @@ export function SmartMetricsDashboard() {
             return (
               <li key={label} className="rounded-xl border border-border bg-background/40 p-2.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                  <Icon size={13} style={{ color }} /> {label}
+                  <Icon size={13} style={{ color: ink(color) }} /> {label}
                 </p>
                 <p className="mt-1 font-display text-xl font-extrabold leading-none tabular-nums">
                   {value}

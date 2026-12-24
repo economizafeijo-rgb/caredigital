@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, Clock3, Info } from "lucide-react";
@@ -146,7 +147,7 @@ export function RecordInfo({
             <div className="h-1 w-full" style={{ background: color }} />
             <div className="p-3.5">
               {category && (
-                <p className="text-[11px] font-semibold" style={{ color }}>
+                <p className="text-[11px] font-semibold" style={{ color: ink(color) }}>
                   {category}
                 </p>
               )}

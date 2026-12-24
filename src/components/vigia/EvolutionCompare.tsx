@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { useWeightGoalVersion } from "@/lib/weight-goal";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Loader2 } from "lucide-react";
@@ -198,10 +199,11 @@ function Picker({
 }) {
   const field = "h-9 w-full border border-border bg-background px-2 text-sm";
   return (
-    <label className="grid gap-1 text-[11px] font-bold" style={{ color: tone }}>
+    <label className="grid gap-1 text-[11px] font-bold" style={{ color: ink(tone) }}>
       {title}
       {kind === "semana" && (
-        <input autoComplete="off"
+        <input
+          autoComplete="off"
           type="date"
           className={field}
           value={value}
@@ -209,7 +211,8 @@ function Picker({
         />
       )}
       {kind === "mes" && (
-        <input autoComplete="off"
+        <input
+          autoComplete="off"
           type="month"
           className={field}
           value={value.slice(0, 7)}
@@ -217,7 +220,8 @@ function Picker({
         />
       )}
       {kind === "ano" && (
-        <input autoComplete="off"
+        <input
+          autoComplete="off"
           type="number"
           className={field}
           min={2000}
@@ -295,8 +299,8 @@ export function EvolutionCompare({
         <Picker kind={kind} value={b} onChange={setB} tone={COLOR_B} title="Período B" />
       </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold capitalize">
-        <span style={{ color: COLOR_A }}>● A: {ra.label}</span>
-        <span style={{ color: COLOR_B }}>● B: {rb.label}</span>
+        <span style={{ color: ink(COLOR_A) }}>● A: {ra.label}</span>
+        <span style={{ color: ink(COLOR_B) }}>● B: {rb.label}</span>
         {loading && <Loader2 size={13} className="animate-spin text-muted-foreground" />}
       </p>
       {(sa.error || sb.error) && (
@@ -346,7 +350,7 @@ export function EvolutionCompare({
                   key={r.tag}
                   className="mt-1.5 grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2 text-[11px]"
                 >
-                  <b style={{ color: r.color }}>{r.tag}</b>
+                  <b style={{ color: ink(r.color) }}>{r.tag}</b>
                   <div className="h-2 bg-black/10 dark:bg-white/10">
                     <div
                       className="h-full transition-[width] duration-500"

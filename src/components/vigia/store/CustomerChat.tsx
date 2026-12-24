@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { LogIn, Maximize2, MessageCircle, Minimize2, Minus, Send, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -323,7 +324,7 @@ export function CustomerChat({
   const avatar = (size: string) => (
     <span
       className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-white text-sm font-extrabold shadow-sm ring-2 ring-white/40`}
-      style={{ color: accent }}
+      style={{ color: ink(accent) }}
     >
       {vendor.logo_url ? (
         <img src={vendor.logo_url} alt="" className="size-full object-cover" />
@@ -369,7 +370,7 @@ export function CustomerChat({
             {unreadMin > 0 && (
               <span
                 className="nv-msg-pulse grid min-w-5 place-items-center rounded-full bg-white px-1.5 text-[11px] font-extrabold"
-                style={{ color: accent }}
+                style={{ color: ink(accent) }}
               >
                 {unreadMin}
               </span>
@@ -490,7 +491,7 @@ export function CustomerChat({
             <div className="max-w-xs">
               <span
                 className="mx-auto grid size-14 place-items-center rounded-2xl bg-muted"
-                style={{ color: accent }}
+                style={{ color: ink(accent) }}
               >
                 <MessageCircle size={26} />
               </span>
@@ -527,7 +528,7 @@ export function CustomerChat({
                   <div className="mx-auto mt-8 max-w-[17rem] text-center">
                     <span
                       className="mx-auto grid size-12 place-items-center rounded-2xl bg-card shadow-sm"
-                      style={{ color: accent }}
+                      style={{ color: ink(accent) }}
                     >
                       <MessageCircle size={22} />
                     </span>
@@ -612,7 +613,8 @@ export function CustomerChat({
               <div
                 className={`mx-auto flex items-center gap-2 rounded-2xl border border-border bg-surface p-1.5 pl-4 focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--v,#888)_40%,transparent)] ${max ? "max-w-3xl" : ""}`}
               >
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);

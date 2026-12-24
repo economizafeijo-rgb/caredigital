@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useMemo, useState } from "react";
 import {
   Wine,
@@ -187,7 +188,12 @@ function dayRows(days: DayMetrics[], tab: Tab, targets: Targets): Row[] {
         return { ...base, value: d.extras?.urine || null, target: null };
       case "cafeina": {
         const mg = d.extras?.caffeineMg || null;
-        return { ...base, value: mg, target: 400, color: mg && mg > 400 ? "var(--nv-red)" : base.color };
+        return {
+          ...base,
+          value: mg,
+          target: 400,
+          color: mg && mg > 400 ? "var(--nv-red)" : base.color,
+        };
       }
       case "lactose":
         return { ...base, value: d.extras?.lactoseG || null, target: 18 };
@@ -309,7 +315,7 @@ function WeightChart({
           <span className="block text-muted-foreground">{yearly ? "No ano" : "No período"}</span>
           <b
             className="text-sm tabular-nums"
-            style={{ color: change === 0 ? undefined : change < 0 ? col.good : col.bad }}
+            style={{ color: ink(change === 0 ? undefined : change < 0 ? col.good : col.bad) }}
           >
             {change > 0 ? "+" : ""}
             {nf(change, 1)} kg
@@ -588,7 +594,7 @@ function BarPeriodChart({
           <p className="flex items-baseline gap-1.5">
             <span
               className="font-display text-2xl font-extrabold tabular-nums"
-              style={{ color: focus?.value != null ? focus.color : undefined }}
+              style={{ color: ink(focus?.value != null ? focus.color : undefined) }}
             >
               {fmt(focus?.value)}
             </span>
@@ -596,7 +602,10 @@ function BarPeriodChart({
               {focus?.value != null ? unit : "sem registro"}
             </span>
             {series.secondary && focus?.value2 != null && (
-              <span className="ml-2 text-xs font-bold" style={{ color: series.secondary.color }}>
+              <span
+                className="ml-2 text-xs font-bold"
+                style={{ color: ink(series.secondary.color) }}
+              >
                 {nf(focus.value2)} {series.secondary.unit} de {series.secondary.name.toLowerCase()}
               </span>
             )}

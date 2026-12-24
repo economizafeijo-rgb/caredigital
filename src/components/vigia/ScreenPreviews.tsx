@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import {
   Area,
   AreaChart,
@@ -81,7 +82,7 @@ const Stat = ({
 }) => (
   <div className="rounded-xl bg-slate-50 p-2.5">
     <p className="text-[10px] font-semibold text-slate-500">{label}</p>
-    <p className="text-lg font-extrabold leading-tight tabular-nums" style={{ color }}>
+    <p className="text-lg font-extrabold leading-tight tabular-nums" style={{ color: ink(color) }}>
       {value}
     </p>
     {note && <p className="text-[10px] text-slate-500">{note}</p>}
@@ -264,7 +265,7 @@ function Diet() {
             ["Gord.", "14g", "#8b5cf6"],
           ].map(([l, v, c]) => (
             <div key={l} className="rounded-xl bg-slate-50 py-2 text-center">
-              <b className="block text-base tabular-nums" style={{ color: c }}>
+              <b className="block text-base tabular-nums" style={{ color: ink(c) }}>
                 {v}
               </b>
               <span className="text-[10px] text-slate-500">{l}</span>

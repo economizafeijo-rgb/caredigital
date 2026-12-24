@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Coffee, MoonStar, RotateCcw, Sun, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -281,7 +282,7 @@ export function SegmentDialog({
                   className={`flex flex-col items-start border px-2.5 py-2 text-left disabled:opacity-40 ${kind === k ? "border-indigo-500 bg-indigo-500/10" : "border-border hover:bg-muted"}`}
                 >
                   <span className="flex items-center gap-1.5 text-sm font-bold">
-                    <Icon size={14} style={{ color: SLEEP_COLORS[k] }} /> {label}
+                    <Icon size={14} style={{ color: ink(SLEEP_COLORS[k]) }} /> {label}
                   </span>
                   <span className="text-[11px] text-muted-foreground">{note}</span>
                 </button>

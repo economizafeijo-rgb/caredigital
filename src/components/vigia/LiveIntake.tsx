@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useMemo, useState } from "react";
 import { Coffee, Flame, Milk, Egg, Wheat, Droplet, Leaf } from "lucide-react";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
@@ -170,7 +171,8 @@ export function LiveIntake({
           ).map(([label, v, tg, color, Icon]) => (
             <div key={label} className="rounded-2xl bg-black/25 p-2.5 ring-1 ring-white/10">
               <p className="flex items-center gap-1 text-[11px] font-semibold text-white/65">
-                <Icon size={12} style={{ color }} /> <span className="truncate">{label}</span>
+                <Icon size={12} style={{ color: ink(color) }} />{" "}
+                <span className="truncate">{label}</span>
               </p>
               <p className="mt-1 text-xl font-extrabold tabular-nums">
                 {nf(v)}

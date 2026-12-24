@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { useBoxWidth } from "./HydrationDayChart";
@@ -205,8 +206,7 @@ export function HydrationDaysChart({
                       y={H - 4}
                       textAnchor="middle"
                       fontSize="9"
-                      fill="currentColor"
-                      opacity=".7"
+                      fill="var(--muted-foreground)"
                     >
                       {dm(r.day)}
                     </text>
@@ -233,7 +233,7 @@ export function HydrationDaysChart({
               textAnchor="end"
               fontSize="10"
               fontWeight="700"
-              fill={IDEAL}
+              fill={ink(IDEAL)}
             >
               Meta {fmt(goal)}
             </text>

@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Equal } from "lucide-react";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
@@ -112,7 +113,7 @@ export function WeightDriversPanel({
                   <t.icon
                     size={17}
                     className="shrink-0"
-                    style={{ color: t.color }}
+                    style={{ color: ink(t.color) }}
                     aria-label={t.text}
                   />
                   {h.label}
@@ -122,7 +123,7 @@ export function WeightDriversPanel({
           </div>
           <div key={focus.key} className="nv-swap-in flex flex-col rounded-2xl bg-muted/45 p-4">
             <p className="flex items-center gap-2 text-base font-bold">
-              <tone.icon size={20} style={{ color: tone.color }} />
+              <tone.icon size={20} style={{ color: ink(tone.color) }} />
               {focus.label}
             </p>
             <div className="mt-3 grid gap-3">

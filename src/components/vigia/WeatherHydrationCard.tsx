@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { Thermometer } from "lucide-react";
@@ -83,7 +84,7 @@ export function WeatherHydrationCard({
   if (compact)
     return (
       <p className="flex items-center gap-1.5 text-[11px] leading-snug text-muted-foreground">
-        <Thermometer size={13} style={{ color: f.color }} aria-hidden="true" />
+        <Thermometer size={13} style={{ color: ink(f.color) }} aria-hidden="true" />
         <span>
           <b className="text-foreground">
             {nf(t.min)}–{nf(t.max)} °C hoje
@@ -99,7 +100,7 @@ export function WeatherHydrationCard({
   return (
     <div className="rounded-xl border border-border bg-card p-3">
       <p className="flex items-center gap-1.5 text-sm font-bold">
-        <Thermometer size={15} style={{ color: f.color }} aria-hidden="true" />
+        <Thermometer size={15} style={{ color: ink(f.color) }} aria-hidden="true" />
         Clima e hidratação
       </p>
       <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">

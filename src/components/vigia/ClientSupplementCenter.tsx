@@ -1,3 +1,4 @@
+import { ink } from "@/lib/ink";
 import { Pane, revealElement } from "./WindowDeck";
 import { Retractable } from "./Retractable";
 import { useEffect, useMemo, useState } from "react";
@@ -179,7 +180,7 @@ function ProductPage({
         >
           <span
             className="absolute left-4 top-[calc(env(safe-area-inset-top)+0.9rem)] rounded-full bg-black/35 px-3 py-1 text-xs font-bold ring-1 ring-white/10 sm:top-4"
-            style={{ color }}
+            style={{ color: ink(color) }}
           >
             {item.category}
           </span>
@@ -201,7 +202,7 @@ function ProductPage({
           <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-5 pb-5 pt-4 sm:p-6">
             <header>
               {item.brand && (
-                <p className="text-xs font-bold tracking-wide" style={{ color }}>
+                <p className="text-xs font-bold tracking-wide" style={{ color: ink(color) }}>
                   {item.brand}
                 </p>
               )}
@@ -219,7 +220,7 @@ function ProductPage({
                   type="button"
                   onClick={() => setMore((v) => !v)}
                   className="mt-1 text-xs font-bold"
-                  style={{ color }}
+                  style={{ color: ink(color) }}
                 >
                   {more ? "Mostrar menos" : "Ler mais"}
                 </button>
@@ -315,7 +316,7 @@ function ProductPage({
               <ul className="mt-2 grid gap-2 text-sm">
                 {item.tips.map((tip) => (
                   <li key={tip} className="flex gap-2.5">
-                    <Check size={15} className="mt-0.5 shrink-0" style={{ color }} />
+                    <Check size={15} className="mt-0.5 shrink-0" style={{ color: ink(color) }} />
                     <span>{tip}</span>
                   </li>
                 ))}
@@ -1242,7 +1243,7 @@ export function ClientSupplementCenter({ patientId, ownerId, tasks, onConfirm }:
 
       <Pane tab="Hoje">
         <header
-          className="nv-dark relative isolate overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-card"
+          className="nv-dark nv-flip relative isolate overflow-hidden rounded-2xl border border-white/10 p-4 text-white shadow-card"
           aria-label="Próxima dose"
         >
           <div

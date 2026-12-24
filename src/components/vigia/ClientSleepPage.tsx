@@ -757,7 +757,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
       <Pane tab="Hoje">
         <div className="grid items-stretch gap-2.5 xl:grid-cols-[19.5rem_minmax(0,1fr)]">
           <section
-            className="nv-dark relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
+            className="nv-dark nv-flip relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#120d3a] via-[#1e1b4b] to-[#3b1d6e] p-3.5 text-white shadow-card"
             aria-label="Resumo do sono"
           >
             <div

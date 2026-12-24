@@ -1,3 +1,4 @@
+import { ink as inkFor } from "@/lib/ink";
 import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { acreDateKey } from "@/lib/acre-time";
@@ -219,7 +220,7 @@ export function CaffeineDayChart({
             y={y(sleepLimit) - 4}
             textAnchor="end"
             fontSize="10"
-            fill="#818cf8"
+            fill={inkFor("#818cf8")}
             fontWeight="700"
           >
             limite para dormir bem ({sleepLimit} mg)
@@ -326,7 +327,7 @@ export function CaffeineDayChart({
                 textAnchor={x(clearAt) > w - 60 ? "end" : "middle"}
                 fontSize="10"
                 fontWeight="800"
-                fill="#10b981"
+                fill={inkFor("#10b981")}
               >
                 sai {hhmm(clearAt)}
               </text>
