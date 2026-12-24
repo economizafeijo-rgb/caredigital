@@ -55,7 +55,7 @@ type Shared = {
 let shared: Shared | null | undefined;
 
 /** Um contexto WebGL para o app inteiro: cada quadro é copiado para o canvas do objeto. */
-function getShared(): Shared | null {
+export function getShared(): Shared | null {
   if (shared !== undefined) return shared;
   try {
     const renderer = new THREE.WebGLRenderer({

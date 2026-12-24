@@ -1,25 +1,35 @@
-import { centerInRow } from "@/lib/center-in-row";
-import { Pane } from "./WindowDeck";
-import { Retractable } from "./Retractable";
-import { ensureUnlocked } from "@/lib/record-lock";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
   Info,
+  Pause,
   Pencil,
-  Plus,
+  Play,
   Ruler,
   Save,
-  Target,
   Trash2,
-  TrendingDown,
-  TrendingUp,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
-import { MEASURES, navyBodyFat, waistHeight, waistHip, type MeasureKey } from "@/lib/body-metrics";
+import type { Sizes } from "@/lib/body-form";
+import {
+  fatBand,
+  MEASURES,
+  navyBodyFat,
+  waistHeight,
+  waistHip,
+  type MeasureKey,
+} from "@/lib/body-metrics";
 import { parseDecimal } from "@/lib/public-signup-validation";
+import { ensureUnlocked } from "@/lib/record-lock";
+import { BodyFigure } from "./body/BodyFigure";
+import { TapeRuler } from "./body/TapeRuler";
 import { EvoChart } from "./EvoChart";
+import { Pane, REVEAL_EVENT } from "./WindowDeck";
 
 type Row = {
   id: string;
@@ -33,6 +43,31 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(ne
 const nf = (v: number, d = 1) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const br = (d: string) => d.split("-").reverse().join("/");
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${nf(Math.abs(v))}`;
+/** Partida da fita quando a pessoa nunca mediu aquela parte. */
+const START: Record<MeasureKey, number> = {
+  neck: 37,
+  shoulders: 112,
+  chest: 96,
+  waist: 82,
+  abdomen: 88,
+  hip: 98,
+  arm_r: 30,
+  arm_l: 30,
+  forearm: 26,
+  thigh_r: 54,
+  thigh_l: 54,
+  calf: 36,
+};
+const sizesOf = (rows: Row[]): Partial<Sizes> => {
+  const out: Partial<Sizes> = {};
+  for (const r of rows)
+    for (const m of MEASURES) if (r[m.key] != null) out[m.key] = Number(r[m.key]);
+  return out;
+};
+/** Cintura que sobe é alerta; peito ou coxa que diminui pode ser só emagrecimento, então fica neutro. */
+const goodFor = (lower: boolean, d: number) =>
+  d === 0 ? undefined : lower ? d < 0 : d > 0 ? true : undefined;
 const meta = (k: MeasureKey) => MEASURES.find((m) => m.key === k)!;
 
 const empty = (): Record<MeasureKey, string> =>
@@ -59,7 +94,17 @@ export function ClientBodyMeasures({
   const [form, setForm] = useState<Record<MeasureKey, string>>(empty);
   const [extra, setExtra] = useState({ date: today(), fat: "", goal: "", notes: "" });
   const [editing, setEditing] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  /** Medição guiada: `null` fora dela; o passo depois da última medida é a revisão. */
+  const [steps, setSteps] = useState<MeasureKey[] | null>(null);
+  const [review, setReview] = useState(false);
+  const formOpen = steps !== null;
+  const setFormOpen = (on: boolean) => {
+    if (!on) setSteps(null);
+  };
+  const [when, setWhen] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,21 +121,26 @@ export function ClientBodyMeasures({
         .limit(400)
         .then(
           (r: any) => {
-            if (active)
-              setRows(
-                (r?.data ?? []).map((x: any) =>
-                  Object.fromEntries(
-                    Object.entries(x).map(([k, v]) => [
-                      k,
-                      typeof v === "string" && /^\d+(\.\d+)?$/.test(v) && k !== "measured_on"
-                        ? Number(v)
-                        : v,
-                    ]),
-                  ),
+            if (!active) return;
+            setFailed(Boolean(r?.error));
+            setRows(
+              (r?.data ?? []).map((x: any) =>
+                Object.fromEntries(
+                  Object.entries(x).map(([k, v]) => [
+                    k,
+                    typeof v === "string" && /^\d+(\.\d+)?$/.test(v) && k !== "measured_on"
+                      ? Number(v)
+                      : v,
+                  ]),
                 ),
-              );
+              ),
+            );
           },
-          () => active && setRows([]),
+          () => {
+            if (!active) return;
+            setFailed(true);
+            setRows([]);
+          },
         );
     } catch {
       setRows([]);
@@ -103,15 +153,33 @@ export function ClientBodyMeasures({
   const list = rows ?? [];
   const last = list.at(-1) ?? null;
   const first = list[0] ?? null;
-  const latestOf = (k: MeasureKey) => [...list].reverse().find((r) => r[k] != null)?.[k] ?? null;
-  const values = useMemo(
-    () =>
-      Object.fromEntries(MEASURES.map((m) => [m.key, latestOf(m.key)])) as Record<
-        MeasureKey,
-        number | null
-      >,
-    [rows],
-  );
+  const values = useMemo(() => {
+    const got = sizesOf(rows ?? []);
+    return Object.fromEntries(MEASURES.map((m) => [m.key, got[m.key] ?? null])) as Record<
+      MeasureKey,
+      number | null
+    >;
+  }, [rows]);
+  const at = when === null ? list.length - 1 : Math.min(when, list.length - 1);
+  // O corpo mostra a data escolhida; durante a medição, acompanha o que está sendo digitado.
+  const shown = useMemo(() => {
+    const base = sizesOf((rows ?? []).slice(0, at + 1));
+    if (!formOpen) return base;
+    for (const m of MEASURES) {
+      const v = parseDecimal(form[m.key]);
+      if (v !== null && v >= m.min && v <= m.max) base[m.key] = v;
+    }
+    return base;
+  }, [rows, at, formOpen, form]);
+  useEffect(() => {
+    if (!playing) return undefined;
+    if (at >= list.length - 1) {
+      setPlaying(false);
+      return undefined;
+    }
+    const t = window.setTimeout(() => setWhen(at + 1), 1100);
+    return () => window.clearTimeout(t);
+  }, [playing, at, list.length]);
   const series = list
     .filter((r) => r[selected] != null)
     .map((r) => ({ x: Date.parse(r.measured_on + "T12:00:00Z"), y: Number(r[selected]) }));
@@ -121,7 +189,7 @@ export function ClientBodyMeasures({
     selPrev = series.at(-2)?.y ?? null;
   const delta =
     selFirst !== null && selLast !== null && series.length > 1 ? selLast - selFirst : null;
-  const good = delta === null ? null : sel.lowerIsBetter ? delta <= 0 : delta >= 0;
+  const good = delta === null ? undefined : goodFor(sel.lowerIsBetter, delta);
 
   const whr = waistHip(values.waist, values.hip, sex);
   const whtr = waistHeight(values.waist ?? values.abdomen, heightCm);
@@ -143,12 +211,29 @@ export function ClientBodyMeasures({
         )
       : null;
 
-  function openNew() {
+  /** Traz a aba e a tela para o corpo, venha a pessoa de onde vier. */
+  function toStage() {
+    stage.current?.dispatchEvent(new CustomEvent(REVEAL_EVENT, { bubbles: true }));
+    window.setTimeout(() => stage.current?.scrollIntoView({ block: "nearest" }), 60);
+  }
+  function begin(keys: MeasureKey[], from: MeasureKey) {
+    setError("");
+    setNotice("");
+    setReview(false);
+    setWhen(null);
+    setPlaying(false);
+    setSteps(keys);
+    setSelected(from);
+    toStage();
+  }
+  function openNew(keys?: MeasureKey[]) {
     setEditing(null);
     setForm(empty());
     setExtra({ date: today(), fat: "", goal: last?.goal_label ?? "", notes: "" });
-    setError("");
-    setFormOpen(true);
+    begin(
+      MEASURES.map((m) => m.key),
+      keys?.find((k) => values[k] === null) ?? keys?.[0] ?? selected,
+    );
   }
   function openEdit(r: Row) {
     setEditing(r.id);
@@ -163,8 +248,24 @@ export function ClientBodyMeasures({
       goal: r.goal_label ?? "",
       notes: r.notes ?? "",
     });
-    setError("");
-    setFormOpen(true);
+    begin(
+      MEASURES.map((m) => m.key),
+      MEASURES.find((m) => r[m.key] != null)?.key ?? "waist",
+    );
+  }
+  async function leave() {
+    const some = MEASURES.some((m) => form[m.key].trim());
+    if (
+      some &&
+      !(await dialog.confirm(
+        "Sair sem salvar?",
+        "O que você mediu agora será descartado.",
+        true,
+        "Sair",
+      ))
+    )
+      return;
+    setSteps(null);
   }
   async function save() {
     const payload: Record<string, unknown> = {};
@@ -179,6 +280,7 @@ export function ClientBodyMeasures({
       if (v === null || v < m.min || v > m.max) {
         setError(`${m.label}: informe entre ${m.min} e ${m.max} cm.`);
         setSelected(m.key);
+        setReview(false);
         return;
       }
       payload[m.key] = Math.round(v * 10) / 10;
@@ -206,9 +308,9 @@ export function ClientBodyMeasures({
         editing
           ? "Salvar alterações?"
           : sameDay
-            ? "Substituir medidas do dia?"
+            ? "Completar as medidas do dia?"
             : "Registrar medidas?",
-        `${br(extra.date)}: ${summary}${sameDay ? ". Já existe um registro nesta data; ele será atualizado." : "."}`,
+        `${br(extra.date)}: ${summary}${sameDay ? ". Já existe um registro nesta data; as medidas acima entram nele e as demais continuam." : "."}`,
         false,
         editing ? "Salvar" : "Registrar",
       ))
@@ -226,6 +328,10 @@ export function ClientBodyMeasures({
       notes: extra.notes.trim() || null,
       updated_at: new Date().toISOString(),
     };
+    // Medição nova no mesmo dia completa a anterior: o que ficou em branco não apaga o que já havia.
+    if (!editing)
+      for (const [k, v] of Object.entries(row))
+        if (v === null) delete (row as Record<string, unknown>)[k];
     const res = editing
       ? await db.from("care_body_circumferences").update(row).eq("id", editing)
       : await db
@@ -261,95 +367,303 @@ export function ClientBodyMeasures({
 
   const field =
     "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm tabular-nums outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
+  const step = steps ? steps.indexOf(selected) : -1;
+  const done = MEASURES.filter((m) => form[m.key].trim()).length;
+  const typed = parseDecimal(form[selected]);
+  const start = values[selected] ?? START[selected];
+  const go = (by: number) => {
+    if (!steps) return;
+    setError("");
+    if (review && by < 0) return setReview(false);
+    const next = steps[step + by];
+    if (next) setSelected(next);
+    else if (by > 0) setReview(true);
+  };
+  const trunkGain = lostTrunk === null ? null : -lostTrunk;
+  const band = fat === null ? null : fatBand(fat, sex);
+
   return (
-    <section className="flex min-w-0 flex-col gap-3" aria-label="Medidas do corpo">
-      {/* Painel principal */}
+    <section className="nv-bm" aria-label="Medidas do corpo">
       <Pane tab="Medidas">
-        <div className="nv-dark nv-flip relative isolate overflow-hidden rounded-2xl bg-[#030b14] text-white shadow-card">
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-10 opacity-[.12] [background-image:linear-gradient(rgba(103,232,249,.6)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,.6)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(circle_at_30%_50%,#000,transparent_75%)]"
-          />
-          <div
-            aria-hidden
-            className="absolute -left-20 top-10 -z-10 size-80 rounded-full bg-cyan-500/20 blur-3xl"
-          />
-          <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-3">
-              <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-white/70">
-                Escolha a medida
-                <span className="text-[11px] font-medium text-white/45">em cm</span>
-              </p>
-              <div
-                className="relative flex flex-wrap gap-1.5 max-lg:-mx-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-1 max-lg:pb-1 [scrollbar-width:none]"
-                aria-label="Medidas"
-              >
-                {MEASURES.map((m) => {
-                  const on = selected === m.key;
-                  const v = values[m.key];
-                  return (
-                    <button
-                      key={m.key}
-                      type="button"
-                      ref={on ? centerInRow : undefined}
-                      onClick={() => setSelected(m.key)}
-                      aria-pressed={on}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition active:scale-95 ${on ? "bg-cyan-300 text-slate-950 shadow-[0_6px_18px_-8px_rgba(103,232,249,.9)]" : "bg-white/[.06] text-white/80 ring-1 ring-white/10 hover:bg-white/10"}`}
-                    >
-                      {m.label}
-                      <span
-                        className={`tabular-nums ${on ? "font-extrabold" : v ? "font-bold text-cyan-200" : "text-white/35"}`}
-                      >
-                        {v ? nf(v) : "·"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="flex min-w-0 flex-col">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-cyan-200/80">Medida selecionada</p>
-                  <h2 className="text-2xl font-extrabold">{sel.label}</h2>
-                </div>
+        <div
+          ref={stage}
+          className="nv-bm-main"
+          data-guided={formOpen || undefined}
+          data-fit-list=""
+        >
+          <div className="nv-bm-stage">
+            <BodyFigure
+              label={formOpen ? "Corpo com a medida de agora" : "Seu corpo em 3D"}
+              sex={sex}
+              sizes={shown}
+              weightKg={weightKg}
+              heightCm={heightCm}
+              selected={selected}
+              onSelect={(k) => {
+                setSelected(k);
+                setReview(false);
+              }}
+              close={formOpen && !review}
+              dots={!formOpen}
+            />
+            {!formOpen && list.length > 1 && (
+              <div className="nv-bm-time">
                 <button
                   type="button"
-                  onClick={openNew}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-slate-950 shadow-[0_8px_24px_-8px_rgba(103,232,249,.8)] transition hover:bg-cyan-200 active:scale-[.97]"
+                  aria-label={playing ? "Pausar evolução" : "Ver a evolução do corpo"}
+                  onClick={() => {
+                    if (!playing && at >= list.length - 1) setWhen(0);
+                    setPlaying(!playing);
+                  }}
                 >
-                  <Plus size={16} /> Registrar medidas
+                  {playing ? <Pause size={16} /> : <Play size={16} />}
                 </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={list.length - 1}
+                  value={at}
+                  onChange={(e) => {
+                    setPlaying(false);
+                    setWhen(Number(e.target.value));
+                  }}
+                  aria-label="Data das medidas"
+                  aria-valuetext={list[at] ? br(list[at].measured_on) : ""}
+                />
+                <b>{list[at] ? br(list[at].measured_on) : ""}</b>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[
-                  ["Atual", selLast !== null ? `${nf(selLast)} cm` : "—", ""],
-                  [
-                    "Desde a anterior",
-                    selLast !== null && selPrev !== null
-                      ? `${selLast - selPrev > 0 ? "+" : ""}${nf(selLast - selPrev)} cm`
-                      : "—",
-                    "",
-                  ],
-                  [
-                    "Desde o início",
-                    delta !== null ? `${delta > 0 ? "+" : ""}${nf(delta)} cm` : "—",
-                    good === null ? "" : good ? "text-emerald-300" : "text-amber-300",
-                  ],
-                ].map(([l, v, c]) => (
-                  <div
-                    key={l}
-                    className="rounded-xl border border-white/10 bg-white/[.05] px-3 py-2"
-                  >
-                    <p className="text-[11px] text-white/55">{l}</p>
-                    <p className={`text-lg font-extrabold tabular-nums ${c}`}>{v}</p>
-                  </div>
+            )}
+          </div>
+
+          {formOpen ? (
+            <div className="nv-bm-panel" role="group" aria-label="Medição guiada">
+              <header>
+                <div>
+                  <p className="nv-bm-kicker">
+                    {review ? "Revisão" : `Medida ${step + 1} de ${steps!.length}`}
+                    {editing ? `, registro de ${br(extra.date)}` : ""}
+                  </p>
+                  <h2>{review ? "Confira antes de salvar" : sel.label}</h2>
+                </div>
+                <button type="button" aria-label="Sair da medição" onClick={() => void leave()}>
+                  <X size={18} />
+                </button>
+              </header>
+              <div className="nv-bm-steps" role="group" aria-label="Medidas">
+                {MEASURES.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    aria-pressed={!review && m.key === selected}
+                    data-done={form[m.key].trim() ? "" : undefined}
+                    aria-label={`${m.label}${form[m.key].trim() ? `, ${form[m.key]} cm` : ", sem valor"}`}
+                    title={m.label}
+                    onClick={() => {
+                      setSelected(m.key);
+                      setReview(false);
+                    }}
+                  />
                 ))}
               </div>
-              <div className="mt-3 min-h-[12rem] flex-1 rounded-xl border border-white/10 bg-white/[.03] p-2">
-                {series.length >= 2 ? (
+              {review ? (
+                <div className="nv-bm-review">
+                  <ul>
+                    {MEASURES.filter((m) => form[m.key].trim()).map((m) => {
+                      const v = parseDecimal(form[m.key]);
+                      const was = values[m.key];
+                      return (
+                        <li key={m.key}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelected(m.key);
+                              setReview(false);
+                            }}
+                          >
+                            <span>{m.label}</span>
+                            <b>{v === null ? form[m.key] : nf(v)} cm</b>
+                            <small>
+                              {v !== null && was !== null && !editing && v !== was
+                                ? `${signed(v - was)} cm`
+                                : "Editar"}
+                            </small>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {!done && (
+                    <p className="nv-bm-how">
+                      Nenhuma medida preenchida ainda. Volte e meça pelo menos uma.
+                    </p>
+                  )}
+                  <div className="nv-bm-extra">
+                    <label>
+                      Data
+                      <input
+                        autoComplete="off"
+                        type="date"
+                        max={today()}
+                        value={extra.date}
+                        onChange={(e) => setExtra({ ...extra, date: e.target.value })}
+                        className={field}
+                      />
+                    </label>
+                    <label>
+                      % de gordura, se souber
+                      <input
+                        autoComplete="off"
+                        inputMode="decimal"
+                        value={extra.fat}
+                        onChange={(e) => setExtra({ ...extra, fat: e.target.value })}
+                        placeholder="Ex.: 18,5"
+                        className={field}
+                      />
+                    </label>
+                    <label>
+                      Objetivo
+                      <input
+                        autoComplete="off"
+                        value={extra.goal}
+                        maxLength={60}
+                        onChange={(e) => setExtra({ ...extra, goal: e.target.value })}
+                        placeholder="Ex.: academia"
+                        className={field}
+                      />
+                    </label>
+                    <label>
+                      Observação
+                      <input
+                        autoComplete="off"
+                        value={extra.notes}
+                        maxLength={280}
+                        onChange={(e) => setExtra({ ...extra, notes: e.target.value })}
+                        placeholder="Ex.: medido após o treino"
+                        className={field}
+                      />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p className="nv-bm-how">
+                    <Ruler size={16} aria-hidden="true" /> {sel.how}
+                  </p>
+                  <div className="nv-bm-read">
+                    <input
+                      className="nv-bm-num"
+                      autoComplete="off"
+                      inputMode="decimal"
+                      aria-label={`${sel.label} em centímetros`}
+                      value={form[selected]}
+                      placeholder={nf(start)}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          [selected]: e.target.value.replace(/[^\d.,]/g, "").slice(0, 5),
+                        })
+                      }
+                      onKeyDown={(e) => e.key === "Enter" && go(1)}
+                    />
+                    <span>cm</span>
+                    <p>
+                      {values[selected] !== null
+                        ? `Última: ${nf(values[selected]!)} cm`
+                        : "Primeira vez"}
+                      {typed !== null &&
+                        values[selected] !== null &&
+                        typed !== values[selected] && <b>{signed(typed - values[selected]!)} cm</b>}
+                    </p>
+                  </div>
+                  <TapeRuler
+                    label={`Fita: ${sel.label}`}
+                    min={sel.min}
+                    max={sel.max}
+                    set={typed !== null}
+                    value={typed !== null ? Math.max(sel.min, Math.min(sel.max, typed)) : start}
+                    onChange={(v) => setForm({ ...form, [selected]: String(v).replace(".", ",") })}
+                  />
+                  <p className="nv-bm-hint">
+                    Arraste a fita ou digite o número. Todas as medidas são opcionais.
+                  </p>
+                </>
+              )}
+              {error && (
+                <p role="alert" className="nv-bm-error">
+                  {error}
+                </p>
+              )}
+              <footer>
+                <button type="button" disabled={!review && step === 0} onClick={() => go(-1)}>
+                  <ArrowLeft size={16} aria-hidden="true" /> Voltar
+                </button>
+                {!review && done > 0 && step < steps!.length - 1 && (
+                  <button type="button" onClick={() => setReview(true)}>
+                    Revisar ({done})
+                  </button>
+                )}
+                {review ? (
+                  <button
+                    type="button"
+                    data-main=""
+                    disabled={busy || !done}
+                    onClick={() => void save()}
+                  >
+                    <Save size={16} aria-hidden="true" />
+                    {busy ? "Salvando…" : editing ? "Salvar alterações" : "Salvar medidas"}
+                  </button>
+                ) : (
+                  <button type="button" data-main="" onClick={() => go(1)}>
+                    {form[selected].trim()
+                      ? step === steps!.length - 1
+                        ? "Revisar"
+                        : "Próxima"
+                      : "Pular"}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </footer>
+            </div>
+          ) : (
+            <div className="nv-bm-panel">
+              <header>
+                <div>
+                  <h2>{sel.label}</h2>
+                  <p className="nv-bm-now">
+                    {selLast !== null ? (
+                      <>
+                        <strong>{nf(selLast)}</strong> cm
+                      </>
+                    ) : (
+                      "Sem medida ainda"
+                    )}
+                  </p>
+                </div>
+                <button type="button" data-main="" onClick={() => openNew()}>
+                  <Ruler size={16} aria-hidden="true" />
+                  {list.length ? "Medir agora" : "Começar a medir"}
+                </button>
+              </header>
+              {selLast !== null && (
+                <dl className="nv-bm-delta">
+                  <div>
+                    <dt>Desde a anterior</dt>
+                    <dd>
+                      {selPrev !== null ? `${signed(selLast - selPrev)} cm` : "primeiro registro"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Desde o início</dt>
+                    <dd data-good={good}>
+                      {delta !== null ? `${signed(delta)} cm` : "primeiro registro"}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {series.length >= 2 ? (
+                <div className="nv-bm-chart">
                   <EvoChart
-                    height={200}
+                    height={132}
                     yAuto
                     ariaLabel={`Evolução de ${sel.label}`}
                     xMin={series[0].x - 86_400_000}
@@ -371,7 +685,7 @@ export function ClientBodyMeasures({
                       {
                         id: "m",
                         label: sel.label,
-                        color: "#22d3ee",
+                        color: "#14b8a6",
                         area: true,
                         dots: true,
                         live: true,
@@ -379,343 +693,349 @@ export function ClientBodyMeasures({
                       },
                     ]}
                   />
-                ) : (
-                  <p className="grid h-full min-h-[11rem] place-items-center px-4 text-center text-sm text-white/60">
-                    {series.length === 1
-                      ? "Registre a próxima medida para ver a linha de evolução."
-                      : "Nenhuma medida de " +
-                        sel.label.toLowerCase() +
-                        " ainda. Toque em Registrar medidas."}
-                  </p>
-                )}
-              </div>
-              <p className="mt-2 flex items-start gap-1.5 text-xs text-white/65">
-                <Ruler size={14} className="mt-0.5 shrink-0 text-cyan-300" />{" "}
-                <span>
-                  <strong className="text-white/85">Como medir:</strong> {sel.how}
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
-      </Pane>
-
-      {notice && (
-        <p
-          role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-        >
-          {notice}
-        </p>
-      )}
-
-      {/* Indicadores */}
-      <Pane tab="Medidas">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {[
-            {
-              l: "Cintura / quadril",
-              v: whr ? nf(whr.value, 2) : "—",
-              n: whr
-                ? whr.risk
-                  ? `acima de ${nf(whr.limit, 2)} · atenção`
-                  : `abaixo de ${nf(whr.limit, 2)} · adequado`
-                : "meça cintura e quadril",
-              bad: whr?.risk,
-            },
-            {
-              l: "Cintura / altura",
-              v: whtr ? nf(whtr.value, 2) : "—",
-              n: whtr
-                ? whtr.risk
-                  ? "acima de 0,50 · atenção"
-                  : "até 0,50 · adequado"
-                : heightCm
-                  ? "meça a cintura"
-                  : "informe a altura no cadastro",
-              bad: whtr?.risk,
-            },
-            {
-              l: "Gordura corporal",
-              v: fat !== null ? `${nf(fat)}%` : "—",
-              n:
-                fatInformed !== null
-                  ? "informado por você"
-                  : fatNavy !== null
-                    ? "estimada (método da Marinha)"
-                    : "meça pescoço e cintura",
-              bad: false,
-            },
-            {
-              l: "Tronco desde o início",
-              v:
-                lostTrunk !== null
-                  ? `${lostTrunk > 0 ? "−" : "+"}${nf(Math.abs(lostTrunk))} cm`
-                  : "—",
-              n: lostTrunk !== null ? "cintura + abdômen + quadril" : "precisa de 2 registros",
-              bad: lostTrunk !== null && lostTrunk < 0,
-            },
-          ].map((c) => (
-            <div key={c.l} className="rounded-2xl border border-border bg-card p-3">
-              <p className="text-[11px] font-semibold text-muted-foreground">{c.l}</p>
-              <p
-                className={`text-xl font-extrabold tabular-nums ${c.bad ? "text-amber-600 dark:text-amber-400" : ""}`}
-              >
-                {c.v}
-              </p>
-              <p className="truncate text-[11px] text-muted-foreground">{c.n}</p>
-            </div>
-          ))}
-        </div>
-      </Pane>
-
-      {/* Formulário */}
-      {formOpen && (
-        <div className="nv-rise rounded-2xl border border-primary/30 bg-primary/[.04] p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-base font-bold">
-              <Ruler size={18} className="text-primary" />{" "}
-              {editing ? "Editar medidas" : "Registrar medidas"}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              aria-label="Fechar"
-              className="grid size-8 place-items-center rounded-lg hover:bg-muted"
-            >
-              <X size={16} />
-            </button>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Todas opcionais, em centímetros. Meça sempre no mesmo horário, de preferência pela
-            manhã. {weightKg ? `Peso atual: ${nf(weightKg)} kg (vem do cadastro).` : ""}
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <label className="text-xs font-semibold">
-              Data
-              <input
-                autoComplete="off"
-                type="date"
-                max={today()}
-                value={extra.date}
-                onChange={(e) => setExtra({ ...extra, date: e.target.value })}
-                className={`mt-1 ${field}`}
-              />
-            </label>
-            <label className="text-xs font-semibold">
-              Objetivo (opcional)
-              <input
-                autoComplete="off"
-                value={extra.goal}
-                maxLength={60}
-                onChange={(e) => setExtra({ ...extra, goal: e.target.value })}
-                placeholder="Ex.: academia, projeto verão"
-                className={`mt-1 ${field}`}
-              />
-            </label>
-            <label className="text-xs font-semibold">
-              % de gordura (se souber)
-              <input
-                autoComplete="off"
-                inputMode="decimal"
-                value={extra.fat}
-                onChange={(e) => setExtra({ ...extra, fat: e.target.value })}
-                placeholder="Ex.: 18,5"
-                className={`mt-1 ${field}`}
-              />
-            </label>
-          </div>
-          {(["Tronco", "Braços", "Pernas"] as const).map((g) => (
-            <fieldset key={g} className="mt-3">
-              <legend className="mb-1.5 text-[11px] font-bold text-muted-foreground">{g}</legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                {MEASURES.filter((m) => m.group === g).map((m) => (
-                  <label
-                    key={m.key}
-                    onFocus={() => setSelected(m.key)}
-                    className={`rounded-xl border p-2 text-xs font-semibold transition ${selected === m.key ? "border-primary bg-primary/5" : "border-border bg-card"}`}
-                  >
-                    {m.label}
-                    <span className="relative mt-1 block">
-                      <input
-                        autoComplete="off"
-                        inputMode="decimal"
-                        value={form[m.key]}
-                        onChange={(e) => setForm({ ...form, [m.key]: e.target.value })}
-                        placeholder={values[m.key] ? nf(values[m.key]!) : "—"}
-                        className={`${field} pr-9`}
-                      />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">
-                        cm
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ))}
-          <label className="mt-3 block text-xs font-semibold">
-            Observação
-            <input
-              autoComplete="off"
-              value={extra.notes}
-              maxLength={280}
-              onChange={(e) => setExtra({ ...extra, notes: e.target.value })}
-              placeholder="Ex.: medido após o treino"
-              className={`mt-1 ${field}`}
-            />
-          </label>
-          {error && (
-            <p
-              role="alert"
-              className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            >
-              {error}
-            </p>
-          )}
-          <div className="mt-3 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="h-10 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void save()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
-            >
-              <Save size={15} /> {busy ? "Salvando…" : "Salvar medidas"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Comparação e histórico */}
-      <Pane tab="Histórico">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <Retractable
-            id="med-antes-agora"
-            eyebrow="Comparação"
-            title="Antes e agora"
-            accent="#06b6d4"
-          >
-            <div className="">
-              {!first || first === last ? (
-                <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                  Com dois ou mais registros, aparece aqui a comparação de cada medida.
-                </p>
+                </div>
               ) : (
-                <ul className="mt-3 grid gap-1.5">
-                  {MEASURES.filter((m) => first[m.key] != null && last![m.key] != null).map((m) => {
-                    const d = Number(last![m.key]) - Number(first[m.key]);
-                    const ok = m.lowerIsBetter ? d <= 0 : d >= 0;
-                    return (
-                      <li key={m.key}>
-                        <button
-                          type="button"
-                          onClick={() => setSelected(m.key)}
-                          className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-muted/60 ${selected === m.key ? "bg-muted/70" : ""}`}
-                        >
-                          <span className="font-semibold">{m.label}</span>
-                          <span className="tabular-nums text-muted-foreground">
-                            {nf(Number(first[m.key]))} →{" "}
-                            <strong className="text-foreground">{nf(Number(last![m.key]))}</strong>
-                          </span>
-                          <span
-                            className={`inline-flex min-w-[4.5rem] items-center justify-end gap-1 font-bold tabular-nums ${d === 0 ? "text-muted-foreground" : ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}
-                          >
-                            {d < 0 ? (
-                              <TrendingDown size={12} />
-                            ) : d > 0 ? (
-                              <TrendingUp size={12} />
-                            ) : null}
-                            {d > 0 ? "+" : ""}
-                            {nf(d)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <p className="nv-bm-how">
+                  <Ruler size={16} aria-hidden="true" /> {sel.how}
+                </p>
               )}
-              <p className="mt-2 text-[11px] text-muted-foreground">
-                De {first ? br(first.measured_on) : "—"} a {last ? br(last.measured_on) : "—"}.
-                Verde: na direção desejada (menos cintura, mais braço e perna).
-              </p>
-            </div>
-          </Retractable>
-          <Retractable
-            id="med-historico"
-            eyebrow="Registros"
-            title="Histórico de medições"
-            accent="#06b6d4"
-          >
-            <div className="">
-              {!rows ? (
-                <div className="mt-3 h-24 animate-pulse rounded-xl bg-muted" />
-              ) : !list.length ? (
-                <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                  Nenhuma medição ainda. Registre as primeiras medidas para começar a acompanhar.
-                </p>
-              ) : (
-                <ul className="mt-2 grid max-h-[18rem] gap-1.5 overflow-y-auto pr-1">
-                  {[...list].reverse().map((r) => (
-                    <li
-                      key={r.id}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2"
-                    >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-cyan-500/12 text-cyan-600 dark:text-cyan-300">
-                        <Ruler size={16} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <strong className="block text-sm">
-                          {br(r.measured_on)}
-                          {r.goal_label ? (
-                            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                              {r.goal_label}
-                            </span>
-                          ) : null}
-                        </strong>
-                        <span className="block truncate text-[11px] text-muted-foreground">
-                          {MEASURES.filter((m) => r[m.key] != null)
-                            .map((m) => `${m.label} ${nf(Number(r[m.key]))}`)
-                            .join(" · ")}
-                          {r.body_fat_pct != null
-                            ? ` · gordura ${nf(Number(r.body_fat_pct))}%`
-                            : ""}
-                        </span>
-                      </span>
+              <ul className="nv-bm-list" aria-label="Escolha a medida">
+                {MEASURES.map((m) => {
+                  const v = values[m.key];
+                  const was = first?.[m.key];
+                  const d = v !== null && was != null && list.length > 1 ? v - Number(was) : null;
+                  return (
+                    <li key={m.key}>
                       <button
                         type="button"
-                        onClick={() => openEdit(r)}
-                        title="Editar"
-                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                        aria-pressed={selected === m.key}
+                        onClick={() => (v === null ? openNew([m.key]) : setSelected(m.key))}
                       >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void remove(r)}
-                        title="Excluir"
-                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
-                      >
-                        <Trash2 size={14} />
+                        <span>{m.label}</span>
+                        {v !== null ? <b>{nf(v)}</b> : <b data-none="">medir</b>}
+                        {d !== null && d !== 0 && (
+                          <small data-good={goodFor(m.lowerIsBetter, d)}>{signed(d)}</small>
+                        )}
                       </button>
                     </li>
-                  ))}
-                </ul>
-              )}
+                  );
+                })}
+              </ul>
+              {failed ? (
+                <p role="alert" className="nv-bm-error">
+                  Não foi possível ler as suas medidas.{" "}
+                  <button type="button" onClick={() => setReload((n) => n + 1)}>
+                    Tentar de novo
+                  </button>
+                </p>
+              ) : notice ? (
+                <p role="status" className="nv-bm-ok">
+                  <Check size={15} aria-hidden="true" /> {notice}
+                </p>
+              ) : !list.length && rows ? (
+                <p className="nv-bm-hint">
+                  O corpo ao lado é uma estimativa pelo seu peso e altura. Ao medir, ele passa a ter
+                  as suas proporções.
+                </p>
+              ) : null}
             </div>
-          </Retractable>
+          )}
         </div>
       </Pane>
-      <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
-        <Info size={13} className="mt-0.5 shrink-0" /> Indicadores de referência (OMS e método da
-        Marinha dos EUA). São estimativas e não substituem a avaliação de um profissional.
+
+      {!formOpen && (
+        <Pane tab="Medidas">
+          <div className="nv-bm-facts" data-fit-list="">
+            <Gauge
+              title="Cintura / quadril"
+              value={whr?.value ?? null}
+              text={whr ? nf(whr.value, 2) : ""}
+              min={0.65}
+              max={1.15}
+              limit={whr?.limit ?? 0.9}
+              note={
+                whr
+                  ? whr.risk
+                    ? `Acima de ${nf(whr.limit, 2)}: atenção`
+                    : `Até ${nf(whr.limit, 2)}: adequado`
+                  : ""
+              }
+              bad={whr?.risk}
+              ask="Medir cintura e quadril"
+              onAsk={() => openNew(["waist", "hip"])}
+            />
+            <Gauge
+              title="Cintura / altura"
+              value={whtr?.value ?? null}
+              text={whtr ? nf(whtr.value, 2) : ""}
+              min={0.35}
+              max={0.7}
+              limit={0.5}
+              note={whtr ? (whtr.risk ? "Acima de 0,50: atenção" : "Até 0,50: adequado") : ""}
+              bad={whtr?.risk}
+              ask={heightCm ? "Medir a cintura" : "Falta a altura no perfil"}
+              onAsk={heightCm ? () => openNew(["waist"]) : undefined}
+            />
+            <Gauge
+              title="Gordura corporal"
+              value={fat}
+              text={fat !== null ? `${nf(fat)}%` : ""}
+              min={3}
+              max={45}
+              limit={band?.limit ?? 25}
+              note={
+                band
+                  ? `${band.label}, ${fatInformed !== null ? "informada por você" : "estimada pela fita"}`
+                  : ""
+              }
+              bad={band?.high}
+              ask={
+                sex === "female" ? "Medir pescoço, cintura e quadril" : "Medir pescoço e cintura"
+              }
+              onAsk={() => openNew(sex === "female" ? ["neck", "waist", "hip"] : ["neck", "waist"])}
+            />
+            <div className="nv-bm-fact">
+              <h3>Tronco desde o início</h3>
+              {trunkGain !== null ? (
+                <>
+                  <strong data-bad={trunkGain > 0 || undefined}>{signed(trunkGain)} cm</strong>
+                  <small>Soma de cintura, abdômen e quadril</small>
+                </>
+              ) : (
+                <small>Aparece a partir do segundo registro</small>
+              )}
+            </div>
+          </div>
+        </Pane>
+      )}
+
+      <Pane tab="Histórico">
+        <History
+          list={list}
+          loading={!rows}
+          selected={selected}
+          onSelect={setSelected}
+          sex={sex}
+          weightKg={weightKg}
+          heightCm={heightCm}
+          onMeasure={() => openNew()}
+          onEdit={openEdit}
+          onRemove={(r) => void remove(r)}
+          onShow={(i) => {
+            setSteps(null);
+            setWhen(i);
+            toStage();
+          }}
+        />
+      </Pane>
+      <p className="nv-bm-foot">
+        <Info size={14} aria-hidden="true" /> Referências da OMS e do método da Marinha dos EUA. São
+        estimativas e não substituem a avaliação de um profissional.
       </p>
     </section>
+  );
+}
+
+/** Indicador com a faixa de referência; sem dados, leva direto às medidas que faltam. */
+function Gauge(p: {
+  title: string;
+  value: number | null;
+  text: string;
+  min: number;
+  max: number;
+  limit: number;
+  note: string;
+  bad?: boolean;
+  ask: string;
+  onAsk?: () => void;
+}) {
+  const pos = (v: number) => Math.max(2, Math.min(98, ((v - p.min) / (p.max - p.min)) * 100));
+  if (p.value === null)
+    return (
+      <div className="nv-bm-fact">
+        <h3>{p.title}</h3>
+        {p.onAsk ? (
+          <button type="button" onClick={p.onAsk}>
+            {p.ask} <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        ) : (
+          <small>{p.ask}</small>
+        )}
+      </div>
+    );
+  return (
+    <div className="nv-bm-fact">
+      <h3>{p.title}</h3>
+      <strong data-bad={p.bad || undefined}>{p.text}</strong>
+      <div className="nv-bm-bar" style={{ "--limit": `${pos(p.limit)}%` } as React.CSSProperties}>
+        <i style={{ left: `${pos(p.value)}%` }} data-bad={p.bad || undefined} />
+      </div>
+      <small>{p.note}</small>
+    </div>
+  );
+}
+
+/** Antes e depois com dois corpos, a diferença de cada medida e a lista de registros. */
+function History({
+  list,
+  loading,
+  selected,
+  onSelect,
+  sex,
+  weightKg,
+  heightCm,
+  onMeasure,
+  onEdit,
+  onRemove,
+  onShow,
+}: {
+  list: Row[];
+  loading: boolean;
+  selected: MeasureKey;
+  onSelect: (k: MeasureKey) => void;
+  sex: string | null;
+  weightKg: number | null;
+  heightCm: number | null;
+  onMeasure: () => void;
+  onEdit: (r: Row) => void;
+  onRemove: (r: Row) => void;
+  onShow: (i: number) => void;
+}) {
+  const [pair, setPair] = useState<[string | null, string | null]>([null, null]);
+  const spot = (i: 0 | 1) => {
+    const n = list.findIndex((r) => r.id === pair[i]);
+    return n >= 0 ? n : i ? list.length - 1 : 0;
+  };
+  const sizes = useMemo(() => list.map((_, i) => sizesOf(list.slice(0, i + 1))), [list]);
+  if (loading) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
+  if (!list.length)
+    return (
+      <div className="nv-bm-none">
+        <Ruler size={30} aria-hidden="true" />
+        <p>Suas medições aparecem aqui, com a comparação entre duas datas.</p>
+        <button type="button" onClick={onMeasure}>
+          Começar a medir
+        </button>
+      </div>
+    );
+  const a = spot(0);
+  const b = spot(1);
+  const diffs = MEASURES.flatMap((m) => {
+    const x = sizes[a][m.key];
+    const y = sizes[b][m.key];
+    return x != null && y != null ? [{ m, x, y, d: Math.round((y - x) * 10) / 10 }] : [];
+  });
+  const top = Math.max(1, ...diffs.map((d) => Math.abs(d.d)));
+  return (
+    <div className="nv-bm-hist" data-fit-list="">
+      {list.length > 1 && (
+        <section aria-label="Comparação entre duas datas">
+          <div className="nv-bm-pair">
+            {([a, b] as const).map((n, i) => (
+              <div key={i}>
+                <label>
+                  {i ? "Depois" : "Antes"}
+                  <select
+                    value={list[n].id}
+                    onChange={(e) =>
+                      setPair(i ? [pair[0], e.target.value] : [e.target.value, pair[1]])
+                    }
+                  >
+                    {list.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {br(r.measured_on)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  {meta(selected).label}
+                  <b>
+                    {sizes[n][selected] != null ? `${nf(sizes[n][selected]!)} cm` : "sem medida"}
+                  </b>
+                </p>
+                <BodyFigure
+                  label={i ? "Corpo depois" : "Corpo antes"}
+                  sex={sex}
+                  sizes={sizes[n]}
+                  weightKg={weightKg}
+                  heightCm={heightCm}
+                  selected={selected}
+                  onSelect={onSelect}
+                  dots={false}
+                  tag={false}
+                />
+              </div>
+            ))}
+          </div>
+          <ul className="nv-bm-diff">
+            {diffs.map(({ m, x, y, d }) => (
+              <li key={m.key}>
+                <button
+                  type="button"
+                  aria-pressed={selected === m.key}
+                  onClick={() => onSelect(m.key)}
+                  title={`${nf(x)} cm para ${nf(y)} cm`}
+                >
+                  <span>{m.label}</span>
+                  <i aria-hidden="true">
+                    <em
+                      data-good={goodFor(m.lowerIsBetter, d)}
+                      style={
+                        {
+                          width: `${(Math.abs(d) / top) * 50}%`,
+                          [d < 0 ? "right" : "left"]: "50%",
+                        } as React.CSSProperties
+                      }
+                    />
+                  </i>
+                  <b>{d === 0 ? "igual" : `${signed(d)} cm`}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ul className="nv-bm-rows" aria-label="Registros">
+        {list
+          .map((r, i) => ({ r, i }))
+          .reverse()
+          .map(({ r, i }) => (
+            <li key={r.id}>
+              <button type="button" onClick={() => onShow(i)}>
+                <strong>
+                  {br(r.measured_on)}
+                  {r.goal_label && <em>{r.goal_label}</em>}
+                </strong>
+                <small>
+                  {MEASURES.filter((m) => r[m.key] != null)
+                    .map((m) => `${m.label} ${nf(Number(r[m.key]))}`)
+                    .join(" · ")}
+                  {r.body_fat_pct != null ? ` · gordura ${nf(Number(r.body_fat_pct))}%` : ""}
+                </small>
+                {r.notes && <small>{r.notes}</small>}
+                <span>
+                  <Eye size={14} aria-hidden="true" /> Ver no corpo
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(r)}
+                aria-label={`Editar medidas de ${br(r.measured_on)}`}
+              >
+                <Pencil size={16} />
+              </button>
+              <button
+                type="button"
+                data-del=""
+                onClick={() => onRemove(r)}
+                aria-label={`Excluir medidas de ${br(r.measured_on)}`}
+              >
+                <Trash2 size={16} />
+              </button>
+            </li>
+          ))}
+      </ul>
+    </div>
   );
 }

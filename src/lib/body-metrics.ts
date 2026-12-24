@@ -169,3 +169,11 @@ export function navyBodyFat(
   if (!Number.isFinite(v) || v < 2 || v > 70) return null;
   return Math.round(v * 10) / 10;
 }
+
+/** Faixa de gordura corporal (American Council on Exercise). */
+export function fatBand(pct: number, sex?: string | null) {
+  const limits = sex === "female" ? [14, 21, 25, 32] : [6, 14, 18, 25];
+  const names = ["Muito baixa", "Atlética", "Boa forma", "Média", "Alta"];
+  const i = limits.filter((l) => pct >= l).length;
+  return { label: names[i], limit: limits[3], high: i === 4 };
+}
