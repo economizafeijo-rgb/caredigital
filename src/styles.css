@@ -6670,3 +6670,55 @@ body[data-site] {
     transition: none;
   }
 }
+
+/* ── Peso e evolução ── */
+.nv-scale {
+  --scale-a: #ffffff;
+  --scale-b: #d3dbdf;
+  --scale-edge: #aab5bb;
+  --scale-ink: #45525a;
+  --scale-shine: 0.7;
+}
+.dark .nv-scale,
+.nv-dark .nv-scale {
+  --scale-a: #33424a;
+  --scale-b: #131b20;
+  --scale-edge: #4a5a63;
+  --scale-ink: #c3ced3;
+  --scale-shine: 0.14;
+}
+.nv-grow-x {
+  transform-origin: left;
+  animation: nv-grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.nv-grow-y {
+  transform-box: fill-box;
+  animation: nv-habit-bar 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nv-walker {
+  transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nv-saved {
+  animation: nv-saved 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-saved {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-grow-x,
+  .nv-grow-y,
+  .nv-saved {
+    animation: none;
+  }
+  .nv-walker {
+    transition: none;
+  }
+}

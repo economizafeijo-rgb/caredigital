@@ -41,7 +41,6 @@ import { ClientLactosePage } from "./ClientLactosePage";
 import { ClientAlcoholPage } from "./ClientAlcoholPage";
 import { ClientSymptomsPage } from "./ClientSymptomsPage";
 import { ClientCaffeinePage } from "./ClientCaffeinePage";
-import { WeightExplorer } from "./WeightExplorer";
 import { ClientHeartRate } from "./ClientHeartRate";
 import { ClientBodyMeasures } from "./ClientBodyMeasures";
 import { ClientDayPlanner } from "./ClientDayPlanner";
@@ -1409,13 +1408,6 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                         currentWeight={healthProfile.weightKg ?? client.weight_kg}
                         ageYears={healthProfile.age}
                         onRecorded={() => setTick((value) => value + 1)}
-                        explorer={
-                          <WeightExplorer
-                            patientId={client.id}
-                            ownerId={client.owner_id}
-                            revision={tick}
-                          />
-                        }
                       />
                     )}
                     {activeTab === "batimentos" && (

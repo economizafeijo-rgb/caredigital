@@ -70,7 +70,7 @@ import {
   isFullscreen,
   isStandaloneApp,
 } from "@/lib/fullscreen";
-import { bmiCategory } from "./ClientWeightPage";
+import { bmiCategory } from "@/lib/weight-journey";
 import { QrShareCard } from "./QrShareCard";
 
 type Props = { patientId: string; ownerId: string; heightCm?: number | null; name?: string };
