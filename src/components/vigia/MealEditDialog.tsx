@@ -1,8 +1,9 @@
+import { FoodPhoto } from "./FoodPhoto";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Lock, Minus, Plus, Search, Trash2, Utensils, X } from "lucide-react";
+import { Lock, Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { useDialog } from "@/lib/dialog";
-import { ensureUnlocked, isRecordLocked } from "@/lib/record-lock";
+import { isRecordLocked } from "@/lib/record-lock";
 import { ingredientById } from "@/lib/nutrition-catalog";
 import { measureUnit, nutrientsFor, parseFoodText } from "@/lib/food-parser";
 import { searchFoods } from "@/lib/food-search";
@@ -39,41 +40,7 @@ function acreLocal(iso: string) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
-/** Só refeições avulsas (com identificador) podem ser editadas ou excluídas aqui. */
-export const canEditMeal = (e: { entryId?: string }) => Boolean(e.entryId);
 export const mealIsLocked = (e: { at: string }) => isRecordLocked(e.at);
-
-/** Pede a senha (se passou de 24 h), confirma e exclui a refeição. Devolve true se excluiu. */
-export function useMealActions(patientId: string, onChanged: () => void) {
-  const dialog = useDialog();
-  async function remove(meal: EditableMeal): Promise<boolean> {
-    if (!meal.entryId) return false;
-    if (!(await ensureUnlocked(meal.at, dialog.prompt, dialog.notify))) return false;
-    const ok = await dialog.confirm(
-      "Excluir refeição?",
-      "A refeição será apagada e as métricas do dia recalculadas. Não dá para desfazer.",
-      true,
-      "Excluir",
-    );
-    if (!ok) return false;
-    const { error } = await (supabase as any).rpc("care_delete_intake_entry", {
-      p_patient_id: patientId,
-      p_entry_type: "meal",
-      p_entry_id: meal.entryId,
-    });
-    if (error) {
-      dialog.notify?.(error.message || "Não foi possível excluir a refeição.", "danger");
-      return false;
-    }
-    dialog.notify?.("Refeição excluída. Métricas recalculadas.");
-    onChanged();
-    return true;
-  }
-  async function startEdit(meal: EditableMeal): Promise<boolean> {
-    return ensureUnlocked(meal.at, dialog.prompt, dialog.notify);
-  }
-  return { remove, startEdit };
-}
 
 /** Edição de uma refeição: alimentos (inserir, remover), quantidades, data e hora. */
 export function MealEditDialog({
@@ -195,7 +162,7 @@ export function MealEditDialog({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[150] grid place-items-center bg-black/65 p-3 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[150] grid grid-cols-[minmax(0,1fr)] items-end justify-items-center bg-black/65 sm:items-center sm:p-4">
       <form
         role="dialog"
         aria-modal="true"
@@ -204,16 +171,14 @@ export function MealEditDialog({
           e.preventDefault();
           void save();
         }}
-        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden border border-border bg-card text-card-foreground shadow-2xl"
+        style={{ maxWidth: 520 }}
+        className="nv-sheet-up flex max-h-[92dvh] w-full min-w-0 flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-border bg-card text-card-foreground shadow-2xl"
       >
         <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-          <span className="grid size-9 shrink-0 place-items-center bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-            <Utensils size={17} />
-          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-extrabold leading-tight">Editar refeição</p>
+            <p className="text-lg font-bold leading-tight">Editar refeição</p>
             {structured && (
-              <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+              <p className="text-[13px] tabular-nums text-muted-foreground">
                 {n0(totalKcal)} kcal com as quantidades atuais
               </p>
             )}
@@ -222,15 +187,15 @@ export function MealEditDialog({
             type="button"
             aria-label="Fechar"
             onClick={onClose}
-            className="grid size-8 place-items-center text-muted-foreground hover:bg-muted"
+            className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-muted"
           >
             <X size={16} />
           </button>
         </header>
-        <div className="grid min-h-0 gap-3 overflow-y-auto px-4 py-3 text-xs font-semibold">
+        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-4 py-3 text-[13px] font-semibold">
           {structured ? (
             <>
-              <ul className="divide-y divide-border border border-border">
+              <ul className="divide-y divide-border/70">
                 {items.map((it, i) => {
                   const ing = ingredientById.get(it.id);
                   const kcal = ing && qtyOf(it.qty) > 0 ? nutrientsFor(ing, qtyOf(it.qty)).kcal : 0;
@@ -241,52 +206,56 @@ export function MealEditDialog({
                       ),
                     );
                   return (
-                    <li key={it.id} className="flex items-center gap-1.5 p-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-bold">{it.name}</span>
-                        <span className="text-[11px] font-normal tabular-nums text-muted-foreground">
+                    <li key={it.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                      <FoodPhoto name={it.name} className="size-11" />
+                      <span className="min-w-0 flex-1 basis-32">
+                        <span className="block text-sm font-bold leading-snug">{it.name}</span>
+                        <span className="text-[13px] font-normal tabular-nums text-muted-foreground">
                           {n0(kcal)} kcal
                         </span>
                       </span>
-                      <button
-                        type="button"
-                        aria-label={`Diminuir ${it.name}`}
-                        onClick={() => step(-10)}
-                        className="grid size-8 place-items-center border border-border hover:bg-muted"
-                      >
-                        <Minus size={13} />
-                      </button>
-                      <input autoComplete="off"
-                        inputMode="decimal"
-                        value={it.qty}
-                        onChange={(e) =>
-                          setItems((list) =>
-                            list.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)),
-                          )
-                        }
-                        onFocus={(e) => e.currentTarget.select()}
-                        aria-label={`Quantidade de ${it.name}`}
-                        className="field h-8 w-14 text-center tabular-nums"
-                      />
-                      <button
-                        type="button"
-                        aria-label={`Aumentar ${it.name}`}
-                        onClick={() => step(10)}
-                        className="grid size-8 place-items-center border border-border hover:bg-muted"
-                      >
-                        <Plus size={13} />
-                      </button>
-                      <span className="w-5 text-[11px] font-normal text-muted-foreground">
-                        {measureUnit(it.id)}
+                      <span className="ml-auto flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Diminuir ${it.name}`}
+                          onClick={() => step(-10)}
+                          className="grid size-9 place-items-center rounded-xl bg-muted hover:brightness-110"
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <input
+                          autoComplete="off"
+                          inputMode="decimal"
+                          value={it.qty}
+                          onChange={(e) =>
+                            setItems((list) =>
+                              list.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)),
+                            )
+                          }
+                          onFocus={(e) => e.currentTarget.select()}
+                          aria-label={`Quantidade de ${it.name}`}
+                          className="field h-9 w-14 text-center tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Aumentar ${it.name}`}
+                          onClick={() => step(10)}
+                          className="grid size-9 place-items-center rounded-xl bg-muted hover:brightness-110"
+                        >
+                          <Plus size={13} />
+                        </button>
+                        <span className="w-5 text-[13px] font-normal text-muted-foreground">
+                          {measureUnit(it.id)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remover ${it.name}`}
+                          onClick={() => void removeItem(i)}
+                          className="grid size-9 place-items-center rounded-xl text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 size={16} />
+                        </button>
                       </span>
-                      <button
-                        type="button"
-                        aria-label={`Remover ${it.name}`}
-                        onClick={() => void removeItem(i)}
-                        className="grid size-8 place-items-center border border-destructive/25 text-destructive hover:bg-destructive/5"
-                      >
-                        <Trash2 size={13} />
-                      </button>
                     </li>
                   );
                 })}
@@ -298,7 +267,8 @@ export function MealEditDialog({
                     size={14}
                     className="pointer-events-none absolute left-2.5 top-3 text-muted-foreground"
                   />
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Inserir alimento: pizza, arroz, banana…"
@@ -306,15 +276,16 @@ export function MealEditDialog({
                   />
                 </label>
                 {hits.length > 0 && (
-                  <ul className="mt-1 divide-y divide-border border border-border">
+                  <ul className="mt-1 divide-y divide-border/70 rounded-xl border border-border">
                     {hits.map((h) => (
                       <li key={h.label}>
                         <button
                           type="button"
                           onClick={() => addFood(h.text)}
-                          className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-muted"
+                          className="flex w-full items-center justify-between gap-2.5 px-2 py-1.5 text-left text-[13px] font-semibold hover:bg-muted"
                         >
-                          <span className="min-w-0 truncate">{h.label}</span>
+                          <FoodPhoto name={h.label} className="size-9" />
+                          <span className="min-w-0 flex-1 truncate">{h.label}</span>
                           <Plus size={14} className="shrink-0 text-primary" />
                         </button>
                       </li>
@@ -341,13 +312,14 @@ export function MealEditDialog({
           )}
           <label>
             Data e horário (Acre)
-            <input autoComplete="off"
+            <input
+              autoComplete="off"
               type="datetime-local"
               value={when}
               min={acreLocal(new Date(Date.now() - 7 * 86_400_000).toISOString())}
               max={acreLocal(new Date().toISOString())}
               onChange={(e) => setWhen(e.target.value)}
-              className="field mt-1 h-10 w-full"
+              className="field mt-1 h-10 w-full min-w-0"
             />
             <span className="mt-1 block font-normal text-muted-foreground">
               Hoje no Acre: {acreDateKey().split("-").reverse().join("/")}. É possível voltar até 7
@@ -360,18 +332,18 @@ export function MealEditDialog({
             </p>
           )}
         </div>
-        <footer className="flex justify-end gap-2 border-t border-border bg-muted/30 px-4 py-3">
+        <footer className="flex justify-end gap-2 border-t border-border px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 text-xs font-semibold text-muted-foreground hover:bg-muted"
+            className="h-11 rounded-xl px-4 text-sm font-semibold text-muted-foreground hover:bg-muted"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="h-10 bg-primary px-5 text-xs font-bold text-primary-foreground hover:brightness-110 disabled:opacity-60"
+            className="h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground hover:brightness-110 disabled:opacity-60"
           >
             {saving ? "Salvando…" : "Salvar alterações"}
           </button>

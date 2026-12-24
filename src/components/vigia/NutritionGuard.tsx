@@ -1,48 +1,23 @@
 import { PillTabs } from "./PillTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  ChevronDown,
-  Candy,
-  Droplet,
-  ShieldCheck,
-  TrendingDown,
-  TrendingUp,
-  Waves,
-  X,
-} from "lucide-react";
+import { AlertTriangle, ShieldCheck, TrendingDown, TrendingUp, X } from "lucide-react";
 import {
   evaluateRisks,
   hazardsFor,
   levelColor,
-  levelInk,
-  levelRank,
   levelText,
   riskDanger,
   type RiskInfo,
   type RiskLevel,
 } from "@/lib/nutrition-risk";
-import { NutrientArt, NUTRIENT_COLOR, NUTRIENT_INK } from "./NutrientArt";
+import { shortFood } from "@/lib/day-plate";
+import { FoodPhoto } from "./FoodPhoto";
 import { useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
 import { alertSoundOn, playWarning } from "./NextUpClock";
 import { acreDateKey } from "@/lib/acre-time";
-import { habitAdvice, summarizeHabits, type DayRisk } from "@/lib/nutrition-habits";
+import { habitAdvice, summarizeHabits, type DayRisk, type HabitRow } from "@/lib/nutrition-habits";
 import { emptyAlertState, pendingAlerts, type AlertState } from "@/lib/nutrition-alert-policy";
 
-const ICONS = {
-  sodium: Waves,
-  sugar: Candy,
-  fat: Droplet,
-  satfat: Droplet,
-  transfat: Droplet,
-} as const;
-const ART = {
-  sodium: "sodium",
-  sugar: "sugar",
-  fat: "fat",
-  satfat: "fat",
-  transfat: "fat",
-} as const;
 const fmt = (v: number, unit: string) => `${Math.round(v).toLocaleString("pt-BR")} ${unit}`;
 
 export function useNutritionRisks(data: DailyNutrition): RiskInfo[] {
@@ -88,138 +63,174 @@ const reading = (r: RiskInfo, kcal: number): string | null => {
   return `${txt}% das calorias · ${ref}`;
 };
 
-/** Painel de limites: sódio, açúcar livre e gordura, com faixa de alerta, culpados e perigos do dia. */
+/** Escala do medidor: vai até 150% da referência, para o excesso caber no desenho. */
+const GAUGE_MAX = 1.5;
+const arc = (from: number, to: number, r: number) => {
+  const at = (p: number) => {
+    const a = Math.PI * (1 + p);
+    return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
+  };
+  return `M${at(from)}A${r} ${r} 0 0 1 ${at(to)}`;
+};
+
+function Gauge({ r }: { r: RiskInfo }) {
+  const p = Math.min(r.pct, GAUGE_MAX) / GAUGE_MAX;
+  return (
+    <svg viewBox="0 0 100 56" className="mx-auto w-full max-w-[9rem]" aria-hidden="true">
+      <path
+        d={arc(0, 1, 42)}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity=".12"
+        strokeWidth="9"
+      />
+      <path
+        d={arc(0, 1, 42)}
+        fill="none"
+        stroke={levelColor[r.level]}
+        strokeWidth="9"
+        pathLength={100}
+        strokeDasharray={`${p * 100} 200`}
+        className="nv-gauge-fill"
+      />
+      <path
+        d={arc(1 / GAUGE_MAX - 0.006, 1 / GAUGE_MAX + 0.006, 42)}
+        stroke="currentColor"
+        strokeWidth="15"
+        fill="none"
+      />
+      <text
+        x="50"
+        y="50"
+        textAnchor="middle"
+        fontSize="19"
+        fontWeight="800"
+        fill="currentColor"
+        className="tabular-nums"
+      >
+        {Math.round(r.pct * 100)}%
+      </text>
+    </svg>
+  );
+}
+
+const LevelMark = ({ level }: { level: RiskLevel }) =>
+  level === "ok" ? (
+    <ShieldCheck size={15} className="shrink-0" style={{ color: levelColor.ok }} />
+  ) : (
+    <AlertTriangle size={15} className="shrink-0" style={{ color: levelColor[level] }} />
+  );
+
+/** Limites do dia: um medidor por nutriente; o escolhido mostra os alimentos que mais pesaram. */
 export function NutritionGuardPanel({ data }: { data: DailyNutrition }) {
   const risks = useNutritionRisks(data);
   const hazards = useMemo(() => hazardsFor(data.entries), [data.entries]);
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const worst = risks.reduce<RiskLevel>(
-    (a, r) => (levelRank[r.level] > levelRank[a] ? r.level : a),
-    "ok",
-  );
+  const [sel, setSel] = useState<string | null>(null);
+  // Sem escolha, abre no que está mais perto (ou mais acima) do limite.
+  const cur = risks.find((r) => r.key === sel) ?? risks.reduce((a, r) => (r.pct > a.pct ? r : a));
+  const read = reading(cur, data.total.kcal);
+  const amount = (v: number) =>
+    `${v.toLocaleString("pt-BR", { maximumFractionDigits: v < 10 ? 1 : 0 })} ${cur.unit}`;
   return (
-    <section
-      aria-label="Ingestão e limites de saúde do dia"
-      className="min-w-0 border border-border bg-card p-2.5"
-      style={{ ["--ca" as string]: levelColor[worst] }}
-    >
-      <header className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          {worst === "ok" ? (
-            <ShieldCheck size={16} className="text-emerald-500" />
-          ) : (
-            <AlertTriangle size={16} style={{ color: levelInk[worst] }} />
-          )}
-          <strong className="text-sm font-bold max-sm:sr-only">Ingestão e limites de hoje</strong>
-        </span>
-        <span
-          className={`px-2 py-0.5 text-[11px] font-bold ${worst === "near" || worst === "ok" ? "text-slate-950" : "text-white"}`}
-          style={{ background: levelColor[worst] }}
-        >
-          {levelText[worst]}
-        </span>
-      </header>
-      <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border">
+    <section aria-label="Limites de saúde do dia" className="grid min-w-0 gap-3">
+      <div
+        role="group"
+        aria-label="Escolher nutriente"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+      >
         {risks.map((r) => {
-          const Icon = ICONS[r.key];
-          const col = levelColor[r.level];
-          const fill = Math.min(1.3, r.pct) / 1.3;
-          const isOpen = openKey === r.key;
-          const read = reading(r, data.total.kcal);
+          const on = r.key === cur.key;
           return (
-            <li
+            <button
               key={r.key}
-              className={r.level === "severe" ? "nv-due" : ""}
-              style={{ ["--due" as string]: col }}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setSel(r.key)}
+              className={`grid content-between gap-1 !rounded-2xl border bg-card p-3 text-center transition-colors ${on ? "border-foreground/50" : "border-border hover:border-foreground/25"}`}
             >
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpenKey(isOpen ? null : r.key)}
-                className="grid w-full grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2.5 px-3 py-2.5 text-left transition hover:bg-muted/50"
-              >
-                <span
-                  className="grid size-7 place-items-center rounded-lg"
-                  style={{
-                    background: `color-mix(in srgb, ${NUTRIENT_INK[ART[r.key]]} 16%, transparent)`,
-                  }}
-                >
-                  <Icon size={15} style={{ color: NUTRIENT_INK[ART[r.key]] }} />
-                </span>
-                <span className="min-w-0">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[13px] font-semibold">{r.label}</span>
-                    <span className="shrink-0 text-[12.5px] tabular-nums">
-                      <b>{Math.round(r.value).toLocaleString("pt-BR")}</b>
-                      <span className="text-muted-foreground">
-                        /{Math.round(r.limit).toLocaleString("pt-BR")} {r.unit}
-                      </span>
-                    </span>
-                  </span>
-                  <span
-                    className="relative mt-1.5 block h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"
-                    role="meter"
-                    aria-label={`${r.label}: ${Math.round(r.pct * 100)}% do limite`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(r.pct * 100)}
-                  >
-                    <i
-                      className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
-                      style={{ width: `${fill * 100}%`, background: col }}
-                    />
-                  </span>
-                </span>
-                <span className="grid justify-items-end">
-                  <b className="text-[13px] tabular-nums" style={{ color: levelInk[r.level] }}>
-                    {Math.round(r.pct * 100)}%
-                  </b>
-                  <ChevronDown
-                    size={14}
-                    className={`text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
-                  />
-                </span>
-              </button>
-              <div
-                className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-              >
-                <div className="overflow-hidden">
-                  <div className="grid gap-1 px-3 pb-3 pl-[3.25rem] text-[12px] text-muted-foreground">
-                    <b style={{ color: levelInk[r.level] }}>{levelText[r.level]}</b>
-                    {read && <span className="tabular-nums">{read}</span>}
-                    <span>{advice(r)}</span>
-                  </div>
-                </div>
-              </div>
-            </li>
+              <span className="text-[13px] font-bold leading-tight">{r.label}</span>
+              <Gauge r={r} />
+              <span className="flex items-center justify-center gap-1 text-[13px] tabular-nums text-muted-foreground">
+                <LevelMark level={r.level} />
+                {Math.round(r.value).toLocaleString("pt-BR")} de{" "}
+                {Math.round(r.limit).toLocaleString("pt-BR")} {r.unit}
+              </span>
+            </button>
           );
         })}
-      </ul>
+      </div>
+      <div
+        key={cur.key}
+        className="nv-fade-in grid min-w-0 gap-x-8 gap-y-4 rounded-2xl border border-border bg-card p-4 md:grid-cols-2"
+      >
+        <div>
+          <h3 className="flex items-center gap-2 text-base font-bold">
+            <LevelMark level={cur.level} /> {cur.label}: {levelText[cur.level].toLowerCase()}
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed">{advice(cur)}</p>
+          {read && <p className="mt-1.5 text-[13px] tabular-nums text-muted-foreground">{read}</p>}
+          <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+            {riskDanger[cur.key]}
+          </p>
+        </div>
+        <div>
+          <h4 className="text-sm font-bold">O que mais pesou hoje</h4>
+          {cur.culprits.length ? (
+            <ul className="mt-1.5 grid gap-1">
+              {cur.culprits.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 py-1">
+                  <FoodPhoto name={c.name} className="size-10" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex justify-between gap-2 text-[13px]">
+                      <span className="truncate font-semibold">{shortFood(c.name)}</span>
+                      <b className="shrink-0 tabular-nums">{amount(c.amount)}</b>
+                    </span>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                      <i
+                        className="block h-full rounded-full"
+                        style={{
+                          width: `${Math.min(100, (c.amount / (cur.limit || 1)) * 100)}%`,
+                          background: levelColor[cur.level],
+                        }}
+                      />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-[13px] text-muted-foreground">
+              Nada do que você registrou hoje pesa aqui.
+            </p>
+          )}
+          {cur.culprits.length > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Cada barra cheia seria o limite do dia inteiro.
+            </p>
+          )}
+        </div>
+      </div>
       {hazards.length > 0 && (
-        <details className="mt-1.5 text-xs">
-          <summary style={{ cursor: "pointer" }} className="font-semibold text-muted-foreground">
-            Alimentos de atenção hoje ({hazards.length})
-          </summary>
-          <ul className="mt-1 grid gap-1">
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <h4 className="text-sm font-bold">Alimentos de atenção hoje</h4>
+          <ul className="mt-2 grid gap-x-8 gap-y-2.5 md:grid-cols-2">
             {hazards.map((h) => (
-              <li
-                key={h.id}
-                className="flex gap-2 border-l-2 border-amber-500 bg-amber-500/10 px-2.5 py-1.5"
-              >
-                <AlertTriangle size={14} className="mt-px shrink-0 text-amber-500" />
+              <li key={h.id} className="flex gap-3 text-[13px] leading-snug">
+                <FoodPhoto name={h.name} className="size-10" />
                 <span>
-                  <b>{h.name}:</b> {h.text}
+                  <b className="block">{h.name}</b>
+                  <span className="text-muted-foreground">{h.text}</span>
                 </span>
               </li>
             ))}
           </ul>
-        </details>
+        </div>
       )}
-      <details className="mt-1.5 text-[10.5px] text-muted-foreground">
+      <details className="px-1 text-xs text-muted-foreground">
         <summary style={{ cursor: "pointer" }} className="font-semibold">
           Como os limites são calculados
         </summary>
-        <p className="mt-1 leading-snug">
+        <p className="mt-1 max-w-[80ch] leading-relaxed">
           Limites da OMS: sódio abaixo de 2.000 mg/dia, açúcar livre abaixo de 10% das calorias,
           gordura saturada abaixo de 10% e gordura trans abaixo de 1% das calorias; gordura total
           pela sua meta. Saturada e trans são estimadas pelo tipo de alimento. Açúcar livre inclui o
@@ -392,16 +403,19 @@ export function NutritionHabitsCard({
       day,
       risks: evaluateRisks(list, { kcal: data.target.kcal, fat: data.target.fat }),
     }));
-    return { days: days.length, list: summarizeHabits(days, today) };
+    return { days: days.length, byDay: days, first, list: summarizeHabits(days, today) };
   }, [data.entries, data.target.kcal, data.target.fat, range, today]);
   const tip = habitAdvice(rows.list);
+  const slots = Array.from({ length: range }, (_, i) =>
+    acreDateKey(new Date(Date.parse(rows.first + "T12:00:00-05:00") + i * 864e5)),
+  );
   return (
     <section
       aria-label="Hábitos de sódio, açúcar e gordura ao longo dos dias"
-      className="min-w-0 border border-border bg-card p-2.5"
+      className="min-w-0 rounded-2xl border border-border bg-card p-4"
     >
-      <header className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-sm font-bold max-sm:sr-only">Hábitos ao longo dos dias</strong>
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-bold">Hábitos ao longo dos dias</h3>
         <PillTabs
           value={range}
           onChange={setRange}
@@ -409,80 +423,112 @@ export function NutritionHabitsCard({
         />
       </header>
       {!data.loaded ? (
-        <p className="text-xs text-muted-foreground">Carregando…</p>
+        <div className="h-48 animate-pulse rounded-xl bg-muted/50" />
       ) : rows.days < 3 ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Registre as refeições por pelo menos 3 dias para ver a evolução de sódio, açúcar e
-          gordura. Hoje: {rows.days} {rows.days === 1 ? "dia" : "dias"} com registro.
+          gordura. Até agora: {rows.days} {rows.days === 1 ? "dia" : "dias"} com registro.
         </p>
       ) : (
         <>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {rows.list.map((r) => {
-              const pct = Math.round(r.avgPct * 100);
-              const bad = r.daysOver / r.days >= 0.4;
-              return (
-                <li key={r.key} className="border border-border p-2">
-                  <p className="flex items-center justify-between text-xs font-bold">
-                    {r.label}
-                    {r.trend && r.trend !== "estavel" && (
-                      <span
-                        className={`flex items-center gap-1 text-[10.5px] ${r.trend === "piorando" ? "text-rose-500" : "text-emerald-500"}`}
-                      >
-                        {r.trend === "piorando" ? (
-                          <TrendingUp size={12} />
-                        ) : (
-                          <TrendingDown size={12} />
-                        )}
-                        {r.trend}
-                      </span>
-                    )}
-                  </p>
-                  <div className="mt-1 h-1.5 bg-muted" aria-hidden="true">
-                    <div
-                      className="h-full"
-                      style={{
-                        width: `${Math.min(100, pct)}%`,
-                        background: bad ? "var(--nv-red)" : pct >= 80 ? "#f59e0b" : "#10b981",
-                      }}
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
-                    Média {pct}% do limite · acima em {r.daysOver} de {r.days} dias
-                  </p>
-                  {r.topSource && r.daysOver > 0 && (
-                    <p className="text-[11px] text-muted-foreground">Maior fonte: {r.topSource}</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
           {tip && (
-            <p className="mt-2 border-l-2 border-amber-500 bg-amber-500/10 px-2.5 py-1.5 text-xs">
-              {tip}
+            <p className="mb-4 flex items-start gap-2 text-sm leading-relaxed">
+              <AlertTriangle size={17} className="mt-0.5 shrink-0 text-amber-500" /> {tip}
             </p>
           )}
-          {rows.list.some((r) => r.daysOver > 0) && (
-            <details className="mt-1.5 text-xs">
-              <summary
-                style={{ cursor: "pointer" }}
-                className="font-semibold text-muted-foreground"
-              >
-                Por que isso importa
-              </summary>
-              <ul className="mt-1 grid gap-1 text-muted-foreground">
-                {rows.list
-                  .filter((r) => r.daysOver > 0)
-                  .map((r) => (
-                    <li key={r.key}>
-                      <b>{r.label}:</b> {riskDanger[r.key]}
-                    </li>
-                  ))}
-              </ul>
-            </details>
-          )}
+          <ul className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+            {rows.list.map((r) => (
+              <HabitChart key={r.key} row={r} slots={slots} days={rows.byDay} />
+            ))}
+          </ul>
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {(["ok", "near", "over"] as const).map((l) => (
+              <span key={l} className="flex items-center gap-1.5">
+                <i className="size-2.5 rounded-sm" style={{ background: levelColor[l] }} />
+                {l === "ok" ? "Dentro" : l === "near" ? "Perto do limite" : "Acima"}
+              </span>
+            ))}
+            <span>A linha é o limite de cada dia.</span>
+          </p>
         </>
       )}
     </section>
+  );
+}
+
+/** Uma coluna por dia, na escala do limite daquele nutriente. */
+function HabitChart({ row, slots, days }: { row: HabitRow; slots: string[]; days: DayRisk[] }) {
+  const [at, setAt] = useState<number | null>(null);
+  const vals = slots.map(
+    (day) => days.find((d) => d.day === day)?.risks.find((r) => r.key === row.key) ?? null,
+  );
+  const top = Math.max(1.25, Math.min(2.5, Math.max(...vals.map((v) => v?.pct ?? 0))));
+  const cur = at === null ? null : vals[at];
+  const dm = (k: string) => `${k.slice(8)}/${k.slice(5, 7)}`;
+  return (
+    <li className="min-w-0">
+      <p className="flex items-baseline justify-between gap-2">
+        <span className="text-sm font-bold">{row.label}</span>
+        {row.trend && row.trend !== "estavel" && (
+          <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
+            {row.trend === "piorando" ? (
+              <TrendingUp size={15} className="text-rose-500" />
+            ) : (
+              <TrendingDown size={15} className="text-emerald-500" />
+            )}
+            {row.trend === "piorando" ? "subindo" : "caindo"}
+          </span>
+        )}
+      </p>
+      <p className="min-h-5 text-[13px] tabular-nums text-muted-foreground" aria-live="polite">
+        {at === null
+          ? `Média de ${Math.round(row.avgPct * 100)}% do limite, acima em ${row.daysOver} de ${row.days} dias`
+          : cur
+            ? `${dm(slots[at])}: ${fmt(cur.value, cur.unit)} (${Math.round(cur.pct * 100)}%)${cur.culprits[0] ? `, mais por ${shortFood(cur.culprits[0].name)}` : ""}`
+            : `${dm(slots[at])}: sem registro`}
+      </p>
+      <div className="relative mt-2 flex h-24 items-end gap-0.5" onPointerLeave={() => setAt(null)}>
+        {vals.map((v, i) => (
+          <button
+            key={slots[i]}
+            type="button"
+            aria-label={`${dm(slots[i])}: ${v ? `${Math.round(v.pct * 100)}% do limite` : "sem registro"}`}
+            onPointerEnter={() => setAt(i)}
+            onFocus={() => setAt(i)}
+            onBlur={() => setAt(null)}
+            onClick={() => setAt(i)}
+            className={`flex h-full min-w-0 flex-1 items-end justify-center !rounded-md ${at === i ? "bg-foreground/10" : ""}`}
+          >
+            <i
+              className={`w-full max-w-5 ${v ? "nv-habit-bar rounded-t" : "rounded-full bg-foreground/20"}`}
+              style={
+                v
+                  ? {
+                      height: `${Math.max(3, (Math.min(v.pct, top) / top) * 100)}%`,
+                      background: levelColor[v.level === "severe" ? "over" : v.level],
+                      animationDelay: `${i * 12}ms`,
+                    }
+                  : { height: 2, maxWidth: 6 }
+              }
+            />
+          </button>
+        ))}
+        <i
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-foreground/60"
+          style={{ bottom: `${100 / top}%` }}
+        />
+      </div>
+      <p className="mt-1 flex justify-between text-xs tabular-nums text-muted-foreground">
+        <span>{dm(slots[0])}</span>
+        <span>{dm(slots[slots.length - 1])}</span>
+      </p>
+      {row.topSource && row.daysOver > 0 && (
+        <p className="mt-1.5 flex items-center gap-2 text-[13px] text-muted-foreground">
+          <FoodPhoto name={row.topSource} className="size-7 !rounded-lg" />
+          Maior fonte: {shortFood(row.topSource)}
+        </p>
+      )}
+    </li>
   );
 }
