@@ -5659,7 +5659,7 @@ nav[aria-label="Navegação rápida"] svg.lucide {
 }
 .nv-dlg-scene {
   position: relative;
-  height: 10rem;
+  height: clamp(5.75rem, 24dvh, 10rem);
   overflow: hidden;
   background: #0d1420;
   user-select: none;
@@ -5748,7 +5748,17 @@ nav[aria-label="Navegação rápida"] svg.lucide {
   display: grid;
   grid-template-columns: minmax(6.5rem, auto) 1fr;
   gap: 0.625rem;
-  margin-top: 1.25rem;
+  margin-top: 0.75rem;
+}
+/* Os botões ficam sempre à vista, mesmo em tela baixa ou com o teclado aberto. */
+.nv-dlg .nv-dlg-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -1.25rem;
+  margin-bottom: -1.25rem;
+  padding: 0.75rem 1.25rem 1.25rem;
+  background: var(--card);
 }
 .nv-dlg .nv-dlg-actions > button {
   display: inline-flex;

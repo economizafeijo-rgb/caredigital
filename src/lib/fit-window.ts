@@ -190,13 +190,20 @@ function access(root: HTMLElement) {
 }
 
 /** Mede e encaixa. Devolve se alguma coisa precisou ser recolhida. */
-export function fitWindow(root: HTMLElement, budget: number, innerScroll = true) {
+export function fitWindow(
+  root: HTMLElement,
+  budget: number | (() => number),
+  innerScroll = true,
+) {
   inner = innerScroll;
   const kept = [...root.querySelectorAll<HTMLElement>("[data-fit-scroll]")]
     .filter((el) => el.scrollTop > 0)
     .map((el) => [el, el.scrollTop] as const);
   clear(root);
-  if (budget > 0) fit(root, budget);
+  // Medir só depois de desfazer o encaixe anterior: numa janela do tamanho do conteúdo, a altura já
+  // encolhida viraria o novo limite e a janela diminuiria sozinha a cada medição.
+  const room = typeof budget === "function" ? budget() : budget;
+  if (room > 0) fit(root, room);
   access(root);
   kept.forEach(([el, top]) => (el.scrollTop = top));
 }
@@ -216,7 +223,7 @@ export function watchFit(
   let last = 0;
   const run = () => {
     last = performance.now();
-    fitWindow(root, budget(), innerScroll());
+    fitWindow(root, budget, innerScroll());
   };
   const soon = () => {
     if (frame || timer) return;

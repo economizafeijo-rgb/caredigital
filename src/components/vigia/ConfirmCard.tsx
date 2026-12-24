@@ -172,6 +172,7 @@ export function DialogFrame({
       ref={root}
       role={role}
       aria-modal="true"
+      data-nofit=""
       {...aria}
       className="nv-dlg"
       style={{ maxWidth: "100vw", zIndex: z }}
