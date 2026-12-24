@@ -35,7 +35,8 @@ const prevKey = (key: string) =>
   new Date(Date.parse(key + "T12:00:00Z") - 86_400_000).toISOString().slice(0, 10);
 /** Hora do relógio para um número de horas contado desde as 18h da véspera. */
 const since18 = (h: number) => {
-  const m = Math.round(((18 + h) % 24) * 60) % 1440;
+  // Para baixo, como o relógio: 07:00:40 ainda é 07:00.
+  const m = Math.floor(((18 + h) % 24) * 60 + 1e-6) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
@@ -96,6 +97,7 @@ export function SleepTimeline({
   const chosen = days.findIndex((d) => d.day === selected);
   const at = Math.min(hover ?? (chosen >= 0 ? chosen : lastWithData), days.length - 1);
   const now = days[at];
+  const dim = (i: number) => (chosen >= 0 && i !== chosen && i !== hover ? 0.38 : 1);
 
   const small = w < 480;
   const pad = { l: 38, r: small ? 6 : 46, t: 12, b: 24 };
@@ -180,6 +182,36 @@ export function SleepTimeline({
     </g>
   );
 
+  /** Início e fim da barra escolhida, escritos na própria barra. */
+  const marks = (list: Piece[]) => {
+    const main = list.find((p) => p.kind === "night") ?? list[0];
+    if (!main) return null;
+    const tag = (text: string, ty: number) => {
+      const tw = text.length * 6.4 + 14;
+      const x = Math.max(pad.l, Math.min(w - pad.r - tw, cx(chosen) - tw / 2));
+      return (
+        <g className="nv-sleep-tag" transform={`translate(${x} ${ty})`}>
+          <rect width={tw} height={20} rx={7} />
+          <text x={tw / 2} y={14} textAnchor="middle">
+            {text}
+          </text>
+        </g>
+      );
+    };
+    const top = pad.t - 10;
+    if (view === "horarios")
+      return (
+        <g className="pointer-events-none">
+          {tag(since18(main.a), Math.max(top, y(main.a) - 23))}
+          {tag(since18(main.b), Math.min(pad.t + plotH - 18, y(main.b) + 3))}
+        </g>
+      );
+    return (
+      <g className="pointer-events-none">
+        {tag(`${since18(main.a)} às ${since18(main.b)}`, Math.max(top, y(days[chosen].total) - 24))}
+      </g>
+    );
+  };
   const scorePts = days.map((d, i) => (d.score === null ? null : { x: cx(i), y: y(d.score), i }));
   const nap = (d: TimelineDay) => Math.max(0, d.total - d.night);
   const split = (i: number) => {
@@ -351,6 +383,7 @@ export function SleepTimeline({
                       key={d.day}
                       className="nv-col-grow"
                       style={{ animationDelay: `${i * 18}ms` }}
+                      fillOpacity={dim(i)}
                     >
                       {parts.map(([k, v], j) => {
                         const y1 = y(base) - (j ? 2 : 0);
@@ -387,7 +420,12 @@ export function SleepTimeline({
             {view === "horarios" && (
               <>
                 {days.map((d, i) => (
-                  <g key={d.day} className="nv-col-fade" style={{ animationDelay: `${i * 18}ms` }}>
+                  <g
+                    key={d.day}
+                    className="nv-col-fade"
+                    style={{ animationDelay: `${i * 18}ms` }}
+                    fillOpacity={dim(i)}
+                  >
                     {pieces[i].map((p) => (
                       <rect
                         key={p.id}
@@ -451,6 +489,7 @@ export function SleepTimeline({
               </>
             )}
 
+            {chosen >= 0 && view !== "nota" && marks(pieces[chosen])}
             {days.map((d, i) =>
               (days.length - 1 - i) % every === 0 ? (
                 <text

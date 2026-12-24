@@ -6,7 +6,7 @@ import type { MenuArt } from "./MenuIcon";
 import type { ObjectKind } from "./objects/RealObject";
 
 /** Ferramentas que não medem nada: horários, timer, respiração e clima. */
-export type ToolKey = "proximos" | "timer" | "respirar" | "clima";
+export type ToolKey = "proximos" | "pesovivo" | "timer" | "respirar" | "clima";
 export type WidgetKey = MetricKey | ToolKey;
 export type Widget = {
   key: WidgetKey;
@@ -20,6 +20,7 @@ export type Widget = {
 /** Um widget por função de acompanhamento da plataforma, mais as ferramentas do dia. */
 export const WIDGETS: Widget[] = [
   { key: "proximos", title: "Próximos", area: "agenda", art: "agenda", color: "#3fe0c8" },
+  { key: "pesovivo", title: "Peso ao vivo", area: "peso", art: "peso", color: "#14b8a6" },
   { key: "agua", title: "Hidratação", area: "hidratacao", art: "hidratacao", object: "glass" },
   {
     key: "calorias",
@@ -76,6 +77,9 @@ export function cleanLayout(raw: unknown): WidgetLayout {
   const r = raw as Partial<WidgetLayout>;
   const known = (Array.isArray(r.order) ? r.order : []).filter((k) => KEYS.includes(k));
   const order = [...new Set([...known, ...KEYS])];
+  // Quem já tinha arrumado os widgets vê o peso ao vivo perto do começo, não no fim da fila.
+  if (known.length && !known.includes("pesovivo"))
+    order.splice(1, 0, ...order.splice(order.indexOf("pesovivo"), 1));
   const floats: WidgetLayout["floats"] = {};
   const mini: WidgetLayout["mini"] = {};
   for (const k of KEYS) {

@@ -48,7 +48,7 @@ const FOOD_RULES: Rule[] = [
   {
     tag: "g:acucar",
     label: "Açúcar e doces",
-    re: /\b(refrigerante|doce|sorvete|bolo|chocolate|acucar|bala|sobremesa|pudim|brigadeiro|mel\b|suco de caixa|achocolatado)/,
+    re: /\b(refrigerante|doce|sorvete|bolo|chocolate|acucar|bala|sobremesa|pudim|pave\b|brigadeiro|mel\b|suco de caixa|achocolatado)/,
   },
   {
     tag: "g:carne_verm",

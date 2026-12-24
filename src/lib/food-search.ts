@@ -26,6 +26,8 @@ const synonyms: Record<string, string[]> = {
   bolacha: ["biscoito", "cream", "cracker"],
   biscoito: ["bolacha"],
   brigadeiro: ["doce", "docinho", "chocolate", "negrinho"],
+  pave: ["doce", "sobremesa"],
+  conserva: ["lata", "enlatada"],
   cocada: ["doce", "coco"],
   macaxeira: ["mandioca", "aipim"],
   mandioca: ["macaxeira", "aipim"],

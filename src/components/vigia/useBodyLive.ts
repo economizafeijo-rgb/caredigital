@@ -141,8 +141,18 @@ export function useBodyLive(patientId: string, ownerId: string, wait = 0) {
 }
 
 /** Resumo publicado pelo vigia global: widgets, painel ao vivo e tela cheia leem daqui. */
-export type WeightNow = { patientId: string; kg: number; delta: number; anchorDay: string };
-export const weightNow = createStore<WeightNow | null>(null);
+export type WeightNow = {
+  patientId: string;
+  kg: number;
+  delta: number;
+  anchorDay: string;
+  live: BodyLive;
+  today: DayMetrics;
+  /** Instante da conta: a partir dele o peso ao vivo corre sozinho. */
+  at: number;
+};
+/** `undefined` enquanto lê; `null` quando ainda não há nenhum peso registrado. */
+export const weightNow = createStore<WeightNow | null | undefined>(undefined);
 export const kgText = (kg: number, digits = 1) =>
   kg.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const deltaText = (kg: number) =>

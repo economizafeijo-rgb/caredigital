@@ -9,6 +9,8 @@ import { foodDetail, foodFromRow, foodGroups, matchesFood, showcaseRank } from "
 import { foodHealth } from "@/lib/food-health";
 import { nutrientsFor } from "@/lib/food-parser";
 import { ingredients, regionalFoodIds, type Ingredient } from "@/lib/nutrition-catalog";
+import { logFoodPortion, withLocalFoods } from "@/lib/food-save";
+import { foodPhoto, PHOTO_CREDIT } from "@/lib/food-photo";
 import { baseUnit, clampPortion, startAmount } from "@/lib/portion-units";
 import { CountText } from "./CountText";
 import { useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
@@ -63,8 +65,16 @@ function useCatalog() {
         .order("name")
         .limit(1000);
       if (!active) return;
-      const rows = (r.data ?? []).filter((x: any) => !(x.flags ?? []).includes("arquivado"));
-      setFoods(r.error || !rows.length ? local : rows.map(foodFromRow));
+      const old = (x: any) => (x.flags ?? []).includes("arquivado");
+      const rows = (r.data ?? []).filter((x: any) => !old(x));
+      setFoods(
+        r.error || !rows.length
+          ? local
+          : withLocalFoods(
+              rows.map(foodFromRow),
+              (r.data ?? []).filter(old).map((x: any) => x.id),
+            ),
+      );
     })();
     void (async () => {
       const { data } = await supabase.auth.getUser();
@@ -452,6 +462,7 @@ function FoodSheet({
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const n = nutrientsFor(food, amount);
   const unit = baseUnit(food);
+  const credit = PHOTO_CREDIT[foodPhoto(food.name) ?? ""];
   const change = (v: number) => {
     setAmount(clampPortion(v));
     setRequestId(crypto.randomUUID());
@@ -460,7 +471,7 @@ function FoodSheet({
   async function register() {
     if (!person || state.busy) return;
     setState({ busy: true });
-    const { error } = await (supabase as any).rpc("care_log_food_portion", {
+    const { error } = await logFoodPortion({
       p_patient_id: person.patientId,
       p_food_id: food.id,
       p_grams: amount,
@@ -581,6 +592,16 @@ function FoodSheet({
             <p className="mt-1">
               {food.note} {food.provenance && `Fonte: ${food.provenance}.`} Valores aproximados.
             </p>
+            {credit && (
+              <a
+                href={credit.url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-block underline underline-offset-2"
+              >
+                {credit.text}
+              </a>
+            )}
           </details>
         )}
       </div>

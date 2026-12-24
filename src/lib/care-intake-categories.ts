@@ -355,6 +355,8 @@ export const typicalFoods: Record<FoodKind, { label: string; text: string }[]> =
     { label: "Doce de leite", text: "1 colher de sopa de doce de leite" },
     { label: "Pé de moleque", text: "1 pé de moleque" },
     { label: "Brigadeiro", text: "1 brigadeiro" },
+    { label: "Salada de frutas", text: "1 porção de salada de frutas" },
+    { label: "Pavê", text: "1 pedaço de pavê de biscoito" },
     { label: "Doce de coco", text: "1 pedaço de doce de coco" },
     { label: "Bolo", text: "1 fatia de bolo" },
     { label: "Açaí", text: "1 copo de açaí" },
@@ -413,6 +415,14 @@ export const mealCombos: Partial<Record<FoodKind, { label: string; text: string 
       text: "1 posta de tambaqui, 1 porção de macaxeira, 1 prato de salada",
     },
     { label: "Macarronada com salada", text: "1 prato de macarronada, 1 prato de salada" },
+    {
+      label: "Galinha picante com purê",
+      text: "1 porção de galinha picante, 1 porção de purê de batata, 1 prato de salada",
+    },
+    {
+      label: "Macarrão com sardinha",
+      text: "1 prato de macarrão com sardinha, 1 prato de salada",
+    },
   ],
   jantar: [
     { label: "Sopa de legumes com pão", text: "1 prato de sopa de legumes, 1 pão francês" },

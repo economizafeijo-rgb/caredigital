@@ -11,6 +11,7 @@ import {
   recipeTotals,
   type Recipe,
 } from "@/lib/nutrition-catalog";
+import { saveFoodMeal } from "@/lib/food-save";
 import { CookingTimer } from "./CookingTimer";
 import { PlanDay, PlanOverview, PlanPicker, useDietPlan } from "./DietPlan";
 import { PillTabs } from "./PillTabs";
@@ -53,7 +54,7 @@ export function ClientNutritionStudio({ patientId, ownerId, revision = 0, onLogg
     if (busy) return;
     if (!(await dialog.confirm("Registrar no seu dia?", detail, false, "Registrar"))) return;
     setBusy(true);
-    const res = await (supabase as any).rpc("care_save_food_meal", {
+    const res = await saveFoodMeal({
       p_patient_id: patientId,
       p_name: name,
       p_items: items.map(([id, grams]) => ({ id, grams })),

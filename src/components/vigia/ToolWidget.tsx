@@ -3,6 +3,7 @@ import { Check, CloudSun, Pause, Play, RotateCcw } from "lucide-react";
 import { ALERT_SERVICES } from "@/lib/alerts";
 import { nextCare, openArea, quickTimer, setQuickTimer, type NextCare } from "@/lib/care-now";
 import { feel, useHourlyTemps } from "@/lib/weather";
+import { PulseRing, PulseWidget } from "./WeightPulse";
 import type { ToolKey } from "./widgets";
 
 /** Relógio de um segundo, só enquanto alguém está olhando. */
@@ -161,6 +162,7 @@ function Weather() {
 
 const TOOLS: Record<ToolKey, () => React.JSX.Element> = {
   proximos: Next,
+  pesovivo: PulseWidget,
   timer: Timer,
   respirar: Breathe,
   clima: Weather,
@@ -197,6 +199,7 @@ function TimerRing({ children }: { children: Draw }) {
 /** Valor curto da ferramenta, para a bolha e a barra lateral. */
 export function ToolRing({ id, children }: { id: ToolKey; children: Draw }) {
   if (id === "clima") return <WeatherRing>{children}</WeatherRing>;
+  if (id === "pesovivo") return <PulseRing>{children}</PulseRing>;
   if (id === "proximos") return <NextRing>{children}</NextRing>;
   if (id === "timer") return <TimerRing>{children}</TimerRing>;
   return children({ text: "Respirar", ratio: 0 });

@@ -45,7 +45,8 @@ import {
   type SegmentKind,
   type SleepSegment,
 } from "@/lib/sleep-segments";
-import { SleepTimeline, SLEEP_COLORS, type TimelineDay } from "./SleepTimeline";
+import { SleepTimeline, SLEEP_COLORS } from "./SleepTimeline";
+import { SleepNightCard, type NightRow } from "./SleepNightCard";
 import { NapPanel, SegmentDialog, useSleepSegments } from "./SleepSegments";
 
 export type SleepLog = {
@@ -266,7 +267,15 @@ function ScoreRing({ score }: { score: number | null }) {
 }
 
 /** Régua da noite (18h → 12h): mostra quando deitou e acordou frente à janela ideal 22h–06h. */
-function NightBar({ log, segs = [] }: { log: SleepLog; segs?: SleepSegment[] }) {
+function NightBar({
+  log,
+  segs = [],
+  onOpen,
+}: {
+  log: SleepLog;
+  segs?: SleepSegment[];
+  onOpen: () => void;
+}) {
   const minutesFrom18 = (iso: string) => {
     const d = new Date(Date.parse(iso) - 5 * 3_600_000);
     let m = d.getUTCHours() * 60 + d.getUTCMinutes() - 18 * 60;
@@ -278,7 +287,12 @@ function NightBar({ log, segs = [] }: { log: SleepLog; segs?: SleepSegment[] }) 
   const a = pos(minutesFrom18(log.bed_at)),
     b = pos(minutesFrom18(log.wake_at));
   return (
-    <div className="mt-1" aria-label={`Dormiu ${clock(log.bed_at)}, acordou ${clock(log.wake_at)}`}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="mt-1 block w-full text-left"
+      aria-label={`Dormiu ${clock(log.bed_at)}, acordou ${clock(log.wake_at)}. Ver detalhes da noite`}
+    >
       <div className="group relative h-5 rounded-full bg-white/10 transition-colors hover:bg-white/15">
         <span
           aria-hidden="true"
@@ -323,7 +337,7 @@ function NightBar({ log, segs = [] }: { log: SleepLog; segs?: SleepSegment[] }) 
           <span key={t}>{t}</span>
         ))}
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -417,6 +431,16 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
   const seg = useSleepSegments(patientId, ownerId);
   const [segDialog, setSegDialog] = useState<{ kind: SegmentKind | null } | null>(null);
   const [piece, setPiece] = useState<string | null>(null);
+  const nightCard = useRef<HTMLDivElement>(null);
+  /** Abre os detalhes da barra tocada e traz o cartão para a tela. */
+  const openNight = (day: string, id?: string) => {
+    setSelected(day);
+    setPiece(id ?? null);
+    window.setTimeout(
+      () => nightCard.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }),
+      60,
+    );
+  };
   /** Noite + volta a dormir (soma na noite) + cochilos (somam no total de 24 h). */
   const totalsOf = (day: string, log?: SleepLog) => dayTotals(log, seg.segments, day);
   const nightH = (log: SleepLog) => totalsOf(log.sleep_date, log).night;
@@ -656,7 +680,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
     const since = acreDateKey(new Date(Date.now() - (range - 1) * 86_400_000));
     return logs.filter((l) => l.sleep_date >= since);
   }, [logs, range]);
-  const chart = useMemo<TimelineDay[]>(() => {
+  const chart = useMemo<NightRow[]>(() => {
     const byDay = new Map(windowLogs.map((l) => [l.sleep_date, l]));
     const end = Date.parse(acreDateKey() + "T12:00:00Z");
     // Só a partir do primeiro registro: não mostra dias anteriores, que nunca foram registrados.
@@ -791,6 +815,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 {focus && (
                   <NightBar
                     log={focus}
+                    onOpen={() => openNight(focus.sleep_date, "night")}
                     segs={seg.segments.filter(
                       (x) => x.sleep_date === focus.sleep_date && x.kind === "back",
                     )}
@@ -996,26 +1021,51 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 </div>
               ))}
             </div>
-            <div className="mt-4 min-h-[172px]">
-              {!loaded ? (
-                <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
-              ) : chart.length === 0 ? (
-                <div className="grid h-full place-items-center rounded-2xl border border-dashed border-border text-center text-sm text-muted-foreground">
-                  <span>
-                    <BedDouble className="mx-auto mb-2 text-indigo-500" size={28} />
-                    Nenhum registro de sono ainda. Registre sua primeira noite.
-                  </span>
+            <div className="nv-night-pair" data-open={selected ? "" : undefined}>
+              <div className="mt-4 min-h-[172px]">
+                {!loaded ? (
+                  <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
+                ) : chart.length === 0 ? (
+                  <div className="grid h-full place-items-center rounded-2xl border border-dashed border-border text-center text-sm text-muted-foreground">
+                    <span>
+                      <BedDouble className="mx-auto mb-2 text-indigo-500" size={28} />
+                      Nenhum registro de sono ainda. Registre sua primeira noite.
+                    </span>
+                  </div>
+                ) : (
+                  <SleepTimeline
+                    days={chart}
+                    selected={selected}
+                    onSelect={openNight}
+                    scoreLabel={scoreLabel}
+                  />
+                )}
+              </div>
+              {selected && (
+                <div ref={nightCard} className="mt-3 min-w-0 scroll-mb-24">
+                  <SleepNightCard
+                    days={chart}
+                    day={selected}
+                    piece={piece}
+                    goal={GOAL_HOURS}
+                    scoreLabel={scoreLabel}
+                    onDay={(d) => {
+                      setSelected(d);
+                      setPiece(null);
+                    }}
+                    onPiece={setPiece}
+                    onClose={() => {
+                      setSelected(null);
+                      setPiece(null);
+                    }}
+                    onFullDay={setDetail}
+                    onRemoveNight={(d) => {
+                      const log = logs.find((l) => l.sleep_date === d);
+                      if (log) void remove(log);
+                    }}
+                    onRemoveSegment={(x) => void removeSegment(x)}
+                  />
                 </div>
-              ) : (
-                <SleepTimeline
-                  days={chart}
-                  selected={selected}
-                  onSelect={(d, p) => {
-                    setSelected(d);
-                    setPiece(p ?? null);
-                  }}
-                  scoreLabel={scoreLabel}
-                />
               )}
             </div>
             <details className="mt-2 text-[11.5px] leading-snug text-muted-foreground">
@@ -1027,89 +1077,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               noite, na nota e nas médias. O cochilo fica à parte e só soma no total do dia e no
               débito.
             </details>
-            {(() => {
-              const row = selected ? chart.find((c) => c.day === selected) : undefined;
-              if (!row) return null;
-              return (
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-indigo-500/10 p-2.5 text-xs">
-                  <strong className="text-sm">{short(row.day)}</strong>
-                  {row.log && (
-                    <span
-                      className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === "night" ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
-                    >
-                      <i className="size-2 rounded-sm" style={{ background: SLEEP_COLORS.night }} />
-                      Noite {clock(row.log.bed_at)}–{clock(row.log.wake_at)} · {hm(hours(row.log))}
-                    </span>
-                  )}
-                  {row.segs.map((x) => (
-                    <span
-                      key={x.id}
-                      className={`inline-flex items-center gap-1 px-1 tabular-nums ${piece === x.id ? "bg-indigo-500/20 font-semibold text-foreground ring-1 ring-indigo-500" : ""}`}
-                    >
-                      <i
-                        className="size-2 rounded-sm"
-                        style={{ background: SLEEP_COLORS[x.kind] }}
-                      />
-                      {x.kind === "back" ? "Voltou a dormir" : "Cochilo"} {clock(x.start_at)}–
-                      {clock(x.end_at)} ·{" "}
-                      {hm((Date.parse(x.end_at) - Date.parse(x.start_at)) / 3_600_000)}
-                      {x.kind === "nap" && <span className="text-muted-foreground">(à parte)</span>}
-                      {piece === x.id && (
-                        <button
-                          type="button"
-                          aria-label="Excluir este registro"
-                          title="Excluir este registro"
-                          onClick={() => void removeSegment(x)}
-                          className="ml-0.5 grid size-5 place-items-center text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                  <span>
-                    Total <strong className="tabular-nums">{hm(row.total)}</strong>
-                  </span>
-                  {row.score !== null && (
-                    <span>
-                      Nota <strong>{row.score}</strong> · {scoreLabel(row.score)}
-                    </span>
-                  )}
-                  <span className="ml-auto flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setDetail(row.day)}
-                      className="h-7 bg-primary px-2.5 font-semibold text-primary-foreground hover:brightness-110"
-                    >
-                      Ver dia completo
-                    </button>
-                    {row.log && (
-                      <button
-                        type="button"
-                        aria-label={`Excluir noite de ${short(row.day)}`}
-                        title="Excluir noite"
-                        onClick={() => void remove(row.log as SleepLog)}
-                        className="grid size-7 place-items-center border border-border text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-label="Fechar"
-                      onClick={() => {
-                        setSelected(null);
-                        setPiece(null);
-                      }}
-                      className="grid size-7 place-items-center text-muted-foreground hover:bg-muted"
-                    >
-                      <X size={13} />
-                    </button>
-                  </span>
-                </div>
-              );
-            })()}
-            {focus && (
+            {focus && !selected && (
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                 <InsightCard
                   icon={<MoonStar size={16} />}
