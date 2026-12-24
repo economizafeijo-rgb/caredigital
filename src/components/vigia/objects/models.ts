@@ -1,3 +1,4 @@
+import { JAR_STEP_ML } from "./jar";
 import * as THREE from "three";
 import type { Model, ObjectKind, ObjectState } from "./engine";
 
@@ -466,7 +467,7 @@ function sampleJar(): Model {
           c.moveTo(40, y);
           c.lineTo(i % 2 ? 80 : 110, y);
           c.stroke();
-          if (i % 2 === 0) c.fillText(`${i * 50}`, 124, y + 12);
+          if (i % 2 === 0) c.fillText(`${i * JAR_STEP_ML}`, 124, y + 12);
         }
       }),
     }),

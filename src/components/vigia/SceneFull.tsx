@@ -308,7 +308,7 @@ function Stage({
           <RealObject
             key={s.object}
             kind={s.object}
-            level={m ? Math.min(1, level) : 0.6}
+            level={(day && m?.fill?.(day)) ?? (m ? Math.min(1, level) : 0.6)}
             color={color}
             bpm={at === "batimentos" ? 72 : undefined}
             text={m && at !== "bebidas" ? objectText(at as never, m, day, value) : undefined}

@@ -121,7 +121,7 @@ export function AreaPulse({
           <RealObject
             key={object}
             kind={object}
-            level={ratio ?? 0}
+            level={(day && m.fill?.(day)) ?? ratio ?? 0}
             color={m.color}
             text={objectText(key, m, day, value)}
             label={sceneLabel}
@@ -139,6 +139,7 @@ export function AreaPulse({
           <p className="mt-1.5 text-xs font-medium text-white/75 first-letter:uppercase">
             {when}
             {goal ? ` · meta ${fmt(goal, m)}` : ""}
+            {day && m.extra?.(day) ? ` · ${m.extra(day)}` : ""}
           </p>
         </div>
       </div>

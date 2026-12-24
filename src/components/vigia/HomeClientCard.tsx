@@ -1,4 +1,5 @@
 import { AreaPulse } from "./AreaPulse";
+import { NO_PULSE } from "./area-metrics";
 import { WidgetBoard } from "./WidgetBoard";
 import { useWidgets } from "./widgets";
 import { waterGoal } from "@/lib/care-now";
@@ -847,18 +848,19 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
   const today = dateInAcre(clock ?? new Date());
   const dayPercent = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
   const card = "rounded-2xl border border-border bg-card shadow-card";
-  const companion = client
-    ? (tab: number) => (
-        <AreaPulse
-          key={`${activeTab}-${tab}`}
-          area={activeTab}
-          patientId={client.id}
-          ownerId={client.owner_id}
-          waterTarget={hydrationTarget || null}
-          revision={tick}
-        />
-      )
-    : undefined;
+  const companion =
+    client && !NO_PULSE.has(activeTab)
+      ? () => (
+          <AreaPulse
+            key={activeTab}
+            area={activeTab}
+            patientId={client.id}
+            ownerId={client.owner_id}
+            waterTarget={hydrationTarget || null}
+            revision={tick}
+          />
+        )
+      : undefined;
   const widgetProps = {
     patientId: client?.id ?? "",
     ownerId: client?.owner_id ?? "",
