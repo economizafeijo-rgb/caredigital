@@ -23,7 +23,6 @@ describe("medida de cada área", () => {
     expect([...NO_PULSE].sort()).toEqual([
       "batimentos",
       "cardapios",
-      "guia",
       "medidas",
       "peso",
       "sintomas",

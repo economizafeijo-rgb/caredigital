@@ -236,6 +236,7 @@ export function RecipeSheet({
               active={active}
               onActive={setActive}
               label={`Prato: ${r.title}`}
+              note={(s) => `${n0(s.value)} g`}
               describe={(s) => `${s.items[0].name}: ${n0(s.value)} g`}
             />
           </div>

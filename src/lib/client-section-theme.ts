@@ -219,17 +219,8 @@ export const clientSectionTheme: Record<ClientSection, SectionTheme> = {
     pill: "bg-white/10",
     chip: "bg-primary/12 text-primary",
   },
-  guia: {
-    label: "Dietas e dicas",
-    icon: Salad,
-    image: "/images/painel-cardapios.webp",
-    position: "50% 50%",
-    overlay: "from-[#0f1a21] via-[#10151f]/90 to-[#10151f]/65",
-    pill: "bg-white/10",
-    chip: "bg-primary/12 text-primary",
-  },
   cardapios: {
-    label: "Cardápios",
+    label: "Dietas e cardápios",
     icon: BookOpen,
     image: "/images/painel-cardapios.webp",
     position: "50% 50%",
@@ -252,5 +243,4 @@ export const clientSectionOrder: ClientSection[] = [
   "suplementos",
   "indicadores",
   "cardapios",
-  "guia",
 ];

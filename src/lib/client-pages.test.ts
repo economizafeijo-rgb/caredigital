@@ -29,6 +29,10 @@ describe("NextVita: páginas independentes do cliente", () => {
     expect(clientSectionFromHash("")).toBe("hoje");
     expect(clientSectionFromHash("#desconhecido")).toBe("hoje");
   });
+  it("leva os endereços antigos de Dietas e dicas à área unida", () => {
+    expect(clientSectionFromHash("#dietas-e-dicas")).toBe("cardapios");
+    expect(clientSectionFromHash("#guia")).toBe("cardapios");
+  });
   it("retorna à visão geral quando o hash contém codificação inválida", () => {
     expect(clientSectionFromHash("#%E0%A4%A")).toBe("hoje");
   });

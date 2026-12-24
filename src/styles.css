@@ -6259,27 +6259,384 @@ body[data-site] {
   height: auto;
   overflow: visible;
 }
-.nv-plate-sweep {
-  stroke-dasharray: 100 100;
-  animation: nv-plate-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+.nv-plate {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
 }
-@keyframes nv-plate-sweep {
+.nv-plate:active {
+  cursor: grabbing;
+}
+.nv-plate-arc {
+  fill: none;
+  stroke-width: 7;
+  stroke-dasharray: 100 100;
+  transition: opacity 0.2s ease-out;
+  animation: nv-plate-arc 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-plate-arc {
   from {
     stroke-dashoffset: 100;
   }
 }
-.nv-plate-slice {
-  cursor: pointer;
+.nv-plate-arc[data-dim] {
+  opacity: 0.35;
+}
+.nv-plate-piece {
+  cursor: grab;
   outline: none;
+  touch-action: none;
+  transition: opacity 0.2s ease-out;
+}
+.nv-plate-piece:active {
+  cursor: grabbing;
+}
+.nv-plate-piece[data-dim] {
+  opacity: 0.55;
+}
+.nv-plate-piece:focus-visible > circle:nth-child(2) {
+  stroke: var(--ring);
+  stroke-width: 6;
+}
+.nv-plate-more,
+.nv-plate-empty,
+.nv-plate-tag text {
+  text-anchor: middle;
+  font-weight: 700;
+  pointer-events: none;
+}
+.nv-plate-more {
+  fill: #fff;
+  font-size: 34px;
+}
+.nv-plate-empty {
+  fill: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nv-plate-tag {
+  pointer-events: none;
+}
+.nv-plate-tag rect {
+  fill: #0f172a;
+  stroke: rgb(255 255 255 / 0.25);
+}
+.nv-plate-tag text {
+  fill: #fff;
+  font-size: 11px;
+}
+/* Histórico: calendário, linha do tempo e detalhe */
+.nv-hist {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.nv-hist-days {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-hist-days button {
+  position: relative;
+  display: grid;
+  flex: 1 0 2.75rem;
+  justify-items: center;
+  align-content: start;
+  height: 3.5rem;
+  padding-top: 0.375rem;
+  border-radius: 0.75rem;
+  color: var(--muted-foreground);
+  transition: background-color 0.15s ease-out;
+}
+.nv-hist-days small {
+  font-size: 11px;
+  line-height: 1.1;
+}
+.nv-hist-days b {
+  font-size: 15px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.nv-hist-days span {
+  display: flex;
+  height: 5px;
+  margin-top: 1px;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 99px;
+}
+.nv-hist-days span i {
+  min-width: 3px;
+}
+.nv-hist-days button:hover {
+  background: var(--muted);
+}
+.nv-hist-days button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--primary) 18%, var(--card));
+  color: var(--foreground);
+}
+.nv-hist-cat {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease-out;
+    border-color 0.15s ease-out,
+    background-color 0.15s ease-out;
 }
-.nv-plate-slice[data-dim] {
-  opacity: 0.45;
+.nv-hist-cat svg {
+  color: color-mix(in oklab, var(--g) 75%, var(--foreground));
 }
-.nv-plate-slice:focus-visible {
-  filter: drop-shadow(0 0 3px var(--ring)) drop-shadow(0 0 3px var(--ring));
+.nv-hist-cat b {
+  color: var(--muted-foreground);
+}
+.nv-hist-cat:hover {
+  border-color: var(--g);
+}
+.nv-hist-cat[aria-pressed="true"] {
+  border-color: var(--g);
+  background: color-mix(in oklab, var(--g) 20%, var(--card));
+}
+.nv-hist-body {
+  display: grid;
+  min-width: 0;
+  scroll-margin-top: 4.5rem;
+  gap: 0.75rem;
+}
+.nv-hist-list {
+  min-width: 0;
+}
+.nv-hist-date {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0.25rem;
+  background: var(--background);
+  font-size: 13px;
+  font-weight: 700;
+}
+.nv-hist-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  border-radius: 1rem;
+  text-align: left;
+  transition: background-color 0.15s ease-out;
+}
+.nv-hist-row time {
+  width: 2.6rem;
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.nv-hist-row:hover {
+  background: var(--muted);
+}
+.nv-hist-row[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--g) 16%, var(--card));
+}
+.nv-hist-row[aria-pressed="true"] time {
+  color: var(--foreground);
+}
+.nv-hist-skeleton {
+  display: block;
+  height: 3.75rem;
+  margin-bottom: 0.25rem;
+  border-radius: 1rem;
+  background: var(--muted);
+}
+.nv-hist-detail {
+  display: none;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.nv-hist-body[data-open] .nv-hist-list {
+  display: none;
+}
+.nv-hist-body[data-open] .nv-hist-detail {
+  display: flex;
+}
+.nv-hist-cover {
+  position: relative;
+  display: flex;
+  min-height: 11rem;
+  flex: none;
+  align-items: flex-end;
+  overflow: hidden;
+  color: #fff;
+}
+.nv-hist-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: nv-hist-cover 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nv-hist-cover {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+.nv-hist-cover > div {
+  position: relative;
+  width: 100%;
+  padding: 3rem 1rem 1rem;
+  background: linear-gradient(transparent, rgb(3 10 18 / 0.86) 58%);
+}
+.nv-hist-info {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  gap: 1rem;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nv-hist-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.nv-hist-actions button {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nv-hist-actions button:disabled {
+  opacity: 0.4;
+}
+.nv-hist-sip {
+  min-width: 1.5rem;
+  flex-basis: 0;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  opacity: 0.55;
+  transition: opacity 0.15s ease-out;
+}
+.nv-hist-sip:hover,
+.nv-hist-sip[aria-pressed="true"] {
+  opacity: 1;
+}
+.nv-hist-sip[aria-pressed="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+@media (min-width: 1024px) {
+  .nv-hist-body {
+    height: max(17rem, calc(100dvh - 19rem));
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .nv-hist-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .nv-hist-detail,
+  .nv-hist-body[data-open] .nv-hist-detail {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  .nv-hist-body[data-open] .nv-hist-list {
+    display: block;
+  }
+  .nv-hist-cover {
+    grid-row: 1 / 3;
+  }
+  .nv-hist-actions {
+    padding: 0.625rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-hist-cover img {
+    animation: none;
+  }
+}
+
+/* Dietas e cardápios: escolha do plano e dias */
+.nv-plan-chip {
+  display: flex;
+  flex: none;
+  scroll-snap-align: start;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.375rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  transition:
+    border-color 0.2s ease-out,
+    background-color 0.2s ease-out;
+}
+.nv-plan-chip:hover {
+  border-color: color-mix(in oklab, var(--c) 55%, var(--border));
+}
+.nv-plan-chip[aria-checked="true"] {
+  border-color: var(--c);
+  background: color-mix(in oklab, var(--c) 14%, var(--card));
+}
+.nv-plan-day {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+  border-radius: 0.625rem;
+  color: var(--muted-foreground);
+  transition: background-color 0.15s ease-out;
+}
+.nv-plan-day i {
+  display: block;
+  width: 62%;
+  max-width: 1.25rem;
+  border-radius: 4px 4px 0 0;
+  transition:
+    height 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease-out;
+}
+.nv-plan-day:hover,
+.nv-plan-day[aria-pressed="true"] {
+  background: var(--muted);
+}
+.nv-plan-day[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 700;
 }
 .nv-meal-card {
   animation: nv-meal-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -6311,15 +6668,12 @@ body[data-site] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nv-plate-sweep,
+  .nv-plate-arc,
   .nv-meal-card,
   .nv-sheet-up,
   .nv-gauge-fill,
   .nv-habit-bar {
     animation: none;
-  }
-  .nv-plate-slice {
-    transition: none;
   }
 }
 

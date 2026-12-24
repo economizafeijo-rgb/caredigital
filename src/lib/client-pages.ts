@@ -5,7 +5,6 @@ export type ClientSection =
   | "historico"
   | "alimentacao"
   | "cardapios"
-  | "guia"
   | "medicacao"
   | "atividade"
   | "peso"
@@ -49,14 +48,9 @@ export const clientSectionLabels: Record<
     subtitle: "Refeições programadas e alimentos realmente registrados",
     tagline: "Diário alimentar",
   },
-  guia: {
-    title: "Dietas e dicas",
-    subtitle: "Orientação por objetivo ou condição, ligada ao seu diário alimentar",
-    tagline: "Seu plano alimentar",
-  },
   cardapios: {
-    title: "Cardápios e dietas",
-    subtitle: "Planejamento educativo por objetivo, receitas regionais e calculadora de proteína",
+    title: "Dietas e cardápios",
+    subtitle: "Seu plano, alimentos, cardápio, receitas e nutrientes, ligados ao seu diário",
     tagline: "Nutrição personalizada",
   },
   medicacao: {
@@ -141,7 +135,6 @@ export const clientSectionHashes: Record<ClientSection, string> = {
   historico: "historico",
   alimentacao: "alimentacao",
   cardapios: "cardapios",
-  guia: "dietas-e-dicas",
   medicacao: "medicacao",
   atividade: "atividade",
   peso: "peso",
@@ -157,6 +150,11 @@ export const clientSectionHashes: Record<ClientSection, string> = {
   suplementos: "suplementos",
   indicadores: "indicadores",
 };
+/** Endereços antigos de áreas que foram unidas a outra. */
+const movedSections: Record<string, ClientSection> = {
+  guia: "cardapios",
+  "dietas-e-dicas": "cardapios",
+};
 export function clientSectionFromHash(hash: string): ClientSection {
   let normalized: string;
   try {
@@ -167,6 +165,6 @@ export function clientSectionFromHash(hash: string): ClientSection {
   const found = (Object.entries(clientSectionHashes) as [ClientSection, string][]).find(
     ([key, slug]) => slug === normalized || key === normalized,
   );
-  return found?.[0] ?? "hoje";
+  return found?.[0] ?? movedSections[normalized] ?? "hoje";
 }
 export const clientSectionHash = (section: ClientSection) => "#" + clientSectionHashes[section];

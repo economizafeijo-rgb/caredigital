@@ -1,16 +1,9 @@
-import { ink } from "@/lib/ink";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  Activity,
-  CalendarDays,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock3,
-  Coffee,
   Droplets,
   History,
-  Info,
   Pencil,
   Pill,
   RotateCcw,
@@ -22,16 +15,18 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
 import { foodKinds, beverageKinds } from "@/lib/care-intake-categories";
-import { getCareIntakeIcon } from "./CareIntakePicker";
-import { acreCalendarDay, estimateNextHydration } from "@/lib/hydration-goal";
-import { WATER_LAST_RECOMMENDED_HOUR } from "@/lib/nutrition-science";
-import { acreTimeLabel } from "@/lib/acre-time";
+import { DayStrip, EntryCover, EntryFacts, EntryPhoto, StatusIcon, longDay } from "./HistoryParts";
+import { PillTabs } from "./PillTabs";
+import { LOOK, statusLabel } from "./history-look";
+import { acreCalendarDay } from "@/lib/hydration-goal";
 import {
+  acreDay,
   assembleCareHistory,
   filterCareHistory,
   type HistoryEntry,
   type HistoryFilter,
   type HistoryGroup,
+  type HistoryPeriod,
   type HistoryStatus,
   type HistorySources,
 } from "@/lib/care-history";
@@ -75,19 +70,6 @@ const subtypes: Record<HistoryGroup, { value: string; label: string }[]> = {
     { value: "exclusao", label: "Exclusões" },
   ],
 };
-const statusLabel: Record<HistoryStatus, string> = {
-  confirmado: "Confirmado",
-  registrado: "Registrado",
-  nao_confirmado: "Não confirmado",
-  nao_bebi: "Não bebi",
-  corrigido: "Corrigido",
-  reprogramado: "Reprogramado",
-  excluido: "Excluído",
-  meta_atingida: "Meta atingida",
-  meta_nao_atingida: "Meta não atingida",
-  nao_cumprido: "Não realizado",
-  cancelado: "Cancelado",
-};
 const defaultFilters: HistoryFilter = {
   group: "todos",
   subtype: "todos",
@@ -96,63 +78,7 @@ const defaultFilters: HistoryFilter = {
   query: "",
   order: "recentes",
 };
-const pageSize = 5;
-const typeIcon = (entry: HistoryEntry) => {
-  if (entry.group === "liquidos") return getCareIntakeIcon(entry.subtype) ?? Droplets;
-  if (entry.group === "refeicoes") return getCareIntakeIcon(entry.subtype) ?? UtensilsCrossed;
-  if (entry.group === "ajustes") return SlidersHorizontal;
-  if (entry.subtype === "medicacao") return Pill;
-  return Activity;
-};
-const groupColors: Record<HistoryGroup, string> = {
-  liquidos: "border-sky-500/25 bg-sky-500/[.055] text-sky-700 dark:text-sky-300",
-  refeicoes: "border-emerald-500/25 bg-emerald-500/[.055] text-emerald-700 dark:text-emerald-300",
-  cuidados: "border-amber-500/25 bg-amber-500/[.045] text-amber-800 dark:text-amber-300",
-  ajustes: "border-violet-500/25 bg-violet-500/[.045] text-violet-700 dark:text-violet-300",
-};
-
-/** Identidade visual de cada categoria: cor, degradê e foto do painel de detalhes. */
-const LOOK: Record<
-  string,
-  { label: string; color: string; grad: string; soft: string; img: string }
-> = {
-  todos: {
-    label: "Todos",
-    color: "#6366f1",
-    grad: "linear-gradient(135deg,#6366f1,#a855f7)",
-    soft: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300",
-    img: "/images/hero-metricas.webp",
-  },
-  liquidos: {
-    label: "Líquidos",
-    color: "#0284c7",
-    grad: "linear-gradient(135deg,#0284c7,#22d3ee)",
-    soft: "bg-sky-500/12 text-sky-600 dark:text-sky-300",
-    img: "/images/hero-hidratacao.webp",
-  },
-  refeicoes: {
-    label: "Refeições",
-    color: "#059669",
-    grad: "linear-gradient(135deg,#059669,#84cc16)",
-    soft: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300",
-    img: "/images/hero-alimentacao.webp",
-  },
-  cuidados: {
-    label: "Cuidados",
-    color: "#d97706",
-    grad: "linear-gradient(135deg,#e11d48,#f59e0b)",
-    soft: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
-    img: "/images/hero-medicamentos.webp",
-  },
-  ajustes: {
-    label: "Ajustes",
-    color: "#7c3aed",
-    grad: "linear-gradient(135deg,#7c3aed,#c084fc)",
-    soft: "bg-violet-500/12 text-violet-600 dark:text-violet-300",
-    img: "/images/show-metricas.webp",
-  },
-};
-
+const STEP = 60;
 export function PatientActivityHistory({
   patientId,
   ownerId,
@@ -167,7 +93,7 @@ export function PatientActivityHistory({
   const dialog = useDialog();
   const [items, setItems] = useState<HistoryEntry[]>([]);
   const [filters, setFilters] = useState<HistoryFilter>(defaultFilters);
-  const [page, setPage] = useState(0);
+  const [limit, setLimit] = useState(STEP);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showMobileDetail, setShowMobileDetail] = useState(false);
   const [editingWater, setEditingWater] = useState(false);
@@ -176,14 +102,8 @@ export function PatientActivityHistory({
   const [editError, setEditError] = useState("");
   const [editNotice, setEditNotice] = useState("");
   const [reload, setReload] = useState(0);
-  // Próxima hidratação estimada: a mesma conta da área de hidratação (estimateNextHydration).
-  const [nextHydration, setNextHydration] = useState<{
-    est: ReturnType<typeof estimateNextHydration>;
-    goal: number | null;
-    intake: number;
-    remaining: number;
-  } | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const list = useRef<HTMLDivElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
   const [partial, setPartial] = useState(false);
@@ -330,44 +250,6 @@ export function PatientActivityHistory({
       );
       setMissingSources(failed);
       setPartial(failed.length > 0);
-      {
-        const now = Date.now();
-        const todayKey = acreCalendarDay(now);
-        const goal =
-          (dailyGoals.data ?? []).find((g: any) => g.goal_date === todayKey)?.target_ml ?? null;
-        const waterToday = (water.data ?? []).filter(
-          (w: any) => acreCalendarDay(w.recorded_at) === todayKey,
-        );
-        const drinksToday = (drinks.data ?? []).filter(
-          (d: any) => acreCalendarDay(d.consumed_at) === todayKey,
-        );
-        const intake =
-          waterToday.reduce((a: number, w: any) => a + (Number(w.amount_ml) || 0), 0) +
-          drinksToday.reduce((a: number, d: any) => a + (Number(d.amount_ml) || 0), 0);
-        const remaining = goal ? Math.max(0, goal - intake) : 0;
-        const lastWater = waterToday.reduce(
-          (best: any, w: any) =>
-            !best || Date.parse(w.recorded_at) > Date.parse(best.recorded_at) ? w : best,
-          null,
-        );
-        const cutoff = Date.parse(
-          `${todayKey}T${String(WATER_LAST_RECOMMENDED_HOUR).padStart(2, "0")}:00:00-05:00`,
-        );
-        const est = goal
-          ? estimateNextHydration({
-              remainingMl: remaining,
-              lastIntakeAt: lastWater ? Date.parse(lastWater.recorded_at) : null,
-              lastAmountMl: lastWater ? Number(lastWater.amount_ml) || 0 : 0,
-              now,
-              cutoff,
-              recent: [...waterToday, ...drinksToday].map((x: any) => ({
-                at: Date.parse(x.recorded_at ?? x.consumed_at),
-                ml: Number(x.amount_ml) || 0,
-              })),
-            })
-          : null;
-        setNextHydration({ est, goal, intake, remaining });
-      }
       const raw: HistorySources = {
         checklist: tasks.data ?? [],
         water: water.data ?? [],
@@ -408,7 +290,7 @@ export function PatientActivityHistory({
 
   function setFilter(update: Partial<HistoryFilter>) {
     setFilters((current) => ({ ...current, ...update }));
-    setPage(0);
+    setLimit(STEP);
     setSelectedId(null);
     setShowMobileDetail(false);
     setEditingWater(false);
@@ -421,9 +303,7 @@ export function PatientActivityHistory({
     () => filterCareHistory(items, { ...defaultFilters, period: filters.period }),
     [items, filters.period],
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, pageCount - 1);
-  const shown = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const shown = filtered.slice(0, limit);
   const availableTypes =
     filters.group === "todos"
       ? []
@@ -441,34 +321,18 @@ export function PatientActivityHistory({
     filters.group !== "todos" ||
     filters.subtype !== "todos" ||
     filters.status !== "todos" ||
-    filters.period !== "hoje" ||
     Boolean(filters.query) ||
     filters.order !== "recentes";
   const selected = shown.find((entry) => entry.id === selectedId) ?? shown[0] ?? null;
-  const selectedIcon = selected ? typeIcon(selected) : History;
-  const SelectedIcon = selectedIcon;
   const record = selected?.record;
   const editableRecord = Boolean(
     selected && record && (selected.status === "confirmado" || selected.status === "registrado"),
   );
   // Água e bebidas mudam só o volume; refeições mudam a descrição.
   const editableWater = editableRecord && record?.kind !== "meal";
-  function showAllHistory() {
-    setFilters({ ...defaultFilters, period: "30d" });
-    setPage(0);
-    setSelectedId(null);
-    setShowMobileDetail(false);
-    setEditingWater(false);
-  }
-  function changePage(next: number) {
-    setPage(Math.max(0, Math.min(pageCount - 1, next)));
-    setSelectedId(null);
-    setShowMobileDetail(false);
-    setEditingWater(false);
-  }
   function clearFilters() {
-    setFilters(defaultFilters);
-    setPage(0);
+    setFilters((current) => ({ ...defaultFilters, period: current.period }));
+    setLimit(STEP);
     setSelectedId(null);
     setShowMobileDetail(false);
     setEditingWater(false);
@@ -592,657 +456,419 @@ export function PatientActivityHistory({
     setShowMobileDetail(false);
   }
 
+  const single = filters.period !== "7d" && filters.period !== "30d";
+  const day = filters.period === "hoje" ? acreCalendarDay(Date.now()) : filters.period;
+  const pick = (entry: HistoryEntry, open = true) => {
+    setSelectedId(entry.id);
+    if (open) setShowMobileDetail(true);
+    setEditingWater(false);
+    setEditError("");
+    setEditNotice("");
+  };
+  // No celular o detalhe toma o lugar da lista: a tela acompanha para a foto começar à vista.
+  useEffect(() => {
+    if (showMobileDetail && window.innerWidth < 1024)
+      list.current?.parentElement?.scrollIntoView({ block: "start" });
+  }, [showMobileDetail, selectedId]);
+  const at = selected ? shown.indexOf(selected) : -1;
+  const stepBy = (delta: number) => {
+    const next = shown[at + delta];
+    if (!next) return;
+    pick(next, false);
+    list.current
+      ?.querySelector(`[data-entry="${CSS.escape(next.id)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  };
+
   return (
     <section
+      data-nofold
       aria-label="Histórico de consumos e cuidados"
-      className="patient-history-workspace care-history-responsive flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden text-foreground"
+      className="nv-hist text-foreground"
     >
-      <header className="patient-history-header flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs text-muted-foreground max-sm:flex-1 max-sm:whitespace-normal">
-          <strong className="font-semibold text-foreground">{dayItems.length} registros</strong> ·
-          consumos, refeições e cuidados
-          <span className="max-sm:hidden"> · horário do Acre</span>
-        </p>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen((value) => !value)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 text-[11px] font-semibold text-foreground hover:bg-muted"
-          >
-            <SlidersHorizontal size={14} />
-            {filtersOpen ? "Recolher filtros" : "Exibir filtros"}
-          </button>
-        </div>
-      </header>
+      <div className="flex min-w-0 items-center gap-2">
+        <DayStrip
+          items={items}
+          group={filters.group}
+          day={single ? day : null}
+          onDay={(key) =>
+            setFilter({
+              period: key === acreCalendarDay(Date.now()) ? "hoje" : (key as HistoryPeriod),
+              subtype: "todos",
+              status: "todos",
+            })
+          }
+        />
+        <PillTabs
+          value={single ? "dia" : filters.period}
+          onChange={(v) =>
+            setFilter({
+              period: v === "dia" ? "hoje" : (v as HistoryPeriod),
+              subtype: "todos",
+              status: "todos",
+            })
+          }
+          label="Período"
+          className="shrink-0 max-sm:hidden [&_button]:!h-9 [&_button]:!text-[13px]"
+          options={[
+            { value: "dia", label: "Dia" },
+            { value: "7d", label: "7 dias" },
+            { value: "30d", label: "30 dias" },
+          ]}
+        />
+      </div>
 
-      <div
-        className="patient-history-categories grid min-w-0 shrink-0 grid-cols-5 gap-1.5 max-sm:-mx-0.5 max-sm:flex max-sm:overflow-x-auto max-sm:px-0.5 max-sm:pb-0.5 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0 max-sm:[&>button]:px-3"
-        role="group"
-        aria-label="Filtrar histórico por categoria"
-      >
-        {groups.map((group) => {
-          const Icon = group.icon;
-          const count = dayItems.filter(
-            (item) => group.key === "todos" || item.group === group.key,
-          ).length;
-          const active = filters.group === group.key;
-          return (
-            <button
-              key={group.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setGroup(group.key)}
-              style={
-                active
-                  ? { background: LOOK[group.key].grad, ["--g" as string]: LOOK[group.key].color }
-                  : { ["--g" as string]: LOOK[group.key].color }
-              }
-              className={
-                "group relative flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl border px-1.5 py-2.5 text-[11px] font-bold transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[.97] sm:text-xs " +
-                (active
-                  ? "border-transparent text-white shadow-[0_8px_22px_-12px_var(--g)]"
-                  : "border-border bg-card text-foreground hover:border-[color:var(--g)] hover:bg-muted/50")
-              }
-            >
-              <Icon
-                size={15}
-                className="shrink-0 transition-transform duration-300 group-hover:scale-110"
-                style={active ? undefined : { color: LOOK[group.key].color }}
-                aria-hidden="true"
-              />
-              <span className="truncate">{group.label}</span>
-              <span
-                className={
-                  "hidden rounded-full px-1.5 text-[11px] tabular-nums sm:inline " +
-                  (active ? "bg-white/25" : "bg-muted text-muted-foreground")
-                }
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div
+          className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none] max-sm:w-full"
+          role="group"
+          aria-label="Filtrar por categoria"
+        >
+          {groups.map((group) => {
+            const Icon = group.icon;
+            const count = dayItems.filter(
+              (item) => group.key === "todos" || item.group === group.key,
+            ).length;
+            return (
+              <button
+                key={group.key}
+                type="button"
+                aria-pressed={filters.group === group.key}
+                onClick={() => setGroup(group.key)}
+                className="nv-hist-cat"
+                style={{ ["--g" as string]: LOOK[group.key].color }}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
+                <Icon size={16} aria-hidden="true" />
+                {group.label}
+                <b className="tabular-nums">{count}</b>
+              </button>
+            );
+          })}
+        </div>
+        <label className="relative min-w-0 flex-1 basis-40">
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            autoComplete="off"
+            type="search"
+            value={filters.query}
+            onChange={(event) => setFilter({ query: event.target.value })}
+            placeholder="Buscar nos registros"
+            aria-label="Buscar nos registros"
+            className="h-10 w-full min-w-0 !rounded-xl border border-border bg-card !pl-9 pr-3 text-sm"
+          />
+        </label>
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-label="Mais filtros"
+          title="Mais filtros"
+          onClick={() => setFiltersOpen((value) => !value)}
+          className={`grid size-10 shrink-0 place-items-center rounded-xl border transition-colors ${filtersOpen ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"}`}
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+        </button>
       </div>
 
       {filtersOpen && (
-        <div className="patient-history-controls grid shrink-0 min-w-0 gap-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
-          <label className="relative block min-w-0">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              autoComplete="off"
-              type="search"
-              value={filters.query}
-              onChange={(event) => setFilter({ query: event.target.value })}
-              placeholder="Buscar alimento, bebida, volume ou cuidado…"
-              aria-label="Buscar nos registros"
-              className="h-9 w-full min-w-0 rounded-lg border border-border bg-card pl-9 pr-3 text-xs text-foreground outline-none transition focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
-            />
-          </label>
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
-            <label className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
-              <span className="sr-only">Período</span>
-              <select
-                className="h-9 w-full min-w-0 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground"
-                value={filters.period}
-                onChange={(event) =>
-                  setFilter({
-                    period: event.target.value as HistoryFilter["period"],
-                    subtype: "todos",
-                    status: "todos",
-                  })
-                }
-              >
-                <option value="hoje">Hoje</option>
-                <option value="7d">Últimos 7 dias</option>
-                <option value="30d">Últimos 30 dias</option>
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
-              <span className="sr-only">Tipo</span>
-              <select
-                className="h-9 w-full min-w-0 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground disabled:opacity-50"
-                disabled={filters.group === "todos"}
-                value={filters.subtype}
-                onChange={(event) => setFilter({ subtype: event.target.value })}
-              >
-                <option value="todos">Todos os tipos</option>
-                {availableTypes.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-[11px] font-semibold text-muted-foreground">
-              <span className="sr-only">Situação</span>
-              <select
-                className="h-9 w-full min-w-0 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground"
-                value={filters.status}
-                onChange={(event) =>
-                  setFilter({ status: event.target.value as HistoryFilter["status"] })
-                }
-              >
-                <option value="todos">Todas as situações</option>
-                {availableStatus.map((status) => (
-                  <option key={status} value={status}>
-                    {statusLabel[status]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex min-w-0 items-end gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setFilter({ order: filters.order === "recentes" ? "antigos" : "recentes" })
-                }
-                title="Alternar ordem dos registros"
-                className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2 text-[11px] font-semibold text-foreground hover:bg-muted/60"
-              >
-                <CalendarDays size={14} />
-                <span className="truncate">
-                  {filters.order === "recentes" ? "Recentes" : "Antigos"}
-                </span>
-              </button>
+        <div className="nv-fade-in flex min-w-0 flex-wrap items-center gap-2 [&_select]:h-10 [&_select]:min-w-0 [&_select]:!rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-card [&_select]:px-3 [&_select]:text-[13px] [&_select]:font-semibold">
+          <select
+            aria-label="Período"
+            className="sm:hidden"
+            value={single ? "hoje" : filters.period}
+            onChange={(event) => setFilter({ period: event.target.value as HistoryPeriod })}
+          >
+            <option value="hoje">Um dia</option>
+            <option value="7d">7 dias</option>
+            <option value="30d">30 dias</option>
+          </select>
+          {availableTypes.length > 0 && (
+            <select
+              aria-label="Tipo"
+              value={filters.subtype}
+              onChange={(event) => setFilter({ subtype: event.target.value })}
+            >
+              <option value="todos">Todos os tipos</option>
+              {availableTypes.map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            aria-label="Situação"
+            value={filters.status}
+            onChange={(event) =>
+              setFilter({ status: event.target.value as HistoryFilter["status"] })
+            }
+          >
+            <option value="todos">Todas as situações</option>
+            {availableStatus.map((status) => (
+              <option key={status} value={status}>
+                {statusLabel[status]}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Ordem"
+            value={filters.order}
+            onChange={(event) => setFilter({ order: event.target.value as HistoryFilter["order"] })}
+          >
+            <option value="recentes">Mais recentes primeiro</option>
+            <option value="antigos">Mais antigos primeiro</option>
+          </select>
+          {isFiltered && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-primary/10"
+            >
+              <RotateCcw size={15} aria-hidden="true" /> Limpar filtros
+            </button>
+          )}
+        </div>
+      )}
+
+      {(problem || partial) && (
+        <p
+          role={problem ? "alert" : "status"}
+          className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-[13px] ${problem ? "bg-destructive/10 text-destructive" : "bg-amber-500/12"}`}
+        >
+          {problem || `Alguns dados podem faltar agora: ${missingSources.join(", ")}.`}
+          <button
+            type="button"
+            onClick={() => setReload((value) => value + 1)}
+            className="font-bold underline underline-offset-4"
+          >
+            Tentar de novo
+          </button>
+        </p>
+      )}
+
+      <div className="nv-hist-body" data-open={showMobileDetail || undefined}>
+        <div
+          ref={list}
+          aria-label="Lista de registros"
+          role="group"
+          aria-busy={loading}
+          className="nv-hist-list"
+          onKeyDown={(event) => {
+            const delta = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+            if (!delta) return;
+            event.preventDefault();
+            const next = shown[at + delta];
+            stepBy(delta);
+            if (next)
+              list.current
+                ?.querySelector<HTMLElement>(`[data-entry="${CSS.escape(next.id)}"]`)
+                ?.focus({ preventScroll: true });
+          }}
+        >
+          {loading
+            ? Array.from({ length: 5 }, (_, i) => (
+                <span key={i} aria-hidden="true" className="nv-hist-skeleton" />
+              ))
+            : shown.map((entry, i) => {
+                const key = acreDay(entry.occurredAt);
+                const first = !single && (i === 0 || acreDay(shown[i - 1].occurredAt) !== key);
+                return (
+                  <div key={entry.id}>
+                    {first && <p className="nv-hist-date">{longDay(key)}</p>}
+                    <button
+                      type="button"
+                      data-entry={entry.id}
+                      aria-pressed={selected?.id === entry.id}
+                      onClick={() => pick(entry)}
+                      className="nv-hist-row"
+                      style={{ ["--g" as string]: LOOK[entry.group].color }}
+                    >
+                      <time dateTime={entry.occurredAt}>{acreHour(entry.occurredAt)}</time>
+                      <EntryPhoto entry={entry} className="size-12" />
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate text-sm">{entry.title}</strong>
+                        <span className="block truncate text-[13px] text-muted-foreground">
+                          {entry.group === "refeicoes" && entry.description
+                            ? entry.description
+                            : entry.status === "registrado" || entry.status === "confirmado"
+                              ? LOOK[entry.group].label
+                              : statusLabel[entry.status]}
+                        </span>
+                      </span>
+                      <StatusIcon status={entry.status} />
+                    </button>
+                  </div>
+                );
+              })}
+          {!loading && filtered.length > shown.length && (
+            <button
+              type="button"
+              onClick={() => setLimit((v) => v + STEP)}
+              className="h-11 w-full rounded-xl bg-muted text-[13px] font-semibold"
+            >
+              Mostrar mais {Math.min(STEP, filtered.length - shown.length)} registros
+            </button>
+          )}
+          {!loading && !problem && !shown.length && (
+            <div className="grid h-full min-h-40 place-content-center gap-3 p-4 text-center">
+              <p className="text-sm font-semibold">
+                {isFiltered
+                  ? "Nenhum registro com esses filtros."
+                  : `Nada registrado em ${single ? longDay(day).toLowerCase() : "todo o período"}.`}
+              </p>
               {isFiltered && (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  title="Limpar filtros"
-                  aria-label="Limpar todos os filtros"
-                  className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground"
-                >
-                  <RotateCcw size={15} />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="patient-history-content grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)]">
-        <section
-          aria-label="Lista de registros"
-          className={
-            "patient-history-list flex min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-muted/[.18] p-2.5 sm:p-3 " +
-            (showMobileDetail ? "hidden lg:flex" : "flex")
-          }
-        >
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border/70 pb-2">
-            <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-bold">
-              <History size={16} className="text-primary" /> Registros{" "}
-              <span className="text-xs font-semibold text-muted-foreground">
-                ({filtered.length})
-              </span>
-            </h3>
-            <span className="text-[11px] text-muted-foreground">Selecione para consultar</span>
-          </div>
-          {partial && (
-            <details className="mt-2 shrink-0 rounded-lg border border-amber-500/25 bg-amber-500/[.055] px-2.5 py-1.5 text-[11px] text-foreground">
-              <summary className="flex cursor-pointer items-center gap-1.5 font-semibold">
-                <Info size={13} className="text-amber-700 dark:text-amber-300" /> Fontes parciais ·
-                verificar
-              </summary>
-              <p className="mt-1 text-muted-foreground">
-                Alguns dados podem estar ausentes: {missingSources.join(", ")}.
-              </p>
-              <button
-                type="button"
-                onClick={() => setReload((value) => value + 1)}
-                className="mt-1.5 rounded-md border border-border bg-card px-2 py-1 font-semibold"
-              >
-                Atualizar consulta
-              </button>
-            </details>
-          )}
-          {problem && (
-            <p
-              role="alert"
-              className="mt-2 shrink-0 rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
-            >
-              {problem}
-            </p>
-          )}
-          <div
-            className="patient-history-list-scroll mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1"
-            aria-live="polite"
-          >
-            {loading ? (
-              <div
-                role="status"
-                className="rounded-xl border border-border bg-muted/25 p-4 text-xs text-muted-foreground"
-              >
-                Carregando o histórico…
-              </div>
-            ) : (
-              shown.map((entry) => {
-                const Icon = typeIcon(entry);
-                const active = selected?.id === entry.id;
-                const look = LOOK[entry.group] ?? LOOK.todos;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setSelectedId(entry.id);
-                      setShowMobileDetail(true);
-                      setEditingWater(false);
-                      setEditError("");
-                      setEditNotice("");
-                    }}
-                    style={{
-                      ["--g" as string]: look.color,
-                      ...(active
-                        ? { background: `color-mix(in oklab, ${look.color} 11%, transparent)` }
-                        : {}),
-                    }}
-                    className={
-                      "group relative flex w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-xl border py-2 pl-3.5 pr-3 text-left transition-[background-color,border-color] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary " +
-                      (active
-                        ? "border-[color:var(--g)]"
-                        : "border-border bg-card hover:border-[color:color-mix(in_oklab,var(--g)_45%,transparent)] hover:bg-muted/40")
-                    }
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={
-                        "absolute inset-y-2 left-0 w-1 rounded-r-full transition-opacity " +
-                        (active ? "opacity-100" : "opacity-40 group-hover:opacity-100")
-                      }
-                      style={{ background: look.grad }}
-                    />
-                    <span
-                      className={
-                        "grid size-9 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-105 " +
-                        (active ? "text-white shadow-sm" : look.soft)
-                      }
-                      style={active ? { background: look.grad } : undefined}
-                    >
-                      <Icon size={18} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block truncate text-[13px] font-bold text-foreground">
-                        {entry.title}
-                      </strong>
-                      <span className="mt-1 block truncate text-[11px] text-muted-foreground">
-                        {look.label} · {statusLabel[entry.status]}
-                      </span>
-                    </span>
-                    <span
-                      className="shrink-0 text-right text-[11px] font-bold tabular-nums"
-                      style={{ color: ink(look.color) }}
-                    >
-                      {acreHour(entry.occurredAt)}
-                    </span>
-                    <ChevronRight
-                      size={16}
-                      className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    />
-                  </button>
-                );
-              })
-            )}
-            {!loading && !problem && !shown.length && (
-              <div className="rounded-xl border border-dashed border-border px-3 py-5 text-center">
-                <Search size={20} className="mx-auto text-muted-foreground" />
-                <p className="mt-1 text-xs font-bold">Nenhum registro encontrado</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Altere a categoria, o período ou a busca.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="mt-2 rounded-lg bg-primary/10 px-3 py-1.5 text-[11px] font-semibold text-primary"
+                  className="mx-auto h-10 rounded-xl bg-muted px-4 text-[13px] font-semibold"
                 >
                   Limpar filtros
                 </button>
-              </div>
-            )}
-          </div>
-          <nav
-            aria-label="Páginas do histórico"
-            className="mt-2 flex shrink-0 items-center justify-between gap-1.5 border-t border-border/70 pt-2"
-          >
-            <button
-              type="button"
-              disabled={currentPage === 0}
-              onClick={() => changePage(currentPage - 1)}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border bg-card px-2 text-[11px] font-semibold disabled:opacity-35"
-            >
-              <ChevronLeft size={14} />
-              Anterior
-            </button>
-            <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-              Página {currentPage + 1} de {pageCount}
-            </span>
-            <button
-              type="button"
-              disabled={currentPage >= pageCount - 1}
-              onClick={() => changePage(currentPage + 1)}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border bg-card px-2 text-[11px] font-semibold disabled:opacity-35"
-            >
-              Próxima
-              <ChevronRight size={14} />
-            </button>
-          </nav>
-        </section>
+              )}
+            </div>
+          )}
+        </div>
 
-        <section
-          aria-label="Detalhes do registro selecionado"
-          className={
-            "patient-history-detail relative isolate flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[24px] border border-border/70 bg-card shadow-xl " +
-            (showMobileDetail ? "flex" : "hidden lg:flex")
-          }
-        >
-          {(() => {
-            const look = LOOK[selected?.group ?? "todos"] ?? LOOK.todos;
-            return (
-              <div
-                key={selected?.id ?? "none"}
-                className="nv-dark relative isolate shrink-0 overflow-hidden p-4 text-white sm:p-5"
-              >
-                <img
-                  src={look.img}
-                  alt=""
-                  aria-hidden="true"
-                  className="nv-kenburns absolute inset-0 -z-20 size-full object-cover"
-                  style={{ animationDuration: "16s" }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 -z-10"
-                  style={{
-                    background: `linear-gradient(110deg, rgba(2,6,23,.92) 25%, color-mix(in oklab, ${look.color} 55%, rgba(2,6,23,.55)) 100%)`,
-                  }}
-                />
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
-                    <History size={13} /> Prontuário · {look.label}
-                  </span>
-                  {selected && (
-                    <span
-                      className={
-                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold " +
-                        (selected.status === "confirmado" ||
-                        selected.status === "registrado" ||
-                        selected.status === "meta_atingida"
-                          ? "bg-emerald-400 text-emerald-950"
-                          : selected.status === "nao_confirmado" ||
-                              selected.status === "nao_bebi" ||
-                              selected.status === "meta_nao_atingida"
-                            ? "bg-amber-300 text-amber-950"
-                            : "bg-white/20")
-                      }
-                    >
-                      {(selected.status === "confirmado" ||
-                        selected.status === "registrado" ||
-                        selected.status === "meta_atingida") && <CheckCircle2 size={13} />}
-                      {statusLabel[selected.status]}
-                    </span>
+        <section aria-label="Detalhes do registro" className="nv-hist-detail">
+          {selected ? (
+            <>
+              <EntryCover
+                key={selected.id}
+                entry={selected}
+                onBack={() => setShowMobileDetail(false)}
+              />
+              <div className="nv-hist-info">
+                <EntryFacts
+                  entry={selected}
+                  day={items.filter(
+                    (item) => acreDay(item.occurredAt) === acreDay(selected.occurredAt),
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setShowMobileDetail(false)}
-                    className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-white lg:hidden"
-                    aria-label="Voltar aos registros"
+                  onPick={(entry) => pick(entry)}
+                />
+                {editingWater && editableWater && (
+                  <form
+                    onSubmit={(event) => void saveWaterCorrection(event)}
+                    className="nv-fade-in grid gap-3 rounded-xl bg-muted/60 p-3"
                   >
-                    <ChevronLeft size={19} />
-                  </button>
-                </div>
-                {selected ? (
-                  <div className="nv-rise mt-5 flex min-w-0 items-center gap-3">
-                    <span
-                      className="grid size-12 shrink-0 place-items-center rounded-2xl text-white shadow-lg ring-1 ring-white/30"
-                      style={{ background: look.grad }}
-                    >
-                      <SelectedIcon size={24} />
-                    </span>
-                    <div className="min-w-0">
-                      <h4 className="break-words text-xl font-bold leading-tight tracking-tight sm:text-2xl">
-                        {selected.title}
-                      </h4>
-                      <p className="mt-1 text-xs font-medium text-white/75">
-                        {acreStamp(selected.occurredAt)} · horário do Acre
-                      </p>
+                    <label className="grid gap-2 text-[13px] font-semibold">
+                      <span className="flex items-center justify-between">
+                        Quantidade correta
+                        <span className="flex items-center gap-1.5">
+                          <input
+                            autoComplete="off"
+                            type="number"
+                            min={10}
+                            max={1500}
+                            step={1}
+                            required
+                            autoFocus
+                            aria-label="Quantidade em ml"
+                            value={editAmount}
+                            onChange={(event) => setEditAmount(event.target.value)}
+                            className="h-10 w-24 !rounded-xl border border-border bg-card px-3 text-right text-sm font-bold tabular-nums"
+                          />
+                          ml
+                        </span>
+                      </span>
+                      <input
+                        type="range"
+                        min={10}
+                        max={1500}
+                        step={10}
+                        aria-label="Ajustar quantidade"
+                        value={Number(editAmount) || 10}
+                        onChange={(event) => setEditAmount(event.target.value)}
+                        className="w-full accent-[var(--primary)]"
+                      />
+                    </label>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={editSaving}
+                        onClick={() => {
+                          setEditingWater(false);
+                          setEditError("");
+                        }}
+                        className="h-10 rounded-xl px-4 text-[13px] font-semibold hover:bg-muted"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={editSaving}
+                        className="h-10 rounded-xl bg-primary px-4 text-[13px] font-bold text-primary-foreground disabled:opacity-60"
+                      >
+                        {editSaving ? "Salvando…" : "Salvar"}
+                      </button>
                     </div>
-                  </div>
-                ) : (
-                  <h3 className="mt-5 text-xl font-bold">Selecione um registro</h3>
+                  </form>
+                )}
+                {editError && (
+                  <p role="alert" className="text-[13px] text-destructive">
+                    {editError}
+                  </p>
+                )}
+                {editNotice && !editingWater && (
+                  <p role="status" className="text-[13px] font-semibold text-primary">
+                    {editNotice}
+                  </p>
                 )}
               </div>
-            );
-          })()}
-          <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
-            {selected ? (
-              <>
-                <div className="patient-history-detail-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
-                  <dl className="grid grid-cols-2 gap-2">
-                    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/25 p-3">
-                      <dt className="text-[11px] font-semibold text-muted-foreground">Categoria</dt>
-                      <dd className="mt-1.5 inline-flex items-center gap-1.5 break-words text-xs font-bold text-foreground">
-                        <i
-                          className="size-2 rounded-full"
-                          style={{ background: LOOK[selected.group]?.grad }}
-                        />
-                        {LOOK[selected.group]?.label ?? "Cuidados"}
-                      </dd>
-                    </div>
-                    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/25 p-3">
-                      <dt className="text-[11px] font-semibold text-muted-foreground">Situação</dt>
-                      <dd
-                        className={
-                          "mt-1.5 inline-flex max-w-full items-center gap-1 break-words rounded-full px-2 py-1 text-[11px] font-bold " +
-                          (selected.status === "confirmado" || selected.status === "meta_atingida"
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : selected.status === "nao_confirmado" ||
-                                selected.status === "nao_bebi" ||
-                                selected.status === "meta_nao_atingida"
-                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                              : "bg-primary/10 text-primary")
-                        }
-                      >
-                        {(selected.status === "confirmado" ||
-                          selected.status === "meta_atingida") && <CheckCircle2 size={13} />}
-                        {statusLabel[selected.status]}
-                      </dd>
-                    </div>
-                    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/25 p-3">
-                      <dt className="text-[11px] font-semibold text-muted-foreground">
-                        Horário previsto
-                      </dt>
-                      <dd className="mt-1.5 break-words text-xs font-semibold tabular-nums text-foreground">
-                        {selected.scheduledAt ? acreStamp(selected.scheduledAt) : "Não programado"}
-                      </dd>
-                    </div>
-                    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/25 p-3">
-                      <dt className="text-[11px] font-semibold text-muted-foreground">
-                        {selected.status === "nao_confirmado"
-                          ? "Confirmação"
-                          : "Horário registrado"}
-                      </dt>
-                      <dd className="mt-1.5 break-words text-xs font-semibold tabular-nums text-foreground">
-                        {selected.status === "nao_confirmado"
-                          ? "Não confirmada"
-                          : acreStamp(selected.occurredAt)}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="rounded-xl border border-sky-500/30 bg-sky-500/[.06] p-3">
-                    <p className="text-[11px] font-semibold text-muted-foreground">
-                      Próxima hidratação (estimativa)
-                    </p>
-                    {!nextHydration?.goal ? (
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        Defina a meta de hoje na área de hidratação para receber o horário e a
-                        quantidade sugeridos.
-                      </p>
-                    ) : nextHydration.remaining === 0 ? (
-                      <p className="mt-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
-                        Meta de hoje atingida ({nextHydration.intake} ml).
-                      </p>
-                    ) : !nextHydration.est ? (
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        O horário ideal para beber já passou (até às {WATER_LAST_RECOMMENDED_HOUR}
-                        h). Faltam {nextHydration.remaining} ml.
-                      </p>
-                    ) : (
-                      <>
-                        <p className="mt-1 text-lg font-extrabold tabular-nums">
-                          {acreTimeLabel(nextHydration.est.at)}
-                          <span className="ml-2 text-sm font-bold text-sky-600 dark:text-sky-300">
-                            ~{nextHydration.est.suggestedMl} ml
-                          </span>
-                        </p>
-                        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-                          Faltam {nextHydration.remaining} ml de {nextHydration.goal} ml. Cerca de{" "}
-                          {nextHydration.est.portions} copos de {nextHydration.est.suggestedMl} ml,
-                          a cada {nextHydration.est.intervalMin} min, até as{" "}
-                          {WATER_LAST_RECOMMENDED_HOUR}h.
-                        </p>
-                        {!nextHydration.est.reachable && (
-                          <p className="mt-1 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
-                            Não dá para repor tudo sem passar de 500 ml por hora. Beba aos poucos.
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 shadow-sm">
-                    <h5 className="text-[11px] font-semibold text-muted-foreground">
-                      Descrição / Observações
-                    </h5>
-                    <p className="mt-2 break-words text-sm leading-relaxed text-foreground">
-                      {selected.description || "Sem observações adicionais registradas."}
-                    </p>
-                    {typeof selected.amountMl === "number" && (
-                      <p className="mt-1 text-xs font-bold text-sky-700 dark:text-sky-300">
-                        Quantidade: {selected.amountMl} ml
-                      </p>
-                    )}
-                  </div>
-                  {editingWater && editableWater && (
-                    <form
-                      onSubmit={(event) => void saveWaterCorrection(event)}
-                      className="space-y-2 rounded-xl border border-primary/35 bg-primary/[.055] p-3"
+              <div className="nv-hist-actions">
+                <button
+                  type="button"
+                  aria-label="Registro anterior da lista"
+                  disabled={at <= 0}
+                  onClick={() => stepBy(-1)}
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <span className="whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">
+                  {at + 1} de {filtered.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Próximo registro da lista"
+                  disabled={at >= shown.length - 1}
+                  onClick={() => stepBy(1)}
+                >
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                {editableRecord && (
+                  <span className="ml-auto flex gap-2">
+                    <button
+                      type="button"
+                      disabled={editSaving}
+                      onClick={() => void deleteRecord()}
+                      aria-label="Excluir registro"
+                      title="Excluir registro"
+                      className="text-destructive hover:bg-destructive/10"
                     >
-                      <label className="block text-[11px] font-semibold text-foreground">
-                        Quantidade correta (ml)
-                        <input
-                          autoComplete="off"
-                          type="number"
-                          min={10}
-                          max={1500}
-                          step={1}
-                          required
-                          autoFocus
-                          value={editAmount}
-                          onChange={(event) => setEditAmount(event.target.value)}
-                          className="mt-1 block h-9 w-full rounded-lg border border-border bg-card px-3 text-xs font-bold text-foreground"
-                        />
-                      </label>
-                      <p className="text-[11px] text-muted-foreground">
-                        Somente o volume muda. O horário original permanece e o registro é
-                        atualizado em todas as áreas.
-                      </p>
-                      {editError && (
-                        <p role="alert" className="text-[11px] text-destructive">
-                          {editError}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <button
-                          type="button"
-                          disabled={editSaving}
-                          onClick={() => {
-                            setEditingWater(false);
-                            setEditError("");
-                          }}
-                          className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-semibold text-foreground"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={editSaving}
-                          className="rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground disabled:opacity-50"
-                        >
-                          {editSaving ? "Salvando…" : "Salvar correção"}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                  {editNotice && !editingWater && (
-                    <p
-                      role="status"
-                      className="flex items-start gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[.07] p-2 text-[11px] text-foreground"
+                      <Trash2 size={17} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={editSaving || editingWater}
+                      onClick={() => void startEdit()}
+                      className="!w-auto gap-1.5 whitespace-nowrap !border-transparent !bg-primary !px-4 !text-primary-foreground"
                     >
-                      <CheckCircle2 size={15} className="shrink-0 text-emerald-600" />
-                      {editNotice}
-                    </p>
-                  )}
-                  {selected.automatic && (
-                    <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
-                      <Info size={14} className="shrink-0" />
-                      Ajuste automático da programação, não equivale a um novo consumo.
-                    </p>
-                  )}
-                </div>
-                <div className="mt-3 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
-                  <button
-                    type="button"
-                    onClick={showAllHistory}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-primary/50 bg-primary/5 px-3 text-[11px] font-bold text-foreground hover:bg-primary/10"
-                  >
-                    <History size={15} />
-                    Ver histórico completo
-                  </button>
-                  {editableRecord ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={editSaving}
-                        onClick={() => void deleteRecord()}
-                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-destructive/50 px-3 text-[11px] font-bold text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                      >
-                        <Trash2 size={15} />
-                        Excluir registro
-                      </button>
-                      <button
-                        type="button"
-                        disabled={editSaving}
-                        onClick={() => void startEdit()}
-                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                      >
-                        <Pencil size={15} />
-                        Editar registro
-                      </button>
-                    </>
-                  ) : (
-                    <span className="text-[11px] text-muted-foreground">
-                      Registro disponível para consulta
-                    </span>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-                <History size={25} />
-                <p className="text-xs font-semibold">
-                  Selecione um registro na lista para ver seus detalhes.
-                </p>
+                      <Pencil size={16} aria-hidden="true" />
+                      <span>Editar</span>
+                    </button>
+                  </span>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          ) : (
+            <p className="m-auto p-6 text-center text-sm text-muted-foreground">
+              Escolha um dia com registros no calendário acima.
+            </p>
+          )}
         </section>
       </div>
-      <p className="shrink-0 text-[11px] leading-tight text-muted-foreground">
-        Últimos 30 dias · Horários reais no Acre · Ajustes automáticos não representam consumo.
-      </p>
     </section>
   );
 }

@@ -288,7 +288,6 @@ export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
   hidratacao: ["agua"],
   alimentacao: ["calorias", "proteina", "carbo", "gordura", "sodio", "acucar"],
   cardapios: ["calorias", "proteina", "carbo", "gordura"],
-  guia: ["calorias", "proteina", "carbo", "gordura"],
   atividade: ["atividade", "distancia"],
   batimentos: ["atividade", "sono"],
   peso: ["peso"],
@@ -313,7 +312,6 @@ export const NO_PULSE = new Set<ClientSection>([
   "medidas",
   "peso",
   "cardapios",
-  "guia",
 ]);
 
 /** Uma leitura serve a todas as abas; qualquer registro novo descarta a cópia. */

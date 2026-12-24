@@ -130,8 +130,7 @@ const navByProfile: Record<Exclude<AccessStatus, "loading">, NavGroup[]> = {
       items: [
         section("alimentacao", "Alimentação", "alimentacao"),
         section("hidratacao", "Hidratação", "hidratacao"),
-        section("guia", "Dietas e dicas", "dietas"),
-        section("cardapios", "Cardápios e dietas", "cardapios"),
+        section("cardapios", "Dietas e cardápios", "cardapios"),
         { to: "/biblioteca-alimentar", label: "Biblioteca alimentar", icon: "biblioteca" },
       ],
     },

@@ -1,12 +1,25 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Check, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { shortFood } from "@/lib/day-plate";
+import {
+  adherence,
+  verdictColors,
+  verdictFor,
+  verdictLabels,
+  type DietGuide,
+  type Verdict,
+} from "@/lib/diet-guides";
 import { useDialog } from "@/lib/dialog";
 import { foodFromRow, foodGroups, matchesFood, showcaseRank } from "@/lib/food-groups";
 import { nutrientsFor, sumNutrients } from "@/lib/food-parser";
-import { ingredients, regionalFoodIds, type Ingredient } from "@/lib/nutrition-catalog";
+import {
+  ingredientById,
+  ingredients,
+  regionalFoodIds,
+  type Ingredient,
+} from "@/lib/nutrition-catalog";
 import { baseUnit, clampPortion, startAmount } from "@/lib/portion-units";
 import { foodSlices } from "@/lib/week-menu";
 import { CountText } from "./CountText";
@@ -22,9 +35,12 @@ import { MacroList, MacroStrip } from "./RecipeViews";
 
 const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
 const n1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-type Group = "todos" | "regionais" | "meus" | Ingredient["group"];
+type Group = "todos" | Verdict | "regionais" | "meus" | Ingredient["group"];
 const GROUPS: { value: Group; label: string }[] = [
   { value: "todos", label: "Todos" },
+  { value: "prefer", label: verdictLabels.prefer },
+  { value: "moderate", label: verdictLabels.moderate },
+  { value: "avoid", label: verdictLabels.avoid },
   { value: "regionais", label: "Do Acre" },
   { value: "meus", label: "Meus alimentos" },
   ...foodGroups.map((g) => ({ value: g.key as Group, label: g.label })),
@@ -32,18 +48,25 @@ const GROUPS: { value: Group; label: string }[] = [
 const catalog = ingredients.filter(
   (f) => f.kcal !== null && f.protein !== null && f.carbs !== null && f.fat !== null,
 );
-type TrayItem = { food: Ingredient; grams: number };
+export type TrayItem = { food: Ingredient; grams: number };
 
 /** Calculadora: escolha o alimento, sirva a porção e veja o efeito no seu dia. */
 export function NutritionCalculator({
   patientId,
   nutrition,
+  guide,
+  tray,
+  onTray: setTray,
   foodId,
   onFood,
   onLogged,
 }: {
   patientId: string;
   nutrition: DailyNutrition;
+  /** Plano escolhido: diz se cada alimento é para priorizar, moderar ou evitar. */
+  guide: DietGuide;
+  tray: TrayItem[];
+  onTray: Dispatch<SetStateAction<TrayItem[]>>;
   foodId: string;
   onFood: (id: string) => void;
   onLogged?: () => void;
@@ -52,7 +75,6 @@ export function NutritionCalculator({
   const [group, setGroup] = useState<Group>("todos");
   const [query, setQuery] = useState("");
   const [more, setMore] = useState<"vitaminas" | "comparar" | "inverso">("vitaminas");
-  const [tray, setTray] = useState<TrayItem[]>([]);
   const [custom, setCustom] = useState<Ingredient[]>([]);
   const [reloadCustom, setReloadCustom] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -94,7 +116,9 @@ export function NutritionCalculator({
                 ? regionalFoodIds.has(f.id)
                 : group === "meus"
                   ? customIds.has(f.id)
-                  : f.group === group)) &&
+                  : group in verdictLabels
+                    ? verdictFor(guide, f.id) === group
+                    : f.group === group)) &&
             matchesFood(f.name, query),
         )
         .sort(
@@ -104,7 +128,7 @@ export function NutritionCalculator({
             Number(regionalFoodIds.has(b.id)) - Number(regionalFoodIds.has(a.id)) ||
             a.name.localeCompare(b.name, "pt-BR"),
         ),
-    [usable, rank, group, query, customIds],
+    [usable, rank, group, query, customIds, guide],
   );
   const food = usable.find((f) => f.id === foodId) ?? usable[0];
   const [portion, setPortion] = useState({ id: food.id, amount: startAmount(food) });
@@ -205,8 +229,8 @@ export function NutritionCalculator({
   return (
     <div className="grid min-w-0 gap-3">
       <section data-nofold aria-label="Escolher alimento" className="grid min-w-0 gap-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <label className="relative min-w-0 flex-1 basis-56">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+          <label className="relative min-w-0 flex-1 basis-56 lg:max-w-60">
             <Search
               size={16}
               aria-hidden="true"
@@ -226,13 +250,13 @@ export function NutritionCalculator({
             value={group}
             onChange={setGroup}
             label="Grupo de alimentos"
-            className="[&_button]:!h-9 [&_button]:!text-[13px]"
+            className="min-w-0 lg:flex-1 [&_button]:!h-9 [&_button]:!text-[13px]"
             options={GROUPS}
           />
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-primary/10"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-primary/10"
           >
             <Plus size={15} /> Criar alimento
           </button>
@@ -261,7 +285,7 @@ export function NutritionCalculator({
                     <span className="min-w-0 flex-1 px-2">
                       <span className="line-clamp-1 text-xs font-semibold">{f.name}</span>
                       <span className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
-                        {n0(f.kcal ?? 0)} kcal <HealthDot food={f} />
+                        {n0(f.kcal ?? 0)} kcal <VerdictDot guide={guide} food={f} />
                       </span>
                     </span>
                   </button>
@@ -303,8 +327,13 @@ export function NutritionCalculator({
             <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-56">
                 <h3 className="text-xl font-bold leading-tight">{food.name}</h3>
+                <PlanVerdict guide={guide} food={food} onPick={pick} />
                 <div className="mt-1.5">
-                  <HealthHint food={food} onPick={pick} />
+                  <HealthHint
+                    food={food}
+                    onPick={pick}
+                    tagsOnly={verdictFor(guide, food.id) !== null}
+                  />
                 </div>
               </div>
               <p className="font-display text-3xl font-extrabold leading-none tabular-nums sm:text-right">
@@ -358,6 +387,7 @@ export function NutritionCalculator({
         </section>
         <Tray
           tray={tray}
+          guide={guide}
           busy={busy}
           onChange={setTray}
           onOpen={pick}
@@ -437,15 +467,80 @@ export function NutritionCalculator({
   );
 }
 
+/** Cor do alimento no plano; sem opinião do plano, vale a leitura geral de saúde. */
+function VerdictDot({ guide, food }: { guide: DietGuide; food: Ingredient }) {
+  const v = verdictFor(guide, food.id);
+  if (!v) return <HealthDot food={food} />;
+  return (
+    <span
+      className="inline-block size-2 shrink-0 rounded-full"
+      style={{ background: verdictColors[v] }}
+      title={`${verdictLabels[v]}: ${guide.short}`}
+    >
+      <span className="sr-only">{verdictLabels[v]}</span>
+    </span>
+  );
+}
+
+/** O que o plano diz sobre o alimento, por quê, e por qual trocar quando é para evitar. */
+function PlanVerdict({
+  guide,
+  food,
+  onPick,
+}: {
+  guide: DietGuide;
+  food: Ingredient;
+  onPick: (id: string) => void;
+}) {
+  const v = verdictFor(guide, food.id);
+  if (!v) return null;
+  const why = guide.foods[v].find((x) => x.id === food.id)?.why;
+  const swaps =
+    v === "avoid"
+      ? guide.foods.prefer
+          .map((x) => ingredientById.get(x.id))
+          .filter((x) => x?.group === food.group)
+          .slice(0, 3)
+      : [];
+  return (
+    <p className="mt-1.5 text-[13px] leading-snug">
+      <i
+        aria-hidden="true"
+        className="mr-1.5 inline-block size-2.5 rounded-full"
+        style={{ background: verdictColors[v] }}
+      />
+      <b>{verdictLabels[v]}</b> no plano {guide.short}
+      {why && <span className="text-muted-foreground">: {why}</span>}
+      {swaps.length > 0 && (
+        <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          Troque por
+          {swaps.map((s) => (
+            <button
+              key={s!.id}
+              type="button"
+              onClick={() => onPick(s!.id)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted pl-1 pr-3 font-semibold transition-transform active:scale-95"
+            >
+              <FoodPhoto name={s!.name} className="size-6 !rounded-full" /> {shortFood(s!.name)}
+            </button>
+          ))}
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** Prato em montagem: a comida aparece na louça conforme entra. */
 function Tray({
   tray,
+  guide,
   busy,
   onChange,
   onOpen,
   onSave,
 }: {
   tray: TrayItem[];
+  guide: DietGuide;
   busy: boolean;
   onChange: (t: TrayItem[]) => void;
   onOpen: (id: string) => void;
@@ -454,6 +549,10 @@ function Tray({
   const [name, setName] = useState("Almoço");
   const [active, setActive] = useState<string | null>(null);
   const slices = useMemo(() => foodSlices(tray), [tray]);
+  const check = adherence(
+    guide,
+    tray.map((t) => ({ id: t.food.id, name: shortFood(t.food.name) })),
+  );
   const total = sumNutrients(tray.map((t) => nutrientsFor(t.food, t.grams)));
   return (
     <aside
@@ -475,6 +574,7 @@ function Tray({
             active={active}
             onActive={setActive}
             label={tray.length ? `Prato com ${tray.length} alimentos` : "Prato vazio"}
+            note={(s) => `${n0(s.value)} g`}
             describe={(s) => `${s.items[0].name}: ${n0(s.value)} g`}
           />
         </div>
@@ -483,6 +583,12 @@ function Tray({
         {tray.length ? (
           <>
             <MacroStrip n={total} />
+            {check.score !== null && (
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                Nota <b className="tabular-nums text-foreground">{check.score}</b> no plano{" "}
+                {guide.short}.{check.avoided.length > 0 && ` Evite: ${check.avoided.join(", ")}.`}
+              </p>
+            )}
             <ul>
               {tray.map((t) => (
                 <li

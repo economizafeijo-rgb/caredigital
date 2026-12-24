@@ -163,7 +163,7 @@ function Library({
               hash="cardapios"
               className="font-semibold text-primary underline-offset-4 hover:underline"
             >
-              Ir para Cardápios e dietas
+              Ir para Dietas e cardápios
             </Link>
           </p>
         </div>
