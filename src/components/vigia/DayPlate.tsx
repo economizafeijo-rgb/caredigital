@@ -15,6 +15,32 @@ function wedgesOf(s: PlateSlice) {
   });
 }
 
+/** Louça branca vista de cima, centrada em (0,0) com raio 138. */
+export function Crockery({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <radialGradient id={`${uid}rim`} cx="38%" cy="30%" r="80%">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".62" stopColor="#eceff1" />
+          <stop offset="1" stopColor="#b9c1c7" />
+        </radialGradient>
+        <radialGradient id={`${uid}well`} cx="50%" cy="46%" r="54%">
+          <stop offset="0" stopColor="#fbfcfc" />
+          <stop offset=".86" stopColor="#eef1f3" />
+          <stop offset="1" stopColor="#ccd3d8" />
+        </radialGradient>
+        <filter id={`${uid}drop`} x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#000" floodOpacity=".45" />
+        </filter>
+      </defs>
+      <circle r="138" fill={`url(#${uid}rim)`} filter={`url(#${uid}drop)`} />
+      <circle r="136.5" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.5" />
+      <circle r="113" fill={`url(#${uid}well)`} stroke="#c3cbd0" strokeWidth="1" />
+    </>
+  );
+}
+
 /**
  * Prato do dia visto de cima: cada fatia é um alimento, do tamanho do que ele somou.
  * A louça à mostra é o que falta para a meta.
@@ -35,25 +61,13 @@ export function DayPlate({
   const uid = useId().replace(/:/g, "");
   return (
     <svg viewBox="-150 -150 300 300" role="group" aria-label={label} className="nv-plate">
+      <Crockery uid={uid} />
       <defs>
-        <radialGradient id={`${uid}rim`} cx="38%" cy="30%" r="80%">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset=".62" stopColor="#eceff1" />
-          <stop offset="1" stopColor="#b9c1c7" />
-        </radialGradient>
-        <radialGradient id={`${uid}well`} cx="50%" cy="46%" r="54%">
-          <stop offset="0" stopColor="#fbfcfc" />
-          <stop offset=".86" stopColor="#eef1f3" />
-          <stop offset="1" stopColor="#ccd3d8" />
-        </radialGradient>
         <radialGradient id={`${uid}light`} cx="34%" cy="26%" r="85%">
           <stop offset="0" stopColor="#fff" stopOpacity=".26" />
           <stop offset=".5" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity=".3" />
         </radialGradient>
-        <filter id={`${uid}drop`} x="-20%" y="-20%" width="140%" height="150%">
-          <feDropShadow dx="0" dy="9" stdDeviation="9" floodColor="#000" floodOpacity=".45" />
-        </filter>
         <filter id={`${uid}food`} x="-20%" y="-20%" width="140%" height="150%">
           <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" floodColor="#1c1206" floodOpacity=".5" />
         </filter>
@@ -69,9 +83,6 @@ export function DayPlate({
           />
         </mask>
       </defs>
-      <circle r="138" fill={`url(#${uid}rim)`} filter={`url(#${uid}drop)`} />
-      <circle r="136.5" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.5" />
-      <circle r="113" fill={`url(#${uid}well)`} stroke="#c3cbd0" strokeWidth="1" />
       <g mask={`url(#${uid}in)`}>
         {slices.map((s, i) => {
           const mid = ((s.from + s.to) / 2) * Math.PI * 2 - Math.PI / 2;

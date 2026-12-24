@@ -6626,3 +6626,47 @@ body[data-site] {
     transition: none;
   }
 }
+
+/* ── Cardápios e biblioteca: porção em escala, copo e troca de refeição ── */
+.nv-serve {
+  transform: scale(var(--nv-serve, 1));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: nv-serve 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes nv-serve {
+  from {
+    transform: scale(calc(var(--nv-serve, 1) * 0.6));
+    opacity: 0;
+  }
+}
+.nv-pour {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nv-wave {
+  animation: nv-wave 3.2s linear infinite;
+}
+@keyframes nv-wave {
+  to {
+    transform: translateX(70px);
+  }
+}
+.nv-swap-in {
+  animation: nv-swap-in 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes nv-swap-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-serve,
+  .nv-wave,
+  .nv-swap-in {
+    animation: none;
+  }
+  .nv-serve,
+  .nv-pour {
+    transition: none;
+  }
+}

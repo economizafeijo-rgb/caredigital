@@ -1,397 +1,386 @@
 import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { shortFood } from "@/lib/day-plate";
+import { foodHealth } from "@/lib/food-health";
+import { foodMicros } from "@/lib/food-parser";
+import { foodPhoto } from "@/lib/food-photo";
+import { amdr, guideGoals, macroInfo, micros, type GuideGoalKey } from "@/lib/nutrient-guide";
+import { ingredients, type Goal, type Ingredient } from "@/lib/nutrition-catalog";
+import { foodIsLiquid, startAmount } from "@/lib/portion-units";
+import { CountText } from "./CountText";
+import { FoodPhoto } from "./FoodPhoto";
 import { GainPlanner } from "./GainPlanner";
-import { Beef, Droplets, Info, Sparkles, Wheat, Zap, type LucideIcon } from "lucide-react";
-import {
-  amdr,
-  guideGoals,
-  macroInfo,
-  micros,
-  type GuideGoalKey,
-  type Micro,
-} from "@/lib/nutrient-guide";
+import { MACRO_COLORS } from "./MacroBreakdown";
+import { PillTabs } from "./PillTabs";
 
-type MacroKey = "protein" | "carbs" | "fat";
-type Tab = MacroKey | "minerais" | "vitaminas";
-
-const macroColor: Record<MacroKey, string> = {
-  protein: "#0d9488",
-  carbs: "#d97706",
-  fat: "#6366f1",
+type MacroKey = keyof typeof macroInfo;
+const MACRO_KEYS: MacroKey[] = ["protein", "carbs", "fat"];
+const KCAL = { protein: 4, carbs: 4, fat: 9 };
+const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
+const n1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const GOAL_FROM: Record<Goal, GuideGoalKey> = {
+  equilibrio: "manutencao",
+  emagrecimento: "emagrecer",
+  ganho_peso: "ganho_peso",
+  hipertrofia: "hipertrofia",
 };
-const tabs: { key: Tab; label: string; icon: LucideIcon }[] = [
-  { key: "protein", label: "Proteínas", icon: Beef },
-  { key: "carbs", label: "Carboidratos", icon: Wheat },
-  { key: "fat", label: "Gorduras", icon: Droplets },
-  { key: "minerais", label: "Minerais", icon: Zap },
-  { key: "vitaminas", label: "Vitaminas", icon: Sparkles },
-];
-const num = (n: number, d = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: d });
+/** Posição do nutriente na tabela de vitaminas e minerais medidos. */
+const MICRO_AT: Record<string, [number, string]> = {
+  vitc: [0, "mg"],
+  vita: [1, "mcg"],
+  calcio: [2, "mg"],
+  ferro: [3, "mg"],
+  potassio: [4, "mg"],
+};
+type Rich = { food: Ingredient; amount: number; value: number };
+const good = ingredients.filter(
+  (f) => !foodIsLiquid(f) && foodPhoto(f.name) && foodHealth(f).level === "frequente",
+);
+/** Alimentos que mais entregam o nutriente na porção usual, um por foto para variar. */
+function richest(per100: (f: Ingredient) => number, size: number): Rich[] {
+  const seen = new Set<string>();
+  return good
+    .map((food) => {
+      const amount = startAmount(food);
+      return { food, amount, value: (per100(food) * amount) / 100 };
+    })
+    .filter((x) => x.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .filter((x) => {
+      const photo = foodPhoto(x.food.name)!;
+      if (seen.has(photo)) return false;
+      seen.add(photo);
+      return true;
+    })
+    .slice(0, size);
+}
 
-function Donut({
-  split,
-  active,
-  onPick,
+const REFERENCES = [
+  ["DRIs: proteína", "https://nap.edu/read/11537/chapter/14"],
+  ["DRIs: carboidratos", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9314892/table/tbl1"],
+  ["OMS: alimentação saudável", "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"],
+  ["ISSN: proteína e exercício", "https://pubmed.ncbi.nlm.nih.gov/28642676/"],
+  ["ISSN: dietas e composição corporal", "https://pubmed.ncbi.nlm.nih.gov/28630601/"],
+  ["Revisão: ganho de peso em atletas", "https://pubmed.ncbi.nlm.nih.gov/35233712/"],
+  [
+    "NHS: ganhar peso",
+    "https://www.nhs.uk/live-well/healthy-weight/keeping-your-weight-up-in-later-life/",
+  ],
+  [
+    "ACSM: nutrição e desempenho",
+    "https://journals.lww.com/acsm-msse/Fulltext/2016/03000/Nutrition_and_Athletic_Performance.25.aspx",
+  ],
+  ["NIH ODS: gestação", "https://ods.od.nih.gov/factsheets/Pregnancy/"],
+] as const;
+
+/** Guia: como dividir a energia do dia e onde encontrar cada nutriente. */
+export function NutrientGuide({
+  objective,
+  weightKg,
+  kcal,
+  onFood,
+  sources,
 }: {
-  split: [number, number, number];
-  active: MacroKey;
-  onPick: (k: MacroKey) => void;
+  objective: Goal;
+  weightKg: number | null;
+  kcal: number | null;
+  /** Abre o alimento na calculadora. */
+  onFood: (id: string) => void;
+  sources: readonly { title: string; url: string }[];
 }) {
-  const keys: MacroKey[] = ["protein", "carbs", "fat"];
-  const r = 42;
-  const c = 2 * Math.PI * r;
-  let offset = 0;
-  return (
-    <svg
-      viewBox="0 0 120 120"
-      className="h-40 w-40 shrink-0"
-      role="img"
-      aria-label="Divisão da energia entre proteínas, carboidratos e gorduras"
-    >
-      <circle
-        cx="60"
-        cy="60"
-        r={r}
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity=".08"
-        strokeWidth="16"
-      />
-      {keys.map((k, i) => {
-        const len = (split[i] / 100) * c;
-        const el = (
-          <circle
-            key={k}
-            cx="60"
-            cy="60"
-            r={r}
-            fill="none"
-            stroke={macroColor[k]}
-            strokeWidth={active === k ? 20 : 16}
-            strokeDasharray={`${Math.max(len - 1.5, 0)} ${c}`}
-            strokeDashoffset={-offset}
-            transform="rotate(-90 60 60)"
-            className="cursor-pointer transition-all duration-300"
-            opacity={active === k ? 1 : 0.55}
-            onClick={() => onPick(k)}
-            onMouseEnter={() => onPick(k)}
-          />
-        );
-        offset += len;
-        return el;
-      })}
-      <text
-        x="60"
-        y="58"
-        textAnchor="middle"
-        className="fill-foreground text-[18px] font-extrabold"
-      >
-        {split[keys.indexOf(active)]}%
-      </text>
-      <text x="60" y="73" textAnchor="middle" className="fill-muted-foreground text-[8px]">
-        da energia
-      </text>
-    </svg>
-  );
-}
-
-function RangeBar({ k, value }: { k: MacroKey; value: number }) {
-  const [lo, hi] = amdr[k];
-  const pos = (v: number) => `${Math.min(Math.max(v, 0), 70) / 0.7}%`;
-  return (
-    <div>
-      <div className="flex items-baseline justify-between text-[11px]">
-        <span className="font-semibold">{macroInfo[k].name}</span>
-        <span className="text-muted-foreground">
-          faixa recomendada {lo}–{hi}%
-        </span>
-      </div>
-      <div
-        className="relative mt-1 h-2 bg-muted"
-        role="img"
-        aria-label={`${macroInfo[k].name}: ${value}% da energia, faixa ${lo} a ${hi}%`}
-      >
-        <span
-          className="absolute inset-y-0 opacity-25"
-          style={{ left: pos(lo), width: `${((hi - lo) / 70) * 100}%`, background: macroColor[k] }}
-        />
-        <span
-          className="absolute -top-0.5 h-3 w-1"
-          style={{ left: pos(value), background: macroColor[k] }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function MicroCard({ m, focus }: { m: Micro; focus: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={() => setOpen((v) => !v)}
-      aria-expanded={open}
-      className={`border p-2.5 text-left transition hover:bg-muted/40 ${focus ? "border-foreground/40" : "border-border"}`}
-    >
-      <span className="flex items-center justify-between gap-2">
-        <strong className="text-sm">{m.name}</strong>
-        {focus && (
-          <span className="bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background">
-            Atenção
-          </span>
-        )}
-      </span>
-      <span className="mt-0.5 block text-[11px] text-muted-foreground">{m.ref}</span>
-      <span className="mt-1.5 block text-xs">{m.role}</span>
-      {open && (
-        <span className="nv-fade-in mt-2 block border-t border-border pt-2 text-xs">
-          <span className="block">
-            <b>Onde encontrar:</b> {m.sources}
-          </span>
-          {m.note && <span className="mt-1 block text-muted-foreground">{m.note}</span>}
-        </span>
-      )}
-    </button>
-  );
-}
-
-export function NutrientGuide() {
-  const [goalKey, setGoalKey] = useState<GuideGoalKey>("manutencao");
-  const [tab, setTab] = useState<Tab>("protein");
-  const [weight, setWeight] = useState("");
-  const [kcal, setKcal] = useState("");
-  const goal = guideGoals.find((g) => g.key === goalKey) ?? guideGoals[0];
-  const kg = Number(weight.replace(",", "."));
-  const energy = Number(kcal.replace(",", "."));
-  const split = goal.split;
-  const idx: Record<MacroKey, number> = { protein: 0, carbs: 1, fat: 2 };
-  const activeMacro: MacroKey = tab === "minerais" || tab === "vitaminas" ? "protein" : tab;
-
-  const grams = useMemo(() => {
-    const out: Partial<Record<MacroKey, string>> = {};
-    if (kg > 0) {
-      out.protein =
-        goal.proteinKg[0] === goal.proteinKg[1]
-          ? `≈ ${num(kg * goal.proteinKg[0])} g/dia`
-          : `${num(kg * goal.proteinKg[0])}–${num(kg * goal.proteinKg[1])} g/dia`;
-    }
-    if (energy > 0) {
-      out.carbs = `≈ ${num((energy * split[1]) / 100 / 4)} g/dia`;
-      out.fat = `≈ ${num((energy * split[2]) / 100 / 9)} g/dia`;
-      if (!out.protein) out.protein = `≈ ${num((energy * split[0]) / 100 / 4)} g/dia`;
-    }
-    return out;
-  }, [kg, energy, goal, split]);
-
-  const isMacro = tab === "protein" || tab === "carbs" || tab === "fat";
-  const list = micros.filter((m) => m.kind === (tab === "minerais" ? "mineral" : "vitamina"));
+  const [goalKey, setGoalKey] = useState<GuideGoalKey>(GOAL_FROM[objective]);
+  const [macro, setMacro] = useState<MacroKey>("protein");
+  const [kind, setKind] = useState<"mineral" | "vitamina">("mineral");
+  const [micro, setMicro] = useState<string | null>(null);
+  const [weight, setWeight] = useState(weightKg ? String(weightKg).replace(".", ",") : "");
+  const [typed, setTyped] = useState<string | null>(null);
+  const energyText = typed ?? (kcal ? String(Math.round(kcal)) : "");
+  const goal = guideGoals.find((g) => g.key === goalKey)!;
+  const kg = Number(weight.replace(",", ".")) || 0;
+  const energy = Number(energyText.replace(/\./g, "").replace(",", ".")) || 0;
+  const share = (k: MacroKey) => goal.split[MACRO_KEYS.indexOf(k)];
+  const gramsOf = (k: MacroKey) => (energy * share(k)) / 100 / KCAL[k];
+  const foods = useMemo(() => richest((f) => f[macro] ?? 0, 8), [macro]);
+  const info = macroInfo[macro];
+  const [lo, hi] = goal.proteinKg;
+  const field =
+    "h-10 w-24 !rounded-xl border border-border bg-background px-3 text-base font-bold tabular-nums";
 
   return (
-    <section className="space-y-3" aria-label="Guia de nutrientes">
-      <div className="border border-border bg-card p-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold">Qual é o seu objetivo?</h3>
-            <p className="text-xs text-muted-foreground">
-              Escolha e veja o que priorizar em cada nutriente.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <label className="text-[11px] font-semibold">
+    <section aria-label="Guia de nutrientes" className="grid min-w-0 gap-3">
+      <div className="grid min-w-0 gap-4 rounded-2xl border border-border bg-card p-4">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+          <label className="min-w-0 text-[13px] font-semibold">
+            Objetivo
+            <select
+              value={goalKey}
+              onChange={(e) => setGoalKey(e.target.value as GuideGoalKey)}
+              className="mt-1 block h-10 max-w-full !rounded-xl border border-border bg-background px-3 text-base font-bold"
+            >
+              {guideGoals.map((g) => (
+                <option key={g.key} value={g.key}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex gap-3">
+            <label className="text-[13px] font-semibold">
               Peso (kg)
-              <input autoComplete="off"
+              <input
+                autoComplete="off"
                 inputMode="decimal"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
-                placeholder="ex.: 70"
-                className="mt-0.5 block h-8 w-24 border border-border bg-background px-2 text-sm font-normal"
+                placeholder="70"
+                className={`${field} mt-1 block`}
               />
             </label>
-            <label className="text-[11px] font-semibold">
-              Calorias/dia
-              <input autoComplete="off"
+            <label className="text-[13px] font-semibold">
+              Calorias por dia
+              <input
+                autoComplete="off"
                 inputMode="numeric"
-                value={kcal}
-                onChange={(e) => setKcal(e.target.value)}
-                placeholder="opcional"
-                className="mt-0.5 block h-8 w-24 border border-border bg-background px-2 text-sm font-normal"
+                value={energyText}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder="2000"
+                className={`${field} mt-1 block`}
               />
             </label>
           </div>
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Objetivo">
-          {guideGoals.map((g) => (
+        <p className="text-sm">{goal.summary}</p>
+        <div
+          role="group"
+          aria-label="Divisão da energia do dia"
+          className="flex h-24 min-w-0 gap-1 overflow-hidden rounded-2xl"
+        >
+          {MACRO_KEYS.map((k) => (
             <button
-              key={g.key}
+              key={k}
               type="button"
-              aria-pressed={goalKey === g.key}
-              onClick={() => setGoalKey(g.key)}
-              className={
-                "border px-2.5 py-1.5 text-xs font-semibold transition " +
-                (goalKey === g.key
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border text-muted-foreground hover:text-foreground")
-              }
+              aria-current={macro === k ? "true" : undefined}
+              onClick={() => setMacro(k)}
+              style={{
+                flex: `${share(k)} 1 0`,
+                background:
+                  macro === k
+                    ? MACRO_COLORS[k]
+                    : `color-mix(in srgb, ${MACRO_COLORS[k]} 26%, var(--card))`,
+              }}
+              className={`grid min-w-0 content-center justify-items-start gap-0.5 !rounded-lg px-3 text-left transition-[flex-grow,background-color] duration-500 ease-out ${macro === k ? "text-black" : "text-foreground hover:brightness-110"}`}
             >
-              {g.label}
+              <span className="font-display text-2xl font-extrabold leading-none tabular-nums">
+                {share(k)}%
+              </span>
+              <span className="max-w-full truncate text-[13px] font-semibold">
+                {macroInfo[k].name}
+              </span>
+              {energy > 0 && (
+                <span className="max-w-full truncate text-xs tabular-nums">{n0(gramsOf(k))} g</span>
+              )}
             </button>
           ))}
         </div>
-        <p className="mt-2.5 text-sm">{goal.summary}</p>
+        <div key={macro + goalKey} className="nv-fade-in grid min-w-0 gap-5 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-3 text-sm leading-relaxed">
+            <h3 className="text-lg font-bold leading-tight">
+              {info.name}
+              <span className="block text-[13px] font-medium text-muted-foreground">
+                {info.kcal} kcal por grama. Faixa saudável: {amdr[macro][0]} a {amdr[macro][1]}% da
+                energia.
+              </span>
+            </h3>
+            {macro === "protein" && kg > 0 && (
+              <p>
+                <span className="font-display text-3xl font-extrabold tabular-nums">
+                  <CountText>{`${n0(kg * lo)}${lo === hi ? "" : ` a ${n0(kg * hi)}`} g`}</CountText>
+                </span>{" "}
+                <span className="text-muted-foreground">
+                  por dia para {n1(kg)} kg ({n1(lo)}
+                  {lo === hi ? "" : ` a ${n1(hi)}`} g por kg)
+                </span>
+              </p>
+            )}
+            <p>{goal.actions[macro]}</p>
+            <p className="text-muted-foreground">{info.role}</p>
+            <p className="text-muted-foreground">{info.tip}</p>
+          </div>
+          <FoodSources
+            title="Onde encontrar, na porção usual"
+            foods={foods}
+            unit="g"
+            color={MACRO_COLORS[macro]}
+            onFood={onFood}
+          />
+        </div>
       </div>
 
       {(goalKey === "hipertrofia" || goalKey === "ganho_peso") && (
         <GainPlanner
-          weightKg={kg > 0 ? kg : 0}
-          maintenanceKcal={energy > 0 ? energy : 0}
+          weightKg={kg}
+          maintenanceKcal={energy}
           proteinKg={goal.proteinKg}
-          fatPct={split[2]}
+          fatPct={goal.split[2]}
           mode={goalKey === "hipertrofia" ? "massa" : "peso"}
         />
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <div className="border border-border bg-card p-3">
-          <h3 className="text-sm font-bold">Divisão ideal da energia</h3>
-          <div className="mt-2 grid justify-items-center gap-3">
-            <Donut split={split} active={activeMacro} onPick={(k) => setTab(k)} />
-            <ul className="w-full min-w-0 space-y-1.5 text-xs">
-              {(["protein", "carbs", "fat"] as MacroKey[]).map((k) => (
-                <li key={k}>
+      <div className="grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-bold">Vitaminas e minerais</h3>
+          <PillTabs
+            value={kind}
+            onChange={(k) => {
+              setKind(k);
+              setMicro(null);
+            }}
+            label="Tipo"
+            className="[&_button]:!h-9 [&_button]:!text-[13px]"
+            options={[
+              { value: "mineral", label: "Minerais" },
+              { value: "vitamina", label: "Vitaminas" },
+            ]}
+          />
+        </div>
+        <p className="text-sm">{goal.actions.micro}</p>
+        <ul className="grid min-w-0 gap-x-6 md:grid-cols-2">
+          {micros
+            .filter((m) => m.kind === kind)
+            .map((m) => {
+              const open = micro === m.id;
+              const at = MICRO_AT[m.id];
+              return (
+                <li key={m.id} className="min-w-0 border-b border-border/70">
                   <button
                     type="button"
-                    onClick={() => setTab(k)}
-                    className="flex w-full items-center gap-2 text-left"
+                    aria-expanded={open}
+                    onClick={() => setMicro(open ? null : m.id)}
+                    className="flex w-full items-center justify-between gap-3 py-3 text-left"
                   >
-                    <span className="h-2.5 w-2.5 shrink-0" style={{ background: macroColor[k] }} />
-                    <span className="flex-1 font-semibold">{macroInfo[k].name}</span>
-                    <span className="tabular-nums">{split[idx[k]]}%</span>
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <b className="text-sm">{m.name}</b>
+                        {goal.focus.includes(m.id) && (
+                          <span className="rounded-lg bg-primary/15 px-2 py-0.5 text-xs font-semibold">
+                            priorize neste objetivo
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-[13px] text-muted-foreground">{m.role}</span>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      aria-hidden="true"
+                      className={`shrink-0 text-muted-foreground transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                    />
                   </button>
-                  {grams[k] && <p className="pl-4 text-[11px] text-muted-foreground">{grams[k]}</p>}
+                  {open && (
+                    <div className="nv-fade-in grid gap-2 pb-4 text-[13px]">
+                      <p>
+                        <b>Quanto por dia:</b> {m.ref}
+                      </p>
+                      <p>
+                        <b>Onde encontrar:</b> {m.sources}
+                      </p>
+                      {m.note && <p className="text-muted-foreground">{m.note}</p>}
+                      {at && (
+                        <FoodSources
+                          foods={richest((f) => foodMicros[f.id]?.[at[0]] ?? 0, 4)}
+                          unit={at[1]}
+                          color="var(--primary)"
+                          onFood={onFood}
+                        />
+                      )}
+                    </div>
+                  )}
                 </li>
-              ))}
-            </ul>
-          </div>
-          <div className="mt-3 space-y-2.5">
-            {(["protein", "carbs", "fat"] as MacroKey[]).map((k) => (
-              <RangeBar key={k} k={k} value={split[idx[k]]} />
-            ))}
-          </div>
-          <p className="mt-3 flex gap-1.5 text-[11px] text-muted-foreground">
-            <Info size={13} className="mt-px shrink-0" />
-            Proteína sugerida:{" "}
-            {goal.proteinKg[0] === goal.proteinKg[1]
-              ? num(goal.proteinKg[0], 2)
-              : `${num(goal.proteinKg[0], 2)}–${num(goal.proteinKg[1], 2)}`}{" "}
-            g por kg de peso. Informe o peso ou as calorias para ver em gramas.
-          </p>
-        </div>
-
-        <div className="border border-border bg-card">
-          <nav className="flex overflow-x-auto border-b border-border" aria-label="Nutrientes">
-            {tabs.map((t) => {
-              const Icon = t.icon;
-              const on = tab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTab(t.key)}
-                  aria-current={on ? "page" : undefined}
-                  className={
-                    "-mb-px inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-1.5 text-xs font-semibold " +
-                    (on
-                      ? "border-foreground text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground")
-                  }
-                >
-                  <Icon size={14} />
-                  {t.label}
-                </button>
               );
             })}
-          </nav>
-          <div key={tab + goalKey} className="nv-fade-in p-3">
-            {isMacro ? (
-              <div className="space-y-3 text-sm">
-                <div>
-                  <h4 className="font-bold" style={{ color: macroColor[tab] }}>
-                    {macroInfo[tab].name} · {macroInfo[tab].kcal} kcal por grama
-                  </h4>
-                  <p className="mt-1">{macroInfo[tab].role}</p>
-                </div>
-                <div
-                  className="border-l-2 bg-muted/40 p-2.5"
-                  style={{ borderColor: macroColor[tab] }}
-                >
-                  <p className="text-[11px] font-bold">O que fazer no seu objetivo</p>
-                  <p className="mt-0.5">{goal.actions[tab]}</p>
-                </div>
-                <p>
-                  <b>Boas fontes:</b> {macroInfo[tab].sources}
-                </p>
-                <p className="text-muted-foreground">{macroInfo[tab].tip}</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="border-l-2 border-foreground bg-muted/40 p-2.5 text-sm">
-                  <p className="text-[11px] font-bold">O que fazer no seu objetivo</p>
-                  <p className="mt-0.5">{goal.actions.micro}</p>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {list.map((m) => (
-                    <MicroCard key={m.id} m={m} focus={goal.focus.includes(m.id)} />
-                  ))}
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Valores para adultos saudáveis (DRIs). Toque em um nutriente para ver as fontes.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+        </ul>
       </div>
 
-      <p className="flex gap-2 border border-border bg-muted/30 p-2.5 text-xs text-muted-foreground">
-        <Info size={14} className="mt-px shrink-0" />
-        {goal.care} Conteúdo educativo com base em DRIs, OMS, ACSM e ISSN; não substitui
-        acompanhamento com nutricionista ou médico.
-      </p>
-      <p className="text-[11px] text-muted-foreground">
-        Fontes:{" "}
-        {[
-          ["DRIs: proteína", "https://nap.edu/read/11537/chapter/14"],
-          ["DRIs: carboidratos", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9314892/table/tbl1"],
-          [
-            "OMS: alimentação saudável",
-            "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
-          ],
-          ["ISSN: proteína e exercício", "https://pubmed.ncbi.nlm.nih.gov/28642676/"],
-          ["ISSN: dietas e composição corporal", "https://pubmed.ncbi.nlm.nih.gov/28630601/"],
-          ["Revisão: ganho de peso em atletas", "https://pubmed.ncbi.nlm.nih.gov/35233712/"],
-          [
-            "NHS: ganhar peso",
-            "https://www.nhs.uk/live-well/healthy-weight/keeping-your-weight-up-in-later-life/",
-          ],
-          [
-            "ACSM: nutrição e desempenho",
-            "https://journals.lww.com/acsm-msse/Fulltext/2016/03000/Nutrition_and_Athletic_Performance.25.aspx",
-          ],
-          ["NIH ODS: gestação", "https://ods.od.nih.gov/factsheets/Pregnancy/"],
-        ].map(([t, u], i) => (
-          <span key={u}>
-            {i > 0 && " · "}
-            <a
-              href={u}
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:text-foreground"
-            >
-              {t}
-            </a>
-          </span>
-        ))}
-        .
-      </p>
+      <div className="grid gap-2 px-1 text-[13px] leading-relaxed text-muted-foreground">
+        <p>
+          {goal.care} Conteúdo educativo para adultos saudáveis; não substitui nutricionista ou
+          médico.
+        </p>
+        <details>
+          <summary className="cursor-pointer font-semibold text-foreground">
+            Fontes e método
+          </summary>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            {[...REFERENCES, ...sources.map((s) => [s.title, s.url] as const)].map(
+              ([title, url]) => (
+                <li key={url}>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    {title}
+                  </a>
+                </li>
+              ),
+            )}
+          </ul>
+          <p className="mt-2">Valores dos alimentos: TACO, TBCA e estimativas próprias.</p>
+        </details>
+      </div>
     </section>
+  );
+}
+
+function FoodSources({
+  title,
+  foods,
+  unit,
+  color,
+  onFood,
+}: {
+  title?: string;
+  foods: Rich[];
+  unit: string;
+  color: string;
+  onFood: (id: string) => void;
+}) {
+  const max = foods[0]?.value ?? 1;
+  return (
+    <div className="min-w-0">
+      {title && <h4 className="mb-1.5 text-sm font-bold">{title}</h4>}
+      <ul className="grid min-w-0 gap-x-4 gap-y-0.5 sm:grid-cols-2">
+        {foods.map(({ food, amount, value }) => (
+          <li key={food.id} className="min-w-0">
+            <button
+              type="button"
+              title="Abrir na calculadora"
+              onClick={() => onFood(food.id)}
+              className="flex w-full min-w-0 items-center gap-2.5 !rounded-xl p-1.5 text-left hover:bg-muted"
+            >
+              <FoodPhoto name={food.name} className="size-10" />
+              <span className="min-w-0 flex-1">
+                <span className="flex justify-between gap-2 text-[13px]">
+                  <span className="truncate font-semibold">{shortFood(food.name)}</span>
+                  <b className="shrink-0 tabular-nums">
+                    {n1(value)} {unit}
+                  </b>
+                </span>
+                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                  <i
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${(value / max) * 100}%`,
+                      background: color,
+                    }}
+                  />
+                </span>
+                <span className="text-xs text-muted-foreground">em {n0(amount)} g</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
