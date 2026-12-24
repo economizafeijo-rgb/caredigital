@@ -970,31 +970,6 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
               />
             }
           >
-            {focus && (
-              <div className="mt-1 grid gap-2.5 sm:grid-cols-2">
-                <InsightCard
-                  icon={<MoonStar size={16} />}
-                  theme="#8b5cf6"
-                  title="Sono"
-                  headline={`A duração do seu sono foi de ${hm(nightH(focus))} e a pontuação foi de ${scoreOf(focus)} pts.`}
-                  value={hm(nightH(focus))}
-                  pct={(nightH(focus) / 10) * 100}
-                  reference="duração do sono de 6 a 10 h, pontuação de 70 a 100 pts."
-                />
-                {avgScore > 0 && (
-                  <InsightCard
-                    icon={<BedDouble size={16} />}
-                    theme="#6366f1"
-                    title="Pontuação do sono"
-                    headline={`Sua pontuação média nos últimos ${range} dias é ${avgScore >= 70 ? "boa" : "abaixo do ideal"}.`}
-                    value={String(avgScore)}
-                    unit="pts"
-                    pct={avgScore}
-                    reference="70 a 100 pts."
-                  />
-                )}
-              </div>
-            )}
             <div className="mt-2.5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:mt-1 sm:grid-cols-4">
               {[
                 ["Média por noite", avgHours ? hm(avgHours) : "—", `meta de ${GOAL_HOURS} h`],
@@ -1021,7 +996,7 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 </div>
               ))}
             </div>
-            <div className="mt-2 min-h-[172px]">
+            <div className="mt-4 min-h-[172px]">
               {!loaded ? (
                 <div className="h-full animate-pulse rounded-2xl bg-muted/60" />
               ) : chart.length === 0 ? (
@@ -1043,28 +1018,14 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 />
               )}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-              {[
-                [SLEEP_COLORS.night, "Noite"],
-                [SLEEP_COLORS.back, "Voltou a dormir"],
-                [SLEEP_COLORS.nap, "Cochilo"],
-              ].map(([c, l]) => (
-                <span key={l} className="inline-flex items-center gap-1.5">
-                  <i className="size-2.5 rounded-sm" style={{ background: c }} />
-                  {l}
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-3.5 bg-indigo-500/20" />
-                Janela 22h–06h
-              </span>
-            </div>
-            <details className="mt-2 text-[10.5px] leading-snug text-muted-foreground">
-              <summary className="font-semibold text-foreground">Como ler o gráfico</summary>
-              Cada coluna vai das 18h da véspera às 18h do dia. Azul + lilás formam o sono da noite
-              (somam na nota e nas médias). Laranja é cochilo: fica à parte e só entra no total do
-              dia e no débito. No total de cada dia: verde 7 h ou mais, amarelo de 5 a 7 h, vermelho
-              abaixo de 5 h.
+            <details className="mt-2 text-[11.5px] leading-snug text-muted-foreground">
+              <summary className="cursor-pointer font-semibold text-foreground">
+                Como ler o gráfico
+              </summary>
+              Duração mostra quantas horas você dormiu e a meta de 8 h. Horários mostra a que horas
+              dormiu e acordou: barras alinhadas são rotina regular. A volta a dormir entra na
+              noite, na nota e nas médias. O cochilo fica à parte e só soma no total do dia e no
+              débito.
             </details>
             {(() => {
               const row = selected ? chart.find((c) => c.day === selected) : undefined;
@@ -1148,6 +1109,31 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 </div>
               );
             })()}
+            {focus && (
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <InsightCard
+                  icon={<MoonStar size={16} />}
+                  theme="#8b5cf6"
+                  title="Sono"
+                  headline={`A duração do seu sono foi de ${hm(nightH(focus))} e a pontuação foi de ${scoreOf(focus)} pts.`}
+                  value={hm(nightH(focus))}
+                  pct={(nightH(focus) / 10) * 100}
+                  reference="duração do sono de 6 a 10 h, pontuação de 70 a 100 pts."
+                />
+                {avgScore > 0 && (
+                  <InsightCard
+                    icon={<BedDouble size={16} />}
+                    theme="#6366f1"
+                    title="Pontuação do sono"
+                    headline={`Sua pontuação média nos últimos ${range} dias é ${avgScore >= 70 ? "boa" : "abaixo do ideal"}.`}
+                    value={String(avgScore)}
+                    unit="pts"
+                    pct={avgScore}
+                    reference="70 a 100 pts."
+                  />
+                )}
+              </div>
+            )}
           </Retractable>
         </div>
       </Pane>

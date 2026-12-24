@@ -1,82 +1,159 @@
-/**
- * Ícones 3D do menu (Microsoft Fluent Emoji, licença MIT em /icons/menu/LICENSE.txt).
- * Cada um tem o movimento do que representa: o coração bate, a gota pinga, a balança pende.
- */
-const MOVES = {
-  inicio: "hop",
-  agenda: "hop",
-  historico: "tilt",
-  medicacao: "roll",
-  suplementos: "tilt",
-  sintomas: "shake",
-  hidratacao: "drip",
-  alimentacao: "tilt",
-  dietas: "hop",
-  cardapios: "tilt",
-  biblioteca: "tilt",
-  atividade: "run",
-  sono: "swing",
-  cafeina: "tilt",
-  lactose: "tilt",
-  alcool: "swing",
-  miccao: "hop",
-  peso: "swing",
-  medidas: "tilt",
-  batimentos: "beat",
-  indicadores: "beat",
-  integrada: "turn",
-  loja: "hop",
-  compras: "swing",
-  protocolos: "swing",
-  esporte: "hop",
-  parceiros: "shake",
-  sobre: "hop",
-  metricas: "hop",
-  vendas: "hop",
-  clientes: "tilt",
-  propagandas: "shake",
-  pagamentos: "tilt",
-  gestao: "turn",
-  masculino: "swing",
-  feminino: "swing",
-  ervas: "swing",
-  promocoes: "swing",
-  destaques: "beat",
-  entrega: "run",
-  conversa: "hop",
-  massa: "beat",
-  casa: "hop",
-  celular: "shake",
-  pedidos: "hop",
-  presente: "shake",
-  seguranca: "hop",
-  lembretes: "shake",
-  bairro: "drip",
-  computador: "hop",
-} as const;
-export type MenuArt = keyof typeof MOVES;
+import type { CSSProperties } from "react";
+import {
+  Activity,
+  BadgePercent,
+  BellRing,
+  BicepsFlexed,
+  BookOpen,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ClipboardList,
+  Coffee,
+  CreditCard,
+  Droplets,
+  Dumbbell,
+  Gift,
+  Handshake,
+  HeartPulse,
+  History,
+  House,
+  Info,
+  LayoutDashboard,
+  Leaf,
+  MapPin,
+  Megaphone,
+  MessageCircle,
+  Milk,
+  Monitor,
+  MoonStar,
+  NotebookText,
+  Package,
+  Pill,
+  Ruler,
+  Salad,
+  Scale,
+  ShieldCheck,
+  ShieldPlus,
+  Shirt,
+  ShoppingBag,
+  ShoppingBasket,
+  Smartphone,
+  Sparkles,
+  Stethoscope,
+  Store,
+  Tablets,
+  Target,
+  Toilet,
+  TrendingUp,
+  Truck,
+  UsersRound,
+  Utensils,
+  Wine,
+  Trophy,
+  Footprints,
+  Bike,
+  Egg,
+  Wheat,
+  Nut,
+  Flame,
+  type LucideIcon,
+} from "lucide-react";
 
-/** Decorativo: o nome da área está sempre ao lado. O movimento roda ao passar o mouse e no item atual. */
+/** Uma cor por assunto, a mesma em todo o app. */
+const TONE = {
+  teal: "#0f9d8a",
+  blue: "#2f7fd1",
+  green: "#2f8f4e",
+  amber: "#c98a1b",
+  orange: "#d9702a",
+  rose: "#d9485f",
+  violet: "#7c63d8",
+  slate: "#64748b",
+} as const;
+
+/** Ícones do menu e das áreas: um só traço, um só peso. */
+const ICONS = {
+  inicio: [House, "teal"],
+  agenda: [CalendarDays, "blue"],
+  historico: [History, "slate"],
+  medicacao: [Pill, "rose"],
+  suplementos: [Tablets, "violet"],
+  sintomas: [Stethoscope, "rose"],
+  hidratacao: [Droplets, "blue"],
+  alimentacao: [Utensils, "green"],
+  dietas: [Salad, "green"],
+  cardapios: [NotebookText, "green"],
+  biblioteca: [BookOpen, "amber"],
+  atividade: [Activity, "orange"],
+  sono: [MoonStar, "violet"],
+  cafeina: [Coffee, "amber"],
+  lactose: [Milk, "slate"],
+  alcool: [Wine, "rose"],
+  miccao: [Toilet, "blue"],
+  peso: [Scale, "teal"],
+  medidas: [Ruler, "orange"],
+  batimentos: [HeartPulse, "rose"],
+  indicadores: [Target, "teal"],
+  integrada: [ShieldPlus, "teal"],
+  loja: [Store, "orange"],
+  compras: [ShoppingBag, "amber"],
+  protocolos: [ClipboardList, "teal"],
+  esporte: [Dumbbell, "orange"],
+  parceiros: [Handshake, "blue"],
+  sobre: [Info, "slate"],
+  metricas: [ChartNoAxesCombined, "blue"],
+  vendas: [TrendingUp, "green"],
+  clientes: [UsersRound, "blue"],
+  propagandas: [Megaphone, "amber"],
+  pagamentos: [CreditCard, "violet"],
+  gestao: [LayoutDashboard, "teal"],
+  masculino: [Shirt, "blue"],
+  feminino: [ShoppingBasket, "rose"],
+  ervas: [Leaf, "green"],
+  promocoes: [BadgePercent, "amber"],
+  destaques: [Sparkles, "amber"],
+  entrega: [Truck, "orange"],
+  conversa: [MessageCircle, "green"],
+  massa: [BicepsFlexed, "orange"],
+  casa: [House, "teal"],
+  celular: [Smartphone, "slate"],
+  pedidos: [Package, "orange"],
+  presente: [Gift, "rose"],
+  seguranca: [ShieldCheck, "teal"],
+  lembretes: [BellRing, "amber"],
+  bairro: [MapPin, "rose"],
+  computador: [Monitor, "slate"],
+  meta: [Trophy, "amber"],
+  corrida: [Footprints, "orange"],
+  bicicleta: [Bike, "orange"],
+  proteina: [Egg, "rose"],
+  carboidrato: [Wheat, "amber"],
+  gordura: [Nut, "violet"],
+  sequencia: [Flame, "orange"],
+} as const satisfies Record<string, readonly [LucideIcon, keyof typeof TONE]>;
+export type MenuArt = keyof typeof ICONS;
+
+/** Decorativo: o nome da área está sempre ao lado. `color` troca a cor do assunto pela do contexto. */
 export function MenuIcon({
   name,
   size = 28,
   active,
+  color,
 }: {
   name: MenuArt;
   size?: number;
   active?: boolean;
+  color?: string;
 }) {
+  const [Icon, tone] = ICONS[name];
   return (
-    <img
-      src={`/icons/menu/${name}.webp`}
-      alt=""
-      width={size}
-      height={size}
-      decoding="async"
-      draggable={false}
-      data-move={MOVES[name]}
+    <span
+      aria-hidden="true"
       data-active={active || undefined}
       className="nv-mi"
-    />
+      style={{ width: size, height: size, "--mi": color ?? TONE[tone] } as CSSProperties}
+    >
+      <Icon size={Math.round(size * 0.8)} strokeWidth={active ? 2.1 : 1.8} />
+    </span>
   );
 }

@@ -1,24 +1,32 @@
 import { FitPage } from "@/components/vigia/FitPage";
 import { endOtherSessions } from "@/components/vigia/SessionGuard";
 import { AuthStage, type AuthStatus } from "@/components/vigia/AuthStage";
-import { ArtTile } from "@/components/vigia/site/kit";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
 import {
   ArrowLeft,
+  ArrowRight,
+  Check,
   CalendarDays,
   CheckCircle2,
   CreditCard,
   Eye,
   EyeOff,
+  LoaderCircle,
   KeyRound,
   Mail,
   Phone,
   Ruler,
   Scale,
-  ShieldCheck,
+  TriangleAlert,
   User,
-  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,7 +86,6 @@ function Entrar() {
   const [resendBusy, setResendBusy] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
-  const [focus, setFocus] = useState<"email" | "password" | "other" | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatus>("idle");
   // Aparelho desconectado porque a conta entrou em outro dispositivo.
   useEffect(() => {
@@ -453,446 +460,517 @@ function Entrar() {
     }
   }
 
+  const goTo = (next: Mode) => {
+    setMode(next);
+    setSignupStep(0);
+    setNotice(null);
+  };
   const title =
     mode === "login"
-      ? "Acesse seu acompanhamento"
+      ? "Entrar"
       : mode === "signup"
-        ? "Crie sua conta grátis"
+        ? "Criar conta grátis"
         : mode === "forgot"
           ? "Recuperar acesso"
           : "Criar nova senha";
-  const field = "field mt-1.5";
-  const iconField = (Icon: LucideIcon, props: InputHTMLAttributes<HTMLInputElement>) => (
-    <span className="relative block">
-      <Icon size={17} className="pointer-events-none absolute left-3 top-3 text-muted-foreground" />
-      <input autoComplete="off" {...props} className={`${field} !pl-10 lg:min-h-9 lg:py-1`} />
-    </span>
+  const lead =
+    mode === "login"
+      ? "Use o e-mail e a senha cadastrados."
+      : mode === "signup"
+        ? signupStep === 0
+          ? "Grátis e sem prazo de validade. Leva menos de 1 minuto."
+          : "Usamos estes dados para calcular suas metas de água, nutrição e peso."
+        : mode === "forgot"
+          ? "Informe o e-mail da conta e enviaremos um link seguro."
+          : "Escolha uma senha com 8 caracteres ou mais.";
+
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const phoneValid = isValidBrazilPhone(normalizeBrazilPhone(phone));
+  const checks =
+    mode === "login"
+      ? [emailValid, password.length >= 8]
+      : mode === "forgot"
+        ? [emailValid]
+        : mode === "reset"
+          ? [newPassword.length >= 8, newPassword.length >= 8 && newPassword === confirmPassword]
+          : [
+              fullName.trim().length >= 3,
+              emailValid,
+              phoneValid,
+              password.length >= 8,
+              isValidCpf(normalizeCpf(cpf)),
+              isValidBirthDate(birthDate),
+              Number(weightKg) >= 20,
+              Number(heightCm) >= 100,
+            ];
+  const progress = checks.filter(Boolean).length / checks.length;
+
+  const eye = (
+    <button
+      type="button"
+      onClick={() => setShowPassword((v) => !v)}
+      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+      aria-pressed={showPassword}
+      className="grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
   );
+  const submit = (idle: string, working: string) => (
+    <button
+      type="submit"
+      disabled={busy || !!configurationIssue}
+      className="group flex h-12 w-full flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition hover:brightness-110 active:scale-[.985] disabled:pointer-events-none disabled:opacity-60"
+    >
+      {authStatus === "success" ? (
+        <Check size={18} aria-hidden="true" />
+      ) : busy ? (
+        <LoaderCircle size={18} aria-hidden="true" className="animate-spin" />
+      ) : null}
+      {authStatus === "success" ? "Tudo certo" : busy ? working : idle}
+      {!busy && authStatus !== "success" && (
+        <ArrowRight
+          size={17}
+          aria-hidden="true"
+          className="transition-transform group-hover:translate-x-0.5"
+        />
+      )}
+    </button>
+  );
+  const textButton = "font-semibold text-primary underline-offset-4 hover:underline";
 
   return (
     <FitPage
       label="Acesso NextVita"
-      className="mx-auto grid w-full max-w-5xl items-stretch gap-2.5 max-lg:gap-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,36rem)] lg:content-center"
+      className="mx-auto grid w-full max-w-6xl items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[minmax(0,41rem)] lg:content-center"
     >
-      <AuthStage
-        mode={mode}
-        email={email}
-        password={mode === "login" ? password : newPassword || password}
-        focus={focus}
-        status={authStatus}
-      />
-      <section
-        onFocusCapture={(e) => {
-          const t = (e.target as HTMLInputElement).type;
-          setFocus(
-            t === "email"
-              ? "email"
-              : t === "password" ||
-                  (e.target as HTMLInputElement).autocomplete?.includes("password")
-                ? "password"
-                : "other",
-          );
-        }}
-        onBlurCapture={() => setFocus(null)}
-        className="relative z-10 flex min-h-0 flex-col justify-center-safe overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-card [scrollbar-width:thin] max-lg:-mt-6 max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pb-20"
-      >
-        <div className="relative flex items-center gap-3 px-4 pt-4 sm:px-6 lg:pt-5">
-          <ArtTile icon="seguranca" color="#e0a100" size={44} />
-          <h1 className="min-w-0 font-display text-2xl font-extrabold leading-tight tracking-tight text-foreground">
-            {title}
-          </h1>
-        </div>
-        <div className="relative space-y-3 p-4 sm:px-6 sm:pb-5">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {mode === "login"
-              ? "Entre com o e-mail e a senha cadastrados."
-              : mode === "signup"
-                ? "Grátis e sem prazo de validade. Leva menos de 1 minuto."
-                : mode === "forgot"
-                  ? "Informe o e-mail da conta para solicitar um link seguro de recuperação."
-                  : "Defina uma senha nova e segura para sua conta."}
-          </p>
-          {configurationIssue && (
+      <section className="order-2 flex min-h-0 flex-col justify-center-safe overflow-y-auto overflow-x-hidden border-border bg-card px-5 py-6 [scrollbar-width:thin] max-lg:rounded-b-2xl max-lg:border max-lg:border-t-0 max-lg:pb-8 sm:px-10 lg:order-1 lg:rounded-l-3xl lg:border lg:border-r-0 lg:px-12">
+        <div className="mx-auto w-full max-w-md">
+          {mode === "login" || mode === "signup" ? (
             <div
-              role="alert"
-              className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-xs font-semibold text-destructive"
+              role="group"
+              aria-label="Entrar ou criar conta"
+              className="relative grid grid-cols-2 border-b border-border"
             >
-              {configurationIssue}
+              {(
+                [
+                  ["login", "Entrar"],
+                  ["signup", "Criar conta"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={mode === key ? "true" : undefined}
+                  disabled={busy}
+                  onClick={() => goTo(key)}
+                  className={`h-11 text-[15px] font-semibold transition-colors ${mode === key ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <i
+                aria-hidden="true"
+                className="absolute -bottom-px left-0 h-0.5 w-1/2 bg-primary transition-transform duration-300 ease-out motion-reduce:transition-none"
+                style={{ transform: mode === "signup" ? "translateX(100%)" : "none" }}
+              />
             </div>
-          )}
-          {notice && (
-            <div
-              role={notice.type === "error" ? "alert" : "status"}
-              className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium leading-relaxed ${notice.type === "error" ? "border-destructive/25 bg-destructive/5 text-destructive" : "border-success/25 bg-success/10 text-foreground"}`}
-            >
-              {notice.type === "success" ? (
-                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" />
-              ) : (
-                <ShieldCheck size={16} className="mt-0.5 shrink-0" />
-              )}
-              {notice.message}
-            </div>
-          )}
-          {needsConfirmation && (
+          ) : (
             <button
               type="button"
-              onClick={() => void handleResendConfirmation()}
-              disabled={resendBusy}
-              className="w-full rounded-xl border border-primary/25 bg-primary/5 px-3 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/10 disabled:opacity-50"
+              onClick={() => goTo("login")}
+              className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
-              {resendBusy ? "Reenviando link…" : "Reenviar e-mail de confirmação"}
+              <ArrowLeft size={16} aria-hidden="true" /> Voltar ao login
             </button>
           )}
 
-          {mode === "login" && (
-            <form className="space-y-3" onSubmit={(event) => void handleLogin(event)}>
-              <label className="block text-xs font-bold text-foreground">
-                E-mail cadastrado
-                {iconField(Mail, {
-                  type: "email",
-                  autoComplete: "username",
-                  required: true,
-                  value: email,
-                  onChange: (e) => setEmail(e.target.value),
-                  placeholder: "seuemail@exemplo.com",
-                  disabled: busy,
-                })}
-              </label>
-              <label className="block text-xs font-bold text-foreground">
-                Senha
-                <span className="relative mt-1.5 block">
-                  <KeyRound
-                    size={17}
-                    className="pointer-events-none absolute left-3 top-3 text-muted-foreground"
-                  />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    className={`${field} !pl-10 !pr-11`}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={busy}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((value) => !value)}
-                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                    className="absolute right-2 top-1.5 grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                  >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </span>
-              </label>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("forgot");
-                    setNotice(null);
-                  }}
-                  className="text-xs font-semibold text-primary hover:underline"
-                >
-                  Esqueci minha senha
-                </button>
-              </div>
-              <button
-                type="submit"
-                disabled={busy || !!configurationIssue}
-                className="flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
-              >
-                {busy ? "Validando acesso…" : "Entrar na minha conta"}
-              </button>
+          <div key={`${mode}-${signupStep}`} className="nv-auth-in">
+            <h1 className="mt-6 font-display text-[1.75rem] font-bold leading-tight tracking-tight">
+              {title}
+            </h1>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">{lead}</p>
+
+            {configurationIssue && <Message type="error">{configurationIssue}</Message>}
+            {notice && <Message type={notice.type}>{notice.message}</Message>}
+            {needsConfirmation && (
               <button
                 type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setNotice(null);
-                }}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-4 text-sm font-bold text-primary transition hover:bg-primary/10"
+                onClick={() => void handleResendConfirmation()}
+                disabled={resendBusy}
+                className={`mt-2 text-[13px] disabled:opacity-50 ${textButton}`}
               >
-                <UserPlus size={17} /> Criar conta grátis
+                {resendBusy ? "Reenviando link…" : "Reenviar e-mail de confirmação"}
               </button>
-            </form>
-          )}
+            )}
 
-          {mode === "signup" && (
-            <form
-              className="grid gap-2.5 sm:grid-cols-2"
-              onSubmit={(event) => void handleSignup(event)}
-            >
-              <ol className="grid grid-cols-2 gap-2 sm:col-span-2" aria-label="Etapas do cadastro">
-                {["Sua conta", "Seu perfil"].map((t, i) => (
-                  <li key={t} className="grid gap-1">
-                    <span
-                      className={`h-1 rounded-full transition-colors ${i <= signupStep ? "bg-primary" : "bg-muted"}`}
-                    />
-                    <span
-                      className={`text-[11px] font-semibold ${i === signupStep ? "text-foreground" : "text-muted-foreground"}`}
-                    >
-                      {i + 1}. {t}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              {signupStep === 0 ? (
-                <>
-                  <label className="block text-xs font-bold text-foreground sm:col-span-2">
-                    Nome completo
-                    {iconField(User, {
-                      type: "text",
-                      autoComplete: "name",
-                      required: true,
-                      value: fullName,
-                      onChange: (e) => setFullName(e.target.value.toUpperCase()),
-                      placeholder: "Seu nome completo",
-                      disabled: busy,
-                    })}
-                  </label>
-                  <label className="block text-xs font-bold text-foreground">
-                    E-mail
-                    {iconField(Mail, {
-                      type: "email",
-                      autoComplete: "email",
-                      required: true,
-                      value: email,
-                      onChange: (e) => setEmail(e.target.value),
-                      placeholder: "seuemail@exemplo.com",
-                      disabled: busy,
-                    })}
-                  </label>
-                  <label className="block text-xs font-bold text-foreground">
-                    Celular
-                    {iconField(Phone, {
-                      type: "tel",
-                      inputMode: "tel",
-                      autoComplete: "tel",
-                      required: true,
-                      value: formatBrazilPhone(phone),
-                      onChange: (e) => setPhone(e.target.value),
-                      placeholder: "(68) 99999-9999",
-                      disabled: busy,
-                    })}
-                  </label>
-                  <label className="block text-xs font-bold text-foreground sm:col-span-2">
-                    <span className="flex items-center justify-between">
-                      Senha{" "}
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className="text-[11px] font-semibold text-muted-foreground hover:text-foreground"
-                      >
-                        {showPassword ? "Ocultar" : "Mostrar"}
-                      </button>
-                    </span>
-                    {iconField(KeyRound, {
-                      type: showPassword ? "text" : "password",
-                      autoComplete: "new-password",
-                      minLength: 8,
-                      required: true,
-                      value: password,
-                      onChange: (e) => setPassword(e.target.value),
-                      placeholder: "Mínimo 8 caracteres",
-                      disabled: busy,
-                    })}
-                  </label>
-                </>
-              ) : (
-                <>
-                  <p className="text-xs text-muted-foreground sm:col-span-2">
-                    Usamos estes dados para calcular suas metas de água, nutrição e peso.
-                  </p>
-                  <label className="block text-xs font-bold text-foreground">
-                    CPF
-                    {iconField(CreditCard, {
-                      type: "text",
-                      inputMode: "numeric",
-                      autoComplete: "off",
-                      required: true,
-                      value: formatCpf(cpf),
-                      onChange: (e) => setCpf(e.target.value),
-                      placeholder: "000.000.000-00",
-                      disabled: busy,
-                    })}
-                  </label>
-                  <label className="block text-xs font-bold text-foreground">
-                    Data de nascimento
-                    {iconField(CalendarDays, {
-                      type: "date",
-                      autoComplete: "bday",
-                      required: true,
-                      value: birthDate,
-                      onChange: (e) => setBirthDate(e.target.value),
-                      disabled: busy,
-                    })}
-                  </label>
-                  <label className="block text-xs font-bold text-foreground">
-                    Peso em kg
-                    {iconField(Scale, {
-                      type: "number",
-                      inputMode: "decimal",
-                      min: 20,
-                      max: 350,
-                      step: "0.1",
-                      required: true,
-                      value: weightKg,
-                      onChange: (e) => setWeightKg(e.target.value),
-                      placeholder: "70",
-                      disabled: busy,
-                    })}
-                  </label>
-                  <label className="block text-xs font-bold text-foreground">
-                    Altura em cm
-                    {iconField(Ruler, {
-                      type: "number",
-                      inputMode: "decimal",
-                      min: 100,
-                      max: 230,
-                      step: "0.1",
-                      required: true,
-                      value: heightCm,
-                      onChange: (e) => setHeightCm(e.target.value),
-                      placeholder: "170",
-                      disabled: busy,
-                    })}
-                  </label>
-                </>
-              )}
-              <div className="flex gap-2 sm:col-span-2">
-                {signupStep === 1 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignupStep(0);
-                      setNotice(null);
-                    }}
-                    aria-label="Etapa anterior"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border px-3.5 text-sm font-semibold hover:border-primary/40"
-                  >
-                    <ArrowLeft size={15} />
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={busy || !!configurationIssue}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
-                >
-                  {busy
-                    ? "Criando sua conta…"
-                    : signupStep === 0
-                      ? "Continuar"
-                      : "Criar minha conta grátis"}
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setSignupStep(0);
-                  setNotice(null);
-                }}
-                className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline sm:col-span-2"
-              >
-                <ArrowLeft size={14} /> Já tenho uma conta
-              </button>
-            </form>
-          )}
-
-          {mode === "forgot" && (
-            <form className="space-y-3" onSubmit={(event) => void handleForgot(event)}>
-              <label className="block text-xs font-bold text-foreground">
-                E-mail da conta
-                <input
+            {mode === "login" && (
+              <form className="mt-6 grid gap-4" onSubmit={(event) => void handleLogin(event)}>
+                <AuthField
+                  label="E-mail"
+                  icon={Mail}
                   type="email"
-                  autoComplete="email"
-                  className={field}
+                  autoComplete="username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seuemail@exemplo.com"
                   disabled={busy}
+                  ok={emailValid}
                 />
-              </label>
-              <button
-                type="submit"
-                disabled={busy || !!configurationIssue}
-                className="h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
-              >
-                {busy ? "Enviando solicitação…" : "Enviar link de recuperação"}
-              </button>
-              <button
-                type="button"
-                className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                onClick={() => {
-                  setMode("login");
-                  setNotice(null);
-                }}
-              >
-                <ArrowLeft size={14} /> Voltar ao login
-              </button>
-            </form>
-          )}
-          {mode === "reset" && (
-            <form className="space-y-3" onSubmit={(event) => void handleReset(event)}>
-              <label className="block text-xs font-bold text-foreground">
-                Nova senha (8 ou mais caracteres)
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  className={field}
-                  minLength={8}
+                <AuthField
+                  label="Senha"
+                  icon={KeyRound}
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   disabled={busy}
+                  action={eye}
+                  aside={
+                    <button
+                      type="button"
+                      onClick={() => goTo("forgot")}
+                      className={`text-[13px] ${textButton}`}
+                    >
+                      Esqueci minha senha
+                    </button>
+                  }
                 />
-              </label>
-              <label className="block text-xs font-bold text-foreground">
-                Confirmar nova senha
-                <input
-                  type="password"
+                <div className="mt-1 flex">
+                  {submit("Entrar na minha conta", "Validando acesso…")}
+                </div>
+              </form>
+            )}
+
+            {mode === "signup" && (
+              <form
+                className="mt-5 grid gap-x-3 gap-y-3.5 sm:grid-cols-2"
+                onSubmit={(event) => void handleSignup(event)}
+              >
+                <ol
+                  className="flex items-center gap-3 text-[13px] sm:col-span-2"
+                  aria-label="Etapas do cadastro"
+                >
+                  {["Sua conta", "Seu perfil"].map((t, i) => (
+                    <li
+                      key={t}
+                      aria-current={i === signupStep ? "step" : undefined}
+                      className={`flex items-center gap-2 ${i ? "flex-1 before:h-px before:flex-1 before:bg-border" : ""} ${i === signupStep ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+                    >
+                      <span
+                        className={`grid size-6 place-items-center rounded-full text-xs font-bold ${i <= signupStep ? "bg-primary text-primary-foreground" : "border border-border"}`}
+                      >
+                        {i < signupStep ? <Check size={13} strokeWidth={3} /> : i + 1}
+                      </span>
+                      {t}
+                    </li>
+                  ))}
+                </ol>
+                {signupStep === 0 ? (
+                  <>
+                    <AuthField
+                      label="Nome completo"
+                      icon={User}
+                      type="text"
+                      autoComplete="name"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value.toUpperCase())}
+                      placeholder="Como está no documento"
+                      disabled={busy}
+                      ok={fullName.trim().length >= 3}
+                      className="sm:col-span-2"
+                    />
+                    <AuthField
+                      label="E-mail"
+                      icon={Mail}
+                      type="email"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="seuemail@exemplo.com"
+                      disabled={busy}
+                      ok={emailValid}
+                    />
+                    <AuthField
+                      label="Celular"
+                      icon={Phone}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required
+                      value={formatBrazilPhone(phone)}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="(68) 99999-9999"
+                      disabled={busy}
+                      ok={phoneValid}
+                    />
+                    <div className="sm:col-span-2">
+                      <AuthField
+                        label="Senha"
+                        icon={KeyRound}
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Mínimo 8 caracteres"
+                        disabled={busy}
+                        action={eye}
+                      />
+                      <Strength value={password} />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <AuthField
+                      label="CPF"
+                      icon={CreditCard}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      required
+                      value={formatCpf(cpf)}
+                      onChange={(e) => setCpf(e.target.value)}
+                      placeholder="000.000.000-00"
+                      disabled={busy}
+                      ok={isValidCpf(normalizeCpf(cpf))}
+                      className="sm:col-span-2"
+                    />
+                    <AuthField
+                      label="Data de nascimento"
+                      icon={CalendarDays}
+                      type="date"
+                      autoComplete="bday"
+                      required
+                      value={birthDate}
+                      onChange={(e) => setBirthDate(e.target.value)}
+                      disabled={busy}
+                      className="sm:col-span-2"
+                    />
+                    <AuthField
+                      label="Peso (kg)"
+                      icon={Scale}
+                      type="number"
+                      inputMode="decimal"
+                      min={20}
+                      max={350}
+                      step="0.1"
+                      required
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(e.target.value)}
+                      placeholder="70"
+                      disabled={busy}
+                    />
+                    <AuthField
+                      label="Altura (cm)"
+                      icon={Ruler}
+                      type="number"
+                      inputMode="decimal"
+                      min={100}
+                      max={230}
+                      step="0.1"
+                      required
+                      value={heightCm}
+                      onChange={(e) => setHeightCm(e.target.value)}
+                      placeholder="170"
+                      disabled={busy}
+                    />
+                  </>
+                )}
+                <div className="mt-1 flex gap-2 sm:col-span-2">
+                  {signupStep === 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSignupStep(0);
+                        setNotice(null);
+                      }}
+                      disabled={busy}
+                      className="inline-flex h-12 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:bg-muted"
+                    >
+                      <ArrowLeft size={16} aria-hidden="true" /> Voltar
+                    </button>
+                  )}
+                  {submit(
+                    signupStep === 0 ? "Continuar" : "Criar minha conta",
+                    "Criando sua conta…",
+                  )}
+                </div>
+              </form>
+            )}
+
+            {mode === "forgot" && (
+              <form className="mt-6 grid gap-4" onSubmit={(event) => void handleForgot(event)}>
+                <AuthField
+                  label="E-mail da conta"
+                  icon={Mail}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seuemail@exemplo.com"
+                  disabled={busy}
+                  ok={emailValid}
+                />
+                <div className="flex">{submit("Enviar link de recuperação", "Enviando…")}</div>
+              </form>
+            )}
+
+            {mode === "reset" && (
+              <form className="mt-6 grid gap-4" onSubmit={(event) => void handleReset(event)}>
+                <div>
+                  <AuthField
+                    label="Nova senha"
+                    icon={KeyRound}
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    disabled={busy}
+                    action={eye}
+                  />
+                  <Strength value={newPassword} />
+                </div>
+                <AuthField
+                  label="Confirmar nova senha"
+                  icon={KeyRound}
+                  type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  className={field}
                   minLength={8}
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={busy}
+                  ok={newPassword.length >= 8 && newPassword === confirmPassword}
                 />
-              </label>
-              <button
-                type="submit"
-                disabled={busy || !!configurationIssue}
-                className="h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
-              >
-                {busy ? "Salvando…" : "Salvar nova senha"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("forgot");
-                  setNotice(null);
-                }}
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                Solicitar outro link
-              </button>
-            </form>
-          )}
-
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
-            >
-              <ArrowLeft size={14} /> Voltar à homepage
-            </Link>
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck size={14} className="text-primary" /> Acesso individual
-            </span>
+                <div className="flex">{submit("Salvar nova senha", "Salvando…")}</div>
+                <button
+                  type="button"
+                  onClick={() => goTo("forgot")}
+                  className={`justify-self-start text-[13px] ${textButton}`}
+                >
+                  Solicitar outro link
+                </button>
+              </form>
+            )}
           </div>
+
+          <Link
+            to="/"
+            className="mt-6 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft size={14} aria-hidden="true" /> Voltar ao site
+          </Link>
         </div>
       </section>
+      <div className="order-1 grid overflow-hidden max-lg:rounded-t-2xl lg:order-2 lg:rounded-r-3xl">
+        <AuthStage mode={mode} progress={progress} status={authStatus} />
+      </div>
     </FitPage>
+  );
+}
+
+/** Campo do acesso: rótulo em cima, ícone dentro e um visto quando o valor está certo. */
+function AuthField({
+  label,
+  icon: Icon,
+  aside,
+  action,
+  ok,
+  className = "",
+  ...input
+}: {
+  label: string;
+  icon: LucideIcon;
+  /** Link ao lado do rótulo. */
+  aside?: ReactNode;
+  /** Botão dentro do campo, no lugar do visto. */
+  action?: ReactNode;
+  ok?: boolean;
+} & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-[13px] font-semibold">
+          {label}
+        </label>
+        {aside}
+      </div>
+      <div className="nv-auth-field">
+        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+        <input id={id} {...input} />
+        {action ??
+          (ok && (
+            <Check
+              size={17}
+              strokeWidth={2.4}
+              aria-hidden="true"
+              className="nv-fade-in mr-3 !text-success"
+            />
+          ))}
+      </div>
+    </div>
+  );
+}
+
+function Message({ type, children }: { type: "error" | "success"; children: ReactNode }) {
+  const bad = type === "error";
+  const Icon = bad ? TriangleAlert : CheckCircle2;
+  return (
+    <div
+      role={bad ? "alert" : "status"}
+      className={`mt-4 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-relaxed ${bad ? "bg-destructive/10 text-destructive" : "bg-success/10 text-foreground"}`}
+    >
+      <Icon
+        size={17}
+        aria-hidden="true"
+        className={`mt-0.5 shrink-0 ${bad ? "" : "text-success"}`}
+      />
+      {children}
+    </div>
+  );
+}
+
+/** Força da senha: comprimento e variedade, só como orientação. */
+function Strength({ value }: { value: string }) {
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(value)).length;
+  const level = !value
+    ? 0
+    : value.length < 8
+      ? 1
+      : value.length >= 12 && kinds >= 3
+        ? 4
+        : kinds >= 2
+          ? 3
+          : 2;
+  const text = [
+    "Use 8 caracteres ou mais, com letras e números.",
+    `Faltam ${8 - value.length} caracteres.`,
+    "Senha fraca: misture letras, números e símbolos.",
+    "Senha boa.",
+    "Senha forte.",
+  ][level];
+  const color = level <= 1 ? "bg-destructive" : level === 2 ? "bg-warning" : "bg-success";
+  return (
+    <div className="mt-2" aria-live="polite">
+      <div className="grid grid-cols-4 gap-1" aria-hidden="true">
+        {[1, 2, 3, 4].map((n) => (
+          <i
+            key={n}
+            className={`h-1 rounded-full transition-colors duration-300 ${n <= level ? color : "bg-muted"}`}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-[12px] text-muted-foreground">{text}</p>
+    </div>
   );
 }

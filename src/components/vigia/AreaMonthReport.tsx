@@ -1,13 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { buildDays, type DayMetrics } from "@/lib/day-metrics";
+import { axisTicks, columnPath, runs, smoothPath } from "@/lib/chart";
 import { lastMonths, monthLabel } from "@/lib/health-ranges";
 import { loadPeriodRaw, resolveTargets } from "@/lib/period-data";
 import { CountText } from "./CountText";
 import { DayDetailDialog } from "./DayDetailDialog";
+import { PillTabs } from "./PillTabs";
 import { Retractable } from "./Retractable";
 
 export type MonthArea = "agua" | "alimentacao" | "sono";
@@ -169,7 +171,7 @@ export function AreaMonthReport({
             type="button"
             aria-pressed={m === ym}
             onClick={() => setYm(m)}
-            className={`h-7 shrink-0 border px-2.5 font-semibold ${m === ym ? "border-transparent text-white" : "border-border hover:bg-muted"}`}
+            className={`h-7 shrink-0 rounded-full border px-2.5 font-semibold ${m === ym ? "border-transparent text-white" : "border-border hover:bg-muted"}`}
             style={m === ym ? { background: spec.accent } : undefined}
           >
             {
@@ -205,7 +207,7 @@ export function AreaMonthReport({
               ["Melhor dia", best ? spec.fmt(best.v) : "—", best ? dm(best.day) : ""],
               ["Dia mais baixo", worst ? spec.fmt(worst.v) : "—", worst ? dm(worst.day) : ""],
             ].map(([k, v, n]) => (
-              <div key={k} className="border border-border px-3 py-2">
+              <div key={k} className="rounded-xl border border-border px-3 py-2">
                 <dt className="text-[11px] font-semibold text-muted-foreground">{k}</dt>
                 <dd className="font-display text-lg font-extrabold tabular-nums">
                   <CountText>{v}</CountText>
@@ -228,7 +230,7 @@ export function AreaMonthReport({
             {focus
               ? `${dm(focus.day)}: ${focus.v !== null ? spec.fmt(focus.v) : "sem registro"} · toque de novo para abrir o dia`
               : vals.length
-                ? `${vals.length} de ${rows.length} dias com registro. Verde = na meta, amarelo = acima, linha = média de 7 dias. Toque numa barra para ver o valor; toque de novo para abrir o dia.`
+                ? `${vals.length} de ${rows.length} dias com registro. Cor cheia ou ✓ = dentro da meta. Linha = média de 7 dias. Toque num dia para ver o valor e de novo para abrir.`
                 : `Nenhum registro em ${monthLabel(ym)}.`}
           </p>
         </>
@@ -244,6 +246,9 @@ export function AreaMonthReport({
   );
 }
 
+type MonthView = "barras" | "calendario";
+
+/** O mês em barras com média de 7 dias ou em calendário, onde o tom mostra o quanto se chegou perto da meta. */
 function MonthBars({
   rows,
   target,
@@ -265,6 +270,7 @@ function MonthBars({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
+  const [view, setView] = useState<MonthView>("barras");
   useEffect(() => {
     const el = box.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -272,141 +278,246 @@ function MonthBars({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = 190;
-  const pad = { l: 8, r: 8, t: 16, b: 22 };
-  const iw = w - pad.l - pad.r;
-  const ih = H - pad.t - pad.b;
-  const n = Math.max(rows.length, 28);
-  const slot = iw / n;
-  const bw = Math.max(4, Math.min(22, slot * 0.7));
-  const top = Math.max(target ? target * 1.25 : 0, ...rows.map((r) => r.v ?? 0), 1);
-  const y = (v: number) => pad.t + ih - (v / top) * ih;
-  // Média móvel dos últimos 7 dias com registro: mostra a tendência sem o sobe e desce diário.
-  const trend = rows
-    .map((r, i) => {
-      if (r.v === null) return null;
-      const last = rows.slice(Math.max(0, i - 6), i + 1).flatMap((x) => (x.v === null ? [] : [x.v]));
-      const avg = last.reduce((a, v) => a + v, 0) / last.length;
-      return `${(pad.l + slot * i + slot / 2).toFixed(1)},${y(avg).toFixed(1)}`;
-    })
-    .filter(Boolean)
-    .map((p, i) => `${i ? "L" : "M"}${p}`)
-    .join("");
+  const max = Math.max(1, ...rows.map((r) => r.v ?? 0));
   return (
-    <div ref={box} className="mt-2 w-full" onMouseLeave={() => setSel(null)}>
-      <svg width={w} height={H} role="img" aria-label="Um valor por dia do mês, com a meta">
-        <defs>
-          <linearGradient id={`mb-${color.slice(1)}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="1" />
-            <stop offset="100%" stopColor={color} stopOpacity="0.35" />
-          </linearGradient>
-        </defs>
-        <line
-          x1={pad.l}
-          x2={w - pad.r}
-          y1={y(0)}
-          y2={y(0)}
-          stroke="currentColor"
-          className="text-border"
+    <div className="mt-3">
+      <div className="flex justify-end">
+        <PillTabs
+          value={view}
+          onChange={setView}
+          label="Forma do gráfico"
+          options={[
+            { value: "barras", label: "Barras" },
+            { value: "calendario", label: "Calendário" },
+          ]}
         />
-        {target ? (
-          <g>
-            <line
-              x1={pad.l}
-              x2={w - pad.r}
-              y1={y(target)}
-              y2={y(target)}
-              stroke="#10b981"
-              strokeDasharray="6 4"
-              strokeWidth={1.5}
-            />
-            <text
-              x={w - pad.r}
-              y={y(target) - 4}
-              textAnchor="end"
-              fontSize="10"
-              fontWeight="700"
-              fill="#10b981"
-            >
-              meta {fmt(target)}
-            </text>
-          </g>
-        ) : null}
-        {rows.map((r, i) => {
-          const cx = pad.l + slot * i + slot / 2;
-          const on = sel === i;
-          const v = r.v ?? 0;
-          const ok = r.v !== null && isOk(r.v);
-          const above = r.v !== null && !ok && !!target && r.v > target;
-          return (
-            <g
-              key={r.day}
-              style={{ cursor: "pointer", opacity: sel !== null && !on ? 0.4 : 1 }}
-              onMouseEnter={() => setSel(i)}
-              onClick={() => (on ? onOpen(r.day) : setSel(i))}
-            >
-              <rect x={cx - slot / 2} y={pad.t} width={slot} height={ih} fill="transparent" />
-              {r.v === null ? (
-                <circle
-                  cx={cx}
-                  cy={y(0) - 3}
-                  r={1.8}
-                  fill="currentColor"
-                  className="text-muted-foreground"
-                />
-              ) : (
-                <rect
-                  x={cx - bw / 2}
-                  y={y(v)}
-                  width={bw}
-                  height={Math.max(2, y(0) - y(v))}
-                  rx={Math.min(5, bw / 2)}
-                  fill={ok ? "#10b981" : above ? "#f59e0b" : `url(#mb-${color.slice(1)})`}
-                  className="nv-bar"
-                  style={{ transformBox: "fill-box", transformOrigin: "bottom", animationDelay: `${i * 18}ms` }}
-                  stroke={on ? "#fff" : "none"}
-                  strokeWidth={1.5}
-                />
-              )}
-              {on && r.v !== null && (
-                <text
-                  x={cx}
-                  y={y(v) - 5}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fontWeight="700"
-                  className="fill-foreground"
-                >
-                  {fmt(v)}
-                </text>
-              )}
-              {(i === 0 || (i + 1) % 5 === 0 || i === rows.length - 1) && (
-                <text
-                  x={cx}
-                  y={H - 6}
-                  textAnchor="middle"
-                  fontSize="10"
-                  className="fill-muted-foreground"
-                >
-                  {Number(r.day.slice(8))}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        {trend && (
-          <path
-            d={trend}
-            fill="none"
-            stroke="currentColor"
-            className="nv-draw pointer-events-none text-foreground/70"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            pathLength={1}
+      </div>
+      <div ref={box} className="mt-1 w-full" onMouseLeave={() => setSel(null)}>
+        {view === "barras" ? (
+          <DayBars
+            rows={rows}
+            target={target}
+            color={color}
+            sel={sel}
+            setSel={setSel}
+            isOk={isOk}
+            fmt={fmt}
+            onOpen={onOpen}
+            w={w}
+          />
+        ) : (
+          <MonthCalendar
+            rows={rows}
+            full={target ?? max}
+            color={color}
+            sel={sel}
+            setSel={setSel}
+            isOk={isOk}
+            fmt={fmt}
+            onOpen={onOpen}
           />
         )}
-      </svg>
+      </div>
+    </div>
+  );
+}
+
+type DaysProps = {
+  rows: { day: string; v: number | null }[];
+  color: string;
+  sel: number | null;
+  setSel: (i: number | null) => void;
+  isOk: (v: number) => boolean;
+  fmt: (v: number) => string;
+  onOpen: (day: string) => void;
+};
+
+function DayBars({
+  rows,
+  target,
+  color,
+  sel,
+  setSel,
+  isOk,
+  fmt,
+  onOpen,
+  w,
+}: DaysProps & { target: number | null; w: number }) {
+  const plotH = 170;
+  const pad = { l: 46, r: 6, t: 14, b: 22 };
+  const slot = (w - pad.l - pad.r) / Math.max(rows.length, 28);
+  const bw = Math.max(3, Math.min(20, slot - 2, slot * 0.66));
+  const ticks = axisTicks(Math.max(target ? target * 1.15 : 0, ...rows.map((r) => r.v ?? 0), 1));
+  const top = ticks[ticks.length - 1];
+  const y = (v: number) => pad.t + plotH - (v / top) * plotH;
+  const cx = (i: number) => pad.l + slot * i + slot / 2;
+  // Média dos últimos 7 dias com registro: mostra a tendência sem o sobe e desce diário.
+  const trend = rows.map((r, i) => {
+    if (r.v === null) return null;
+    const last = rows.slice(Math.max(0, i - 6), i + 1).flatMap((x) => (x.v === null ? [] : [x.v]));
+    return { x: cx(i), y: y(last.reduce((a, v) => a + v, 0) / last.length) };
+  });
+  return (
+    <svg
+      width={w}
+      height={pad.t + plotH + pad.b}
+      role="img"
+      aria-label="Um valor por dia do mês, com a meta"
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="var(--border)" />
+          <text
+            x={pad.l - 8}
+            y={y(t) + 3.5}
+            textAnchor="end"
+            fontSize="10.5"
+            fill="var(--muted-foreground)"
+            className="tabular-nums"
+          >
+            {fmt(t)}
+          </text>
+        </g>
+      ))}
+      {rows.map((r, i) => {
+        const on = sel === i;
+        const v = r.v ?? 0;
+        const ok = r.v !== null && isOk(r.v);
+        return (
+          <g
+            key={r.day}
+            style={{ cursor: "pointer" }}
+            onMouseEnter={() => setSel(i)}
+            onClick={() => (on ? onOpen(r.day) : setSel(i))}
+          >
+            <rect
+              x={cx(i) - slot / 2}
+              y={pad.t}
+              width={slot}
+              height={plotH}
+              rx={5}
+              fill="var(--foreground)"
+              opacity={on ? 0.08 : 0}
+            />
+            {r.v === null ? (
+              <circle cx={cx(i)} cy={y(0) - 4} r={1.6} fill="var(--muted-foreground)" />
+            ) : (
+              <path
+                d={columnPath(cx(i) - bw / 2, y(v), bw, Math.max(2, y(0) - y(v)))}
+                fill={color}
+                opacity={ok ? 1 : 0.45}
+                className="nv-col-grow"
+                style={{ animationDelay: `${i * 14}ms` }}
+              />
+            )}
+            {(i === 0 || (i + 1) % 5 === 0 || i === rows.length - 1) && (
+              <text
+                x={cx(i)}
+                y={pad.t + plotH + 16}
+                textAnchor="middle"
+                fontSize="10.5"
+                fontWeight={on ? 700 : 500}
+                fill={on ? "var(--foreground)" : "var(--muted-foreground)"}
+              >
+                {Number(r.day.slice(8))}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {target ? (
+        <g className="pointer-events-none">
+          <line
+            x1={pad.l}
+            x2={w - pad.r}
+            y1={y(target)}
+            y2={y(target)}
+            stroke="var(--muted-foreground)"
+            strokeDasharray="4 4"
+          />
+          <text
+            x={w - pad.r}
+            y={y(target) - 5}
+            textAnchor="end"
+            fontSize="10.5"
+            fontWeight="600"
+            fill="var(--foreground)"
+            stroke="var(--card)"
+            strokeWidth={3}
+            paintOrder="stroke"
+          >
+            meta {fmt(target)}
+          </text>
+        </g>
+      ) : null}
+      {runs(trend).map((run) => (
+        <path
+          key={run[0].x}
+          d={smoothPath(run)}
+          fill="none"
+          stroke="var(--foreground)"
+          strokeWidth={2}
+          strokeLinecap="round"
+          pathLength={1}
+          className="nv-draw pointer-events-none"
+        />
+      ))}
+    </svg>
+  );
+}
+
+function MonthCalendar({
+  rows,
+  full,
+  color,
+  sel,
+  setSel,
+  isOk,
+  fmt,
+  onOpen,
+}: DaysProps & { full: number }) {
+  if (!rows.length) return null;
+  const lead = new Date(`${rows[0].day}T12:00:00Z`).getUTCDay();
+  return (
+    <div className="mx-auto grid max-w-xl grid-cols-7 gap-1 py-1">
+      {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((d) => (
+        <span key={d} className="pb-0.5 text-center text-[11px] text-muted-foreground">
+          {d}
+        </span>
+      ))}
+      {Array.from({ length: lead }, (_, i) => (
+        <span key={`v${i}`} />
+      ))}
+      {rows.map((r, i) => {
+        const k = r.v === null ? 0 : Math.min(1, r.v / full);
+        return (
+          <button
+            key={r.day}
+            type="button"
+            onMouseEnter={() => setSel(i)}
+            onFocus={() => setSel(i)}
+            onClick={() => onOpen(r.day)}
+            aria-label={`Dia ${Number(r.day.slice(8))}: ${r.v === null ? "sem registro" : fmt(r.v)}`}
+            className="nv-col-fade flex h-12 flex-col items-start justify-between rounded-lg border p-1.5 text-left leading-none"
+            style={{
+              animationDelay: `${i * 12}ms`,
+              background:
+                r.v === null
+                  ? "transparent"
+                  : `color-mix(in srgb, ${color} ${Math.round(8 + k * 42)}%, var(--card))`,
+              borderColor: sel === i ? "var(--foreground)" : "var(--border)",
+            }}
+          >
+            <span className="flex w-full items-center justify-between text-[11px] text-foreground/75">
+              {Number(r.day.slice(8))}
+              {r.v !== null && isOk(r.v) && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+            </span>
+            <span className="max-w-full truncate text-[11.5px] font-bold tabular-nums max-sm:text-[10px]">
+              {r.v === null ? "" : fmt(r.v)}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
