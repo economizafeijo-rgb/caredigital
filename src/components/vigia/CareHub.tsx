@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dueId, fireAlert, flushSnoozed, holdCareHub, SERVICE_OF } from "@/lib/alerts";
 import { EXCESS, isOver } from "@/lib/excess";
+import { PulseSheet } from "./WeightPulse";
 import { todayExcesses, useBodyLive, weightNow } from "./useBodyLive";
 import {
   findPatientLink,
@@ -20,6 +21,8 @@ import {
   nextCare,
   openArea,
   quickTimer,
+  OPEN_AREA,
+  pulseOpen,
   sceneOpen,
   setQuickTimer,
   waterGoal,
@@ -321,6 +324,19 @@ function Hub({ link, rail }: { link: PatientLink; rail: boolean }) {
   const { days } = useAreaDays(link.patientId, link.ownerId, waterTarget, 0);
   const scene = sceneOpen.use();
   const [board, setBoard] = useState(false);
+  const pulse = pulseOpen.use();
+  // Ir para uma área fecha o que está por cima dela, venha o toque de onde vier.
+  useEffect(() => {
+    const leave = () => {
+      setBoard(false);
+      pulseOpen.set(false);
+    };
+    window.addEventListener(OPEN_AREA, leave);
+    return () => {
+      window.removeEventListener(OPEN_AREA, leave);
+      pulseOpen.set(false);
+    };
+  }, []);
   const shared = {
     patientId: link.patientId,
     ownerId: link.ownerId,
@@ -370,7 +386,11 @@ function Hub({ link, rail }: { link: PatientLink; rail: boolean }) {
         </div>,
         document.body,
       )}
+      {pulse && <PulseSheet over onClose={() => pulseOpen.set(false)} />}
+      {/* O quadro dá lugar à tela do peso ou à cena e volta quando ela fecha. */}
       {board &&
+        !pulse &&
+        !scene &&
         createPortal(
           <DialogFrame aria-label="Meus widgets" z={480} onClose={() => setBoard(false)}>
             <section className="nv-wg-sheet">
@@ -501,6 +521,11 @@ function Rail({
             handle={drag(k)}
             onClick={(e) => {
               if (dragged.current) return;
+              if (k === "pesovivo") {
+                setPeek(null);
+                pulseOpen.set(true);
+                return;
+              }
               const r = e.currentTarget.getBoundingClientRect();
               setPeek(
                 peek?.id === k ? null : { id: k, y: Math.min(r.top, window.innerHeight - 236) },

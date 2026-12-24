@@ -4,12 +4,13 @@ import {
   Expand,
   Flame,
   Minus,
+  Scale,
   TrendingDown,
   TrendingUp,
   Utensils,
 } from "lucide-react";
 import { acreStartOfDay } from "@/lib/acre-time";
-import { openArea } from "@/lib/care-now";
+import { openArea, pulseOpen } from "@/lib/care-now";
 import { foodPhoto } from "@/lib/food-photo";
 import {
   minutesToBurn,
@@ -179,38 +180,32 @@ function useNewFood(pulse: Pulse | null | undefined) {
 export function PulseWidget() {
   const pulse = usePulse();
   const fresh = useNewFood(pulse);
-  const [open, setOpen] = useState(false);
-  if (pulse === undefined) return <p className="nv-tw-empty">Calculando…</p>;
-  if (pulse === null)
+  const open = () => pulseOpen.set(true);
+  if (!pulse)
     return (
-      <button type="button" className="nv-tw-empty" onClick={() => openArea("peso")}>
-        Registre seu peso para começar
+      <button type="button" className="nv-tw-empty" onClick={open}>
+        {pulse === null ? "Registre seu peso para começar" : "Calculando…"}
       </button>
     );
   return (
-    <>
-      <button
-        type="button"
-        className="nv-pw-w"
-        onClick={() => setOpen(true)}
-        aria-label={`Peso ao vivo: ${kgText(pulse.kg)} kg, ${SAY[pulse.state].word.toLowerCase()}, ${signed(pulse.grams)} hoje. Ver detalhes`}
-      >
-        <PulseScale pulse={pulse} />
-        <span className="nv-pw-line">
-          <strong>{kgText(pulse.kg, 2)} kg</strong>
-          <Badge pulse={pulse} />
-        </span>
-        <span className="nv-pw-line">
-          <small>
-            {fresh ? `Entrou ${signed(fresh.grams)}` : `${signed(pulse.grams, n1)} hoje`}
-          </small>
-          <small>
-            Ver mais <ChevronRight size={12} aria-hidden="true" />
-          </small>
-        </span>
-      </button>
-      {open && <PulseSheet onClose={() => setOpen(false)} />}
-    </>
+    <button
+      type="button"
+      className="nv-pw-w"
+      onClick={open}
+      aria-label={`Peso ao vivo: ${kgText(pulse.kg)} kg, ${SAY[pulse.state].word.toLowerCase()}, ${signed(pulse.grams)} hoje. Ver detalhes`}
+    >
+      <PulseScale pulse={pulse} />
+      <span className="nv-pw-line">
+        <strong>{kgText(pulse.kg, 2)} kg</strong>
+        <Badge pulse={pulse} />
+      </span>
+      <span className="nv-pw-line">
+        <small>{fresh ? `Entrou ${signed(fresh.grams)}` : `${signed(pulse.grams, n1)} hoje`}</small>
+        <small>
+          Ver mais <ChevronRight size={12} aria-hidden="true" />
+        </small>
+      </span>
+    </button>
   );
 }
 
@@ -272,8 +267,7 @@ export function PulseStrip({ onOpen }: { onOpen: () => void }) {
 export function PulseSheet({ onClose, over }: { onClose: () => void; over?: boolean }) {
   const pulse = usePulse();
   const [pick, setPick] = useState<string | null>(null);
-  if (!pulse) return null;
-  const food = pulse.foods.find((f) => f.id === pick) ?? null;
+  const food = pulse?.foods.find((f) => f.id === pick) ?? null;
   const go = (area: "peso" | "alimentacao") => {
     onClose();
     openArea(area);
@@ -303,74 +297,85 @@ export function PulseSheet({ onClose, over }: { onClose: () => void; over?: bool
         </>
       }
     >
-      <div className="nv-pw">
-        <div className="nv-pw-top">
-          <PulseScale pulse={pulse} />
-          <div>
-            <Badge pulse={pulse} />
-            <p className="nv-pw-kg">
-              {kgText(pulse.kg, 2)} <span>kg</span>
+      {pulse ? (
+        <div className="nv-pw">
+          <div className="nv-pw-top">
+            <PulseScale pulse={pulse} />
+            <div>
+              <Badge pulse={pulse} />
+              <p className="nv-pw-kg">
+                {kgText(pulse.kg, 2)} <span>kg</span>
+              </p>
+              <p className="nv-pw-say">{SAY[pulse.state].text}</p>
+              <p className="nv-pw-note">
+                Estimativa entre {kgText(pulse.lo)} e {kgText(pulse.hi)} kg
+              </p>
+            </div>
+          </div>
+          <dl className="nv-pw-facts">
+            <div>
+              <dt>{pulse.logged ? "Comeu" : "Comeu (pela sua média)"}</dt>
+              <dd>{n0(pulse.eaten)} kcal</dd>
+            </div>
+            <div>
+              <dt>Corpo gastou</dt>
+              <dd>{n1(pulse.burned)} kcal</dd>
+            </div>
+            <div>
+              <dt>Saldo de hoje</dt>
+              <dd>{signed(pulse.grams, n1)}</dd>
+            </div>
+            <div>
+              <dt>Previsão até meia-noite</dt>
+              <dd>{signed(pulse.end)}</dd>
+            </div>
+          </dl>
+          <Curve pulse={pulse} pick={food} onPick={setPick} />
+          {!pulse.logged && (
+            <p className="nv-pw-say">
+              Há poucos registros hoje, então uso a sua média para continuar estimando. Registre o
+              que comeu e a conta se ajusta na hora.
             </p>
-            <p className="nv-pw-say">{SAY[pulse.state].text}</p>
-            <p className="nv-pw-note">
-              Estimativa entre {kgText(pulse.lo)} e {kgText(pulse.hi)} kg
-            </p>
-          </div>
-        </div>
-        <dl className="nv-pw-facts">
-          <div>
-            <dt>{pulse.logged ? "Comeu" : "Comeu (pela sua média)"}</dt>
-            <dd>{n0(pulse.eaten)} kcal</dd>
-          </div>
-          <div>
-            <dt>Corpo gastou</dt>
-            <dd>{n1(pulse.burned)} kcal</dd>
-          </div>
-          <div>
-            <dt>Saldo de hoje</dt>
-            <dd>{signed(pulse.grams, n1)}</dd>
-          </div>
-          <div>
-            <dt>Previsão até meia-noite</dt>
-            <dd>{signed(pulse.end)}</dd>
-          </div>
-        </dl>
-        <Curve pulse={pulse} pick={food} onPick={setPick} />
-        {!pulse.logged && (
-          <p className="nv-pw-say">
-            Há poucos registros hoje, então uso a sua média para continuar estimando. Registre o que
-            comeu e a conta se ajusta na hora.
+          )}
+          {pulse.foods.length > 0 && (
+            <ul className="nv-pw-foods" aria-label="Efeito de cada alimento de hoje">
+              {[...pulse.foods].reverse().map((f) => (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    aria-pressed={f.id === pick}
+                    onClick={() => setPick(f.id === pick ? null : f.id)}
+                  >
+                    <FoodPhoto name={f.name} className="size-10" />
+                    <span>
+                      <b>{f.name}</b>
+                      <small>
+                        {f.id === pick
+                          ? `O corpo leva ${span(minutesToBurn(f.kcal, pulse.burnPerMin))} para gastar`
+                          : `${clock(f.at)} · ${n0(f.kcal)} kcal`}
+                      </small>
+                    </span>
+                    <strong>{signed(f.grams)}</strong>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="nv-pw-note">
+            Os gramas são a energia que vira ou deixa de ser reserva do corpo, não o peso da comida.
+            A balança também oscila com água, sal e idas ao banheiro.
           </p>
-        )}
-        {pulse.foods.length > 0 && (
-          <ul className="nv-pw-foods" aria-label="Efeito de cada alimento de hoje">
-            {[...pulse.foods].reverse().map((f) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  aria-pressed={f.id === pick}
-                  onClick={() => setPick(f.id === pick ? null : f.id)}
-                >
-                  <FoodPhoto name={f.name} className="size-10" />
-                  <span>
-                    <b>{f.name}</b>
-                    <small>
-                      {f.id === pick
-                        ? `O corpo leva ${span(minutesToBurn(f.kcal, pulse.burnPerMin))} para gastar`
-                        : `${clock(f.at)} · ${n0(f.kcal)} kcal`}
-                    </small>
-                  </span>
-                  <strong>{signed(f.grams)}</strong>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="nv-pw-note">
-          Os gramas são a energia que vira ou deixa de ser reserva do corpo, não o peso da comida. A
-          balança também oscila com água, sal e idas ao banheiro.
-        </p>
-      </div>
+        </div>
+      ) : (
+        <div className="nv-pw nv-pw-none" role="status">
+          <Scale size={56} strokeWidth={1.4} aria-hidden="true" />
+          <p className="nv-pw-say">
+            {pulse === null
+              ? "Falta o seu primeiro peso. Registre uma vez e a balança passa a acompanhar o dia sozinha."
+              : "Calculando o seu peso de agora. Se demorar, confira a internet."}
+          </p>
+        </div>
+      )}
     </Sheet>
   );
 }
