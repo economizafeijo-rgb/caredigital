@@ -9,7 +9,7 @@ export type HealthLevel = "frequente" | "moderacao" | "ocasional";
 export type HealthInfo = { level: HealthLevel; label: string; reason: string };
 type FoodLike = Pick<
   Ingredient,
-  "id" | "group" | "kcal" | "protein" | "carbs" | "fat" | "fiber"
+  "id" | "name" | "group" | "kcal" | "protein" | "carbs" | "fat" | "fiber"
 > & { flags?: Ingredient["flags"] | string[] };
 
 export const healthLabels: Record<HealthLevel, string> = {
@@ -314,13 +314,22 @@ const groupFallback: Partial<Record<Ingredient["group"], string[]>> = {
   frutas: ["mamão", "banana_prata"],
 };
 
+/** Doces trocam por fruta, seja qual for o grupo em que estão na tabela. */
+const SWEET =
+  /brigadeiro|\bdoce\b|pavê|pudim|sorvete|\bbolo\b|chocolate|paçoca|rapadura|goiabada|cocada|moleque|leite condensado|biscoito recheado|bombom|mousse/i;
+const SWEET_SWAPS = ["salada_frutas", "banana_prata"];
+
 /** Até duas sugestões mais saudáveis para um alimento de consumo ocasional ou moderado. */
 export function healthierSwaps(food: FoodLike): Ingredient[] {
   const info = foodHealth(food);
   if (info.level === "frequente") return [];
   const ids =
     swaps[food.id] ??
-    (info.level === "ocasional" ? (groupFallback[food.group as Ingredient["group"]] ?? []) : []);
+    (info.level !== "ocasional"
+      ? []
+      : SWEET.test(food.name)
+        ? SWEET_SWAPS
+        : (groupFallback[food.group as Ingredient["group"]] ?? []));
   return ids
     .filter((id) => id !== food.id)
     .map((id) => ingredientById.get(id))
