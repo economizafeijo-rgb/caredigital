@@ -65,7 +65,7 @@ import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
 import { useNextUps } from "./useNextUps";
 import { supabase } from "@/integrations/supabase/client";
 import { acreAddDays, acreDateKey, ACRE_TIME_ZONE } from "@/lib/acre-time";
-import { buildDays, type DayMetrics, goalsMetPct } from "@/lib/day-metrics";
+import { buildDays, type DayMetrics, type GoalMetric, goalsMetPct } from "@/lib/day-metrics";
 import { loadPeriodRaw, resolveTargets, type PeriodData } from "@/lib/period-data";
 import {
   enterFullscreen,
@@ -78,7 +78,9 @@ import { bmiCategory } from "@/lib/weight-journey";
 import { QrShareCard } from "./QrShareCard";
 import { intakesFor, sumOf, valueIn, valueText, type Focus } from "@/lib/consumed";
 import { foodPhoto } from "@/lib/food-photo";
-import { dayTitle, IntakeCard, IntakeList, IntakeStrip, MacroRow, PillBox } from "./IntakeViews";
+import { dayTitle, IntakeCard, IntakeStrip, PillBox } from "./IntakeViews";
+import { GoalCards, LiveDetail } from "./LiveDetail";
+import { RealObject, type ObjectKind } from "./objects/RealObject";
 
 type Props = { patientId: string; ownerId: string; heightCm?: number | null; name?: string };
 type MetricKey =
@@ -118,6 +120,35 @@ const FOCUS: Partial<Record<MetricKey, Focus>> = {
   gordura: "gordura",
   med: "medicacao",
   supl: "suplementos",
+};
+/** Objeto real que ilustra cada medida na janela de detalhes. */
+const OBJECT: Record<MetricKey, ObjectKind> = {
+  score: "rings",
+  agua: "glass",
+  bebidas: "mug",
+  miccao: "jar",
+  cafeina: "mug",
+  peso: "scale",
+  imc: "mannequin",
+  metapeso: "scale",
+  sono: "moon",
+  exercicio: "dumbbell",
+  semana: "dumbbell",
+  calorias: "apple",
+  proteina: "apple",
+  carbs: "apple",
+  gordura: "apple",
+  supl: "supplement",
+  med: "pills",
+  streak: "clock",
+};
+const GOAL_TILE: Record<GoalMetric, MetricKey> = {
+  hidratacao: "agua",
+  calorias: "calorias",
+  proteina: "proteina",
+  suplementos: "supl",
+  medicacao: "med",
+  sono: "sono",
 };
 const HOURLY = new Set<MetricKey>([
   "agua",
@@ -319,6 +350,7 @@ const LIVE_CSS = `
 .lv-hero-list{position:relative;z-index:1;height:var(--lv-list);flex-shrink:0;padding:0 .75rem .625rem}
 .lv-hero-mid{position:absolute;z-index:2;inset:auto .75rem calc(var(--lv-chart) + var(--lv-list) + var(--lv-act) + .5rem);display:grid;justify-items:center}
 .lv-hero-mid>.nv-in-card{width:100%;max-width:32rem}
+.lv-hero-goals{position:absolute;z-index:2;inset:8.25rem .75rem calc(var(--lv-chart) + .5rem);overflow-y:auto;scrollbar-width:none}
 .lv-hero-empty{position:absolute;z-index:1;inset:6.5rem 1rem calc(var(--lv-chart) + var(--lv-list));display:grid;place-items:center;text-align:center;font-size:.875rem;color:rgb(255 255 255/.7)}
 .lv-days{display:flex;flex-shrink:0;align-items:center;gap:.125rem}
 .lv-days>button{display:grid;height:1.75rem;min-width:1.75rem;place-items:center;border-radius:.5rem;font-size:.75rem;font-weight:700}
@@ -343,6 +375,7 @@ const LIVE_CSS = `
 .lv-bar>i{display:block;height:100%;border-radius:4px;transform-origin:left;transition:transform 700ms cubic-bezier(.23,1,.32,1)}
 .lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
 @media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:rgb(255 255 255/.28)}}
+@media (max-width:1023px){.lv-hero:has(.lv-hero-goals){min-height:38rem}.lv-hero-goals{top:9rem}}
 @media (min-width:640px){.lv-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){
 .lv-body{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
@@ -1093,9 +1126,6 @@ function LiveDashboard({
     const dec = cfg.unit === "h" || cfg.unit === "kg" || k === "imc" ? 1 : 0;
     const fmt = (v: number | null | undefined) =>
       v == null ? "—" : `${nf(v, dec)}${cfg.unit ? ` ${cfg.unit}` : ""}`;
-    const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    const best = vals.length ? Math.max(...vals) : null;
-    const low = vals.length ? Math.min(...vals) : null;
     const goal = cfg.goal ?? null;
     const hit = goal ? vals.filter((v) => v >= goal).length : null;
     let value = "—";
@@ -1232,17 +1262,31 @@ function LiveDashboard({
         sub = "em sequência, com registros todos os dias";
         break;
     }
-    const stats: Fact[] = [
-      ...facts,
-      ...(k === "streak" ? [] : [{ label: "Média no período", value: fmt(avg) }]),
-      ...(k === "streak" ? [] : [{ label: "Melhor valor", value: fmt(best) }]),
-      ...(k === "streak" || k === "imc" ? [] : [{ label: "Menor valor", value: fmt(low) }]),
-      ...(hit != null && k !== "streak"
-        ? [{ label: "Dias na meta", value: `${hit} de ${vals.length}` }]
-        : []),
-    ];
-    const recent = rows.slice(-7).reverse();
-    return { meta, cfg, value, sub, accent, stats, recent, fmt, goal };
+    // Dia sem registro não entra na média: contaria como zero e esconderia o que foi feito.
+    const known = (rows as { label: string; v: number | null }[]).filter((r) => r.v);
+    const top = known.reduce<(typeof known)[number] | null>(
+      (a, r) => (!a || (r.v ?? 0) > (a.v ?? 0) ? r : a),
+      null,
+    );
+    const mean = known.length ? known.reduce((t, r) => t + (r.v ?? 0), 0) / known.length : null;
+    const body = cfg.kind === "area";
+    const stats: Fact[] =
+      k === "streak"
+        ? []
+        : [
+            ...facts,
+            { label: body ? "Média das medidas" : "Média por dia com registro", value: fmt(mean) },
+            ...(top && !body
+              ? [{ label: "Maior registro", value: `${fmt(top.v)} em ${top.label}` }]
+              : []),
+            ...(body
+              ? [{ label: "Medidas no período", value: `${known.length}` }]
+              : [{ label: "Dias com registro", value: `${known.length} de ${rows.length}` }]),
+            ...(hit != null && !body
+              ? [{ label: "Dias na meta", value: `${hit} de ${rows.length}` }]
+              : []),
+          ];
+    return { meta, cfg, value, sub, accent, stats, rows, fmt, goal };
   };
   const detailView = detail && data ? describe(detail) : null;
   /** Quanto da meta já foi cumprido (0 a 1); null quando a medida não tem meta ou registro. */
@@ -1297,14 +1341,45 @@ function LiveDashboard({
             id: x.id,
             label: x.name,
             value: focus ? valueIn(focus, x) : 0,
+            note: focus ? valueText(focus, x) : undefined,
             color: inkOf(x),
             text:
               x.kind === "miccao"
                 ? valueText("miccao", x).replace(" ml", "")
-                : x.kind === "bebida" && !foodPhoto(x.name)
+                : SCENE[selected] === "liquid" && x.kind === "bebida" && !foodPhoto(x.name)
                   ? nf(x.amount ?? x.caffeineMg ?? 0)
                   : undefined,
           }));
+  const openGoal = (metric: GoalMetric) => {
+    const k = GOAL_TILE[metric];
+    setSelected(k);
+    setItem(null);
+    setHour(null);
+    setView("dias");
+    setDetail(k);
+  };
+  // Qual meta anda bem e qual pede atenção, contando só dias avaliados.
+  const goalRank = (() => {
+    const by = new Map<string, { met: number; all: number }>();
+    for (const d of days)
+      for (const g of d.goals) {
+        if (g.status !== "atingida" && g.status !== "nao_atingida") continue;
+        const x = by.get(g.label) ?? { met: 0, all: 0 };
+        x.all += 1;
+        if (g.status === "atingida") x.met += 1;
+        by.set(g.label, x);
+      }
+    return [...by].sort((a, b) => b[1].met / b[1].all - a[1].met / a[1].all);
+  })();
+  const rankText = (r: (typeof goalRank)[number]) => `${r[0]}, ${r[1].met} de ${r[1].all} dias`;
+  const goalFacts: Fact[] = goalRank.length
+    ? [
+        { label: "Mais cumprida", value: rankText(goalRank[0]) },
+        ...(goalRank.length > 1
+          ? [{ label: "Pede atenção", value: rankText(goalRank[goalRank.length - 1]) }]
+          : []),
+      ]
+    : [];
   const hero = describe(selected);
   const HeroIcon = hero.meta.icon;
   const sceneValue =
@@ -1459,7 +1534,7 @@ function LiveDashboard({
                 data-act={isToday && (selected === "peso" || selected === "agua")}
                 data-list={records.length > 0}
               >
-                {!doses && (
+                {!doses && selected !== "score" && (
                   <LiveScene
                     kind={SCENE[selected]}
                     value={sceneValue}
@@ -1468,9 +1543,15 @@ function LiveDashboard({
                     active={item}
                     onPick={(id) => setItem(id === item ? null : id)}
                     strict
+                    head={126}
                     goalLine={selected === "agua"}
                     label={`Animação de ${hero.meta.title.toLowerCase()}: ${hero.value}`}
                   />
+                )}
+                {selected === "score" && today && (
+                  <div className="lv-hero-goals">
+                    <GoalCards goals={today.goals} onPick={openGoal} />
+                  </div>
                 )}
                 {doses && today && (
                   <div className="lv-hero-mid !z-[1]">
@@ -1800,131 +1881,68 @@ function LiveDashboard({
           </div>
         </div>
       )}
-      {detailView && detail && (
-        <div
-          className="fixed inset-0 z-[505] grid place-items-end bg-slate-950/70 p-0 backdrop-blur-sm sm:place-items-center sm:p-6"
-          onClick={() => setDetail(null)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Detalhes de ${detailView.meta.title}`}
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-slate-900 text-white shadow-2xl ring-1 ring-white/15 sm:rounded-3xl"
-          >
-            <header className="flex items-center gap-3 px-5 pb-3 pt-5">
-              <span
-                className="grid size-11 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"
-                style={{ color: detailView.cfg.color }}
-              >
-                <detailView.meta.icon size={21} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-lg font-extrabold">{detailView.meta.title}</h2>
-                <p className="text-xs text-white/55">Detalhes e histórico recente</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetail(null)}
-                aria-label="Fechar detalhes"
-                className="grid size-10 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
-              >
-                <X size={18} />
-              </button>
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-              <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-                <p
-                  className="text-5xl font-extrabold tabular-nums"
-                  style={{ color: detailView.accent }}
-                >
-                  {detailView.value}
-                </p>
-                <p className="pb-1.5 text-sm font-semibold text-white/70">{detailView.sub}</p>
-              </div>
-              <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {detailView.stats.map((f) => (
-                  <div
-                    key={f.label}
-                    className="rounded-2xl bg-white/[.06] px-3 py-2.5 ring-1 ring-white/10"
-                  >
-                    <dt className="text-[11px] font-semibold text-white/55">{f.label}</dt>
-                    <dd className="mt-0.5 text-base font-extrabold tabular-nums">{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="mt-4 rounded-2xl bg-white/[.04] p-3 ring-1 ring-white/10">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold">{detailView.cfg.title}</h3>
-                </div>
-                <div className="lv-chart-body mt-2 h-44">{chartEl}</div>
-              </div>
-              {focus && today && (
-                <div className="nv-dark mt-4 rounded-2xl p-3 ring-1 ring-white/10">
-                  <h3 className="text-sm font-bold">
-                    {doses ? "Doses" : selected === "miccao" ? "Idas" : "O que foi consumido"}
-                    {isToday ? " hoje" : ` em ${ddmm(today.day)}`}
-                  </h3>
-                  {["calorias", "proteina", "carbs", "gordura"].includes(selected) && (
-                    <MacroRow of={today} />
-                  )}
-                  {records.length ? (
-                    <IntakeList list={records} focus={focus} />
-                  ) : (
-                    <p className="py-4 text-sm text-white/70">Nada registrado neste dia.</p>
-                  )}
-                </div>
-              )}
-              {detailView.recent.length > 0 && (
-                <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-white/10">
-                  <table className="w-full text-sm">
-                    <caption className="bg-white/[.06] px-3 py-2 text-left text-xs font-bold text-white/70">
-                      Últimos registros
-                    </caption>
-                    <tbody>
-                      {detailView.recent.map((r) => {
-                        const ok = detailView.goal != null && r.v != null && r.v >= detailView.goal;
-                        return (
-                          <tr key={r.label} className="border-t border-white/10">
-                            <td className="px-3 py-2 text-white/70">{r.label}</td>
-                            <td className="px-3 py-2 text-right font-bold tabular-nums">
-                              {detailView.fmt(r.v)}
-                            </td>
-                            <td className="w-24 px-3 py-2 text-right text-xs font-bold">
-                              {detailView.goal != null && r.v != null ? (
-                                <span className={ok ? "text-emerald-300" : "text-white/40"}>
-                                  {ok ? "Meta atingida" : "Abaixo da meta"}
-                                </span>
-                              ) : null}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-            <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 bg-slate-950/40 px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setDetail(null)}
-                className="h-10 rounded-xl bg-white/10 px-4 text-sm font-bold text-white/85 transition hover:bg-white/20"
-              >
-                Voltar ao painel
-              </button>
-              {tileArea[detail] && (
-                <button
-                  type="button"
-                  onClick={() => openArea?.(tileArea[detail] as ClientSection)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:brightness-110"
-                >
-                  Abrir área completa <ChevronRight size={15} />
-                </button>
-              )}
-            </footer>
-          </section>
-        </div>
+      {detailView && detail && today && (
+        <LiveDetail
+          title={detailView.meta.title}
+          icon={detailView.meta.icon}
+          color={detailView.cfg.color}
+          value={detailView.value}
+          sub={detailView.sub}
+          pct={progress[detail] === null ? null : (progress[detail] ?? 0) * 100}
+          facts={detail === "score" ? goalFacts : detailView.stats}
+          art={
+            SCENE[detail] === "food" && records.length ? (
+              <LiveScene
+                kind="food"
+                value={sceneValue}
+                color={detailView.cfg.color}
+                items={sceneItems}
+                active={item}
+                onPick={setItem}
+                strict
+                head={0}
+                label={`Alimentos de ${dayTitle(today.day)}`}
+              />
+            ) : (
+              <RealObject
+                key={detail}
+                kind={OBJECT[detail]}
+                level={Math.min(1, Math.max(0, sceneValue ?? 0))}
+                color={detailView.cfg.color}
+                text={
+                  detail === "peso" && lastWeight
+                    ? nf(lastWeight.kg, 1)
+                    : detail === "metapeso" && targetKg
+                      ? nf(targetKg, 1)
+                      : undefined
+                }
+                label={`${detailView.meta.title}: ${detailView.value}`}
+                className="size-full"
+              />
+            )
+          }
+          days={all}
+          day={today}
+          onDay={pickDay}
+          goals={detail === "score" ? today.goals : undefined}
+          onGoal={openGoal}
+          chart={{
+            rows: detailView.rows,
+            goal: detailView.goal,
+            line: detailView.cfg.kind === "area",
+            color: detailView.cfg.color,
+            fmt: detailView.fmt,
+            label: detailView.cfg.title,
+          }}
+          records={records}
+          focus={focus}
+          mark={item}
+          listTitle={`${doses ? "Doses" : detail === "miccao" ? "Idas ao banheiro" : "O que foi consumido"} ${isToday ? "hoje" : `em ${ddmm(today.day)}`}`}
+          onClose={() => setDetail(null)}
+          onOpen={
+            tileArea[detail] ? () => openArea?.(tileArea[detail] as ClientSection) : undefined
+          }
+        />
       )}
       {toast && (
         <div

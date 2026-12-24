@@ -8100,3 +8100,593 @@ body[data-site] {
     transition: none;
   }
 }
+
+/* Registro escolhido na animação, marcado na lista */
+.nv-in-list > li[aria-current] {
+  margin-block: 0.25rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--primary);
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+}
+.nv-in-list > li[aria-current] + li {
+  border-top-color: transparent;
+}
+.nv-in-list b > em {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 0.4375rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Janela de detalhes do painel ao vivo ── */
+.nv-ld-back {
+  position: fixed;
+  inset: 0;
+  z-index: 505;
+  display: grid;
+  place-items: end center;
+  background: rgb(4 8 15 / 0.78);
+}
+.nv-ld {
+  display: flex;
+  width: 100%;
+  max-width: 78rem;
+  max-height: 94dvh;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: #0d1420;
+  color: #fff;
+}
+.nv-ld > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem 0.75rem 1.125rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.09);
+}
+.nv-ld > header h2 {
+  margin-right: auto;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.nv-ld > header button {
+  display: inline-flex;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.08);
+}
+.nv-ld > header button:disabled {
+  opacity: 0.35;
+}
+.nv-ld > header .nv-ld-open {
+  gap: 0.25rem;
+  padding-inline: 0.875rem 0.625rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.nv-ld-days {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.nv-ld-days > span {
+  min-width: 10.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+.nv-ld-body {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  gap: 0.75rem;
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+.nv-ld aside,
+.nv-ld-main > section {
+  border-radius: 1rem;
+  background: #151e2d;
+}
+.nv-ld aside {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 1rem;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 20%, #151e2d), #151e2d 62%);
+}
+.nv-ld-art {
+  position: relative;
+  height: 11rem;
+  min-height: 6rem;
+}
+.nv-ld-value {
+  margin-top: 0.5rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.nv-ld-sub {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.75);
+}
+.nv-ld-bar {
+  display: block;
+  height: 0.5rem;
+  margin-top: 0.75rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.13);
+}
+.nv-ld-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--c);
+  transform-origin: left;
+  transition: transform 520ms var(--ease-out);
+}
+.nv-ld dl {
+  margin-top: 0.75rem;
+}
+.nv-ld dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.4375rem;
+  border-top: 1px solid rgb(255 255 255 / 0.09);
+  font-size: 0.8125rem;
+}
+.nv-ld dt {
+  color: rgb(255 255 255 / 0.7);
+}
+.nv-ld dd {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.nv-ld-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.nv-ld-main > section {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+.nv-ld-main h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.nv-ld-chart {
+  min-height: 14rem;
+}
+.nv-ld-empty {
+  display: grid;
+  flex: 1;
+  min-height: 4rem;
+  place-items: center;
+  font-size: 0.875rem;
+  text-align: center;
+  color: rgb(255 255 255 / 0.72);
+}
+.nv-db {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.nv-db-plot {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  --foot: 1.5rem;
+}
+.nv-db-plot > svg {
+  position: absolute;
+  inset: 0 0 var(--foot);
+  width: 100%;
+  height: calc(100% - var(--foot));
+  pointer-events: none;
+}
+.nv-db-goal {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1.5px dashed rgb(255 255 255 / 0.45);
+  pointer-events: none;
+  z-index: 1;
+}
+.nv-ld-chart h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.nv-ld-chart h3 > span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.8);
+}
+.nv-ld-chart h3 > span::before {
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 0.375rem;
+  border-top: 1.5px dashed rgb(255 255 255 / 0.6);
+  vertical-align: middle;
+  content: "";
+}
+.nv-ld .nv-db-plot > button {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-radius: 0.625rem;
+  background: none;
+  color: inherit;
+}
+.nv-ld .nv-db-plot > button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.08);
+}
+.nv-db-plot > button > span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.nv-db-plot > button i {
+  width: min(62%, 2.25rem);
+  border-radius: 0.5rem 0.5rem 0.125rem 0.125rem;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--c) 45%, transparent),
+    color-mix(in srgb, var(--c) 78%, #151e2d)
+  );
+}
+.nv-db-plot > button:is([data-done="true"], [aria-pressed="true"]) i {
+  background: linear-gradient(to top, color-mix(in srgb, var(--c) 60%, #151e2d), var(--c));
+}
+.nv-db-plot > button i[data-none] {
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.18);
+}
+.nv-db-plot > button[data-line] i {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 3px #151e2d;
+}
+.nv-db-plot > button b {
+  position: absolute;
+  z-index: 2;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.nv-db-plot > button small {
+  height: var(--foot);
+  padding-top: 0.3125rem;
+  font-size: 0.6875rem;
+  text-align: center;
+  color: rgb(255 255 255 / 0.72);
+}
+.nv-db-plot > button[aria-pressed="true"] small {
+  font-weight: 700;
+  color: #fff;
+}
+.nv-goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.nv-goals > li {
+  flex: 1 1 15.5rem;
+}
+/* No destaque do painel ao vivo: fichas menores, todas à vista. */
+.lv-hero-goals > .nv-goals {
+  height: 100%;
+}
+.lv-hero-goals > .nv-goals > li {
+  flex-basis: min(11.5rem, 46%);
+}
+.lv-hero-goals .nv-goals > li > button {
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+}
+.lv-hero-goals .nv-goals .nv-goal-art {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.lv-hero-goals em {
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+.lv-hero-goals strong > small {
+  display: none;
+}
+.nv-goals > li > button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  border-radius: 1rem;
+  background: #1a2536;
+  text-align: left;
+  --s: #7dd3fc;
+  transition:
+    background-color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+.nv-goals > li > button:active {
+  transform: scale(0.98);
+}
+.nv-goals > li > [data-status="atingida"] {
+  --s: #4ade80;
+}
+.nv-goals > li > [data-status="nao_atingida"] {
+  --s: #fda4af;
+}
+.nv-goals > li > [data-status="sem_registro"] {
+  --s: #cbd5e1;
+}
+.nv-goals .nv-goal-art {
+  width: 3.75rem;
+  height: 3.75rem;
+  flex-shrink: 0;
+}
+.nv-goals b {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.8);
+}
+.nv-goals strong {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.nv-goals strong > small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.72);
+}
+.nv-goals span > i {
+  display: block;
+  height: 5px;
+  margin-block: 0.25rem;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.13);
+}
+.nv-goals span > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--s);
+  transform-origin: left;
+  transition: transform 520ms var(--ease-out);
+}
+.nv-goals em {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--s);
+}
+.nv-gg {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+.nv-gg-row {
+  display: grid;
+  min-width: 35rem;
+  max-height: 3.25rem;
+  flex: 1;
+  grid-template-columns: 6rem repeat(var(--n), minmax(0, 1fr)) 4.5rem;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+.nv-gg-row:first-child {
+  flex: none;
+}
+.nv-gg-row > span:last-child {
+  text-align: right;
+  font-size: 0.75rem;
+  color: rgb(255 255 255 / 0.75);
+}
+.nv-gg-row > b {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #151e2d;
+  font-weight: 600;
+}
+.nv-ld .nv-gg-row > button {
+  display: grid;
+  height: 100%;
+  min-height: 1.75rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: none;
+  color: rgb(255 255 255 / 0.75);
+}
+.nv-ld .nv-gg-row > button[aria-pressed="true"] {
+  background: #fff;
+  color: #0d1420;
+}
+.nv-ld .nv-gg-row > button[data-on="true"] {
+  background: rgb(255 255 255 / 0.1);
+}
+.nv-gg-row > button > i {
+  position: relative;
+  display: grid;
+  width: min(100% - 0.25rem, 2.25rem);
+  height: min(100% - 0.25rem, 2.25rem);
+  min-height: 1.5rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.07);
+  color: rgb(255 255 255 / 0.4);
+}
+.nv-gg-row > [data-status="atingida"] > i {
+  background: #22c55e;
+  color: #052e13;
+}
+.nv-gg-row u {
+  position: absolute;
+  inset: auto 0 0;
+  background: #fb7185;
+}
+.nv-gg-row > [data-status="em_andamento"] u {
+  background: #38bdf8;
+}
+.nv-gg-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-top: 0.25rem;
+  font-size: 0.75rem;
+  color: rgb(255 255 255 / 0.75);
+}
+.nv-gg-key > span::before {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.375rem;
+  border-radius: 3px;
+  background: #fb7185;
+  content: "";
+}
+.nv-gg-key > [data-status="atingida"]::before {
+  background: #22c55e;
+}
+.nv-gg-key > [data-status="em_andamento"]::before {
+  background: #38bdf8;
+}
+@media (max-width: 1023px) {
+  .nv-ld-body {
+    display: block;
+  }
+  .nv-ld-main {
+    margin-top: 0.75rem;
+  }
+  .nv-ld-chart {
+    height: 16rem;
+  }
+}
+@media (max-width: 639px) {
+  .nv-ld-days {
+    order: 5;
+    width: 100%;
+  }
+  .nv-ld-days > span {
+    flex: 1;
+  }
+  .nv-db-plot > button:nth-of-type(odd):not([aria-pressed="true"]) small,
+  .nv-db-plot > button:not([aria-pressed="true"]) b {
+    visibility: hidden;
+  }
+  .nv-db-plot > button small {
+    overflow: visible;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 640px) {
+  .nv-ld-back {
+    place-items: center;
+    padding: 1rem;
+  }
+  .nv-ld {
+    border-radius: 1.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .nv-ld {
+    height: min(100%, 46rem);
+  }
+  .nv-ld-body {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .nv-ld-art {
+    height: auto;
+    flex: 1 1 0;
+  }
+  .nv-ld-main > section {
+    flex: 1 1 0;
+  }
+  .nv-ld-chart {
+    min-height: 0;
+  }
+  .nv-ld-list > div {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .nv-goals > li > button:hover {
+    background: #22304a;
+  }
+  .nv-ld .nv-db-plot > button:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nv-ld {
+    animation: nv-pane-in 240ms var(--ease-out);
+  }
+  .nv-db-plot > button:not([data-line]) i {
+    transform-origin: bottom;
+    animation: nv-pulse-grow 420ms var(--ease-out) backwards;
+  }
+}
+@media (max-width: 639px) {
+  .nv-pulse-scene:has(> canvas[aria-label*="Animação"]) {
+    min-height: 19rem;
+  }
+}
