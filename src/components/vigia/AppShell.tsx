@@ -38,6 +38,7 @@ import { ProductQuickViewHost } from "./StoreViews";
 import { SiteSearch } from "./site/SiteSearch";
 import { MenuIcon, type MenuArt } from "./MenuIcon";
 import { DialogExit } from "./DialogExit";
+import { DialogFit } from "./DialogFit";
 import { DepthMotion } from "./DepthMotion";
 import { SiteMotion } from "./SiteMotion";
 import { DialogProvider } from "@/lib/dialog";
@@ -777,6 +778,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }
         />
         <DialogExit />
+        <DialogFit />
         <ImageGuard />
         <div
           className={`care-shell ${internalPage ? "" : "nv-site"} flex h-dvh min-h-0 overflow-hidden bg-background text-foreground`}

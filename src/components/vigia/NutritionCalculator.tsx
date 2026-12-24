@@ -204,7 +204,7 @@ export function NutritionCalculator({
 
   return (
     <div className="grid min-w-0 gap-3">
-      <section aria-label="Escolher alimento" className="grid min-w-0 gap-2.5">
+      <section data-nofold aria-label="Escolher alimento" className="grid min-w-0 gap-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-56">
             <Search
@@ -245,23 +245,21 @@ export function NutritionCalculator({
             {list.slice(0, 80).map((f) => {
               const on = f.id === food.id;
               return (
-                <li key={f.id} className="w-[6.5rem] shrink-0 snap-start">
+                <li key={f.id} className="w-44 shrink-0 snap-start">
                   <button
                     type="button"
                     aria-current={on ? "true" : undefined}
                     onClick={() => pick(f.id)}
-                    className={`group flex h-full w-full flex-col overflow-hidden !rounded-2xl border text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:border-foreground/25"}`}
+                    className={`group flex h-[3.25rem] w-full items-center overflow-hidden !rounded-xl border text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:border-foreground/25"}`}
                   >
-                    <span className="block h-16 w-full overflow-hidden">
+                    <span className="block h-full w-12 shrink-0 overflow-hidden">
                       <FoodPhoto
                         name={f.name}
                         className="size-full !rounded-none transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
                       />
                     </span>
-                    <span className="flex w-full flex-1 flex-col justify-between gap-0.5 p-2">
-                      <span className="line-clamp-3 text-xs font-semibold leading-snug">
-                        {f.name}
-                      </span>
+                    <span className="min-w-0 flex-1 px-2">
+                      <span className="line-clamp-1 text-xs font-semibold">{f.name}</span>
                       <span className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
                         {n0(f.kcal ?? 0)} kcal <HealthDot food={f} />
                       </span>
@@ -295,13 +293,13 @@ export function NutritionCalculator({
       <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <section
           aria-label={food.name}
-          className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-4 md:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6"
+          className="grid min-w-0 gap-4 rounded-2xl border border-border bg-card p-3.5 md:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6"
         >
-          <div className="grid min-w-0 content-start gap-4">
+          <div className="grid min-w-0 content-start gap-2">
             <PortionPlate food={food} amount={amount} />
             <PortionControls key={food.id} food={food} amount={amount} onAmount={setAmount} />
           </div>
-          <div className="grid min-w-0 content-start gap-4">
+          <div className="grid min-w-0 content-start gap-2.5">
             <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-56">
                 <h3 className="text-xl font-bold leading-tight">{food.name}</h3>
@@ -309,7 +307,7 @@ export function NutritionCalculator({
                   <HealthHint food={food} onPick={pick} />
                 </div>
               </div>
-              <p className="font-display text-4xl font-extrabold leading-none tabular-nums sm:text-right">
+              <p className="font-display text-3xl font-extrabold leading-none tabular-nums sm:text-right">
                 <CountText>{n0(n.kcal)}</CountText>
                 <span className="block pt-1 font-sans text-[13px] font-medium text-muted-foreground">
                   kcal em {n1(amount)} {unit}

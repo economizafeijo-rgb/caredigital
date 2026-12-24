@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarRange, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -361,7 +362,7 @@ function DayBars({
   onOpen,
   w,
 }: DaysProps & { target: number | null; w: number }) {
-  const plotH = 170;
+  const plotH = useChartHeight(170);
   const ticks = axisTicks(Math.max(target ? target * 1.15 : 0, ...rows.map((r) => r.v ?? 0), 1));
   // Margem do tamanho do maior número do eixo ("3.000 kcal" não cabia em uma margem fixa).
   const pad = { l: 14 + Math.max(...ticks.map((t) => fmt(t).length)) * 6, r: 6, t: 14, b: 22 };

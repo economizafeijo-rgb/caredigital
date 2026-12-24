@@ -1,3 +1,4 @@
+import { useChartHeight } from "@/hooks/use-chart-height";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { acreDateKey } from "@/lib/acre-time";
 import { changeText, dayText, kgText, monthShort, monthText, signed } from "@/lib/weight-format";
@@ -56,7 +57,7 @@ function RangeBars({
     return () => ro.disconnect();
   }, []);
 
-  const H = 290;
+  const H = useChartHeight(290);
   const M = { l: 44, r: 16, t: 22, b: 28 };
   const real = bars.filter((b) => !b.empty);
   const all = real.flatMap((b) => [b.from, b.to]).concat(zero ? [0] : []);

@@ -59,14 +59,14 @@ export function MacroStrip({ n, className = "h-1.5" }: { n: MacroValues; classNa
 }
 export function MacroList({ n }: { n: MacroValues }) {
   return (
-    <dl className="grid grid-cols-3 gap-3">
+    <dl className="grid grid-cols-3 gap-2">
       {MACROS.map((m) => (
         <div key={m.key} className="min-w-0">
           <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <i className="size-2 shrink-0 rounded-full" style={{ background: m.color }} />
             <span className="truncate">{m.label}</span>
           </dt>
-          <dd className="text-lg font-extrabold tabular-nums">{n1(n[m.key])} g</dd>
+          <dd className="text-base font-extrabold leading-tight tabular-nums">{n1(n[m.key])} g</dd>
         </div>
       ))}
     </dl>
@@ -228,9 +228,9 @@ export function RecipeSheet({
         </>
       }
     >
-      <div className="grid min-w-0 gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6">
         <div className="grid min-w-0 content-start gap-3">
-          <div className="mx-auto w-full max-w-60">
+          <div className="mx-auto w-full max-w-44">
             <DayPlate
               slices={slices}
               active={active}
@@ -246,7 +246,7 @@ export function RecipeSheet({
           <MacroStrip n={t} />
           <MacroList n={t} />
         </div>
-        <div className="grid min-w-0 content-start gap-5">
+        <div className="grid min-w-0 content-start gap-3">
           <section>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-bold">Ingredientes</h3>
@@ -277,7 +277,7 @@ export function RecipeSheet({
                 </button>
               </div>
             </div>
-            <ul className="mt-1.5">
+            <ul className="mt-1 grid gap-x-6 md:grid-cols-2">
               {r.ingredients.map(([id, grams]) => {
                 const food = ingredientById.get(id);
                 const name = shortFood(food?.name ?? id);
@@ -286,10 +286,10 @@ export function RecipeSheet({
                     key={id}
                     onPointerEnter={(e) => e.pointerType === "mouse" && setActive(id)}
                     onPointerLeave={() => setActive(null)}
-                    className={`-mx-2 flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${active === id ? "bg-muted" : ""}`}
+                    className={`-mx-2 flex items-center gap-2.5 rounded-xl px-2 py-1 transition-colors ${active === id ? "bg-muted" : ""}`}
                   >
-                    <FoodPhoto name={name} className="size-10" />
-                    <span className="min-w-0 flex-1 text-sm font-semibold">{name}</span>
+                    <FoodPhoto name={name} className="size-8" />
+                    <span className="min-w-0 flex-1 text-[13px] font-semibold">{name}</span>
                     <b className="text-sm tabular-nums">
                       {n0(grams * people)} {food ? baseUnit(food) : "g"}
                     </b>
@@ -305,12 +305,12 @@ export function RecipeSheet({
                 const on = done.includes(i);
                 return (
                   <li key={i}>
-                    <label className="-mx-2 flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2 text-sm leading-relaxed hover:bg-muted/60">
+                    <label className="-mx-2 flex cursor-pointer items-start gap-3 rounded-xl px-2 py-1 text-[13px] leading-snug hover:bg-muted/60">
                       <input
                         type="checkbox"
                         checked={on}
                         onChange={() => setDone((d) => (on ? d.filter((x) => x !== i) : [...d, i]))}
-                        className="mt-1 size-4 shrink-0 accent-primary"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
                       />
                       <span className={on ? "text-muted-foreground line-through" : ""}>{step}</span>
                     </label>

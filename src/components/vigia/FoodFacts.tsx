@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { shortFood } from "@/lib/day-plate";
 import { foodHealth } from "@/lib/food-health";
 import { foodMicros, microTargets, nutrientsFor, type Nutrients } from "@/lib/food-parser";
@@ -36,8 +37,8 @@ export function DayImpact({
   target: DayTotals;
 }) {
   return (
-    <div className="grid min-w-0 gap-3">
-      <ul className="grid gap-3">
+    <div className="grid min-w-0 gap-2.5">
+      <ul className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
         {DAY.map((r) => {
           const goal = target[r.key] || 1;
           const after = total[r.key] + add[r.key];
@@ -58,7 +59,7 @@ export function DayImpact({
                     : `fica em ${n0(after)} de ${n0(goal)} ${r.unit}`}
                 </span>
               </span>
-              <span className="relative mt-1.5 block h-3 overflow-hidden rounded-full bg-foreground/10">
+              <span className="relative mt-1 block h-2.5 overflow-hidden rounded-full bg-foreground/10">
                 <i
                   className="absolute inset-y-0 left-0 rounded-l-full opacity-40"
                   style={{ width: `${(total[r.key] / scale) * 100}%`, background: r.color }}
@@ -110,11 +111,13 @@ export function MicroFacts({ food, n }: { food: Ingredient; n: Nutrients }) {
       : []),
   ];
   const highlights = nutrientsInFood(food.id);
+  const [shown, setShown] = useState<string | null>(null);
+  const detail = highlights.find((h) => h.key === shown);
   return (
-    <div className="grid min-w-0 content-start gap-5 md:grid-cols-2">
+    <div className="grid min-w-0 content-start gap-3">
       <div className="min-w-0">
         <h4 className="text-sm font-bold">Quanto do seu dia esta porção cobre</h4>
-        <ul className="mt-2 grid gap-2.5">
+        <ul className="mt-1.5 grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-3">
           {rows.map((r) => {
             const pct = Math.round((r.v / r.ref) * 100);
             return (
@@ -125,7 +128,7 @@ export function MicroFacts({ food, n }: { food: Ingredient; n: Nutrients }) {
                     {n1(r.v)} {r.unit} <b className="ml-1">{pct}%</b>
                   </span>
                 </span>
-                <span className="mt-1 block h-2 overflow-hidden rounded-full bg-foreground/10">
+                <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
                   <i
                     className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
                     style={{ width: `${Math.min(100, pct)}%` }}
@@ -144,15 +147,28 @@ export function MicroFacts({ food, n }: { food: Ingredient; n: Nutrients }) {
       {highlights.length > 0 && (
         <div className="min-w-0">
           <h4 className="text-sm font-bold">Destaques deste alimento</h4>
-          <ul className="mt-1 divide-y divide-border/70">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             {highlights.map((h) => (
-              <li key={h.key} className="py-2 text-[13px]">
-                <b>{h.name}</b>
-                <p className="text-muted-foreground">{h.benefit}</p>
-                <p className="mt-0.5">{h.tip}</p>
-              </li>
+              <button
+                key={h.key}
+                type="button"
+                aria-expanded={shown === h.key}
+                onClick={() => setShown(shown === h.key ? null : h.key)}
+                className={`inline-flex h-8 items-center gap-1 rounded-xl px-3 text-[13px] font-semibold ${shown === h.key ? "bg-primary/15" : "bg-muted hover:brightness-110"}`}
+              >
+                {h.name}
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform ${shown === h.key ? "rotate-180" : ""}`}
+                />
+              </button>
             ))}
-          </ul>
+          </div>
+          {detail && (
+            <p key={detail.key} className="nv-fade-in mt-1.5 text-[13px] text-muted-foreground">
+              {detail.benefit} <span className="text-foreground">{detail.tip}</span>
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -176,8 +192,8 @@ export function SimilarFoods({
       .filter((f) => f.group === food.group && f[by] !== null)
       .sort((a, b) => (b[by] ?? 0) - (a[by] ?? 0));
     const at = pool.findIndex((f) => f.id === food.id);
-    const top = pool.slice(0, 8);
-    if (at >= 8) top[7] = food;
+    const top = pool.slice(0, 6);
+    if (at >= 6) top[5] = food;
     return {
       rows: top,
       max: Math.max(0.1, ...top.map((f) => f[by] ?? 0)),
@@ -186,8 +202,8 @@ export function SimilarFoods({
     };
   }, [foods, food, by]);
   return (
-    <div className="grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <p className="text-[13px] text-muted-foreground">
           {place > 0
             ? `${shortFood(food.name)} é o ${place}º de ${size} no grupo em ${m.label.toLowerCase()}, por 100 ${baseUnit(food)}.`
@@ -200,7 +216,7 @@ export function SimilarFoods({
           options={FACTS.map((f) => ({ value: f.key, label: f.label }))}
         />
       </div>
-      <ul className="grid gap-1 lg:grid-cols-2 lg:gap-x-6">
+      <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 max-sm:[&>li:nth-child(4)]:hidden max-sm:[&>li:nth-child(5)]:hidden">
         {rows.map((f) => {
           const on = f.id === food.id;
           return (
@@ -209,9 +225,9 @@ export function SimilarFoods({
                 type="button"
                 aria-current={on ? "true" : undefined}
                 onClick={() => onPick(f.id)}
-                className={`flex w-full min-w-0 items-center gap-3 !rounded-xl p-1.5 text-left transition-colors ${on ? "bg-primary/10" : "hover:bg-muted"}`}
+                className={`flex w-full min-w-0 items-center gap-3 !rounded-xl px-1.5 py-1 text-left transition-colors ${on ? "bg-primary/10" : "hover:bg-muted"}`}
               >
-                <FoodPhoto name={f.name} className="size-10" />
+                <FoodPhoto name={f.name} className="size-8" />
                 <span className="min-w-0 flex-1">
                   <span className="flex justify-between gap-2 text-[13px]">
                     <span className={`truncate ${on ? "font-bold" : "font-medium"}`}>
@@ -278,12 +294,12 @@ export function NeedCalculator({
             foodHealth(f).level === "frequente",
         )
         .sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0))
-        .slice(0, 4),
+        .slice(0, 3),
     [foods, food, key, per100],
   );
   return (
-    <div className="grid min-w-0 gap-5 md:grid-cols-2">
-      <div className="grid min-w-0 content-start gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-6">
+      <div className="grid min-w-0 content-start gap-2">
         <PillTabs
           value={key}
           onChange={(k) => {
@@ -303,7 +319,7 @@ export function NeedCalculator({
               value={want}
               onChange={(e) => setWant(e.target.value)}
               aria-label={`Quantidade desejada de ${m.label.toLowerCase()}`}
-              className="h-10 w-20 !rounded-xl border border-border bg-background text-center text-lg font-bold tabular-nums"
+              className="h-9 w-16 !rounded-xl border border-border bg-background text-center text-base font-bold tabular-nums"
             />
             {m.unit}
           </label>
@@ -323,11 +339,11 @@ export function NeedCalculator({
               onClick={() => setWant(String(missing))}
               className="h-9 rounded-xl px-3 text-[13px] font-semibold text-primary hover:bg-primary/10"
             >
-              O que falta hoje: {n0(missing)} {m.unit}
+              Falta hoje: {n0(missing)} {m.unit}
             </button>
           )}
         </div>
-        <div aria-live="polite" className="rounded-2xl bg-muted/60 p-4">
+        <div aria-live="polite" className="rounded-2xl bg-muted/60 px-4 py-2.5">
           {need === null ? (
             <p className="text-sm">
               {goal > 0
@@ -340,10 +356,10 @@ export function NeedCalculator({
               em {m.label.toLowerCase()}.
             </p>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
                 Coma cerca de
-                <span className="block font-display text-3xl font-extrabold tabular-nums text-foreground">
+                <span className="block font-display text-2xl font-extrabold tabular-nums text-foreground">
                   {n0(need)} {unit}
                 </span>
                 {key !== "kcal" && `e receba ${n0(((food.kcal ?? 0) * need) / 100)} kcal junto`}
@@ -368,9 +384,9 @@ export function NeedCalculator({
                 <button
                   type="button"
                   onClick={() => onPick(f.id)}
-                  className="flex w-full min-w-0 items-center gap-3 !rounded-xl p-1.5 text-left hover:bg-muted"
+                  className="flex w-full min-w-0 items-center gap-3 !rounded-xl px-1.5 py-1 text-left hover:bg-muted"
                 >
-                  <FoodPhoto name={f.name} className="size-10" />
+                  <FoodPhoto name={f.name} className="size-8" />
                   <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                     {shortFood(f.name)}
                   </span>

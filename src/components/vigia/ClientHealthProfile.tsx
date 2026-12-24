@@ -308,7 +308,7 @@ export function ClientHealthProfile({ patientId, ownerId, initial, onSaved, onCl
         className="care-health-profile flex w-full max-w-3xl min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 text-foreground shadow-pop sm:p-5"
         aria-label="Meu perfil de saúde"
       >
-        <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="mb-3 flex shrink-0 items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 text-lg font-bold">
               <Activity size={19} /> Meu Perfil de Saúde
@@ -328,7 +328,7 @@ export function ClientHealthProfile({ patientId, ownerId, initial, onSaved, onCl
           </button>
         </div>
         <div
-          className="mb-3 grid grid-cols-4 gap-1 rounded-xl border border-border bg-muted p-1"
+          className="mb-3 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-border bg-muted p-1"
           role="tablist"
           aria-label="Seções do perfil"
         >

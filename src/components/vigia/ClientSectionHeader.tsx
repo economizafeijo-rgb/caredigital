@@ -48,7 +48,7 @@ export function ClientSectionHeader({
   return (
     <header
       data-depth
-      className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 !px-4 !py-3 max-sm:gap-y-2 max-sm:!p-2.5 text-white shadow-card [&_p]:!text-slate-200"
+      className="relative isolate flex min-h-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-white/10 nv-area-head !px-4 !py-3 max-sm:gap-y-2 max-sm:!p-2.5 text-white shadow-card [&_p]:!text-slate-200"
     >
       <img
         data-depth-layer

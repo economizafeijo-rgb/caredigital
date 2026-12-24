@@ -554,22 +554,24 @@ export function ClientHealthHub({
         Saúde integrada
       </h2>
       <Pane tab={only === "miccao" ? "Hoje|Gráficos" : only ? "Gráficos" : "Resumo|Gráficos"}>
-        <RangeTabs
-          value={range}
-          day={focusDay}
-          maxDay={todayKey}
-          onDay={(k) => {
-            setCmpDay(null);
-            chooseDay(k, prevKey(k));
-          }}
-          onChange={(r) => {
-            setFocusDay(null);
-            setCmpDay(null);
-            setFocusMonth(null);
-            setRange(r);
-          }}
-        />
-        <MonthPicker value={focusMonth} onChange={chooseMonth} />
+        <div className="flex min-w-0 flex-wrap items-center gap-2 [&>:first-child]:min-w-0 [&>:first-child]:flex-1 [&>:first-child]:basis-72">
+          <RangeTabs
+            value={range}
+            day={focusDay}
+            maxDay={todayKey}
+            onDay={(k) => {
+              setCmpDay(null);
+              chooseDay(k, prevKey(k));
+            }}
+            onChange={(r) => {
+              setFocusDay(null);
+              setCmpDay(null);
+              setFocusMonth(null);
+              setRange(r);
+            }}
+          />
+          <MonthPicker value={focusMonth} onChange={chooseMonth} />
+        </div>
         {focusDay ? (
           <FocusDayBar
             day={focusDay}
@@ -798,7 +800,7 @@ export function ClientHealthHub({
                 role="tab"
                 aria-selected={chartTab === k}
                 onClick={() => setChartTab(k)}
-                className={`h-9 flex-1 shrink-0 px-3 text-[13px] font-semibold transition-colors ${chartTab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground"}`}
+                className={`h-9 flex-1 shrink-0 whitespace-nowrap px-3 text-[13px] font-semibold transition-colors ${chartTab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground"}`}
               >
                 {label}
               </button>
@@ -919,35 +921,18 @@ function MonthPicker({
   const short = (ym: string) =>
     `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`;
   return (
-    <div
-      className="-mt-1 flex items-center gap-1.5 overflow-x-auto pb-1 text-xs"
-      role="group"
+    <select
       aria-label="Ver por mês"
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value || null)}
+      className={`h-9 shrink-0 !rounded-xl border bg-card px-3 text-[13px] font-semibold ${value ? "border-primary" : "border-border"}`}
     >
-      <span className="shrink-0 font-semibold text-muted-foreground">Por mês:</span>
-      {months.map((ym) => {
-        const on = value === ym;
-        return (
-          <button
-            key={ym}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(on ? null : ym)}
-            className={`h-7 shrink-0 border px-2.5 font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
-          >
-            {short(ym)}
-          </button>
-        );
-      })}
-      {value && (
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          className="h-7 shrink-0 px-2 font-semibold text-muted-foreground underline-offset-2 hover:underline"
-        >
-          limpar
-        </button>
-      )}
-    </div>
+      <option value="">Por mês</option>
+      {months.map((ym) => (
+        <option key={ym} value={ym}>
+          {short(ym)}
+        </option>
+      ))}
+    </select>
   );
 }

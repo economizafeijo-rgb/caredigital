@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Loader2, Plus, Scale, Search, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, Plus, Scale, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { shortFood } from "@/lib/day-plate";
 import { dietTagLabels, dietTags, type DietTag } from "@/lib/food-diet";
@@ -482,13 +482,13 @@ function FoodSheet({
   return (
     <Sheet
       title={food.name}
-      width={880}
+      width={920}
       onClose={onClose}
       footer={
         <>
           <p
             role={state.error ? "alert" : "status"}
-            className={`mr-auto min-w-0 flex-1 basis-40 text-[13px] ${state.error ? "text-destructive" : state.ok ? "font-semibold" : "text-muted-foreground"}`}
+            className={`mr-auto min-w-0 flex-1 basis-40 text-[13px] empty:hidden ${state.error ? "text-destructive" : state.ok ? "font-semibold" : "text-muted-foreground"}`}
           >
             {state.error ?? state.ok ?? (person ? "" : "Entre na sua conta para registrar.")}
           </p>
@@ -527,20 +527,20 @@ function FoodSheet({
         </>
       }
     >
-      <div className="grid min-w-0 gap-5">
+      <div className="grid min-w-0 gap-3">
         <HealthHint food={food} onPick={(id) => foods.some((f) => f.id === id) && onPick(id)} />
-        <div className="grid min-w-0 gap-5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-7">
+        <div className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">
           <PortionPlate food={food} amount={amount} />
-          <div className="grid min-w-0 content-center gap-4">
-            <p className="font-display text-5xl font-extrabold leading-none tabular-nums">
+          <div className="grid min-w-0 content-center gap-2.5">
+            <p className="font-display text-4xl font-extrabold leading-none tabular-nums">
               <CountText>{n0(n.kcal)}</CountText>
               <span className="ml-2 font-sans text-sm font-medium text-muted-foreground">
                 kcal em {n1(amount)} {unit}
               </span>
             </p>
             <PortionControls food={food} amount={amount} onAmount={change} />
-            <div className="grid gap-2">
-              <MacroStrip n={n} className="h-2.5" />
+            <div className="grid gap-1.5 max-sm:-ml-[7.25rem]">
+              <MacroStrip n={n} className="h-2" />
               <MacroList n={n} />
             </div>
           </div>
@@ -557,7 +557,7 @@ function FoodSheet({
             { value: "comparar" as const, label: "Parecidos" },
           ]}
         />
-        <div key={tab} className="nv-fade-in min-w-0">
+        <div key={tab} className="nv-fade-in min-w-0 sm:min-h-[8.5rem]">
           {tab === "dia" && day && (
             <DayImpact
               // Depois de registrar, a porção já está no total do dia.
@@ -573,9 +573,15 @@ function FoodSheet({
           {tab === "comparar" && <SimilarFoods food={food} foods={foods} onPick={onPick} />}
         </div>
         {(food.note || food.provenance) && (
-          <p className="text-[13px] text-muted-foreground">
-            {food.note} {food.provenance && `Fonte: ${food.provenance}.`} Valores aproximados.
-          </p>
+          <details className="group text-xs text-muted-foreground">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-lg font-semibold hover:text-foreground [&::-webkit-details-marker]:hidden">
+              Sobre estes valores
+              <ChevronDown size={14} className="transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="mt-1">
+              {food.note} {food.provenance && `Fonte: ${food.provenance}.`} Valores aproximados.
+            </p>
+          </details>
         )}
       </div>
     </Sheet>
@@ -605,7 +611,7 @@ function CompareSheet({
           { value: "porcao", label: "Porção usual" },
         ]}
       />
-      <div className="mt-4 grid gap-3" style={grid}>
+      <div className="mt-2.5 grid gap-3" style={grid}>
         {cols.map(({ f, amount }) => (
           <button
             key={f.id}
@@ -613,8 +619,8 @@ function CompareSheet({
             onClick={() => onOpen(f.id)}
             className="group min-w-0 overflow-hidden !rounded-2xl border border-border text-left hover:border-foreground/25"
           >
-            <FoodPhoto name={f.name} className="h-24 w-full !rounded-none sm:h-32" />
-            <span className="block p-2.5">
+            <FoodPhoto name={f.name} className="h-16 w-full !rounded-none sm:h-20" />
+            <span className="block px-2.5 py-1.5">
               <span className="line-clamp-2 text-[13px] font-bold leading-snug sm:text-sm">
                 {shortFood(f.name)}
               </span>
@@ -625,7 +631,7 @@ function CompareSheet({
           </button>
         ))}
       </div>
-      <dl className="mt-4 grid gap-4">
+      <dl className="mt-3 grid gap-2">
         {FACTS.map((m) => {
           const values = cols.map(({ f, amount }) =>
             f[m.key] === null ? null : ((f[m.key] ?? 0) * amount) / 100,
@@ -634,13 +640,13 @@ function CompareSheet({
           return (
             <div key={m.key}>
               <dt className="text-[13px] font-semibold">{m.label}</dt>
-              <dd className="mt-1 grid gap-3" style={grid}>
+              <dd className="grid gap-3" style={grid}>
                 {values.map((v, i) => (
                   <span key={cols[i].f.id} className="min-w-0">
-                    <b className="text-lg tabular-nums">
+                    <b className="text-[15px] leading-tight tabular-nums">
                       {v === null ? "sem dado" : `${n1(v)} ${m.unit}`}
                     </b>
-                    <span className="mt-1 block h-2 overflow-hidden rounded-full bg-foreground/10">
+                    <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
                       <i
                         className="block h-full rounded-full transition-[width] duration-500 ease-out"
                         style={{ width: `${((v ?? 0) / max) * 100}%`, background: m.color }}

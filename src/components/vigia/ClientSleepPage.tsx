@@ -1323,10 +1323,10 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
           onKeyDown={(e) => e.key === "Escape" && setFormOpen(false)}
         >
           <div
-            className="nv-sleep-pop flex max-h-[96dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:max-w-[26rem] sm:rounded-none"
+            className="nv-sleep-pop flex max-h-[96dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:max-w-[26rem] sm:rounded-none md:max-w-[54rem]"
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           >
-            <div className="nv-dark relative h-[5.5rem] shrink-0 overflow-hidden text-white">
+            <div className="nv-dark relative h-[4.25rem] shrink-0 overflow-hidden text-white">
               <img
                 src={clientSectionTheme.sono.image}
                 alt=""
@@ -1382,180 +1382,183 @@ export function ClientSleepPage({ patientId, ownerId }: { patientId: string; own
                 </button>
               </div>
             ) : (
-              <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
-                <div>
-                  <p className="text-[11px] font-semibold text-muted-foreground">Acordei</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    {[
-                      ["Hoje", acreDateKey()],
-                      ["Ontem", dayBefore(acreDateKey())],
-                    ].map(([name, key]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={wake.slice(0, 10) === key}
-                        onClick={() => setTimes(key, bed.slice(11), wake.slice(11))}
-                        className={`h-10 flex-1 border text-sm font-bold transition active:scale-95 ${wake.slice(0, 10) === key ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-200" : "border-border text-muted-foreground hover:bg-muted"}`}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                    <input
-                      autoComplete="off"
-                      type="date"
-                      aria-label="Outro dia"
-                      className="h-10 min-w-0 flex-[1.4] border border-border bg-surface px-2 text-xs text-foreground"
-                      value={wake.slice(0, 10)}
-                      max={acreDateKey()}
-                      onChange={(e) => setTimes(e.target.value, bed.slice(11), wake.slice(11))}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-                  <TimeControl
-                    label="Fui dormir às"
-                    value={bed.slice(11, 16)}
-                    presets={["21:00", "22:00", "23:00", "00:00"]}
-                    onChange={(v) => setTimes(wake.slice(0, 10), v, wake.slice(11))}
-                  />
-                  <TimeControl
-                    label="Acordei às"
-                    value={wake.slice(11, 16)}
-                    presets={["05:00", "06:00", "07:00", "08:00"]}
-                    onChange={(v) => setTimes(wake.slice(0, 10), bed.slice(11), v)}
-                  />
-                </div>
-                {(() => {
-                  const cls = draftHours > 0 ? classifySleep(draftHours, age) : null;
-                  const color = !cls
-                    ? "border-border"
-                    : cls.tone === "ok"
-                      ? "border-emerald-500"
-                      : cls.tone === "warn"
-                        ? "border-amber-500"
-                        : "border-rose-500";
-                  return (
-                    <div
-                      className={`rounded-xl border-l-4 bg-muted/50 px-3 py-2 ${color}`}
-                      aria-live="polite"
-                    >
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-display text-2xl font-extrabold tabular-nums">
-                          {draftHours > 0 ? hm(draftHours) : "—"}
-                        </span>
-                        <span className="text-sm font-bold">
-                          {cls ? cls.label : "confira os horários"}
-                        </span>
-                      </div>
-                      {cls && (
-                        <>
-                          <SleepGauge hours={draftHours} age={age} />
-                          <p className="mt-1.5 text-xs text-muted-foreground">{cls.text}</p>
-                          <p className="mt-0.5 text-[10px] text-muted-foreground/80">
-                            Faixas da National Sleep Foundation e da AASM para {cls.band.group}.
-                            {age === null
-                              ? " Sem a data de nascimento, usamos a faixa de adultos."
-                              : ""}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                <WakeFeelingCards value={feeling} onChange={setFeeling} />
-
-                <div className="grid grid-cols-2 gap-3 text-[11px] font-semibold text-muted-foreground">
+              <div className="grid min-h-0 grid-cols-1 gap-3 overflow-y-auto p-4 md:grid-cols-[1.4fr_1fr] md:gap-x-6">
+                <div className="grid content-start gap-3">
                   <div>
-                    Qualidade
-                    <div className="mt-1 flex" role="group" aria-label="Qualidade de 1 a 5">
-                      {[1, 2, 3, 4, 5].map((n) => (
+                    <p className="text-[11px] font-semibold text-muted-foreground">Acordei</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {[
+                        ["Hoje", acreDateKey()],
+                        ["Ontem", dayBefore(acreDateKey())],
+                      ].map(([name, key]) => (
                         <button
-                          key={n}
+                          key={key}
                           type="button"
-                          aria-pressed={quality >= n}
-                          aria-label={`${n} de 5`}
-                          onClick={() => setQuality(n)}
-                          className="grid size-9 place-items-center hover:bg-muted active:scale-90"
+                          aria-pressed={wake.slice(0, 10) === key}
+                          onClick={() => setTimes(key, bed.slice(11), wake.slice(11))}
+                          className={`h-10 flex-1 border text-sm font-bold transition active:scale-95 ${wake.slice(0, 10) === key ? "border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-200" : "border-border text-muted-foreground hover:bg-muted"}`}
                         >
-                          <Star
-                            size={22}
-                            className={
-                              quality >= n
-                                ? "fill-amber-400 text-amber-400"
-                                : "text-muted-foreground/60"
-                            }
-                          />
+                          {name}
                         </button>
                       ))}
+                      <input
+                        autoComplete="off"
+                        type="date"
+                        aria-label="Outro dia"
+                        className="h-10 min-w-0 flex-[1.4] border border-border bg-surface px-2 text-xs text-foreground"
+                        value={wake.slice(0, 10)}
+                        max={acreDateKey()}
+                        onChange={(e) => setTimes(e.target.value, bed.slice(11), wake.slice(11))}
+                      />
                     </div>
                   </div>
-                  <div>
-                    Acordou na noite
-                    <div className="mt-1 flex h-9 items-center border border-border">
-                      <button
-                        type="button"
-                        aria-label="Menos"
-                        onClick={() => setAwakenings((v) => Math.max(0, v - 1))}
-                        className="grid h-full w-10 place-items-center text-lg text-foreground hover:bg-muted active:scale-90"
-                      >
-                        −
-                      </button>
-                      <span className="flex-1 text-center text-xs font-bold text-foreground tabular-nums">
-                        {awakenings}×
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Mais"
-                        onClick={() => setAwakenings((v) => Math.min(30, v + 1))}
-                        className="grid h-full w-10 place-items-center text-lg text-foreground hover:bg-muted active:scale-90"
-                      >
-                        +
-                      </button>
-                    </div>
+                  <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+                    <TimeControl
+                      label="Fui dormir às"
+                      value={bed.slice(11, 16)}
+                      presets={["21:00", "22:00", "23:00", "00:00"]}
+                      onChange={(v) => setTimes(wake.slice(0, 10), v, wake.slice(11))}
+                    />
+                    <TimeControl
+                      label="Acordei às"
+                      value={wake.slice(11, 16)}
+                      presets={["05:00", "06:00", "07:00", "08:00"]}
+                      onChange={(v) => setTimes(wake.slice(0, 10), bed.slice(11), v)}
+                    />
                   </div>
+                  {(() => {
+                    const cls = draftHours > 0 ? classifySleep(draftHours, age) : null;
+                    const color = !cls
+                      ? "border-border"
+                      : cls.tone === "ok"
+                        ? "border-emerald-500"
+                        : cls.tone === "warn"
+                          ? "border-amber-500"
+                          : "border-rose-500";
+                    return (
+                      <div
+                        className={`rounded-xl border-l-4 bg-muted/50 px-3 py-2 ${color}`}
+                        aria-live="polite"
+                      >
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-display text-2xl font-extrabold tabular-nums">
+                            {draftHours > 0 ? hm(draftHours) : "—"}
+                          </span>
+                          <span className="text-sm font-bold">
+                            {cls ? cls.label : "confira os horários"}
+                          </span>
+                        </div>
+                        {cls && (
+                          <>
+                            <SleepGauge hours={draftHours} age={age} />
+                            <p className="mt-1.5 text-xs text-muted-foreground">{cls.text}</p>
+                            <p className="mt-0.5 text-[10px] text-muted-foreground/80">
+                              Faixas da National Sleep Foundation e da AASM para {cls.band.group}.
+                              {age === null
+                                ? " Sem a data de nascimento, usamos a faixa de adultos."
+                                : ""}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
+                <div className="grid content-start gap-3">
+                  <WakeFeelingCards value={feeling} onChange={setFeeling} />
 
-                <label className="block text-[11px] font-semibold text-muted-foreground">
-                  Tempo acordado durante a noite (min)
+                  <div className="grid grid-cols-2 gap-3 text-[11px] font-semibold text-muted-foreground">
+                    <div>
+                      Qualidade
+                      <div className="mt-1 flex" role="group" aria-label="Qualidade de 1 a 5">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            aria-pressed={quality >= n}
+                            aria-label={`${n} de 5`}
+                            onClick={() => setQuality(n)}
+                            className="grid size-9 place-items-center hover:bg-muted active:scale-90"
+                          >
+                            <Star
+                              size={22}
+                              className={
+                                quality >= n
+                                  ? "fill-amber-400 text-amber-400"
+                                  : "text-muted-foreground/60"
+                              }
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      Acordou na noite
+                      <div className="mt-1 flex h-9 items-center border border-border">
+                        <button
+                          type="button"
+                          aria-label="Menos"
+                          onClick={() => setAwakenings((v) => Math.max(0, v - 1))}
+                          className="grid h-full w-10 place-items-center text-lg text-foreground hover:bg-muted active:scale-90"
+                        >
+                          −
+                        </button>
+                        <span className="flex-1 text-center text-xs font-bold text-foreground tabular-nums">
+                          {awakenings}×
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Mais"
+                          onClick={() => setAwakenings((v) => Math.min(30, v + 1))}
+                          className="grid h-full w-10 place-items-center text-lg text-foreground hover:bg-muted active:scale-90"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <label className="block text-[11px] font-semibold text-muted-foreground">
+                    Tempo acordado durante a noite (min)
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={600}
+                      step={5}
+                      value={awakeMin || ""}
+                      onChange={(e) =>
+                        setAwakeMin(Math.max(0, Math.min(600, Number(e.target.value) || 0)))
+                      }
+                      placeholder="0 (ex.: 30, como no relógio)"
+                      className={field + " mt-1"}
+                    />
+                  </label>
                   <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={600}
-                    step={5}
-                    value={awakeMin || ""}
-                    onChange={(e) =>
-                      setAwakeMin(Math.max(0, Math.min(600, Number(e.target.value) || 0)))
-                    }
-                    placeholder="0 (ex.: 30, como no relógio)"
-                    className={field + " mt-1"}
+                    autoComplete="off"
+                    aria-label="Observações (opcional)"
+                    className={field + " -mt-1"}
+                    maxLength={240}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Observações (opcional): café à noite, quarto quente…"
                   />
-                </label>
-                <input
-                  autoComplete="off"
-                  aria-label="Observações (opcional)"
-                  className={field + " -mt-1"}
-                  maxLength={240}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Observações (opcional): café à noite, quarto quente…"
-                />
 
-                {sensorHr && (
-                  <p className="bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-                    Sensor: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm.
-                  </p>
-                )}
-                {message && !message.ok && (
-                  <p
-                    role="alert"
-                    className="bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-                  >
-                    {message.text}
-                  </p>
-                )}
-                <div className="sticky -bottom-4 -mx-4 -mb-4 flex gap-2 border-t border-border bg-card p-3">
+                  {sensorHr && (
+                    <p className="bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                      Sensor: média {sensorHr.avg} bpm, mínima {sensorHr.min} bpm.
+                    </p>
+                  )}
+                  {message && !message.ok && (
+                    <p
+                      role="alert"
+                      className="bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                    >
+                      {message.text}
+                    </p>
+                  )}
+                </div>
+                <div className="sticky -bottom-4 -mx-4 -mb-4 flex gap-2 border-t md:col-span-2 border-border bg-card p-3">
                   <button
                     type="button"
                     onClick={() => setFormOpen(false)}

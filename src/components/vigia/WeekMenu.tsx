@@ -131,33 +131,35 @@ export function WeekMenu({
                     setDay(i);
                     e.currentTarget.scrollIntoView?.({ inline: "nearest", block: "nearest" });
                   }}
-                  className={`grid min-w-[6.75rem] flex-1 snap-start gap-1.5 !rounded-2xl border p-2.5 text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:border-foreground/25"}`}
+                  className={`grid min-w-[6.75rem] flex-1 snap-start gap-1 !rounded-xl border px-2.5 py-1.5 text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-border bg-card hover:border-foreground/25"}`}
                 >
                   <span className="flex items-baseline justify-between gap-1">
                     <b className="text-[13px]">{WEEK[i]}</b>
                     {i === today && <span className="text-xs text-primary">hoje</span>}
                   </span>
-                  <span className="flex">
-                    {d.map(
-                      (m, j) =>
-                        m.recipe && (
-                          <FoodPhoto
-                            key={j}
-                            name={recipeNames(m.recipe)[0]}
-                            className={`size-7 !rounded-full ring-2 ring-card ${j ? "-ml-1.5" : ""}`}
-                          />
-                        ),
-                    )}
-                  </span>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {n0(t.kcal)} kcal
+                  <span className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="flex">
+                      {d.map(
+                        (m, j) =>
+                          m.recipe && (
+                            <FoodPhoto
+                              key={j}
+                              name={recipeNames(m.recipe)[0]}
+                              className={`size-5 !rounded-full ring-1 ring-card ${j ? "-ml-1.5" : ""}`}
+                            />
+                          ),
+                      )}
+                    </span>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {n0(t.kcal)} kcal
+                    </span>
                   </span>
                 </button>
               );
             })}
           </div>
           <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
-            <ul key={day} className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul key={day} data-fit-list className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               {meals.map((m, i) => (
                 <li
                   key={m.slot}
@@ -266,7 +268,7 @@ function MenuCard({
           <FoodCover names={recipeNames(r).slice(0, 2)} />
         </span>
       </button>
-      <div key={r.id} className="nv-swap-in flex min-w-0 flex-1 flex-col gap-1.5 p-3">
+      <div key={r.id} className="nv-swap-in flex min-w-0 flex-1 flex-col gap-1 p-2.5">
         <p className="text-[12.5px] text-muted-foreground">
           {meal.label}, {r.minutes} min
         </p>
