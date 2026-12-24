@@ -1,4 +1,6 @@
 import { AreaPulse } from "./AreaPulse";
+import { WidgetBoard, WidgetLayer } from "./WidgetBoard";
+import { useWidgets } from "./widgets";
 import { CARE_CHANGED_EVENT, watchCareWrites } from "@/lib/care-sync";
 import { Pane, WindowDeck } from "./WindowDeck";
 import { SmartMetricsDashboard } from "@/components/vigia/SmartMetricsDashboard";
@@ -173,6 +175,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
   const [owner, setOwner] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState<Client | null>(null);
+  const widgets = useWidgets(client?.id);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [resolvedStates, setResolvedStates] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
@@ -850,11 +853,21 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
         />
       )
     : undefined;
+  const widgetProps = {
+    patientId: client?.id ?? "",
+    ownerId: client?.owner_id ?? "",
+    waterTarget: hydrationTarget || null,
+    revision: tick,
+    layout: widgets.layout,
+    change: widgets.change,
+    onOpen: (area: ClientSection) => openSection(area),
+  };
   const supplement = (task: Task) => task.category === "outro";
 
   return (
     <GoalFxProvider onOpenHistory={() => openSection("indicadores")}>
       {client && <WeatherKeeper patientId={client.id} ownerId={client.owner_id} />}
+      {owner && client && !profileLocked && <WidgetLayer {...widgetProps} />}
       {client && <CaffeineProfileKeeper patientId={client.id} />}
       {owner && client && (
         <GoalWatcher
@@ -1026,6 +1039,9 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
                         )}
                       </section>
                     )}
+                  </Pane>
+                  <Pane tab="Widgets">
+                    <WidgetBoard {...widgetProps} />
                   </Pane>
                   <Pane tab="Agenda">
                     {tasks.length > 0 && (
