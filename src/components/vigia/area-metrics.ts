@@ -160,7 +160,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     unit: "g",
     color: "#fb7185",
     scene: "food",
-    object: "apple",
+    object: "eggs",
     get: (d) => some(d.protein),
     goal: (d) => target(d, "proteina"),
     items: eaten("proteina", "#fb7185"),
@@ -171,7 +171,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     unit: "g",
     color: "#fbbf24",
     scene: "food",
-    object: "apple",
+    object: "bread",
     get: (d) => some(d.carbs),
     items: eaten("carbs", "#fbbf24"),
     focus: "carbs",
@@ -181,7 +181,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     unit: "g",
     color: "#a5b4fc",
     scene: "food",
-    object: "apple",
+    object: "oil",
     get: (d) => some(d.fat),
     items: eaten("gordura", "#a5b4fc"),
     focus: "gordura",
@@ -255,6 +255,7 @@ export const METRICS: Record<MetricKey, Metric> = {
   },
 };
 
+/** A primeira medida é a da própria área: é ela que abre em todas as abas. */
 export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
   hoje: ["metas", "agua", "sono", "atividade"],
   agenda: ["metas", "medicacao", "suplementos", "agua"],
@@ -271,7 +272,7 @@ export const AREA_METRICS: Record<ClientSection, MetricKey[]> = {
   medidas: ["peso", "atividade"],
   sono: ["sono", "cafeina", "atividade"],
   integrado: ["agua", "miccao", "cafeina", "lactose", "sono"],
-  miccao: ["miccao", "agua"],
+  miccao: ["miccao"],
   cafeina: ["cafeina", "sono"],
   lactose: ["lactose", "agua"],
   alcool: ["alcool", "agua", "sono"],

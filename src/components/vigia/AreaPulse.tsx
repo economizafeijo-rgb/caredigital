@@ -26,15 +26,12 @@ import {
  */
 export function AreaPulse({
   area,
-  start = 0,
   patientId,
   ownerId,
   waterTarget,
   revision,
 }: {
   area: ClientSection;
-  /** Qual medida abre primeiro (cada aba da área começa por uma). */
-  start?: number;
   patientId: string;
   ownerId: string;
   waterTarget: number | null;
@@ -48,7 +45,7 @@ export function AreaPulse({
   const [openDay, setOpenDay] = useState<{ day: string; mark?: string } | null>(null);
   const plot = useRef<HTMLDivElement>(null);
 
-  const key = chosen ?? keys[start % keys.length];
+  const key = chosen ?? keys[0];
   const m = METRICS[key];
   const values = useMemo(() => (days ?? []).map((d) => m.get(d)), [days, m]);
   const filled = values.filter((v): v is number => v !== null);
@@ -149,7 +146,10 @@ export function AreaPulse({
       <div className="nv-pulse-chart">
         <div className="flex items-center justify-between gap-2 sm:flex-wrap">
           <div role="group" aria-label="Medida mostrada" className="nv-pulse-keys">
-            {keys.map((k) => (
+            {keys.length === 1 && (
+              <b className="self-center px-1 text-[13px] font-semibold">{m.label} por dia</b>
+            )}
+            {(keys.length > 1 ? keys : []).map((k) => (
               <button
                 key={k}
                 type="button"

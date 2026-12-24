@@ -1,21 +1,22 @@
+import { useEffect } from "react";
 import type { SceneKey } from "@/lib/care-now";
 
 /** Foto de fundo de cada serviço: a cena nunca fica sobre um vazio. */
 const PHOTO: Record<SceneKey, [src: string, position?: string]> = {
   metas: ["show-metricas", "70% 40%"],
-  agua: ["caredigital-hidratacao", "50% 40%"],
-  bebidas: ["caredigital-hidratacao", "20% 60%"],
-  calorias: ["caredigital-alimentacao"],
-  proteina: ["painel-cardapios"],
-  carbo: ["caredigital-biblioteca"],
-  gordura: ["caredigital-biblioteca", "80% 70%"],
-  sodio: ["caredigital-biblioteca", "20% 50%"],
-  acucar: ["painel-cardapios", "20% 30%"],
-  medicacao: ["caredigital-medicamentos"],
+  agua: ["fundo/agua", "50% 40%"],
+  bebidas: ["alimentos/suco"],
+  calorias: ["fundo/calorias"],
+  proteina: ["alimentos/frango"],
+  carbo: ["alimentos/pao"],
+  gordura: ["alimentos/abacate"],
+  sodio: ["alimentos/pipoca"],
+  acucar: ["alimentos/bolochocolate"],
+  medicacao: ["fundo/medicacao"],
   suplementos: ["show-suplementos", "50% 60%"],
   sono: ["show-sono"],
   atividade: ["cenas/corrida"],
-  distancia: ["cenas/trilha-caminhada"],
+  distancia: ["fundo/distancia"],
   peso: ["show-peso"],
   miccao: ["card-miccao", "50% 35%"],
   cafeina: ["card-cafeina", "50% 62%"],
@@ -31,13 +32,23 @@ const PHOTO: Record<SceneKey, [src: string, position?: string]> = {
 /** Só o cenário aparece nítido; atrás de pratos e objetos a foto fica fora de foco. */
 const SHARP = new Set<SceneKey>([
   "agua",
-  "bebidas",
   "cafeina",
   "miccao",
   "atividade",
   "distancia",
   "batimentos",
 ]);
+
+/** Deixa as fotos prontas: ao trocar de serviço a imagem nova aparece na hora. */
+export function usePhotosReady() {
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      for (const src of new Set(Object.values(PHOTO).map((p) => p[0])))
+        new Image().src = `/images/${src}.webp`;
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, []);
+}
 
 /** Fica atrás da cena; o véu na cor do painel mantém textos e números legíveis nos dois modos. */
 export function SceneBackdrop({ scene }: { scene: SceneKey }) {
