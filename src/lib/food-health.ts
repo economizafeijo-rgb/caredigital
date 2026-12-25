@@ -166,6 +166,10 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "moderacao",
     "Tempero e salmoura deixam o sódio alto, e a pele concentra a gordura: retire a pele e prefira o peito.",
   ],
+  peru_natal: [
+    "moderacao",
+    "O tempero do peru de Natal deixa o sódio alto: retire a pele, modere o molho e prefira o peito.",
+  ],
   pato_assado_pele: [
     "moderacao",
     "Pele e gordura do pato são ricas em gordura saturada: retire antes de comer.",

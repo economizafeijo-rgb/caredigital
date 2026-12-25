@@ -144,3 +144,17 @@ describe("purê de batata e vatapá", () => {
     expect(parseFoodText("vatapá").map((f) => f.id)).toEqual(["vatapa"]);
   });
 });
+
+describe("peru de Natal", () => {
+  it("acha e reconhece sem confundir com peito de peru fatiado nem frango assado", () => {
+    expect(labels("peru de natal")).toContain("peru de natal");
+    expect(labels("peru assado")).toContain("peru de natal");
+    expect(parseFoodText("peru de natal").map((f) => f.id)).toEqual(["peru_natal"]);
+    expect(parseFoodText("peru assado").map((f) => f.id)).toEqual(["peru_natal"]);
+    const porcao = parseFoodText("150 g de peru de natal");
+    expect(porcao.map((f) => f.id)).toEqual(["peru_natal"]);
+    expect(porcao[0].grams).toBe(150);
+    expect(parseFoodText("peito de peru").map((f) => f.id)).toEqual(["presunto"]);
+    expect(parseFoodText("frango assado").map((f) => f.id)).toEqual(["frango_assado"]);
+  });
+});

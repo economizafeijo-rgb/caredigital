@@ -2412,6 +2412,15 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     note: "Coxa e sobrecoxa têm mais gordura. Sem a pele, a gordura cai bastante.",
   },
   {
+    id: "peru_natal",
+    name: "Peru de Natal",
+    group: "proteinas",
+    protein: 26.2,
+    kcal: 163,
+    provenance: "TACO",
+    note: "Peru assado de festa (TACO: peru congelado, assado). O tempero deixa o sódio alto (628 mg/100 g); retire a pele e modere o molho. Não é o peito de peru fatiado (frios), que fica em presunto.",
+  },
+  {
     id: "pato_assado",
     name: "Pato assado sem pele",
     group: "proteinas",
@@ -3693,6 +3702,7 @@ const macroMap: Record<
   quinari_zero: [0, 0, 0, "rotulo"],
   guarana_antarctica_zero: [0, 0, 0, "rotulo"],
   frango_assado: [0, 7.6, 0, "TACO"],
+  peru_natal: [0, 5.7, 0, "TACO"],
   frango_assado_feira: [0, 12.8, 0, "estimativa"],
   pato_assado: [0, 11.2, 0],
   pato_assado_pele: [0, 28.4, 0],

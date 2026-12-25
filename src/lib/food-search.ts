@@ -41,6 +41,7 @@ const synonyms: Record<string, string[]> = {
   frango: ["galinha"],
   galinha: ["frango"],
   presunto: ["apresuntado"],
+  peru: ["assado"],
   mussarela: ["mucarela", "queijo"],
   queijo: ["mussarela", "coalho"],
   file: ["peito"],

@@ -129,6 +129,7 @@ export const sodiumPer100: Record<string, number> = {
   frango_molho: 350,
   frango_assado: 300,
   frango_assado_feira: 380,
+  peru_natal: 628,
   pato_assado: 300,
   pato_assado_pele: 300,
   pato_ensopado: 350,

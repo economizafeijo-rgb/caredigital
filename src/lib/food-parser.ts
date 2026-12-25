@@ -227,6 +227,7 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   guarana_antarctica_zero: [0, 0, 0, 0, 0],
   frango_assado: [0, 40, 12, 1.1, 240],
   frango_assado_feira: [0, 30, 14, 1.2, 230],
+  peru_natal: [0, 0, 14, 0.6, 175],
   pato_assado: [0, 23, 12, 2.7, 252],
   pato_assado_pele: [0, 63, 11, 2.7, 204],
   pato_ensopado: [0, 20, 12, 2.6, 220],
@@ -715,6 +716,7 @@ const aliases: Array<[RegExp, string]> = [
   [/requeij[aã]o/, "requeijao"],
   [/queijo|mu[cç]arela|mussarela/, "queijo_minas"],
   [/presunto|peito de peru/, "presunto"],
+  [/\bperu\b/, "peru_natal"],
   [/bolo/, "bolo_simples"],
   [
     /(biscoito|bolacha)s? (recheado|de chocolate|oreo|trakinas)|bolacha recheada|biscoito recheado|oreo|trakinas/,
@@ -1103,6 +1105,7 @@ const defaultPortion: Record<string, number> = {
   guarana_antarctica_zero: 350,
   frango_assado: 150,
   frango_assado_feira: 200,
+  peru_natal: 150,
   pato_assado: 150,
   pato_assado_pele: 150,
   pato_ensopado: 150,
