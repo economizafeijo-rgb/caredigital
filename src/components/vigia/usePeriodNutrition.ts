@@ -5,7 +5,14 @@ import { fetchAll } from "@/lib/fetch-all";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
 import { beverageNutrients } from "@/lib/beverage-nutrients";
 import { isBeverageKind } from "@/lib/care-intake-categories";
-import { foodMicros, parseFoodText, sumNutrients, type Nutrients } from "@/lib/food-parser";
+import {
+  foodMicros,
+  parseFoodText,
+  sumNutrients,
+  type Nutrients,
+  type ParsedFood,
+} from "@/lib/food-parser";
+import { mealDrinkCopies } from "@/lib/meal-drink-copy";
 
 const empty = (): Nutrients => sumNutrients([]);
 
@@ -43,7 +50,7 @@ export function usePeriodNutrition(patientId: string, ownerId: string, days: num
           .order("happened_at")
           .range(x, y),
       ),
-      q("care_client_beverages", "name,kind,amount_ml,consumed_at", "consumed_at"),
+      q("care_client_beverages", "id,name,kind,amount_ml,consumed_at", "consumed_at"),
       q(
         "care_food_consumptions",
         "food_id,grams,kcal,protein_g,carbs_g,fat_g,fiber_g,recorded_at",
@@ -54,12 +61,25 @@ export function usePeriodNutrition(patientId: string, ownerId: string, days: num
         if (!active) return;
         const lists: Record<string, Nutrients[]> = {};
         const push = (at: string, n: Nutrients) => (lists[acreDateKey(at)] ??= []).push(n);
+        const eaten: { at: string; foods: ParsedFood[] }[] = [];
         for (const r of meals.data ?? []) {
           if (r.details?.superseded || r.source === "client_nutrition_library") continue;
           const text = String(r.details?.description || r.details?.title || "");
-          for (const f of parseFoodText(text)) push(r.happened_at, f.nutrients);
+          const foods = parseFoodText(text);
+          eaten.push({ at: r.happened_at, foods });
+          for (const f of foods) push(r.happened_at, f.nutrients);
         }
+        const copies = mealDrinkCopies(
+          eaten,
+          (drinks.data ?? []).map((r: any) => ({
+            id: r.id,
+            at: r.consumed_at,
+            name: String(r.name ?? ""),
+            ml: Number(r.amount_ml),
+          })),
+        );
         for (const r of drinks.data ?? []) {
+          if (copies.has(r.id)) continue;
           const ml = Number(r.amount_ml);
           const named = parseFoodText(String(r.name || r.kind || ""), ml);
           if (named.length) named.forEach((f) => push(r.consumed_at, f.nutrients));

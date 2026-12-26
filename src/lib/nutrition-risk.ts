@@ -1,3 +1,4 @@
+import { nutrientRow } from "./nutrient-table";
 import { semSalId, semSalSodium } from "./food-diet-variants";
 /**
  * Limites de saúde do dia: sódio, açúcar livre e gordura.
@@ -449,7 +450,13 @@ export function evaluateRisks(
       add("sodium", f.id, short, foodSodium(f));
       add("sugar", f.id, short, foodSugar(f));
       add("fat", f.id, short, f.nutrients.fat);
-      add("satfat", f.id, short, f.nutrients.fat * satShare(f.id));
+      const sat = nutrientRow(f.id)?.sat;
+      add(
+        "satfat",
+        f.id,
+        short,
+        sat === undefined ? f.nutrients.fat * satShare(f.id) : (sat * f.grams) / 100,
+      );
       add("transfat", f.id, short, f.nutrients.fat * transShare(f.id));
     }
   }

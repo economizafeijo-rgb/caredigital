@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { reminderClock } from "@/lib/care-reminders";
 import { entryNutrients, foodMeals, mergeItems } from "@/lib/day-plate";
-import { microTargets, sumNutrients, type Nutrients } from "@/lib/food-parser";
+import { sumNutrients } from "@/lib/food-parser";
 import { mealDate, mealTime } from "@/lib/meals";
 import type { DailyNutrition } from "./DailyNutritionPanel";
 import { FoodPhoto } from "./FoodPhoto";
 import { MACRO_COLORS } from "./MacroBreakdown";
+import { NutrientPanel } from "./NutrientPanel";
 import { NutritionDayChart } from "./NutritionDayChart";
 import { NutritionGuardPanel, NutritionHabitsCard } from "./NutritionGuard";
 import { PillTabs } from "./PillTabs";
@@ -15,8 +16,8 @@ const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
 const n1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: v < 10 ? 1 : 0 });
 
 const VIEWS = [
+  { value: "nutrientes", label: "Todos os nutrientes" },
   { value: "limites", label: "Limites do dia" },
-  { value: "vitaminas", label: "Vitaminas e minerais" },
   { value: "horas", label: "Ao longo do dia" },
   { value: "refeicoes", label: "Por refeição" },
   { value: "habitos", label: "Hábitos" },
@@ -35,21 +36,32 @@ export function NutritionBoard({
   ownerId: string;
   revision: number;
 }) {
-  const [view, setView] = useState<View>("limites");
+  const [view, setView] = useState<View>("nutrientes");
+  const nav = (
+    <div className="-mx-1 flex min-w-0 overflow-x-auto px-1 [scrollbar-width:none]">
+      <PillTabs
+        value={view}
+        options={VIEWS}
+        onChange={setView}
+        label="O que ver da nutrição"
+        className="!max-w-none [&_button]:!h-9 [&_button]:!px-3.5 [&_button]:!text-[13px]"
+      />
+    </div>
+  );
   return (
     <div className="grid min-w-0 content-start gap-3">
-      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        <PillTabs
-          value={view}
-          options={VIEWS}
-          onChange={setView}
-          label="O que ver da nutrição"
-          className="!max-w-none [&_button]:!h-9 [&_button]:!px-3.5 [&_button]:!text-[13px]"
-        />
-      </div>
+      {view !== "nutrientes" && nav}
       <div key={view} className="nv-fade-in min-w-0">
+        {view === "nutrientes" && (
+          <NutrientPanel
+            nav={nav}
+            data={data}
+            patientId={patientId}
+            ownerId={ownerId}
+            revision={revision}
+          />
+        )}
         {view === "limites" && <NutritionGuardPanel data={data} />}
-        {view === "vitaminas" && <NutrientBoard data={data} />}
         {view === "horas" && <NutritionDayChart data={data} />}
         {view === "refeicoes" && <MealBars data={data} />}
         {view === "habitos" && (
@@ -57,164 +69,6 @@ export function NutritionBoard({
         )}
       </div>
     </div>
-  );
-}
-
-type MicroKey = "fiber" | keyof typeof microTargets;
-/** O que cada nutriente faz e onde encontrar, com alimentos comuns e regionais. */
-const MICROS: { key: MicroKey; label: string; unit: string; does: string; foods: string[] }[] = [
-  {
-    key: "fiber",
-    label: "Fibras",
-    unit: "g",
-    does: "Ajudam o intestino e prolongam a saciedade.",
-    foods: ["Feijão", "Aveia", "Mamão", "Banana", "Pão integral", "Legumes"],
-  },
-  {
-    key: "vitC",
-    label: "Vitamina C",
-    unit: "mg",
-    does: "Participa da imunidade e ajuda a absorver o ferro dos vegetais.",
-    foods: ["Acerola", "Laranja", "Caju", "Goiaba", "Limão"],
-  },
-  {
-    key: "vitA",
-    label: "Vitamina A",
-    unit: "mcg",
-    does: "Importante para a visão, a pele e a imunidade.",
-    foods: ["Cenoura", "Abóbora", "Manga", "Ovo", "Couve"],
-  },
-  {
-    key: "calcium",
-    label: "Cálcio",
-    unit: "mg",
-    does: "Forma ossos e dentes e participa da contração muscular.",
-    foods: ["Leite", "Iogurte", "Queijo", "Sardinha", "Couve"],
-  },
-  {
-    key: "iron",
-    label: "Ferro",
-    unit: "mg",
-    does: "Leva oxigênio pelo sangue. A falta pode causar cansaço.",
-    foods: ["Feijão", "Carne magra", "Fígado", "Lentilha", "Espinafre"],
-  },
-  {
-    key: "potassium",
-    label: "Potássio",
-    unit: "mg",
-    does: "Ajuda a controlar a pressão e o trabalho dos músculos.",
-    foods: ["Banana", "Feijão", "Batata-doce", "Água de coco", "Abacate"],
-  },
-];
-
-/** Vitaminas e minerais: escolha um e veja de onde veio e como completar. */
-function NutrientBoard({ data }: { data: DailyNutrition }) {
-  const rows = MICROS.map((m) => {
-    const ref = m.key === "fiber" ? data.target.fiber : microTargets[m.key].target;
-    const value = data.total[m.key as keyof Nutrients];
-    return { ...m, ref, value, pct: ref ? Math.round((value / ref) * 100) : 0 };
-  });
-  const [sel, setSel] = useState<MicroKey | null>(null);
-  // Sem escolha, abre no que está mais longe da referência.
-  const cur = rows.find((r) => r.key === sel) ?? rows.reduce((a, r) => (r.pct < a.pct ? r : a));
-  const sources = useMemo(
-    () =>
-      mergeItems(data.entries)
-        .filter((i) => i.n[cur.key] > 0)
-        .sort((a, b) => b.n[cur.key] - a.n[cur.key])
-        .slice(0, 6),
-    [data.entries, cur.key],
-  );
-  const left = cur.ref - cur.value;
-  return (
-    <section
-      aria-label="Vitaminas e minerais"
-      className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
-    >
-      <div role="group" aria-label="Escolher nutriente" className="grid content-start gap-1">
-        {rows.map((r) => {
-          const on = r.key === cur.key;
-          return (
-            <button
-              key={r.key}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setSel(r.key)}
-              className={`grid gap-1.5 rounded-xl px-3 py-2.5 text-left transition-colors ${on ? "bg-card ring-1 ring-foreground/25" : "hover:bg-card"}`}
-            >
-              <span className="flex items-baseline justify-between gap-2 text-sm">
-                <span className={on ? "font-bold" : "font-medium"}>{r.label}</span>
-                <span className="tabular-nums">
-                  <b>{r.pct}%</b>
-                  <span className="ml-2 text-[13px] text-muted-foreground">
-                    {n1(r.value)} de {n0(r.ref)} {r.unit}
-                  </span>
-                </span>
-              </span>
-              <span className="h-2 overflow-hidden rounded-full bg-foreground/10">
-                <i
-                  className="block h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
-                  style={{ width: `${Math.min(100, r.pct)}%` }}
-                />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="min-w-0 rounded-2xl border border-border bg-card p-4">
-        <h3 className="text-lg font-bold leading-tight">
-          {left > 0
-            ? `Faltam ${n1(left)} ${cur.unit} de ${cur.label.toLowerCase()}`
-            : `${cur.label}: referência do dia alcançada`}
-        </h3>
-        <p className="mt-1 text-[13px] text-muted-foreground">{cur.does}</p>
-        <h4 className="mt-4 text-sm font-bold">De onde veio hoje</h4>
-        {sources.length ? (
-          <ul className="mt-1.5 grid gap-x-5 lg:grid-cols-2">
-            {sources.map((i) => (
-              <li key={i.key} className="flex items-center gap-3 py-1.5">
-                <FoodPhoto name={i.name} className="size-10" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex justify-between gap-2 text-[13px]">
-                    <span className="truncate font-semibold">{i.name}</span>
-                    <b className="shrink-0 tabular-nums">
-                      {n1(i.n[cur.key])} {cur.unit}
-                    </b>
-                  </span>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                    <i
-                      className="block h-full rounded-full bg-primary"
-                      style={{ width: `${(i.n[cur.key] / sources[0].n[cur.key]) * 100}%` }}
-                    />
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Nenhum registro de hoje traz {cur.label.toLowerCase()}.
-          </p>
-        )}
-        <h4 className="mt-4 text-sm font-bold">
-          {left > 0 ? "Alimentos que ajudam a completar" : "Outras boas fontes"}
-        </h4>
-        <ul className="mt-2 flex flex-wrap gap-2">
-          {cur.foods.map((f) => (
-            <li
-              key={f}
-              className="flex items-center gap-2 rounded-xl bg-muted/60 py-1 pl-1 pr-3 text-[13px] font-medium"
-            >
-              <FoodPhoto name={f} className="size-9 !rounded-lg" />
-              {f}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Valores estimados pela tabela nutricional. Não substituem exame nem orientação médica.
-        </p>
-      </div>
-    </section>
   );
 }
 

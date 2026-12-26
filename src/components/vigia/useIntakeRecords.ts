@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { mealDrinkCopies } from "@/lib/meal-drink-copy";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ingredientById } from "@/lib/nutrition-catalog";
@@ -167,7 +168,23 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
             origin,
           });
       };
+      // Bebida escrita na refeição também está na hidratação: cafeína, açúcar e álcool contam uma vez.
+      const copies = mealDrinkCopies(
+        (meals.data ?? [])
+          .filter((r: any) => !r.details?.superseded && r.source !== "client_nutrition_library")
+          .map((r: any) => ({
+            at: r.happened_at,
+            foods: parseFoodText(String(r.details?.description || r.details?.title || "")),
+          })),
+        (bev.data ?? []).map((r: any) => ({
+          id: r.id,
+          at: r.consumed_at,
+          name: String(r.name ?? ""),
+          ml: Number(r.amount_ml),
+        })),
+      );
       for (const r of bev.data ?? []) {
+        if (copies.has(r.id)) continue;
         const ml = Number(r.amount_ml);
         const text = String(r.name || r.kind || "");
         addBoth(r.id, r.consumed_at, text, ml, "bebida", r.kind);
