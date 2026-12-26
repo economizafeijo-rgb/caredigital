@@ -25,6 +25,7 @@ import {
   type UrineTone,
 } from "@/lib/urine-guide";
 import type { UrinationLog } from "@/lib/urination";
+import { Fold, useCompact } from "./Fold";
 import { RealObject } from "./objects/RealObject";
 
 const TONE_ICON: Record<UrineTone, typeof Eye> = {
@@ -132,15 +133,32 @@ const GROUPS = [
 export function UrineSignPicker({
   value,
   onChange,
+  tabs = false,
 }: {
   value: UrineSignId[];
   onChange: (s: UrineSignId[]) => void;
+  /** No celular mostra um grupo por vez, para a lista não empurrar o resto da janela. */
+  tabs?: boolean;
 }) {
+  const [tab, setTab] = useState<(typeof GROUPS)[number][0]>("dor");
   return (
     <div className="grid gap-1.5">
-      {GROUPS.map(([g, label]) => (
+      {tabs && (
+        <div className="nv-urine-groups" role="group" aria-label="Tipo de sinal">
+          {GROUPS.map(([g, label]) => {
+            const n = URINE_SIGNS.filter((s) => s.group === g && value.includes(s.id)).length;
+            return (
+              <button key={g} type="button" aria-pressed={tab === g} onClick={() => setTab(g)}>
+                {g === "explica" ? "Pode explicar" : label}
+                {n > 0 && <i>{n}</i>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {GROUPS.filter(([g]) => !tabs || g === tab).map(([g, label]) => (
         <div key={g} role="group" aria-label={label} className="nv-urine-signs">
-          <span>{label}</span>
+          {!tabs && <span>{label}</span>}
           {URINE_SIGNS.filter((s) => s.group === g).map((s) => {
             const on = value.includes(s.id);
             return (
@@ -229,6 +247,8 @@ export function MorningUrine({
   }, [logs, today]);
   const [picked, setPicked] = useState<string | null>(null);
   const [active, setActive] = useState(0);
+  const compact = useCompact();
+  const [fold, setFold] = useState<string | null>(null);
   const sel = days.find((d) => d.day === picked) ?? days[6];
   const isToday = sel.day === today;
   const dayName = isToday ? "hoje" : sel.day.split("-").reverse().slice(0, 2).join("/");
@@ -261,7 +281,18 @@ export function MorningUrine({
             </button>
           )}
         </header>
-        {sel.reading ? (
+        {sel.reading && compact ? (
+          <Fold
+            id="manha"
+            open={fold}
+            onOpen={setFold}
+            title="Entenda e o que fazer"
+            hint={TONE_LABEL[sel.reading.tone]}
+            tone={sel.reading.tone}
+          >
+            <UrineReadingView reading={sel.reading} active={active} onPick={setActive} />
+          </Fold>
+        ) : sel.reading ? (
           <UrineReadingView reading={sel.reading} active={active} onPick={setActive} />
         ) : sel.log || isToday ? (
           <div className="grid gap-1.5">
