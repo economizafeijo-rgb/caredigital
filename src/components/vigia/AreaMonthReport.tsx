@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useKept } from "@/lib/use-kept";
 import { CalendarRange, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
@@ -92,13 +93,14 @@ export function AreaMonthReport({
     target: number | null;
   } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [sel, setSel] = useState<number | null>(null);
+  const { value: sel, peek: setSel, keep } = useKept<number>();
   const [detail, setDetail] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     setFailed(false);
     setSel(null);
+    keep(null);
     const [y, m] = ym.split("-").map(Number);
     const from = `${ym}-01`;
     const last = `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
@@ -127,7 +129,7 @@ export function AreaMonthReport({
     return () => {
       alive = false;
     };
-  }, [patientId, ownerId, ym, spec]);
+  }, [patientId, ownerId, ym, spec, setSel, keep]);
 
   const rows = useMemo(
     () => (state?.ym === ym ? state.days.map((d) => ({ day: d.day, v: spec.value(d) })) : []),
@@ -216,6 +218,7 @@ export function AreaMonthReport({
             setSel={setSel}
             isOk={(v) => spec.inGoal(v, target)}
             fmt={spec.fmt}
+            onKeep={keep}
             onOpen={(day) => setDetail(day)}
           />
           <p className="mt-1 text-xs text-muted-foreground">
@@ -276,7 +279,8 @@ function MonthBars({
   setSel,
   isOk,
   fmt,
-  onOpen,
+  onKeep,
+  onOpen: open,
 }: {
   rows: { day: string; v: number | null }[];
   target: number | null;
@@ -285,8 +289,14 @@ function MonthBars({
   setSel: (i: number | null) => void;
   isOk: (v: number) => boolean;
   fmt: (v: number) => string;
+  /** Fixa o dia aberto: ao fechar o detalhe, ele continua marcado no gráfico. */
+  onKeep: (i: number) => void;
   onOpen: (day: string) => void;
 }) {
+  const onOpen = (day: string) => {
+    onKeep(rows.findIndex((r) => r.day === day));
+    open(day);
+  };
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
   const [view, setView] = useState<MonthView>("barras");

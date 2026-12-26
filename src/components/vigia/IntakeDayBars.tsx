@@ -1,5 +1,6 @@
 import { ink } from "@/lib/ink";
 import { useEffect, useRef, useState } from "react";
+import { useKept } from "@/lib/use-kept";
 import { acreDateKey } from "@/lib/acre-time";
 
 const tz = "America/Rio_Branco";
@@ -35,7 +36,7 @@ export function IntakeDayBars({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
-  const [sel, setSel] = useState<number | null>(null);
+  const { value: picked, peek: setSel, toggle } = useKept<number>();
   useEffect(() => {
     const el = box.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -49,6 +50,7 @@ export function IntakeDayBars({
     .map((i) => ({ ...i, t: Date.parse(i.at) }))
     .filter((i) => i.t >= start && i.t < start + 24 * HOUR && i.value > 0)
     .sort((a, b) => a.t - b.t);
+  const sel = picked !== null && picked < list.length ? picked : null;
   const total = list.reduce((a, i) => a + i.value, 0);
   const top = Math.max(limit ? limit * 1.3 : 0, ...list.map((i) => i.value), 1);
   const H = 170;
@@ -144,7 +146,7 @@ export function IntakeDayBars({
               <g
                 key={k}
                 onMouseEnter={() => setSel(k)}
-                onClick={() => setSel(k)}
+                onClick={() => toggle(k)}
                 style={{ cursor: "pointer", opacity: sel !== null && !on ? 0.4 : 1 }}
               >
                 <rect x={x(i.t) - 12} y={pad.t} width={24} height={ih} fill="transparent" />

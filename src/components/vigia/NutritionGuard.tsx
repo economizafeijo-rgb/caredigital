@@ -1,6 +1,7 @@
 import { ink } from "@/lib/ink";
 import { PillTabs } from "./PillTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useKept } from "@/lib/use-kept";
 import { AlertTriangle, ShieldCheck, TrendingDown, TrendingUp, X } from "lucide-react";
 import {
   evaluateRisks,
@@ -462,7 +463,7 @@ export function NutritionHabitsCard({
 
 /** Uma coluna por dia, na escala do limite daquele nutriente. */
 function HabitChart({ row, slots, days }: { row: HabitRow; slots: string[]; days: DayRisk[] }) {
-  const [at, setAt] = useState<number | null>(null);
+  const { value: at, peek: setAt, toggle } = useKept<number>();
   const vals = slots.map(
     (day) => days.find((d) => d.day === day)?.risks.find((r) => r.key === row.key) ?? null,
   );
@@ -500,7 +501,7 @@ function HabitChart({ row, slots, days }: { row: HabitRow; slots: string[]; days
             onPointerEnter={() => setAt(i)}
             onFocus={() => setAt(i)}
             onBlur={() => setAt(null)}
-            onClick={() => setAt(i)}
+            onClick={() => toggle(i)}
             className={`flex h-full min-w-0 flex-1 items-end justify-center !rounded-md ${at === i ? "bg-foreground/10" : ""}`}
           >
             <i

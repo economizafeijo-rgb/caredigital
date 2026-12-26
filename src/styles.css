@@ -14389,3 +14389,18 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
     height: calc(100dvh - 17.5rem);
   }
 }
+
+/* Dia fixado no painel vivo: abre os registros dele sem sair da tela. */
+.nv-scene-btn.nv-pulse-open {
+  position: absolute;
+  top: 0.625rem;
+  right: 3.375rem;
+  z-index: 2;
+  width: auto;
+  padding-inline: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.nv-scene-btn.nv-pulse-open:hover {
+  background: var(--card);
+}

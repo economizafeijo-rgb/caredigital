@@ -22,7 +22,7 @@ import {
 
 /**
  * Painel vivo da área: a cena mostra o dia escolhido e o gráfico traz os últimos 14 dias.
- * Passar o dedo ou o mouse por uma coluna muda a cena na hora.
+ * Passar o mouse espia um dia; tocar fixa o dia na cena até tocar de novo ou voltar para hoje.
  */
 export function AreaPulse({
   area,
@@ -42,6 +42,9 @@ export function AreaPulse({
   const { days, failed } = useAreaDays(patientId, ownerId, waterTarget, revision);
   const [shape, setShape] = useState<"barras" | "linha">("barras");
   const [peek, setPeek] = useState<number | null>(null);
+  // Dia fixado pelo toque: a cena fica nele mesmo sem o mouse por cima e ao trocar de medida.
+  const [pinned, setPinned] = useState<string | null>(null);
+  const pinnedBefore = useRef<string | null>(null);
   const [openDay, setOpenDay] = useState<{ day: string; mark?: string } | null>(null);
   const plot = useRef<HTMLDivElement>(null);
 
@@ -53,7 +56,8 @@ export function AreaPulse({
   // Peso não é diário: sem medida hoje, vale a mais recente.
   const rest =
     key === "peso" ? values.reduce<number>((a, v, i) => (v !== null ? i : a), last) : last;
-  const at = peek ?? rest;
+  const pin = pinned ? (days ?? []).findIndex((d) => d.day === pinned) : -1;
+  const at = pin >= 0 ? pin : (peek ?? rest);
   const day = days?.[at] ?? null;
   const value = values[at] ?? null;
   const goal = day ? (m.goal?.(day) ?? null) : null;
@@ -78,13 +82,23 @@ export function AreaPulse({
     v === null ? null : { x: i + 0.5, y: 100 - Math.max(1, ((v - low) / span) * 100) },
   );
 
-  const pickAt = (clientX: number, touch = false) => {
+  const indexAt = (clientX: number) => {
     const box = plot.current?.getBoundingClientRect();
-    if (!box || !values.length) return;
+    if (!box || !values.length) return null;
     const i = Math.floor(((clientX - box.left) / box.width) * values.length);
-    const next = Math.max(0, Math.min(last, i));
-    if (touch && next !== at) navigator.vibrate?.(4);
-    setPeek(next);
+    return Math.max(0, Math.min(last, i));
+  };
+  // No toque não existe "passar por cima": o dedo já fixa o dia.
+  const pickAt = (clientX: number, touch: boolean) => {
+    const next = indexAt(clientX);
+    if (next === null) return;
+    if (!touch) return setPeek(next);
+    if (next !== at) navigator.vibrate?.(4);
+    setPinned(days?.[next]?.day ?? null);
+  };
+  const release = () => {
+    setPinned(null);
+    setPeek(null);
   };
 
   // Alimentos aparecem um a um na cena; as demais medidas usam o objeto 3D.
@@ -110,8 +124,17 @@ export function AreaPulse({
       <div
         data-scene={key}
         data-scene-day={at === last ? undefined : day?.day}
-        className={`nv-pulse-scene nv-dark ${m.scene === "run" && !object ? "" : "nv-flip"}`}
+        className={`nv-pulse-scene nv-dark ${(m.scene === "run" || m.scene === "sky") && !object ? "" : "nv-flip"}`}
       >
+        {m.focus && day && value !== null && (
+          <button
+            type="button"
+            onClick={() => setOpenDay({ day: day.day })}
+            className="nv-scene-btn nv-pulse-open"
+          >
+            Ver registros
+          </button>
+        )}
         <SceneButton
           scene={key}
           day={at === last ? undefined : day?.day}
@@ -167,9 +190,16 @@ export function AreaPulse({
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <p className="text-xs text-muted-foreground max-sm:hidden">
-              {m.focus ? "Toque num dia para ver os registros" : `Últimos ${DAYS} dias`}
-            </p>
+            {pin >= 0 ? (
+              <button type="button" onClick={release} className="nv-pulse-chip !text-primary">
+                <span className="max-sm:hidden">Voltar para hoje</span>
+                <span className="sm:hidden">Hoje</span>
+              </button>
+            ) : (
+              <p className="text-xs text-muted-foreground max-sm:hidden">
+                Toque num dia para fixar
+              </p>
+            )}
             <div role="group" aria-label="Forma do gráfico" className="flex gap-0.5">
               {(
                 [
@@ -203,16 +233,25 @@ export function AreaPulse({
           aria-valuenow={Math.max(0, at)}
           aria-valuetext={`${when}: ${value === null ? "sem registro" : fmt(value, m)}`}
           onPointerMove={(e) => pickAt(e.clientX, e.pointerType === "touch")}
-          onPointerDown={(e) => pickAt(e.clientX)}
-          onClick={() => day && m.focus && setOpenDay({ day: day.day })}
+          onPointerDown={(e) => {
+            pinnedBefore.current = pinned;
+            pickAt(e.clientX, e.pointerType === "touch");
+          }}
+          onClick={(e) => {
+            const picked = days?.[indexAt(e.clientX) ?? -1]?.day;
+            if (!picked) return;
+            if (picked === pinnedBefore.current) release();
+            else setPinned(picked);
+          }}
           onPointerLeave={(e) => e.pointerType === "mouse" && setPeek(null)}
           onBlur={() => setPeek(null)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && day && m.focus) setOpenDay({ day: day.day });
+            if (e.key === "Escape") release();
             const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
             if (!step) return;
             e.preventDefault();
-            setPeek(Math.max(0, Math.min(last, at + step)));
+            setPinned(days?.[Math.max(0, Math.min(last, at + step))]?.day ?? null);
           }}
           className="nv-pulse-plot"
         >
@@ -226,8 +265,8 @@ export function AreaPulse({
             const g = d ? m.goal?.(d) : null;
             const done = v !== null && g ? v >= g : false;
             return (
-              <span key={d?.day ?? i} className="nv-pulse-col" data-on={i === at}>
-                {i === at && v !== null && (
+              <span key={d?.day ?? i} className="nv-pulse-col" data-on={i === at || i === peek}>
+                {(i === at || i === peek) && v !== null && (
                   <b
                     className="nv-pulse-tag"
                     data-line={shape === "linha" || undefined}
