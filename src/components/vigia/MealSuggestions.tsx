@@ -1,3 +1,4 @@
+import { FoodContents } from "./FoodContents";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Info, Plus, X } from "lucide-react";
@@ -186,6 +187,7 @@ export function NutritionInfoCard({ item, onClose }: { item: Suggestion; onClose
                   })}
                 </div>
               </div>
+              <FoodContents foods={foods} title="O que tem na porção" />
               <section
                 className="border border-white/10 bg-white/[.04] p-4"
                 aria-label="Vitaminas e minerais na porção"

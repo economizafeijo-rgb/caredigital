@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, Lock, Pencil, Trash2, X } from "lucide-react";
 import { ACRE_TIME_ZONE, acreTimeLabel } from "@/lib/acre-time";
 import { entryItems, entryNutrients, mergeItems } from "@/lib/day-plate";
 import { addedText, microTargets, sumNutrients, type Nutrients } from "@/lib/food-parser";
+import { entryFoods } from "@/lib/food-makeup";
 import { mealDate, mealTime, type Meal } from "@/lib/meals";
-import { evaluateRisks } from "@/lib/nutrition-risk";
 import type { DailyNutrition } from "./DailyNutritionPanel";
+import { ContentTags, FoodContents } from "./FoodContents";
 import { FoodCover } from "./FoodCover";
 import { FoodPhoto } from "./FoodPhoto";
 import { MACRO_COLORS } from "./MacroBreakdown";
@@ -112,6 +113,7 @@ export function MealList({
                       .map((i) => i.name)
                       .join(", ")}
                   </span>
+                  <ContentTags entries={meal.entries} />
                 </span>
               </button>
               <button
@@ -175,9 +177,7 @@ function MealDetail({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const n = nutrientsOf(meal);
-  const load = evaluateRisks(meal.entries, { kcal: 2000, fat: 60 });
-  const sugar = load.find((x) => x.key === "sugar")!.value;
-  const sodium = load.find((x) => x.key === "sodium")!.value;
+  const foods = useMemo(() => meal.entries.flatMap(entryFoods), [meal.entries]);
   const micros = [
     { label: "Fibras", unit: "g", v: n.fiber, ref: 25 },
     ...(Object.keys(microTargets) as (keyof typeof microTargets)[]).map((k) => ({
@@ -237,31 +237,8 @@ function MealDetail({
                 </div>
               ))}
             </dl>
-            <dl className="grid grid-cols-2 gap-2">
-              {[
-                { label: "Açúcar", v: sugar, unit: "g", ref: 50 },
-                { label: "Sódio", v: sodium, unit: "mg", ref: 2000 },
-              ].map((x) => (
-                <div key={x.label} className="rounded-xl bg-muted/60 px-3 py-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-[13px] text-muted-foreground">{x.label}</dt>
-                    <dd className="text-sm font-extrabold tabular-nums">
-                      {x.unit === "g" ? n1(x.v) : n0(x.v)} {x.unit}
-                    </dd>
-                  </div>
-                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                    <i
-                      className={`block h-full rounded-full ${x.v > x.ref ? "bg-destructive" : "bg-primary"}`}
-                      style={{ width: `${Math.min(100, (x.v / x.ref) * 100)}%` }}
-                    />
-                  </span>
-                  <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                    {n0((x.v / x.ref) * 100)}% do limite do dia
-                  </p>
-                </div>
-              ))}
-            </dl>
           </div>
+          <FoodContents foods={foods} />
           <ul className="divide-y divide-border/70">
             {meal.entries.map((e, k) => {
               const locked = mealIsLocked(e);

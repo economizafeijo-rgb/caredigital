@@ -234,7 +234,7 @@ export function PulseWidget() {
       type="button"
       className="nv-pw-w"
       onClick={open}
-      aria-label={`Peso ao vivo: ${kgText(pulse.kg)} kg, ${SAY[pulse.state].word.toLowerCase()}, ${signed(pulse.grams)} hoje. Ver detalhes`}
+      aria-label={`Balança ao vivo: ${kgText(pulse.kg)} kg, ${SAY[pulse.state].word.toLowerCase()}, ${signed(pulse.grams)} hoje. Ver detalhes`}
     >
       <PulseScale moment={pulse} />
       <span className="nv-pw-line">
@@ -264,22 +264,37 @@ export function PulseRing({
   );
 }
 
+const EMPTY = { grams: 0, burned: 0, foods: [] };
 /** Faixa do painel ao vivo, sempre à vista. */
-export function PulseStrip({ onOpen }: { onOpen: () => void }) {
+export function PulseStrip({ onOpen = () => pulseOpen.set(true) }: { onOpen?: () => void }) {
   const pulse = usePulse();
   const fresh = useNewFood(pulse);
-  if (!pulse) return null;
+  if (!pulse)
+    return (
+      <button type="button" className="lv-pulse" onClick={onOpen}>
+        <PulseScale moment={EMPTY} />
+        <span className="lv-pulse-start">
+          <b>Balança ao vivo</b>
+          <small>
+            {pulse === null
+              ? "Registre o seu peso uma vez e ela passa a acompanhar o dia."
+              : "Calculando o seu peso de agora."}
+          </small>
+        </span>
+        <Expand size={16} aria-hidden="true" className="lv-pulse-go" />
+      </button>
+    );
   return (
     <button
       type="button"
       className="lv-pulse"
       data-state={pulse.state}
       onClick={onOpen}
-      aria-label={`Peso ao vivo: ${kgText(pulse.kg)} kg, ${SAY[pulse.state].word.toLowerCase()}, ${signed(pulse.grams)} hoje. Ver detalhes`}
+      aria-label={`Balança ao vivo: ${kgText(pulse.kg)} kg, ${SAY[pulse.state].word.toLowerCase()}, ${signed(pulse.grams)} hoje. Ver detalhes`}
     >
       <PulseScale moment={pulse} />
       <span className="lv-pulse-kg">
-        <small>Peso ao vivo</small>
+        <small>Balança ao vivo</small>
         <strong>{kgText(pulse.kg, 2)} kg</strong>
       </span>
       <Badge state={pulse.state} />

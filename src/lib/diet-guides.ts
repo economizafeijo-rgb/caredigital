@@ -3,6 +3,7 @@
  * diagnóstico ou plano alimentar individual. Os alimentos apontam para o catálogo NextVita,
  * então os valores nutricionais são os mesmos da calculadora e do diário.
  */
+import { conditionSet } from "./health-limits";
 import { ingredientById } from "./nutrition-catalog";
 
 export type GuideKey =
@@ -1131,11 +1132,12 @@ export function adherence(guide: DietGuide, foods: { id: string; name: string }[
 /** Guias sugeridos pelo objetivo e pelas condições informadas no cadastro. */
 export function suggestedGuides(objective: string | null, conditions: string[]): GuideKey[] {
   const out: GuideKey[] = [];
-  if (conditions.includes("Diabetes")) out.push("diabetes");
-  if (conditions.includes("Gastrite")) out.push("gastrite");
-  if (conditions.includes("Hipertensão")) out.push("pressao");
-  if (conditions.includes("Colesterol alto")) out.push("colesterol");
-  if (conditions.includes("Intolerância à lactose")) out.push("lactose");
+  const has = conditionSet(conditions);
+  if (has.has("Diabetes")) out.push("diabetes");
+  if (has.has("Gastrite")) out.push("gastrite");
+  if (has.has("Hipertensão")) out.push("pressao");
+  if (has.has("Colesterol alto")) out.push("colesterol");
+  if (has.has("Intolerância à lactose")) out.push("lactose");
   if (objective === "emagrecimento") out.push("emagrecimento");
   if (objective === "hipertrofia" || objective === "ganho_peso") out.push("massa");
   return out;

@@ -416,18 +416,6 @@ const LIVE_CSS = `
 .lv-spark>button[data-on=true] i{opacity:1}
 .lv-idle{grid-column:1/-1}
 .lv-idle>button{width:100%;min-height:2.5rem;overflow:hidden;padding:.25rem .875rem;border-radius:.875rem;border:1px dashed color-mix(in srgb,var(--color-white) 22%,transparent);font-size:.8125rem;font-weight:600;text-overflow:ellipsis;white-space:nowrap;color:color-mix(in srgb,var(--color-white) 78%,transparent)}
-.lv-pulse{position:relative;display:flex;align-items:center;gap:.5rem 1.25rem;min-height:4rem;padding:.25rem 1rem;border-radius:1rem;border:1px solid color-mix(in srgb,var(--pc) 45%,var(--border));background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 22%,var(--card)),var(--card) 60%);--pc:#14b8a6;color:var(--foreground);text-align:left}
-.lv-pulse[data-state=ganhando]{--pc:#f59e0b}
-.lv-pulse[data-state=perdendo]{--pc:#0ea5e9}
-.lv-pulse .nv-pw-scale{width:4.75rem;flex-shrink:0}
-.lv-pulse .nv-pw-3d{width:6.25rem;height:4.25rem;margin-block:-.125rem;flex-shrink:0;pointer-events:none}
-.lv-pulse small{display:block;font-size:.75rem;line-height:1.2;color:var(--muted-foreground)}
-.lv-pulse-kg strong{font-size:1.375rem;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
-.lv-pulse-fact b{font-size:.9375rem;white-space:nowrap;font-variant-numeric:tabular-nums}
-.lv-pulse-new{margin-left:auto;max-width:16rem;overflow:hidden;padding:.25rem .625rem;border-radius:1rem;background:#f59e0b;color:#111827;font-size:.75rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-.lv-pulse-go{margin-left:auto;flex-shrink:0;opacity:.7}
-.lv-pulse-new+.lv-pulse-go{margin-left:0}
-@media (max-width:760px){.lv-pulse{gap:.625rem;padding-inline:.625rem}.lv-pulse-fact,.lv-pulse-new{display:none}}
 .lv-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:.5rem}
 @media (hover:hover) and (pointer:fine){.lv-tile:hover{border-color:var(--k)}.lv-tile:hover .lv-art{transform:scale(1.08)}.lv-spark>button:hover i{opacity:1}}
 @media (max-width:1023px){.lv-hero[data-object]{min-height:41rem}}

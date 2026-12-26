@@ -80,6 +80,7 @@ import { EvolutionHub } from "./EvolutionHub";
 import { ClientWeightPage } from "./ClientWeightPage";
 import { ClientMedicationManager } from "./ClientMedicationManager";
 import { CareTimer, toneForCategory } from "./CareTimer";
+import { PulseStrip } from "./WeightPulse";
 import { ClientSupplementCenter } from "./ClientSupplementCenter";
 import { clientSectionOrder, clientSectionTheme } from "@/lib/client-section-theme";
 import { HydrationPeriodHistory } from "./HydrationPeriodHistory";
@@ -993,6 +994,7 @@ export function HomeClientCard({ patientName }: { patientName?: string } = {}) {
               >
                 <WindowDeck key="hoje" id="hoje" label="Visão geral" companion={companion}>
                   <Pane tab="Painel">
+                    <PulseStrip />
                     <OverviewInsights
                       patientId={client.id}
                       ownerId={client.owner_id}

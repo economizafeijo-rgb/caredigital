@@ -11,6 +11,7 @@ import { WeightRegister } from "./WeightRegister";
 import { WeightVariation } from "./WeightVariation";
 import { BodyLivePanels } from "./ExcessPanel";
 import { Pane } from "./WindowDeck";
+import { PulseStrip } from "./WeightPulse";
 import { BodyScale } from "./BodyScale";
 
 type Props = {
@@ -64,6 +65,9 @@ export function ClientWeightPage({
 
   return (
     <div className="grid grid-cols-1 gap-3" aria-label="Registro e evolução do peso">
+      <Pane tab="Resumo|Ao vivo">
+        <PulseStrip />
+      </Pane>
       <Pane tab="Resumo">
         {last ? (
           <WeightOverview

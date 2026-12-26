@@ -27,6 +27,12 @@ export type Limits = {
   lactoseReasons: string[];
 };
 export const LACTOSE_CONDITION = "Intolerância à lactose";
+export const CELIAC_CONDITION = "Doença celíaca";
+/** O cadastro grava as condições em minúsculas; a comparação não depende disso. */
+export function conditionSet(list: string[] | null | undefined) {
+  const low = new Set((list ?? []).map((c) => c.toLowerCase()));
+  return { has: (c: string) => low.has(c.toLowerCase()) };
+}
 
 export const ageFromBirth = (iso: string | null): number | null => {
   if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
@@ -48,7 +54,7 @@ export const ageFromBirth = (iso: string | null): number | null => {
  * mais lenta, sobretudo no fim (usamos 10 h; na amamentação volta ao normal). Doença no fígado:
  * eliminação muito lenta (usamos 12 h). Acima de 65 anos: um pouco mais lenta (~1,2×).
  */
-export function caffeineHalfLife(has: Set<string>, age: number | null) {
+export function caffeineHalfLife(has: { has: (c: string) => boolean }, age: number | null) {
   let h = 5;
   const why: string[] = [];
   if (has.has("Doença no fígado")) {
@@ -82,7 +88,7 @@ export function caffeineHalfLife(has: Set<string>, age: number | null) {
 export function computeLimits(p: LimitProfile | null): Limits {
   const age = ageFromBirth(p?.birth_date ?? null);
   const kg = p?.weight_kg && p.weight_kg > 0 ? Number(p.weight_kg) : null;
-  const has = new Set(p?.health_conditions ?? []);
+  const has = conditionSet(p?.health_conditions);
   const complete = !!(p && age !== null && p.sex && kg);
   const why: string[] = [];
   let day = 400;

@@ -136,6 +136,7 @@ const conditions = [
   "Doença no fígado",
   "Alergia alimentar",
   "Intolerância à lactose",
+  "Doença celíaca",
 ];
 const states = [
   "AC",

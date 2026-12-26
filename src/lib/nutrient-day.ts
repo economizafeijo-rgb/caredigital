@@ -1,5 +1,6 @@
 import type { PlateEntry } from "./day-plate";
 import { shortFood } from "./day-plate";
+import { makeupOf } from "./food-makeup";
 import type { Nutrients, ParsedFood } from "./food-parser";
 import { ingredientById } from "./nutrition-catalog";
 import { nutrientRow, type TableKey } from "./nutrient-table";
@@ -11,7 +12,9 @@ import { foodSodium, foodSugar } from "./nutrition-risk";
  */
 export type NutrientGroup = "macro" | "vitamina" | "mineral";
 export type NutrientId =
-  "kcal" | "protein" | "carbs" | "fat" | "fiber" | "sugar" | "sodium" | TableKey;
+  "kcal" | "protein" | "carbs" | "fat" | "fiber" | "sugar" | "sodium" | MadeKey | TableKey;
+/** Calculados pelos ingredientes do alimento, e não pela tabela. */
+type MadeKey = "starch" | "gluten" | "lactose";
 
 export type NutrientDef = {
   id: NutrientId;
@@ -84,6 +87,42 @@ export const NUTRIENTS: NutrientDef[] = [
     aim: "limite",
     does: "Dá energia rápida. Em excesso, favorece ganho de peso, cárie e diabetes.",
     tip: "Conta o açúcar colocado e o dos doces, bebidas e sucos.",
+  },
+  {
+    id: "starch",
+    mark: "Am",
+    name: "Amido",
+    group: "macro",
+    part: "Carboidratos",
+    unit: "g",
+    ref: 0,
+    aim: "info",
+    does: "Carboidrato de grãos, massas e raízes. Vira açúcar no sangue aos poucos.",
+    tip: "Estimado: carboidrato menos o açúcar e as fibras.",
+  },
+  {
+    id: "lactose",
+    mark: "La",
+    name: "Lactose",
+    group: "macro",
+    part: "Carboidratos",
+    unit: "g",
+    ref: 0,
+    aim: "info",
+    does: "Açúcar do leite. Quem tem intolerância costuma tolerar até 12 g por refeição.",
+    tip: "Soma também o leite que vai na massa de bolos, purê e doces.",
+  },
+  {
+    id: "gluten",
+    mark: "Gl",
+    name: "Glúten",
+    group: "macro",
+    part: "Proteína",
+    unit: "g",
+    ref: 0,
+    aim: "info",
+    does: "Proteína do trigo, da cevada e do centeio. Só faz mal a quem tem doença celíaca ou sensibilidade.",
+    tip: "Estimado pela farinha de trigo da receita.",
   },
   {
     id: "fiber",
@@ -442,7 +481,11 @@ export type FoodUse = {
 type Needs = Pick<ParsedFood, "id" | "name" | "grams" | "nutrients" | "added">;
 
 function valuesOf(f: Needs): FoodUse["v"] {
+  const made = makeupOf(f);
   const v: FoodUse["v"] = {
+    starch: made.starch,
+    gluten: made.gluten,
+    lactose: made.lactose,
     kcal: f.nutrients.kcal,
     protein: f.nutrients.protein,
     carbs: f.nutrients.carbs,
@@ -616,7 +659,11 @@ const PORTIONS: [id: string, label: string, grams: number][] = [
 
 /** Alimentos comuns que mais somam do nutriente em uma porção normal. */
 export function richFoods(id: NutrientId, count = 5) {
-  if (nutrientById.get(id)?.aim === "limite" || ["kcal", "carbs", "fat"].includes(id)) return [];
+  if (
+    nutrientById.get(id)?.aim === "limite" ||
+    ["kcal", "carbs", "fat", "starch", "gluten", "lactose"].includes(id)
+  )
+    return [];
   const per100 = (food: string) =>
     id === "protein" || id === "fiber"
       ? (ingredientById.get(food)?.[id] ?? 0)
