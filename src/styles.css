@@ -7275,70 +7275,97 @@ body[data-site] {
   }
 }
 
-/* ── Acesso ── */
+/* ── Acesso: um painel só, foto de um lado e formulário do outro ── */
 .nv-auth {
   display: grid;
   width: 100%;
-  max-width: 76rem;
-  margin-inline: auto;
-  gap: 0;
+  max-width: 70rem;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+  box-shadow: 0 24px 60px -32px rgb(3 20 15 / 0.45);
 }
 .nv-auth-form {
   display: flex;
   min-width: 0;
   flex-direction: column;
   justify-content: center;
-  padding: 1.25rem 1rem 1.5rem;
+  padding: 1.25rem 1.125rem 1.375rem;
 }
-.nv-auth-tabs {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 0.25rem;
-  border-radius: 0.875rem;
+.nv-auth-swap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.125rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.nv-auth-swap > button {
+  height: 2.75rem;
+  flex-shrink: 0;
+  padding-inline: 1.125rem;
+  border: 1px solid var(--input);
+  border-radius: 0.75rem;
+  font-weight: 600;
+  color: var(--foreground);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+.nv-auth-swap > button:hover {
+  border-color: var(--primary);
   background: var(--muted);
 }
-.nv-auth-tabs > button {
-  z-index: 1;
-  height: 2.5rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
+.nv-auth-safe {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--muted-foreground);
-  transition: color 160ms ease;
-}
-.nv-auth-tabs > button[aria-current] {
-  color: var(--foreground);
-}
-.nv-auth-tabs > i {
-  position: absolute;
-  inset: 0.25rem auto 0.25rem 0.25rem;
-  width: calc(50% - 0.25rem);
-  border-radius: 0.625rem;
-  background: var(--card);
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 0.2),
-    inset 0 0 0 1px var(--border);
-  transition: transform 260ms var(--ease-out);
-}
-.nv-auth-tabs > i[data-right] {
-  transform: translateX(100%);
 }
 .nv-auth-stage {
   position: relative;
   isolation: isolate;
-  display: grid;
+  display: flex;
   order: -1;
   min-width: 0;
-  grid-template: "say object" auto / minmax(0, 1fr) 8rem;
-  align-items: center;
+  height: 10rem;
+  align-items: flex-end;
   overflow: hidden;
-  padding: 0.5rem 0.5rem 0.5rem 1.125rem;
-  border-radius: 1.25rem;
-  background: radial-gradient(ellipse at 74% 42%, #1c6a56 0%, #0d3a30 42%, #07211b 100%);
+  background: #0b1f1a;
   color: #fff;
 }
+.nv-auth-stage > img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.nv-auth-stage > img[data-on] {
+  opacity: 1;
+}
+/* Escurece só a base, onde fica o texto. */
+.nv-auth-stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(4 18 14 / 0.94) 6%, rgb(4 18 14 / 0.72) 50%, transparent);
+  content: "";
+}
 .nv-auth-say {
-  grid-area: say;
+  width: 100%;
+  min-width: 0;
+  padding: 0.875rem 1.125rem;
 }
 .nv-auth-say h2 {
   font-family: var(--font-display);
@@ -7346,88 +7373,72 @@ body[data-site] {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  text-wrap: balance;
 }
 .nv-auth-say p {
-  margin-top: 0.375rem;
-  font-size: 0.8125rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
   line-height: 1.4;
-  color: #cfe6dd;
+  color: #e3efe9;
+  text-wrap: pretty;
 }
-.nv-auth-say p b {
-  color: #fff;
-}
-.nv-auth-object {
-  grid-area: object;
-  height: 8rem;
-}
-.nv-auth-picks,
-.nv-auth-safe {
+.nv-auth-picks {
   display: none;
 }
 @media (min-width: 900px) {
   .nv-auth {
-    min-height: min(44rem, calc(100dvh - 11.5rem));
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1.5rem;
+    min-height: min(38rem, calc(100dvh - 11.5rem));
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   }
   .nv-auth-form {
-    padding: 0.5rem 1.5rem;
+    padding: 2rem 2.5rem;
   }
   .nv-auth-stage {
-    order: 1;
-    grid-template: "say" auto "object" minmax(15rem, 1fr) "picks" auto "safe" auto / minmax(0, 1fr);
-    gap: 0.75rem;
+    height: auto;
+  }
+  .nv-auth-stage::after {
+    top: 25%;
+  }
+  .nv-auth-say {
     padding: 1.75rem;
-    border-radius: 1.75rem;
-    background: radial-gradient(ellipse at 50% 56%, #217a63 0%, #0f4337 40%, #07211b 100%);
-    text-align: center;
   }
   .nv-auth-say h2 {
-    font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+    font-size: 1.875rem;
   }
   .nv-auth-say p {
-    font-size: 0.9375rem;
-  }
-  .nv-auth-object {
-    height: 100%;
-    min-height: 0;
+    font-size: 1rem;
   }
   .nv-auth-picks {
-    display: flex;
-    grid-area: picks;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.375rem;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: 1.25rem;
+    border-top: 1px solid rgb(255 255 255 / 0.24);
   }
   .nv-auth-picks > button {
-    height: 2.25rem;
-    padding-inline: 0.875rem;
-    border-radius: 99px;
-    background: rgb(255 255 255 / 0.09);
+    display: grid;
+    justify-items: center;
+    gap: 0.375rem;
+    margin-top: -1px;
+    padding: 0.75rem 0 0.125rem;
+    border-top: 2px solid transparent;
+    border-radius: 0;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #dff2ea;
+    color: #c5d8d0;
     transition:
-      background-color 160ms ease,
-      color 160ms ease,
-      transform 160ms var(--ease-out);
+      border-color 200ms ease,
+      color 200ms ease;
   }
-  .nv-auth-picks > button:active {
-    transform: scale(0.97);
+  .nv-auth-picks > button:hover {
+    color: #fff;
   }
   .nv-auth-picks > button[aria-current] {
-    background: #fff;
-    color: #07211b;
+    border-color: #fff;
+    color: #fff;
   }
-  .nv-auth-safe {
-    display: flex;
-    grid-area: safe;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: #bcd8cd;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-auth-stage > img {
+    transition: none;
   }
 }
 
@@ -7509,33 +7520,45 @@ body[data-site] {
   border-radius: 0.875rem;
 }
 
-/* Acesso em telas baixas: o objeto encolhe para o formulário caber. */
+/* Acesso em telas baixas: a foto cede altura para o formulário caber. */
 @media (max-width: 899px) and (max-height: 780px) {
   .nv-auth-stage {
-    grid-template-columns: minmax(0, 1fr) 5.5rem;
-  }
-  .nv-auth-object {
-    height: 5.5rem;
-  }
-  .nv-auth-say h2 {
-    font-size: 1.0625rem;
+    height: 7rem;
   }
   .nv-auth-say p {
-    margin-top: 0.125rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
-  .nv-auth-form {
-    padding-block: 0.75rem;
+}
+/* No cadastro pelo celular os campos vêm primeiro: a foto sai. */
+@media (max-width: 899px) {
+  .nv-auth[data-mode="signup"] .nv-auth-stage {
+    display: none;
   }
 }
 @media (max-height: 720px) {
+  .nv-auth-form {
+    padding-block: 1.125rem;
+  }
+  .nv-auth-field {
+    height: 2.75rem;
+  }
+  .nv-auth[data-mode="signup"] .nv-auth-safe {
+    display: none;
+  }
+  .nv-auth[data-mode="signup"] .nv-auth-swap {
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
+  }
   .nv-auth-form h1 {
-    margin-top: 0.75rem;
-    font-size: 1.375rem;
+    font-size: 1.5rem;
   }
   .nv-auth-form form {
-    margin-top: 0.75rem;
-    gap: 0.625rem;
+    margin-top: 0.875rem;
+    gap: 0.75rem;
+  }
+  .nv-auth-swap {
+    margin-top: 0.875rem;
+    padding-top: 0.75rem;
   }
 }
 
@@ -9340,10 +9363,10 @@ body[data-site] {
     top: 0.5rem;
     left: 0.25rem;
     width: 5.5rem;
-    height: 5.25rem;
+    height: 6.25rem;
   }
   .nv-is-main > header {
-    min-height: 4.75rem;
+    min-height: 5.75rem;
     padding-left: 5.25rem;
   }
 }

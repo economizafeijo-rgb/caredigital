@@ -24,6 +24,7 @@ import {
   Phone,
   Ruler,
   Scale,
+  ShieldCheck,
   TriangleAlert,
   User,
   type LucideIcon,
@@ -485,24 +486,6 @@ function Entrar() {
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const phoneValid = isValidBrazilPhone(normalizeBrazilPhone(phone));
-  const checks =
-    mode === "login"
-      ? [emailValid, password.length >= 8]
-      : mode === "forgot"
-        ? [emailValid]
-        : mode === "reset"
-          ? [newPassword.length >= 8, newPassword.length >= 8 && newPassword === confirmPassword]
-          : [
-              fullName.trim().length >= 3,
-              emailValid,
-              phoneValid,
-              password.length >= 8,
-              isValidCpf(normalizeCpf(cpf)),
-              isValidBirthDate(birthDate),
-              Number(weightKg) >= 20,
-              Number(heightCm) >= 100,
-            ];
-  const progress = checks.filter(Boolean).length / checks.length;
 
   const eye = (
     <button
@@ -539,30 +522,10 @@ function Entrar() {
   const textButton = "font-semibold text-primary underline-offset-4 hover:underline";
 
   return (
-    <div role="region" aria-label="Acesso NextVita" className="nv-auth">
+    <div role="region" aria-label="Acesso NextVita" data-mode={mode} className="nv-auth">
       <section className="nv-auth-form">
         <div className="mx-auto w-full max-w-[27rem]">
-          {mode === "login" || mode === "signup" ? (
-            <div role="group" aria-label="Entrar ou criar conta" className="nv-auth-tabs">
-              {(
-                [
-                  ["login", "Entrar"],
-                  ["signup", "Criar conta"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-current={mode === key ? "true" : undefined}
-                  disabled={busy}
-                  onClick={() => goTo(key)}
-                >
-                  {label}
-                </button>
-              ))}
-              <i aria-hidden="true" data-right={mode === "signup" || undefined} />
-            </div>
-          ) : (
+          {(mode === "forgot" || mode === "reset") && (
             <button
               type="button"
               onClick={() => goTo("login")}
@@ -573,10 +536,10 @@ function Entrar() {
           )}
 
           <div key={`${mode}-${signupStep}`} className="nv-auth-in">
-            <h1 className="mt-5 font-display text-[1.625rem] font-bold leading-tight tracking-tight">
+            <h1 className="font-display text-[1.75rem] font-bold leading-tight tracking-tight sm:text-[2rem]">
               {title}
             </h1>
-            <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">{lead}</p>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{lead}</p>
 
             {configurationIssue && <Message type="error">{configurationIssue}</Message>}
             {notice && <Message type={notice.type}>{notice.message}</Message>}
@@ -849,9 +812,29 @@ function Entrar() {
               </form>
             )}
           </div>
+          {(mode === "login" || mode === "signup") && (
+            <div className="nv-auth-swap">
+              <span>{mode === "login" ? "Ainda não tem conta?" : "Já tem conta?"}</span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => goTo(mode === "login" ? "signup" : "login")}
+              >
+                {mode === "login" ? "Criar conta grátis" : "Entrar"}
+              </button>
+            </div>
+          )}
+          <p className="nv-auth-safe" aria-live="polite">
+            <ShieldCheck size={16} aria-hidden="true" />
+            {authStatus === "success"
+              ? "Acesso liberado. Abrindo o seu painel."
+              : authStatus === "busy"
+                ? "Validando o seu acesso…"
+                : "Seus dados são individuais e protegidos."}
+          </p>
         </div>
       </section>
-      <AuthStage mode={mode} progress={progress} status={authStatus} />
+      <AuthStage />
     </div>
   );
 }

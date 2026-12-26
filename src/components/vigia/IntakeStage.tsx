@@ -189,8 +189,8 @@ export function IntakeStage({
       className="nv-is nv-dark nv-flip"
       style={{ "--c": color, "--t": tone } as CSSProperties}
     >
+      <SceneButton scene={scene} className="absolute right-2 top-2 z-[2] sm:left-2 sm:right-auto" />
       <div className="nv-is-scene" data-scene={scene}>
-        <SceneButton scene={scene} className="absolute left-2 top-2 z-[2]" />
         <RealObject
           kind={kind}
           level={Math.min(1, total / (limit || 1000))}
