@@ -711,7 +711,7 @@ export function ClientHealthHub({
         )}
       </Pane>
 
-      <Pane tab={"Hoje"}>
+      <Pane tab={"Gráficos"}>
         {only === "miccao" && (
           <Collapsible
             title="Resumo do período"
@@ -773,7 +773,7 @@ export function ClientHealthHub({
           </div>
         )}
       </Pane>
-      <Pane tab={"Hoje"}>
+      <Pane tab={"Registros"}>
         {only === "miccao" && (
           <section
             className="border border-border bg-card p-3.5 shadow-card"

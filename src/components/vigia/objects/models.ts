@@ -577,6 +577,8 @@ function sampleJar(): Model {
     view: { dist: 6.3, y: 1.7, look: 0.02 },
     update(s, _t, _dt, tilt, tap) {
       fluid.set(s.level, s.color, tilt, 0.2);
+      // Amostra de uma única ida: sem a régua, que soma os ml do dia.
+      marks.visible = s.text !== "amostra";
       lid.rotation.y = tap * 1.6;
       lid.position.y = 0.92 + tap * 0.08;
     },

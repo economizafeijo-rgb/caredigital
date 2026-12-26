@@ -145,7 +145,7 @@ export function AreaPulse({
             key={object}
             kind={object}
             level={(day && m.fill?.(day)) ?? ratio ?? 0}
-            color={m.color}
+            color={(day && m.tint?.(day)) ?? m.color}
             text={objectText(key, m, day, value)}
             label={sceneLabel}
             className="nv-pulse-object"

@@ -1,6 +1,7 @@
 import { ink } from "@/lib/ink";
 import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, Droplets, Trash2, Info, Lock, Pencil, Thermometer, X } from "lucide-react";
 import { feel, useHourlyTemps } from "@/lib/weather";
@@ -24,6 +25,23 @@ import { ClientHealthHub, type UrineSummary } from "./ClientHealthHub";
 import { Collapsible } from "./HealthBits";
 import { EmptyState } from "./EmptyState";
 import { WaterUrineCompare } from "./WaterUrineCompare";
+import {
+  MorningUrine,
+  UrineColorPicker,
+  UrineJar,
+  UrineReadingView,
+  UrineSignPicker,
+} from "./UrineCheck";
+import {
+  colorOf,
+  isFirstOfMorning,
+  noteRoom,
+  readUrine,
+  readUrineNote,
+  writeUrineNote,
+  type UrineColorId,
+  type UrineSignId,
+} from "@/lib/urine-guide";
 
 const COLS = "id,at,volume,ml,notes";
 const toneDot = {
@@ -63,6 +81,9 @@ export function ClientUrinationPage({
   const wx = useHourlyTemps(8, { patientId, ownerId });
   const nowFeel = wx.now !== null ? feel(wx.now) : null;
   const [notes, setNotes] = useState("");
+  const [color, setColor] = useState<UrineColorId | null>(null);
+  const [signs, setSigns] = useState<UrineSignId[]>([]);
+  const [finding, setFinding] = useState(0);
   const [saving, setSaving] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const lock = useRecordLock();
@@ -119,6 +140,23 @@ export function ClientUrinationPage({
       ? (todayLogs.length / (liquidToday / 1000)).toFixed(1).replace(".", ",")
       : "–";
 
+  const whenMs = new Date(when + ":00-05:00").getTime();
+  const first = isFirstOfMorning(items, whenMs, editId);
+  const reading = useMemo(() => readUrine(color, signs, first), [color, signs, first]);
+
+  /** Abre um registro novo, sem restos do anterior. */
+  function openNew(atMs = Date.now(), preset: UrineColorId | null = null) {
+    setEditId(null);
+    setWhen(acreDateTimeInput(atMs));
+    setVolume("moderado");
+    setMl("");
+    setNotes("");
+    setColor(preset);
+    setSigns([]);
+    setFinding(0);
+    setOpen(true);
+  }
+
   async function save() {
     if (saving) return;
     if (new Date(when + ":00-05:00").getTime() > Date.now() + 60_000) return;
@@ -128,7 +166,7 @@ export function ClientUrinationPage({
       at: new Date(when + ":00-05:00").toISOString(),
       volume,
       ml: mlNum && mlNum >= 10 && mlNum <= 1500 ? Math.round(mlNum) : null,
-      notes: notes.trim().slice(0, 300),
+      notes: writeUrineNote({ color, signs, text: notes }),
       // Ao editar, mantém a temperatura original; ao criar, usa a da hora do registro.
       ...(tempCol
         ? {
@@ -150,17 +188,23 @@ export function ClientUrinationPage({
       setOpen(false);
       setMl("");
       setNotes("");
+      setColor(null);
+      setSigns([]);
       setWhen(acreDateTimeInput());
     }
   }
 
-  async function startEdit(l: UrinationLog) {
+  async function startEdit(l: UrinationLog, preset?: UrineColorId | null) {
     if (lock.isLocked(l.at) && !(await lock.unlock())) return;
     setEditId(l.id);
     setWhen(acreDateTimeInput(new Date(l.at).getTime()));
     setVolume(l.volume);
     setMl(l.ml ? String(l.ml) : "");
-    setNotes(l.notes ?? "");
+    const note = readUrineNote(l.notes);
+    setNotes(note.text);
+    setColor(preset ?? note.color);
+    setSigns(note.signs);
+    setFinding(0);
     setOpen(true);
   }
   async function askRemove(l: UrinationLog) {
@@ -184,22 +228,14 @@ export function ClientUrinationPage({
           <div className="flex gap-1.5 md:flex-col md:gap-1">
             <button
               type="button"
-              onClick={() => {
-                setEditId(null);
-                setWhen(acreDateTimeInput());
-                setOpen(true);
-              }}
+              onClick={() => openNew()}
               className="inline-flex min-h-10 w-full flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-bold text-primary-foreground shadow-sm transition active:scale-[0.97] hover:brightness-110"
             >
               <Droplets size={16} aria-hidden="true" /> Registrar xixi agora
             </button>
             <button
               type="button"
-              onClick={() => {
-                setEditId(null);
-                setWhen(acreDateTimeInput(Date.now() - 30 * 60_000));
-                setOpen(true);
-              }}
+              onClick={() => openNew(Date.now() - 30 * 60_000)}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-sky-500/40 px-3 text-[11px] md:h-8 font-bold text-sky-700 transition hover:bg-sky-500/10 dark:text-sky-300"
             >
               <Clock size={12} aria-hidden="true" /> Outro horário
@@ -253,6 +289,13 @@ export function ClientUrinationPage({
             })()}
           </dl>
         </div>
+        {loaded && (
+          <MorningUrine
+            logs={items}
+            onRegister={(c) => openNew(Date.now(), c)}
+            onEdit={(l, c) => void startEdit(l, c)}
+          />
+        )}
       </Pane>
 
       {done && (
@@ -264,180 +307,233 @@ export function ClientUrinationPage({
         </p>
       )}
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[12000] flex items-end bg-black/60 sm:items-center sm:justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Registrar micção"
-          onClick={(e) => e.target === e.currentTarget && setOpen(false)}
-        >
-          <div className="grid max-h-[96dvh] w-full gap-2.5 overflow-y-auto rounded-t-2xl border border-border bg-card p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] text-[13px] shadow-2xl sm:max-w-[22rem] sm:rounded-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-[15px] font-black leading-tight">
-                  {editId ? "Editar micção" : "Registrar micção"}
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  Horário do Acre. Quantidade é opcional.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Fechar"
-                onClick={() => {
-                  setOpen(false);
-                  setEditId(null);
-                }}
-                className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <fieldset className="grid gap-1 text-[13px] font-semibold">
-              <legend className="mb-0.5">Quando foi</legend>
-              <div className="flex flex-wrap gap-1">
-                {(
-                  [
-                    ["Agora", 0],
-                    ["15 min", 15],
-                    ["30 min", 30],
-                    ["1 h", 60],
-                    ["2 h", 120],
-                  ] as const
-                ).map(([label, min]) => {
-                  const v = acreDateTimeInput(Date.now() - min * 60_000);
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      aria-pressed={when === v}
-                      onClick={() => setWhen(v)}
-                      className={`h-7 rounded-md border px-2 text-[11px] transition active:scale-95 ${when === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[12000] flex items-end bg-black/60 sm:items-center sm:justify-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Registrar micção"
+            style={{ maxHeight: "none" }}
+            onClick={(e) => e.target === e.currentTarget && setOpen(false)}
+          >
+            <div className="nv-urine-dialog">
+              <header>
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-black leading-tight">
+                    {editId ? "Editar micção" : "Registrar micção"}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    {first
+                      ? "Primeira urina da manhã: marque a cor e o que sentiu para ver a análise."
+                      : "A cor e os sinais são opcionais e mostram o que pode ser."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={() => {
+                    setOpen(false);
+                    setEditId(null);
+                  }}
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                >
+                  <X size={16} />
+                </button>
+              </header>
+              <div className="nv-urine-form">
+                <UrineJar color={color} reading={reading} active={finding} onPick={setFinding} />
+                <div className="nv-urine-out">
+                  {reading ? (
+                    <UrineReadingView reading={reading} active={finding} onPick={setFinding} />
+                  ) : (
+                    <p className="text-[12px] leading-snug text-muted-foreground">
+                      A análise aparece aqui assim que você marcar a cor ou um sinal.
+                    </p>
+                  )}
+                </div>
+                <div className="nv-urine-ask">
+                  <fieldset className="grid gap-1 text-[13px] font-semibold">
+                    <legend className="mb-0.5">
+                      Cor{" "}
+                      <span className="font-normal text-muted-foreground">
+                        {colorOf(color)?.label ?? "toque na mais parecida"}
+                      </span>
+                    </legend>
+                    <UrineColorPicker
+                      value={color}
+                      onChange={(c) => {
+                        setColor(c);
+                        setFinding(0);
+                      }}
+                    />
+                  </fieldset>
+                  <fieldset className="grid gap-1 text-[13px] font-semibold">
+                    <legend className="mb-0.5">Sentiu algo?</legend>
+                    <UrineSignPicker
+                      value={signs}
+                      onChange={(x) => {
+                        setSigns(x);
+                        setFinding(0);
+                      }}
+                    />
+                  </fieldset>
+                  <div className="nv-urine-pair">
+                    <fieldset className="grid gap-1 text-[13px] font-semibold">
+                      <legend className="mb-0.5">Quando foi</legend>
+                      <div className="flex flex-wrap gap-1">
+                        {(
+                          [
+                            ["Agora", 0],
+                            ["15 min", 15],
+                            ["30 min", 30],
+                            ["1 h", 60],
+                            ["2 h", 120],
+                          ] as const
+                        ).map(([label, min]) => {
+                          const v = acreDateTimeInput(Date.now() - min * 60_000);
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              aria-pressed={when === v}
+                              onClick={() => setWhen(v)}
+                              className={`h-7 rounded-md border px-2 text-[11px] transition active:scale-95 ${when === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {/* Data e hora separadas: no celular (iOS) o campo único de data-hora às vezes não aparece. */}
+                      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
+                        <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
+                          Data
+                          <input
+                            autoComplete="off"
+                            type="date"
+                            value={when.slice(0, 10)}
+                            max={acreDateTimeInput().slice(0, 10)}
+                            onChange={(e) =>
+                              e.target.value && setWhen(`${e.target.value}T${when.slice(11, 16)}`)
+                            }
+                            className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
+                          />
+                        </label>
+                        <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
+                          Hora
+                          <input
+                            autoComplete="off"
+                            type="time"
+                            value={when.slice(11, 16)}
+                            onChange={(e) =>
+                              e.target.value && setWhen(`${when.slice(0, 10)}T${e.target.value}`)
+                            }
+                            className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
+                          />
+                        </label>
+                      </div>
+                      {new Date(when + ":00-05:00").getTime() > Date.now() + 60_000 && (
+                        <span className="text-xs font-semibold text-destructive">
+                          Esse horário ainda não chegou. Escolha agora ou um horário passado.
+                        </span>
+                      )}
+                    </fieldset>
+                    <div className="grid content-start gap-2">
+                      <fieldset className="grid gap-1 text-[13px] font-semibold">
+                        <legend className="mb-0.5">Quantidade</legend>
+                        <div className="flex gap-1.5">
+                          {(Object.keys(VOLUME_LABEL) as UrineVolume[]).map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              aria-pressed={volume === v}
+                              onClick={() => setVolume(v)}
+                              className={`h-9 flex-1 rounded-lg border text-[13px] transition active:scale-95 ${volume === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+                            >
+                              {VOLUME_LABEL[v]}
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                      <div className="grid gap-1 text-[13px] font-semibold">
+                        <label htmlFor="urina-ml">Volume em ml</label>
+                        <input
+                          autoComplete="off"
+                          id="urina-ml"
+                          inputMode="numeric"
+                          value={ml}
+                          onChange={(e) => setMl(e.target.value.replace(/\D/g, ""))}
+                          className="h-9 rounded-lg border border-border bg-background px-3 text-sm font-normal"
+                          placeholder="ex.: 250"
+                        />
+                        <div className="flex flex-wrap gap-1">
+                          {[100, 200, 300, 400, 500].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              onClick={() => setMl(String(v))}
+                              className={`h-7 rounded-full border px-2 text-[11px] font-semibold ${ml === String(v) ? "border-sky-500 bg-sky-500/15" : "border-border"}`}
+                            >
+                              {v} ml
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {nowFeel && wx.now !== null ? (
+                    <p
+                      className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] leading-snug"
+                      style={{
+                        borderColor: `${nowFeel.color}55`,
+                        background: `${nowFeel.color}14`,
+                      }}
                     >
-                      {label}
-                    </button>
-                  );
-                })}
+                      <Thermometer size={13} style={{ color: ink(nowFeel.color) }} />
+                      <span>
+                        <b>{Math.round(wx.now)} °C</b> agora · {nowFeel.label}. Anotado no registro.
+                      </span>
+                    </p>
+                  ) : null}
+                  <label className="grid gap-0.5 text-[13px] font-semibold">
+                    Observações
+                    <input
+                      autoComplete="off"
+                      maxLength={noteRoom({ color, signs })}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="h-9 rounded-lg border border-border bg-background px-3 text-sm font-normal"
+                    />
+                  </label>
+                </div>
               </div>
-              {/* Data e hora separadas: no celular (iOS) o campo único de data-hora às vezes não aparece. */}
-              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
-                <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
-                  Data
-                  <input
-                    autoComplete="off"
-                    type="date"
-                    value={when.slice(0, 10)}
-                    max={acreDateTimeInput().slice(0, 10)}
-                    onChange={(e) =>
-                      e.target.value && setWhen(`${e.target.value}T${when.slice(11, 16)}`)
-                    }
-                    className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
-                  />
-                </label>
-                <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
-                  Hora
-                  <input
-                    autoComplete="off"
-                    type="time"
-                    value={when.slice(11, 16)}
-                    onChange={(e) =>
-                      e.target.value && setWhen(`${when.slice(0, 10)}T${e.target.value}`)
-                    }
-                    className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
-                  />
-                </label>
-              </div>
-              {new Date(when + ":00-05:00").getTime() > Date.now() + 60_000 && (
-                <span className="text-xs font-semibold text-destructive">
-                  Esse horário ainda não chegou. Escolha agora ou um horário passado.
-                </span>
-              )}
-            </fieldset>
-            <fieldset className="grid gap-1 text-[13px] font-semibold">
-              <legend className="mb-0.5">Quantidade</legend>
-              <div className="flex gap-1.5">
-                {(Object.keys(VOLUME_LABEL) as UrineVolume[]).map((v) => (
+              <footer>
+                <div className="grid grid-cols-2 gap-2">
                   <button
-                    key={v}
                     type="button"
-                    aria-pressed={volume === v}
-                    onClick={() => setVolume(v)}
-                    className={`h-9 flex-1 rounded-lg border text-[13px] transition active:scale-95 ${volume === v ? "border-sky-500 bg-sky-500/15 font-bold" : "border-border font-medium"}`}
+                    onClick={() => {
+                      setOpen(false);
+                      setEditId(null);
+                    }}
+                    className="h-10 rounded-lg border border-border text-[13px] font-semibold"
                   >
-                    {VOLUME_LABEL[v]}
+                    Cancelar
                   </button>
-                ))}
-              </div>
-            </fieldset>
-            {nowFeel && wx.now !== null ? (
-              <p
-                className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] leading-snug"
-                style={{ borderColor: `${nowFeel.color}55`, background: `${nowFeel.color}14` }}
-              >
-                <Thermometer size={13} style={{ color: ink(nowFeel.color) }} />
-                <span>
-                  <b>{Math.round(wx.now)} °C</b> agora · {nowFeel.label}. Anotado no registro.
-                </span>
-              </p>
-            ) : null}
-            <div className="grid gap-1 text-[13px] font-semibold">
-              <label htmlFor="urina-ml">Volume em ml</label>
-              <input
-                autoComplete="off"
-                id="urina-ml"
-                inputMode="numeric"
-                value={ml}
-                onChange={(e) => setMl(e.target.value.replace(/\D/g, ""))}
-                className="h-9 rounded-lg border border-border bg-background px-3 text-sm font-normal"
-                placeholder="ex.: 250"
-              />
-              <div className="flex flex-wrap gap-1">
-                {[100, 200, 300, 400, 500].map((v) => (
                   <button
-                    key={v}
                     type="button"
-                    onClick={() => setMl(String(v))}
-                    className={`h-7 rounded-full border px-2.5 text-[11px] font-semibold ${ml === String(v) ? "border-sky-500 bg-sky-500/15" : "border-border"}`}
+                    disabled={saving}
+                    onClick={() => void save()}
+                    className="h-10 rounded-lg bg-primary text-[13px] font-bold text-primary-foreground disabled:opacity-60"
                   >
-                    {v} ml
+                    {saving ? "Salvando…" : editId ? "Salvar alteração" : "Confirmar"}
                   </button>
-                ))}
-              </div>
+                </div>
+              </footer>
             </div>
-            <label className="grid gap-0.5 text-[13px] font-semibold">
-              Observações (cor, aspecto…)
-              <input
-                autoComplete="off"
-                maxLength={300}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="h-9 rounded-lg border border-border bg-background px-3 text-sm font-normal"
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setEditId(null);
-                }}
-                className="h-10 rounded-lg border border-border text-[13px] font-semibold"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void save()}
-                className="h-10 rounded-lg bg-primary text-[13px] font-bold text-primary-foreground disabled:opacity-60"
-              >
-                {saving ? "Salvando…" : editId ? "Salvar alteração" : "Confirmar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
       {error && (
         <p role="alert" className="text-sm text-red-500">
           {error}
@@ -516,11 +612,7 @@ export function ClientUrinationPage({
                         : ""}
                       {acreTimeLabel(l.at)}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">
-                      {VOLUME_LABEL[l.volume]}
-                      {l.ml ? ` · ${l.ml} ml` : ""}
-                      {l.notes ? ` · ${l.notes}` : ""}
-                    </span>
+                    <UrineRowText log={l} />
                     {(l.temp_c ?? wx.at(l.at)) !== null ? (
                       <span
                         className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
@@ -570,5 +662,34 @@ export function ClientUrinationPage({
         </Pane>
       </div>
     </section>
+  );
+}
+
+/** Linha do registro: quantidade, cor (com amostra) e sinais marcados. */
+function UrineRowText({ log }: { log: UrinationLog }) {
+  const n = readUrineNote(log.notes);
+  const c = colorOf(n.color);
+  const tone = readUrine(n.color, n.signs)?.tone;
+  return (
+    <span className="min-w-0 flex-1 truncate">
+      {VOLUME_LABEL[log.volume]}
+      {log.ml ? ` · ${log.ml} ml` : ""}
+      {c && (
+        <>
+          {" · "}
+          <i
+            aria-hidden="true"
+            className="mr-1 inline-block size-3 rounded-full border border-border align-[-1px]"
+            style={{ background: c.hex }}
+          />
+          {c.label}
+        </>
+      )}
+      {n.signs.length
+        ? ` · ${n.signs.length} ${n.signs.length === 1 ? "sinal marcado" : "sinais marcados"}`
+        : ""}
+      {tone === "alert" && <b className="text-red-700 dark:text-red-300"> · procure atendimento</b>}
+      {n.text ? ` · ${n.text}` : ""}
+    </span>
   );
 }
