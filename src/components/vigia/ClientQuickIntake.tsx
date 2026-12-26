@@ -22,6 +22,7 @@ import {
   type BeverageKind,
 } from "@/lib/care-intake-categories";
 import { isLiquid, parseFoodText, sumNutrients, measureUnit } from "@/lib/food-parser";
+import { ingredientById } from "@/lib/nutrition-catalog";
 
 import { drinkGroups, drinkPresetFor, drinkPresets } from "@/lib/drink-presets";
 import { supabase } from "@/integrations/supabase/client";
@@ -385,12 +386,14 @@ export function ClientQuickIntake({
         .forEach((f) => {
           const ml = Math.min(1500, Math.round(f.grams));
           const liquidKind = liquidKindOf(f.name);
+          // O açúcar já foi contado na refeição: aqui vai só a bebida.
+          const drink = (ingredientById.get(f.id)?.name ?? f.name).split(",")[0].trim();
           entries.push({
             id: crypto.randomUUID(),
             kind: liquidKind,
-            description: f.name.split(",")[0].trim(),
+            description: drink,
             volume: ml,
-            summary: `${(beverageCategory(liquidKind)?.label ?? "bebida").toLowerCase()}: ${f.name.split(",")[0].trim()} (${ml} ml) · hidratação`,
+            summary: `${(beverageCategory(liquidKind)?.label ?? "bebida").toLowerCase()}: ${drink} (${ml} ml) · hidratação`,
           });
         });
     }

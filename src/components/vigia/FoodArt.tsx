@@ -65,7 +65,7 @@ const rules: [RegExp, ArtGlyph, string][] = [
     "#d9b26f",
   ],
   [
-    /bolo|pudim|doce|gelatina|sorvete|brigadeiro|chocolate|sobremesa|torta|mousse|pave|cocada|paçoca/,
+    /bolo|pudim|doce|gelatina|sorvete|brigadeiro|chocolate|sobremesa|torta|mousse|pave|panetone|chocotone|cocada|paçoca/,
     "cake",
     "#e87aa6",
   ],

@@ -1,5 +1,6 @@
 import { hasSemSal, SEM_SAL_RE, semSalId, semSalSodium } from "./food-diet-variants";
 import { ingredientById, portionNutrition, type Ingredient } from "./nutrition-catalog";
+import { sodiumPer100 } from "./nutrition-risk";
 
 /**
  * Integra os registros em texto livre ("2 ovos e 150 g de arroz") ao catálogo nutricional.
@@ -19,12 +20,16 @@ export type Nutrients = {
   fat: number;
   fiber: number;
 } & Micros;
+/** Açúcar, mel ou sal colocado no alimento: faz parte dele, não é outro item. */
+export type AddedPart = { id: string; grams: number; estimated: boolean };
 export type ParsedFood = {
   id: string;
   name: string;
   grams: number;
+  /** Já inclui o que foi colocado no alimento (`added`). */
   nutrients: Nutrients;
   estimatedPortion: boolean;
+  added?: AddedPart[];
 };
 
 /** Micronutrientes aproximados por 100 g (vit. C mg, vit. A mcg RAE, cálcio mg, ferro mg, potássio mg). */
@@ -174,6 +179,9 @@ export const foodMicros: Record<string, [number, number, number, number, number]
   macarrao_sardinha: [3, 15, 90, 1.4, 180],
   conserva_carne: [0, 0, 12, 2.1, 136],
   pave_biscoito: [0, 70, 95, 0.6, 160],
+  panetone: [0, 0, 53, 2.6, 132],
+  chocotone: [0, 0, 60, 2.4, 205],
+  mel: [1, 0, 10, 0.3, 99],
   salgadinho_cheetos: [0, 10, 30, 1.2, 120],
   salgadinho_cebolitos: [0, 10, 30, 1.2, 100],
   galinha_caipira: [0, 20, 12, 1, 230],
@@ -328,6 +336,8 @@ const aliases: Array<[RegExp, string]> = [
     "conserva_carne",
   ],
   [/pav[eê]s?(?![a-zà-ú])/, "pave_biscoito"],
+  [/cho[ck]ot+on[ei]s?|chocopanetone|p[ae]n[ei]t+on[ei]s? (de|trufado de) chocolate/, "chocotone"],
+  [/p[ae]n[ei]t+on[ei]s?(?![a-zà-ú])/, "panetone"],
   [
     /bolo (confeitado )?de anivers[aá]rio|bolo de festa de anivers[aá]rio/,
     "bolo_aniversario_confeitado",
@@ -816,6 +826,7 @@ const aliases: Array<[RegExp, string]> = [
   [/aveia/, "aveia"],
   [/tapioca/, "tapioca"],
   [/a[cç][uú]car/, "acucar"],
+  [/^(?!.*p[aã]o de mel).*\bmel\b/, "mel"],
   [/farofa/, "farofa"],
   [/farinha/, "farinha"],
   [/lentilha/, "lentilha"],
@@ -995,6 +1006,9 @@ const defaultPortion: Record<string, number> = {
   macarrao_sardinha: 250,
   conserva_carne: 80,
   pave_biscoito: 120,
+  panetone: 80,
+  chocotone: 80,
+  mel: 15,
   salgadinho_cheetos: 40,
   salgadinho_cebolitos: 25,
   pacoca_carne_sol: 80,
@@ -1256,6 +1270,80 @@ export function nutrientsFor(item: Ingredient, grams: number): Nutrients {
   };
 }
 
+/** Açúcar sem quantidade numa bebida: cerca de 10 g para cada 200 ml (estimativa). */
+const sugarFor = (ml: number) => Math.max(5, Math.min(80, Math.round((10 * ml) / 200)));
+
+/** Sal citado no texto, em gramas; sem quantidade, null. Colher de chá rasa ≈ 5 g; pitada ≈ 0,5 g. */
+function saltGrams(segment: string) {
+  const g = segment.match(/(\d+(?:[.,]\d+)?)\s*(g|gramas?)\b/);
+  if (g) return Math.min(50, Number(g[1].replace(",", ".")));
+  const count = segment.match(/\d+(?:[.,]\d+)?/)?.[0];
+  const word = segment.match(/\b(um|uma|dois|duas|tr[eê]s|meia)\b/)?.[0];
+  const n = count ? Number(count.replace(",", ".")) : word ? (numberWords[word] ?? 1) : 1;
+  const unit = /pitada/.test(segment)
+    ? 0.5
+    : /sach[eê]/.test(segment)
+      ? 1
+      : /colher/.test(segment)
+        ? /sopa/.test(segment)
+          ? 15
+          : /caf[eé]/.test(segment)
+            ? 2
+            : 5
+        : 0;
+  return unit ? Math.min(50, n * unit) : null;
+}
+
+const isAdditive = (id: string) => /^acucar|^mel$/.test(id);
+const addedLabel = (id: string) =>
+  id === "acucar_gramixo"
+    ? "açúcar mascavo"
+    : id === "mel"
+      ? "mel"
+      : id === "sal"
+        ? "sal"
+        : "açúcar";
+
+/** O que foi colocado no alimento, com a quantidade: "10 g de açúcar". `lang` "en" evita a vírgula decimal. */
+export const addedText = (added: AddedPart[] | undefined, lang = "pt-BR") =>
+  (added ?? []).map(
+    (a) => `${a.grams.toLocaleString(lang, { maximumFractionDigits: 1 })} g de ${addedLabel(a.id)}`,
+  );
+
+/** Junta açúcar, mel ou sal ao alimento: a quantidade dele não muda, os nutrientes somam. */
+function mix(food: ParsedFood, part: AddedPart, nutrients?: Nutrients): ParsedFood {
+  const added = [...(food.added ?? [])];
+  const had = added.findIndex((a) => a.id === part.id);
+  if (had >= 0)
+    added[had] = {
+      ...part,
+      grams: added[had].grams + part.grams,
+      estimated: part.estimated || added[had].estimated,
+    };
+  else added.push(part);
+  const base = (food.added ? (ingredientById.get(food.id)?.name ?? food.name) : food.name)
+    .split(/,|\s\(/)[0]
+    .replace(/ sem a[cç][uú]car/i, "")
+    .trim();
+  return {
+    ...food,
+    name: `${base} com ${added.map((a) => addedLabel(a.id)).join(" e ")}`,
+    nutrients: nutrients ? sumNutrients([food.nutrients, nutrients]) : food.nutrients,
+    added,
+  };
+}
+
+/** Trecho que é só açúcar, mel ou sal ("2 colheres de açúcar"), sem nenhum alimento. */
+export function isOnlyAdditive(text: string) {
+  const foods = parseFoodText(text);
+  return foods.length
+    ? foods.every((f) => isAdditive(f.id))
+    : /^[\d\s,.a-zà-ú]*\bsal\b/i.test(text);
+}
+
+const FRUIT_IN_JUICE =
+  "laranja|lim[aã]o|ma[cç][aã]|abacaxi|manga|mam[aã]o|morango|acerola|maracuj[aá]|melancia|mel[aã]o|uva|goiaba|caju|beterraba|cenoura|couve|gengibre|hortel[aã]|banana|kiwi|pepino";
+
 /** Reconhece alimentos e quantidades em um texto livre. `liquidMl` é usado quando o registro é de um líquido. */
 export function parseFoodText(text: string, liquidMl?: number | null): ParsedFood[] {
   // Preparos que levam "com" no nome não devem ser separados em dois alimentos.
@@ -1267,6 +1355,29 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     // "com pele"/"sem pele" descreve o preparo, não é outro alimento (o "com" separaria em dois itens).
     .replace(/\s+(com|sem) pele\b/g, " ")
     .replace(/\s{2,}/g, " ")
+    // Colher de chá é medida, não a bebida chá.
+    .replace(/(colher(?:es)?|colherinhas?) (?:de )?ch[aá](?![a-zà-ú])/g, "$1_pequena")
+    // O açúcar que já é da fruta ou do alimento está na tabela dele: não vira outro item.
+    .replace(
+      /(,|;|\+|\be\b|\bcom\b)?\s*(o )?a[cç][uú]car (natural|pr[oó]prio|d[ao]s?( pr[oó]pri[ao]s?)? (frutas?|alimentos?|sucos?))( d[ao]s? (frutas?|alimentos?|sucos?))?/g,
+      " ",
+    )
+    // "Adoçado" é açúcar no alimento, a menos que diga com o quê.
+    .replace(/(?<!sem )\b(bem )?ado[cç]ad[oa]s? com\b/g, "com")
+    .replace(/(?<!a[cç]a[ií] )(?<!sem )(?<!n[aã]o )\b(bem )?ado[cç]ad[oa]s?\b/g, "com açúcar")
+    // Suco natural é um item só, mesmo com mais de uma fruta.
+    .replace(/\bsucos? (natural|naturais)( d[eoa])? (?=[a-zà-ú])(?!com\b|e\b|sem\b)/g, "suco de ")
+    .replace(
+      new RegExp(
+        `(suco de [a-zà-ú]+)((?: (?:com${liquidMl ? "|e" : ""}) (?:${FRUIT_IN_JUICE}))+)(?![a-zà-ú])`,
+        "g",
+      ),
+      "$1",
+    )
+    // Gotas de chocolate e frutas são o próprio panetone.
+    .replace(/(p[ae]n[ei]t+on[ei]s?) com (gotas de |recheio de )?chocolate/g, "chocotone")
+    .replace(/(p[ae]n[ei]t+on[ei]s?) com (frutas( cristalizadas)?|uvas?( |-)passas?)/g, "$1")
+    .replace(/(vitamina de [a-zà-ú]+) com leite(?! condensado| de coco)/g, "$1")
     .replace(
       /(leite )?ninho (leite )?integral( preparado| dissolvido)?|leite ninho (preparado|dissolvido)|copo de leite ninho/g,
       "ninho_integral_preparado",
@@ -1338,20 +1449,52 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     .replace(/macarr[aã]o com (molho e )?carne mo[ií]da/g, "macarronada")
     .replace(/(macarr[aã]o|espaguete) com (molho (de|e) )?sardinhas?/g, "macarrao_sardinha")
     .replace(/(pav[eê]s?( de [a-zà-ú]+)?) com (biscoito|bolacha|chocolate)/g, "$1");
-  const segments = source
-    .split(/,|;|\+|\be\b|\bcom\b/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const found: ParsedFood[] = [];
-  const isAdditive = (id: string) => /^acucar|^mel$/.test(id);
+  // "Biscoito água e sal" é o nome do biscoito; "pão de sal" também não leva sal à parte.
+  const split = source.replace(/([aá]gua) e sal\b/g, "$1").split(/(,|;|\+|\be\b|\bcom\b)/);
+  const segments: string[] = [];
+  /** Ligado ao trecho anterior por "com", "e" ou "+", e não só listado depois da vírgula. */
+  const joined: boolean[] = [];
+  const separator: (string | undefined)[] = [];
+  split.forEach((raw, i) => {
+    const part = raw.trim();
+    if (i % 2 || !part) return;
+    segments.push(part);
+    separator.push(split[i - 1]);
+    joined.push(i > 0 && !/[,;]/.test(split[i - 1]));
+  });
+  let found: ParsedFood[] = [];
+  /** Alimentos ligados por "com" ao anterior: "pão com manteiga". */
+  const partOf = new Set<string>();
+  /** Açúcar, mel e sal do texto, com a posição em que aparecem entre os alimentos. */
+  const extras: {
+    item: Ingredient | null;
+    grams: number | null;
+    at: number;
+    joined: boolean;
+    more: number;
+  }[] = [];
   // Bebida com adição (café com açúcar, limonada com açúcar): o volume vale para o líquido, não para o açúcar.
   const liquidSegments = segments.filter((part) => {
     const al = aliases.find(([pattern]) => pattern.test(part));
     return al && !isAdditive(al[1]);
   }).length;
-  for (const segment of segments) {
+  for (const [index, segment] of segments.entries()) {
     const alias = aliases.find(([pattern]) => pattern.test(segment));
-    if (!alias) continue;
+    const additive = alias ? isAdditive(alias[1]) : false;
+    // "sem açúcar", "açúcar zero" e adoçante não somam açúcar.
+    if (additive && /\bsem\b|\bzero\b|ado[cç]ante/.test(segment)) continue;
+    const more = /\bpouc|\bmenos/.test(segment) ? 0.5 : /\bmuit|\bbastante/.test(segment) ? 1.5 : 1;
+    if (!alias) {
+      if (/\bsal\b/.test(segment) && !/\bsem\b|sal de frutas?/.test(segment))
+        extras.push({
+          item: null,
+          grams: saltGrams(segment),
+          at: found.length,
+          joined: joined[index],
+          more,
+        });
+      continue;
+    }
     const dissolved: Record<string, string> = { leite_po_integral: "leite_po_dissolvido" };
     const wanted = liquidMl ? (dissolved[alias[1]] ?? alias[1]) : alias[1];
     // "arroz sem sal": usa a versão com só o sódio natural, quando existe.
@@ -1377,7 +1520,9 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
       const slice = /^pizza/.test(item.id) && /fatia/.test(segment);
       // Açúcar: colher de sopa ≈ 12 g; colher de chá ≈ 5 g.
       const sugarSpoon =
-        /^acucar/.test(item.id) && /colher/.test(segment) ? (/sopa/.test(segment) ? 12 : 5) : 0;
+        additive && /colher/.test(segment)
+          ? (/sopa/.test(segment) ? 12 : 5) * (item.id === "mel" ? 1.6 : 1)
+          : 0;
       // Pão: uma fatia pesa cerca de 25 g (pão francês fatiado ou de forma).
       const breadSlice = /^pao_/.test(item.id) && /fatia/.test(segment);
       const base = slice
@@ -1386,30 +1531,78 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
           ? 25
           : sugarSpoon
             ? sugarSpoon
-            : unit && unit[1] > 0 && !(/fatia/.test(segment) && /^bolo/.test(item.id))
+            : unit && unit[1] > 0 && !(/fatia/.test(segment) && /^bolo|tone$/.test(item.id))
               ? unit[1]
               : (defaultPortion[item.id] ?? 100);
       grams = count * base;
     }
     if (liquidMl && !explicit && liquidSegments === 1 && !isAdditive(item.id)) grams = liquidMl;
-    // Açúcar sem quantidade numa bebida: cerca de 10 g para cada 200 ml (estimativa).
-    else if (
-      liquidMl &&
-      !explicit &&
-      isAdditive(item.id) &&
-      !/colher/.test(segment) &&
-      !/\d/.test(segment)
-    )
-      grams = Math.max(5, Math.min(80, Math.round((10 * liquidMl) / 200)));
     if (!grams || grams <= 0 || grams > 3000) continue;
+    if (additive) {
+      // Sem quantidade no texto, ela é estimada pelo tamanho da bebida, mais adiante.
+      const said = Boolean(explicit) || /colher|sach[eê]|\d/.test(segment);
+      extras.push({
+        item,
+        grams: said ? grams : null,
+        at: found.length,
+        joined: joined[index],
+        more,
+      });
+      continue;
+    }
+    if (joined[index] && separator[index] === "com") partOf.add(item.id);
     found.push({
       id: item.id,
-      name: item.name,
+      // "Suco" sem dizer a fruta usa valores aproximados: não afirma que é de maracujá.
+      name:
+        item.id === "suco_maracuja" && !/maracuj/.test(segment)
+          ? "Suco natural de fruta, valores aproximados"
+          : item.name,
       grams: Math.round(grams),
       nutrients: nutrientsFor(item, grams),
       estimatedPortion: !explicit,
     });
   }
+  // Açúcar, mel e sal fazem parte do alimento em que foram colocados: somam nele, sem virar outro item.
+  const alone: ParsedFood[] = [];
+  for (const extra of extras) {
+    const before = found.slice(0, extra.at);
+    // "Pão com manteiga e açúcar": o açúcar é do pão, não da manteiga.
+    let tail = before.length - 1;
+    while (extra.joined && tail > 0 && partOf.has(before[tail].id) && !isLiquid(before[tail].id))
+      tail -= 1;
+    const last = before[tail];
+    const target =
+      last && (extra.joined || isLiquid(last.id) || found.length === 1)
+        ? last
+        : extra.item
+          ? (before.reverse().find((f) => isLiquid(f.id)) ??
+            found.slice(extra.at).find((f) => isLiquid(f.id)))
+          : last;
+    const { item } = extra;
+    if (item) {
+      const guess =
+        target && isLiquid(target.id) ? sugarFor(target.grams) : defaultPortion[item.id];
+      const grams = Math.max(1, Math.round(extra.grams ?? (guess ?? 10) * extra.more));
+      const part = { id: item.id, grams, estimated: extra.grams === null };
+      const n = nutrientsFor(item, grams);
+      if (target) found[found.indexOf(target)] = mix(target, part, n);
+      else
+        alone.push({ id: item.id, name: item.name, grams, nutrients: n, estimatedPortion: true });
+      continue;
+    }
+    // O sal comum do preparo já está na tabela de quase todo prato; só soma quando não está.
+    if (!target) continue;
+    const seasoned = (sodiumPer100[target.id] ?? 0) >= 50 && extra.grams === null;
+    if (seasoned) continue;
+    const grams = Math.round((extra.grams ?? extra.more) * 10) / 10;
+    found[found.indexOf(target)] = mix(target, {
+      id: "sal",
+      grams,
+      estimated: extra.grams === null,
+    });
+  }
+  found.push(...alone);
   // Limonada sem informação de açúcar: no Brasil costuma ser adoçada. Contamos o mesmo açúcar de "com
   // açúcar" (estimativa, cerca de 10 g para cada 200 ml), a menos que o texto diga que não leva.
   const lemonade = found.find((f) => f.id === "limonada");
@@ -1417,18 +1610,15 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
   if (
     lemonade &&
     sugarItem &&
-    !found.some((f) => isAdditive(f.id)) &&
+    !lemonade.added?.some((a) => isAdditive(a.id)) &&
     !/sem a[cç][uú]car|sem ado[cç]|ado[cç]ante|zero|diet|\bpura\b/.test(source)
   ) {
-    const ml = liquidMl && liquidMl > 0 ? liquidMl : lemonade.grams;
-    const grams = Math.max(5, Math.min(80, Math.round((10 * ml) / 200)));
-    found.push({
-      id: sugarItem.id,
-      name: sugarItem.name,
-      grams,
-      nutrients: nutrientsFor(sugarItem, grams),
-      estimatedPortion: true,
-    });
+    const grams = sugarFor(lemonade.grams);
+    found = found.map((f) =>
+      f === lemonade
+        ? mix(f, { id: sugarItem.id, grams, estimated: true }, nutrientsFor(sugarItem, grams))
+        : f,
+    );
   }
   if (!found.length && liquidMl && /leite|suco|caf[eé]/.test(source)) {
     const alias = aliases.find(([pattern]) => pattern.test(source));

@@ -48,10 +48,10 @@ describe("NextVita nutrition safety and planning", () => {
     expect(chicken.fat).toBe(3.2);
     expect(chicken.kcal).toBe(163);
     expect(chicken.provenance).toBe("TACO");
-    expect(ingredients).toHaveLength(430);
+    expect(ingredients).toHaveLength(433);
     expect(
       ingredients.filter((x) => x.protein !== null && x.carbs !== null && x.fat !== null).length,
-    ).toBe(427);
+    ).toBe(430);
   });
   it("converts 100g and calculated portions without pretending labels are verified", () => {
     const chicken = ingredients.find((x) => x.id === "frango")!;
@@ -110,11 +110,11 @@ describe("Bebidas e sugestões por refeição", () => {
   it("todas as bebidas do menu suspenso são calculadas", () => {
     for (const p of drinkPresets) {
       const list = parseFoodText(p.text, p.ml);
-      // Atalhos "com açúcar" trazem a bebida mais o açúcar adicionado; os demais, um item só.
+      // Sempre um item só: o açúcar do atalho fica dentro da bebida.
       const sweetened = /com a[cç][uú]car|colheres? de .+ de a[cç][uú]car/.test(p.text);
-      expect(list, p.label).toHaveLength(sweetened ? 2 : 1);
+      expect(list, p.label).toHaveLength(1);
       if (sweetened) {
-        expect(list[1].id, p.label).toBe("acucar");
+        expect(list[0].added?.[0].id, p.label).toBe("acucar");
         expect(list[0].grams, p.label).toBe(p.ml);
       }
     }

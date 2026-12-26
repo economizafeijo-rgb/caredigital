@@ -25,7 +25,8 @@ const re = {
   sugary: /refrigerante|coca|guaran[aá]|fanta|suco artificial|energ[eé]tico|ch[aá] gelado/i,
   fastfood:
     /pizza|hamb[uú]rguer|batata frita|frit[oa]|salgado|coxinha|pastel|nugget|lanche|cachorro.quente/i,
-  sweets: /bolo|chocolate|doce|sorvete|brigadeiro|pav[eê]|biscoito recheado|pudim|torta/i,
+  sweets:
+    /bolo|chocolate|doce|sorvete|brigadeiro|pav[eê]|biscoito recheado|pudim|torta|panetone|chocotone/i,
 };
 
 function windowStats(days: DayMetrics[]) {

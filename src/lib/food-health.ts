@@ -80,6 +80,9 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "ocasional",
     "Carne processada com muito sódio: porção pequena e sem sal extra.",
   ],
+  panetone: ["ocasional", "Pão doce com açúcar e gordura: 1 fatia de 80 g por vez."],
+  chocotone: ["ocasional", "Chocolate e massa doce: meia fatia já satisfaz."],
+  mel: ["ocasional", "Conta como açúcar: 1 colher de chá por vez."],
   pave_biscoito: ["ocasional", "Muito açúcar e gordura: 1 pedaço pequeno por vez."],
   vatapa: [
     "moderacao",
@@ -320,7 +323,7 @@ const groupFallback: Partial<Record<Ingredient["group"], string[]>> = {
 
 /** Doces trocam por fruta, seja qual for o grupo em que estão na tabela. */
 const SWEET =
-  /brigadeiro|\bdoce\b|pavê|pudim|sorvete|\bbolo\b|chocolate|paçoca|rapadura|goiabada|cocada|moleque|leite condensado|biscoito recheado|bombom|mousse/i;
+  /brigadeiro|\bdoce\b|pavê|pudim|sorvete|\bbolo\b|chocolate|paçoca|rapadura|goiabada|cocada|moleque|leite condensado|biscoito recheado|bombom|mousse|panetone|chocotone/i;
 const SWEET_SWAPS = ["salada_frutas", "banana_prata"];
 
 /** Até duas sugestões mais saudáveis para um alimento de consumo ocasional ou moderado. */

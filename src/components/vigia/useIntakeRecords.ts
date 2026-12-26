@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ingredientById } from "@/lib/nutrition-catalog";
-import { parseFoodText } from "@/lib/food-parser";
+import { type ParsedFood, parseFoodText } from "@/lib/food-parser";
+import { shortFood } from "@/lib/day-plate";
+import { foodLoad } from "@/lib/nutrition-risk";
 import { fetchAll } from "@/lib/fetch-all";
 import {
   detectAlcohol,
@@ -122,6 +124,7 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
         amount: number,
         origin: IntakeOrigin,
         kind?: string | null,
+        foods: ParsedFood[] = parseFoodText(text, origin === "bebida" ? amount : null),
       ) => {
         const c = detectCaffeine(text, amount, kind);
         if (c && c.mg > 0)
@@ -133,7 +136,11 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
             mg: c.mg,
             origin,
           });
-        const sg = detectSugar(text, amount);
+        // Com açúcar ou mel colocado no alimento, vale a quantidade colocada, e não o volume da bebida.
+        const sweet = foods.some((f) => f.added?.some((a) => a.id !== "sal"));
+        const sg = sweet
+          ? { label: shortFood(foods[0].name), g: Math.round(foodLoad(foods).sugarG * 10) / 10 }
+          : detectSugar(text, amount);
         if (sg) sug.push({ id: `${origin}-s-${id}`, at, label: sg.label, g: sg.g });
         const al = detectAlcohol(text, amount);
         if (al)
@@ -184,7 +191,7 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
         if (r.details?.superseded || r.source === "client_nutrition_library") continue;
         const text = String(r.details?.description || r.details?.title || "");
         parseFoodText(text).forEach((f, i) =>
-          addBoth(`${r.id}-${i}`, r.happened_at, f.name, f.grams, "refeicao"),
+          addBoth(`${r.id}-${i}`, r.happened_at, f.name, f.grams, "refeicao", null, [f]),
         );
       }
       for (const r of mealLogs.error ? [] : (mealLogs.data ?? [])) {
@@ -193,7 +200,7 @@ export function useIntakeRecords(patientId: string, ownerId: string, days = 30) 
           : [];
         const text = [r.meal_name, ...items].filter(Boolean).join(", ");
         parseFoodText(text).forEach((f, i) =>
-          addBoth(`${r.id}-${i}`, r.recorded_at, f.name, f.grams, "refeicao"),
+          addBoth(`${r.id}-${i}`, r.recorded_at, f.name, f.grams, "refeicao", null, [f]),
         );
       }
       // Suplementos tomados: cafeína em mg vale a dose; pré-treino e termogênicos têm dose típica.

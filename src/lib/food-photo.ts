@@ -6,7 +6,7 @@ const norm = (v: string) =>
 
 /** Nomes que citam um alimento, mas têm outra aparência e ainda não têm foto: ficam com a ilustração. */
 const OTHER =
-  /rapadura|goiabada|pe de moleque|\bdoce de (coco|melao)|fanta|tipo laranja|quibe|esfirra|pacoca|pamonha|coxinha|couve.(manteiga|flor)|creme de leite|leite condensado|^leite .*em po|salgadinho|confeitado|banana .*frita|banana (frita|doce)|uva italia|pizza (doce )?de (goiabada|prestigio|morango|banana|chocolate)|caja.manga|cana.de|feijao.de.corda|panelada|dobradinha|^pato|jambu|baiao|crepioca|mungunza|chibe/;
+  /rapadura|goiabada|pe de moleque|\bdoce de (coco|melao)|fanta|tipo laranja|quibe|esfirra|pacoca|pamonha|coxinha|couve.(manteiga|flor)|creme de leite|leite condensado|^leite .*em po|salgadinho|confeitado|banana .*frita|banana (frita|doce)|uva italia|pizza (doce )?de (goiabada|prestigio|morango|banana|chocolate)|caja.manga|cana.de|feijao.de.corda|chocotone|panelada|dobradinha|^pato|jambu|baiao|crepioca|mungunza|chibe/;
 
 /** Pratos com foto própria: valem antes da lista geral, onde quer que apareçam no nome. */
 const DISHES: [RegExp, string][] = [
@@ -14,6 +14,7 @@ const DISHES: [RegExp, string][] = [
   [/(galinha|frango).*(picante|apimentad)/, "galinhapicante"],
   [/(macarr|espaguete).*sardinha/, "macarraosardinha"],
   [/conserva de (carne|boi)|carne.* (em|de) (conserva|lata)|carne enlatada/, "conservacarne"],
+  [/^panetone\b(?!.*chocolate)/, "panetone"],
   [/\bpave\b/, "pave"],
   [/salada de frutas/, "saladafrutas"],
   [/pure de batata/, "pure"],
@@ -166,6 +167,10 @@ export const PHOTO_CREDIT: Record<string, { text: string; url: string }> = {
   "/images/alimentos/vatapa.webp": {
     text: "Foto: Elingunnur, CC BY 3.0 (recortada)",
     url: "https://commons.wikimedia.org/wiki/File:Vatap%C3%A1.jpg",
+  },
+  "/images/alimentos/panetone.webp": {
+    text: "Foto: Popo le Chien, CC BY-SA 3.0 (recortada)",
+    url: "https://commons.wikimedia.org/wiki/File:Panettone_2_(cropped).jpg",
   },
   "/images/alimentos/brigadeiro.webp": {
     text: "Foto: Kátia Goretti Dias Vazzoller, CC BY 2.0 (recortada)",

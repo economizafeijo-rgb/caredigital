@@ -73,6 +73,8 @@ export const sodiumPer100: Record<string, number> = {
   macarrao_sardinha: 330,
   conserva_carne: 900,
   pave_biscoito: 130,
+  panetone: 200,
+  chocotone: 133,
   salgadinho_cheetos: 1108,
   salgadinho_cebolitos: 1000,
   pacoca_carne_sol: 700,
@@ -257,6 +259,9 @@ export const sugarPer100: Record<string, number> = {
   pe_moleque: 45,
   brigadeiro: 50,
   pave_biscoito: 22,
+  panetone: 15.8,
+  chocotone: 20.5,
+  mel: 82,
   doce_coco: 60,
   banana_frita_doce: 14,
   rapadura_banana: 60,
@@ -335,6 +340,8 @@ export const foodHazard: Record<string, string> = {
   salsicha: "Carne processada: sódio e conservantes; a OMS associa ao câncer colorretal.",
   conserva_carne:
     "Carne processada: sódio muito alto e nitrito; a OMS associa ao câncer colorretal.",
+  panetone: "Pão doce: açúcar e gordura da massa. Uma fatia de 80 g já basta.",
+  chocotone: "Açúcar e gordura do chocolate e da massa: prefira meia fatia.",
   pave_biscoito: "Açúcar e gordura do creme e do biscoito: prefira um pedaço pequeno.",
   carne_sol_assada: "Carne curada: sódio muito alto; modere, sobretudo com pressão alta.",
   carne_sol: "Carne curada: sódio muito alto; modere, sobretudo com pressão alta.",
@@ -379,7 +386,24 @@ type FoodLike = {
   name: string;
   grams: number;
   nutrients: { fat: number; carbs?: number };
+  /** Açúcar, mel ou sal colocado no alimento, já somado nos nutrientes. */
+  added?: { id: string; grams: number }[];
 };
+
+/** Um grama de sal de cozinha tem cerca de 388 mg de sódio. */
+const SALT_SODIUM_MG = 388;
+/** Sódio (mg) do alimento com o sal colocado nele. */
+export const foodSodium = (f: FoodLike) =>
+  ((sodiumPer100[f.id] ?? SODIUM_DEFAULT) * f.grams) / 100 +
+  (f.added ?? []).reduce((t, a) => t + (a.id === "sal" ? a.grams * SALT_SODIUM_MG : 0), 0);
+/** Açúcar (g) do alimento, com o que foi colocado nele; no suco natural, conta o da própria fruta. */
+export function foodSugar(f: FoodLike) {
+  const put = (f.added ?? []).reduce((t, a) => t + ((sugarPer100[a.id] ?? 0) * a.grams) / 100, 0);
+  const own = isNaturalJuice(f.id)
+    ? Math.max(0, (f.nutrients.carbs ?? 0) - put) * JUICE_FREE_SHARE
+    : ((sugarPer100[f.id] ?? naturalSugarPer100[f.id] ?? 0) * f.grams) / 100;
+  return own + put;
+}
 type EntryLike = {
   foods: FoodLike[];
   direct?: { fat: number } | null;
@@ -422,11 +446,8 @@ export function evaluateRisks(
     }
     for (const f of e.foods) {
       const short = f.name.split(",")[0].split("(")[0].trim();
-      add("sodium", f.id, short, ((sodiumPer100[f.id] ?? SODIUM_DEFAULT) * f.grams) / 100);
-      const sugar = isNaturalJuice(f.id)
-        ? (f.nutrients.carbs ?? 0) * JUICE_FREE_SHARE
-        : ((sugarPer100[f.id] ?? naturalSugarPer100[f.id] ?? 0) * f.grams) / 100;
-      add("sugar", f.id, short, sugar);
+      add("sodium", f.id, short, foodSodium(f));
+      add("sugar", f.id, short, foodSugar(f));
       add("fat", f.id, short, f.nutrients.fat);
       add("satfat", f.id, short, f.nutrients.fat * satShare(f.id));
       add("transfat", f.id, short, f.nutrients.fat * transShare(f.id));
