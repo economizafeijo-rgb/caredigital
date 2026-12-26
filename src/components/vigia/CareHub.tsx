@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dueId, fireAlert, flushSnoozed, holdCareHub, SERVICE_OF } from "@/lib/alerts";
 import { EXCESS, isOver } from "@/lib/excess";
-import { PulseSheet } from "./WeightPulse";
+import { PulseSheet } from "./WeightPulseSheet";
 import { todayExcesses, useBodyLive, weightNow } from "./useBodyLive";
 import {
   findPatientLink,

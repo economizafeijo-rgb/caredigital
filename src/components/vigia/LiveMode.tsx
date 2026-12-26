@@ -70,7 +70,8 @@ import { findPatientLink, OPEN_AREA, type PatientLink, type SceneKey } from "@/l
 import { METRICS } from "./area-metrics";
 import { SceneBackdrop, usePhotosReady } from "./SceneBackdrop";
 import { SceneButton } from "./SceneButton";
-import { PulseSheet, PulseStrip } from "./WeightPulse";
+import { PulseStrip } from "./WeightPulse";
+import { PulseSheet } from "./WeightPulseSheet";
 import { deltaText, kgText, weightNow } from "./useBodyLive";
 import { supabase } from "@/integrations/supabase/client";
 import { acreAddDays, acreDateKey, ACRE_TIME_ZONE } from "@/lib/acre-time";
@@ -419,6 +420,7 @@ const LIVE_CSS = `
 .lv-pulse[data-state=ganhando]{--pc:#f59e0b}
 .lv-pulse[data-state=perdendo]{--pc:#0ea5e9}
 .lv-pulse .nv-pw-scale{width:4.75rem;flex-shrink:0}
+.lv-pulse .nv-pw-3d{width:6.25rem;height:4.25rem;margin-block:-.125rem;flex-shrink:0;pointer-events:none}
 .lv-pulse small{display:block;font-size:.75rem;line-height:1.2;color:var(--muted-foreground)}
 .lv-pulse-kg strong{font-size:1.375rem;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lv-pulse-fact b{font-size:.9375rem;white-space:nowrap;font-variant-numeric:tabular-nums}
