@@ -153,6 +153,7 @@ export function useLiquids(patientId: string, ownerId: string, days = 7) {
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .gte("recorded_at", since)
+        .order("recorded_at", { ascending: false })
         .limit(1000),
       db
         .from("care_client_beverages")
@@ -160,6 +161,7 @@ export function useLiquids(patientId: string, ownerId: string, days = 7) {
         .eq("patient_id", patientId)
         .eq("owner_id", ownerId)
         .gte("consumed_at", since)
+        .order("consumed_at", { ascending: false })
         .limit(1000),
       db
         .from("care_hydration_profiles")

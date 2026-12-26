@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { canConfirmCare, careScheduleLabel } from "@/lib/care-schedule";
 import { CareTaskResolutionPanel, type CareResolution } from "./CareTaskResolutionPanel";
 import { useDialog } from "@/lib/dialog";
+import { unlockMeal } from "@/lib/meal-lock";
 
 export type CareTaskRecord = {
   id: string;
@@ -98,7 +99,8 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
   const [decisionSaving, setDecisionSaving] = useState(false);
   const [resolution, setResolution] = useState<CareResolution | null>(null);
   const [resolutionReady, setResolutionReady] = useState(false);
-  const { confirm } = useDialog();
+  const dialog = useDialog();
+  const { confirm } = dialog;
 
   useEffect(() => {
     if (!task) {
@@ -477,9 +479,7 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
   );
 
   return createPortal(
-    <div
-      className="care-record-modal-overlay care-detail-v4 care-modal-theme fixed inset-0 z-[10020] flex items-center justify-center overflow-hidden bg-slate-950/60 p-2 backdrop-blur-sm sm:p-3"
-    >
+    <div className="care-record-modal-overlay care-detail-v4 care-modal-theme fixed inset-0 z-[10020] flex items-center justify-center overflow-hidden bg-slate-950/60 p-2 backdrop-blur-sm sm:p-3">
       <section
         role="dialog"
         aria-modal="true"
@@ -612,7 +612,8 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
                 </label>
                 <label className="block text-xs font-semibold">
                   Horário real da refeição · Acre
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     required
                     type="time"
                     value={mealTime}
@@ -633,7 +634,8 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
           {details?.category === "refeicao" && details.completed_at && !editingMeal && (
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                if (!(await unlockMeal(dialog, details.completed_at!))) return;
                 setEditingMeal(true);
                 setError("");
                 setSuccess("");
@@ -664,7 +666,8 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
               </label>
               <label className="block text-xs font-semibold">
                 Horário real do consumo · Acre
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   required
                   type="time"
                   value={mealTime}
@@ -725,7 +728,8 @@ export function CareTaskRecordModal({ task, onClose, onSaved, onConfirm }: Props
             >
               <label className="block text-xs font-bold">
                 Quantidade correta (ml)
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   type="number"
                   inputMode="numeric"
                   min={10}

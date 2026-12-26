@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
 import { measureUnit } from "@/lib/food-parser";
 import { ensureUnlocked } from "@/lib/record-lock";
+import { unlockMeal } from "@/lib/meal-lock";
 import type { DailyNutrition } from "./DailyNutritionPanel";
 
 type Entry = DailyNutrition["entries"][number];
@@ -14,7 +15,12 @@ export function useEntryActions({
   patientId,
   refresh,
 }: Pick<DailyNutrition, "patientId" | "refresh">) {
-  const { confirm, prompt, notify } = useDialog();
+  const dialogs = useDialog();
+  const { confirm, prompt, notify } = dialogs;
+  const unlock = (entry: Entry) =>
+    entry.entryType === "beverage"
+      ? ensureUnlocked(entry.at, prompt, notify)
+      : unlockMeal(dialogs, entry.at);
   const [busyEntry, setBusyEntry] = useState<string | null>(null);
   const [qtyEntry, setQtyEntry] = useState<Entry | null>(null);
   const [qty, setQty] = useState<string[]>([]);
@@ -55,7 +61,7 @@ export function useEntryActions({
   }
   async function editEntry(entry: Entry) {
     if (!entry.entryId || !entry.entryType || busyEntry) return;
-    if (!(await ensureUnlocked(entry.at, prompt, notify))) return;
+    if (!(await unlock(entry))) return;
     if (entry.entryType === "beverage" || (entry.entryType === "meal" && entry.foods.length > 0)) {
       setQty(
         entry.entryType === "beverage"
@@ -219,7 +225,7 @@ export function useEntryActions({
       document.body,
     );
   return {
-    unlock: (entry: Entry) => ensureUnlocked(entry.at, prompt, notify),
+    unlock,
     edit: editEntry,
     remove: deleteEntry,
     dialog,

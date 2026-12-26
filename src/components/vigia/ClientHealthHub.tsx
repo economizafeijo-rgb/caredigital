@@ -2,7 +2,7 @@ import { ink } from "@/lib/ink";
 import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { BedDouble, Coffee, Droplets, Milk, Sparkles, Waves } from "lucide-react";
-import { acreAddDays, acreDateKey, acreTimeLabel } from "@/lib/acre-time";
+import { acreAddDays, acreDateKey } from "@/lib/acre-time";
 import { feel, hourKey, useHourlyTemps } from "@/lib/weather";
 import {
   aggregate,
@@ -21,8 +21,8 @@ import { DayCompare, sumDay } from "./DayCompare";
 import { DRINK_TYPES, drinkType } from "@/lib/drink-type";
 import { HealthChart, type BucketDetail, type ChartSeries } from "./HealthChart";
 import { FlowChart } from "./FlowChart";
+import { WaterUrineCompare } from "./WaterUrineCompare";
 import { UrinationAnalysis } from "./UrinationAnalysis";
-import { UrinationTimeline } from "./UrinationTimeline";
 import { BodyNowPanel } from "./BodyNowPanel";
 import { BodyLivePanels } from "./ExcessPanel";
 import { Collapsible, LimitsCard, RangeTabs } from "./HealthBits";
@@ -94,6 +94,8 @@ export function ClientHealthHub({
   // Dia escolhido: o gráfico passa a mostrar as 24 horas dele em vez do período.
   const [focusDay, setFocusDay] = useState<string | null>(null);
   // Visão geral: um gráfico por vez, em abas (sem colunas desiguais e vazios ao abrir registros).
+  // Micção: uma visão por vez, para a aba Gráficos caber na tela.
+  const [uriView, setUriView] = useState<"analise" | "comparar" | "achados">("analise");
   const [chartTab, setChartTab] = useState<"liq" | "caf" | "lac">("liq");
   // Mês escolhido: números, gráficos e resumo só daquele mês, um ponto por dia.
   const [focusMonth, setFocusMonth] = useState<string | null>(null);
@@ -281,23 +283,10 @@ export function ClientHealthHub({
   const dayCount = (items: { at: string }[]) => activeDays(items.map((i) => acreDateKey(i.at)));
   const tLiq = sum(m.liquids);
   const tUri = sum(m.urine);
-  const tUriMl = sum(m.urineMl);
-  const uriNoMl = d.urine.filter((u) => !u.ml).length;
-  const lastUri = d.urine.length
-    ? d.urine.reduce((a, b) => (Date.parse(b.at) > Date.parse(a.at) ? b : a))
-    : null;
   const uriTemps = d.urine
     .map((u) => u.temp_c ?? wx.temps[hourKey(u.at)])
     .filter((t): t is number => t !== undefined && t !== null);
   const uriTempAvg = uriTemps.length ? uriTemps.reduce((a, b) => a + b, 0) / uriTemps.length : null;
-  const uriTempMin = uriTemps.length ? Math.min(...uriTemps) : null;
-  const lastUriWhen = lastUri
-    ? (acreDateKey(lastUri.at) === acreDateKey(Date.now())
-        ? "Hoje"
-        : acreDateKey(lastUri.at).split("-").reverse().slice(0, 2).join("/")) +
-      " às " +
-      acreTimeLabel(lastUri.at)
-    : "";
   const tCaf = sum(m.caf);
   const tLac = Math.round(sum(m.lac) * 10) / 10;
   const sleeps = d.sleep.length ? d.sleep.reduce((s, x) => s + x.hours, 0) / d.sleep.length : 0;
@@ -711,80 +700,12 @@ export function ClientHealthHub({
         )}
       </Pane>
 
-      <Pane tab={"Gráficos"}>
-        {only === "miccao" && (
-          <Collapsible
-            title="Resumo do período"
-            summary={`${nf(tUri)} idas · ${nf(tUriMl)} ml`}
-            icon={<Waves size={16} />}
-            defaultOpen
-          >
-            <div className="grid grid-cols-3 gap-2" aria-label="Resumo da micção no período">
-              <div className="border border-border p-2.5">
-                <p className="text-[11px] font-semibold text-muted-foreground">Idas</p>
-                <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
-                  {nf(tUri)}
-                </p>
-                <p className="mt-1 text-[10px] text-muted-foreground">
-                  {nf(tUri / dayCount(d.urine), 1)} por dia
-                </p>
-              </div>
-              <div className="border border-border p-2.5">
-                <p className="text-[11px] font-semibold text-muted-foreground">Total urinado</p>
-                <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
-                  {nf(tUriMl)}
-                  <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">ml</span>
-                </p>
-                <p className="mt-1 text-[10px] text-muted-foreground">
-                  {uriNoMl ? `${uriNoMl} sem volume informado` : "todos com volume"}
-                </p>
-              </div>
-              <div className="border border-border p-2.5">
-                <p className="text-[11px] font-semibold text-muted-foreground">Mais recente</p>
-                <p className="mt-0.5 text-xl font-extrabold tabular-nums leading-none">
-                  {lastUri?.ml ? nf(lastUri.ml) : "—"}
-                  {lastUri?.ml ? (
-                    <span className="ml-0.5 text-[11px] font-semibold text-muted-foreground">
-                      ml
-                    </span>
-                  ) : null}
-                </p>
-                <p className="mt-1 text-[10px] text-muted-foreground">
-                  {lastUri ? lastUriWhen : "sem registro"}
-                </p>
-              </div>
-            </div>
-            {uriTempAvg !== null && (
-              <p className="mt-2 border-t border-border pt-2 text-xs leading-snug text-muted-foreground">
-                <b className="text-foreground">Clima nas idas ao banheiro:</b> média de{" "}
-                {nf(uriTempAvg, 1)} °C ({feel(uriTempAvg).label})
-                {uriTempMin !== null ? `, mínima de ${nf(uriTempMin, 1)} °C` : ""}. Cada registro
-                mostra a temperatura da hora.
-              </p>
-            )}
-          </Collapsible>
-        )}
-      </Pane>
       <Pane tab={"Corpo agora"}>
         {!only && (
           <div className="grid gap-3">
             <BodyNowPanel patientId={patientId} ownerId={ownerId} />
             <BodyLivePanels patientId={patientId} ownerId={ownerId} only="excessos" />
           </div>
-        )}
-      </Pane>
-      <Pane tab={"Registros"}>
-        {only === "miccao" && (
-          <section
-            className="border border-border bg-card p-3.5 shadow-card"
-            aria-label="Cada ida ao banheiro"
-          >
-            <h3 className="text-sm font-bold">Cada ida ao banheiro</h3>
-            <p className="mb-2 text-xs text-muted-foreground">
-              Hora exata e volume de cada ida. Toque numa ida para ver os detalhes.
-            </p>
-            <UrinationTimeline urine={d.urine} range={range} month={focusMonth} />
-          </section>
         )}
       </Pane>
       <Pane tab={"Gráficos"}>
@@ -814,7 +735,33 @@ export function ClientHealthHub({
             ))}
           </div>
         )}
-        <div className="grid gap-3">
+        {only === "miccao" && (
+          <div className="nv-diary-seg nv-uri-view" role="group" aria-label="O que ver">
+            {(
+              [
+                ["analise", "Gráfico e análise"],
+                ["comparar", "Comparar períodos"],
+                ["achados", "O que seus dados mostram"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={uriView === k}
+                onClick={() => setUriView(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {only === "miccao" && uriView === "comparar" && (
+          <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
+        )}
+        <div
+          hidden={only === "miccao" && uriView !== "analise"}
+          className={only === "miccao" ? "nv-urine-graphs" : "grid gap-3"}
+        >
           {only === "miccao" && (
             <FlowChart
               key={`flow-${range}-${focusDay ?? ""}-${focusMonth ?? ""}`}
@@ -862,25 +809,30 @@ export function ClientHealthHub({
               series={lacSym}
             />
           )}
+          {only === "miccao" && (
+            <UrinationAnalysis
+              climate={
+                uriTempAvg !== null
+                  ? `Clima médio nas idas: ${nf(uriTempAvg, 1)} °C (${feel(uriTempAvg).label.toLowerCase()}). `
+                  : ""
+              }
+              urine={
+                focusMonth && buckets.length
+                  ? d.urine.filter((u) => {
+                      const t = Date.parse(u.at);
+                      return t >= buckets[0].startMs && t < buckets[buckets.length - 1].endMs;
+                    })
+                  : d.urine
+              }
+            />
+          )}
         </div>
-
-        {only === "miccao" && (
-          <UrinationAnalysis
-            urine={
-              focusMonth && buckets.length
-                ? d.urine.filter((u) => {
-                    const t = Date.parse(u.at);
-                    return t >= buckets[0].startMs && t < buckets[buckets.length - 1].endMs;
-                  })
-                : d.urine
-            }
-          />
-        )}
       </Pane>
 
       <Pane tab={only ? "Gráficos" : "Resumo"}>
-        {only !== "lactose" && (
+        {only !== "lactose" && (only !== "miccao" || uriView === "achados") && (
           <Collapsible
+            defaultOpen={only === "miccao"}
             title="O que seus dados mostram"
             summary={
               shown.length

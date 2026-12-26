@@ -22,7 +22,7 @@ function niceMax(v: number) {
 
 /**
  * Quanto entrou (líquidos) e quanto saiu (urina) ao longo do período.
- * "Ao longo do dia" acumula hora a hora e sombreia a diferença; "Por intervalo" mostra cada hora ou dia.
+ * "Acumulado" soma ao longo do período e sombreia a diferença; o outro modo mostra cada hora ou dia.
  */
 export function FlowChart({
   buckets,
@@ -37,7 +37,10 @@ export function FlowChart({
   title?: string;
   hint?: string;
 }) {
-  const [mode, setMode] = useState<"acum" | "bar">("acum");
+  const daily = buckets.length > 0 && buckets[0].endMs - buckets[0].startMs > 2 * 3_600_000;
+  // Em vários dias o que interessa é comparar um com o outro; no dia, é ver a soma crescer.
+  const [mode, setMode] = useState<"acum" | "bar">(daily ? "bar" : "acum");
+  const [hide, setHide] = useState<"in" | "out" | null>(null);
   const { value: hover, peek: setHover, toggle } = useKept<number>();
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(320);
@@ -86,8 +89,11 @@ export function FlowChart({
   const ph = H - PAD.t - PAD.b;
   const maxV = niceMax(
     mode === "acum"
-      ? Math.max(totalIn, totalOut)
-      : Math.max(1, ...rows.map((r) => Math.max(r.inMl, r.outMl))),
+      ? Math.max(hide === "in" ? 0 : totalIn, hide === "out" ? 0 : totalOut)
+      : Math.max(
+          1,
+          ...rows.map((r) => Math.max(hide === "in" ? 0 : r.inMl, hide === "out" ? 0 : r.outMl)),
+        ),
   );
   const y = (v: number) => PAD.t + ph * (1 - v / maxV);
   const slot = pw / Math.max(1, n);
@@ -114,10 +120,10 @@ export function FlowChart({
     return i < 0 || i >= n ? null : i;
   };
   const pointer = (clientX: number, svg: SVGSVGElement) => setHover(slotAt(clientX, svg));
-  const bw = Math.max(2, Math.min(12, slot / 2 - 1.5));
+  const bw = Math.max(2, Math.min(18, slot / 2 - 2));
 
   return (
-    <section className="border border-border bg-card p-3.5 shadow-card" aria-label={title}>
+    <section className="nv-flow border border-border bg-card p-3 shadow-card" aria-label={title}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1 basis-44">
           <h3 className="text-sm font-bold">{title}</h3>
@@ -128,8 +134,8 @@ export function FlowChart({
         <div role="tablist" className="flex border border-border">
           {(
             [
-              ["acum", "Ao longo do dia"],
-              ["bar", "Por intervalo"],
+              ["bar", daily ? "Por período" : "Por hora"],
+              ["acum", "Acumulado"],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -147,7 +153,14 @@ export function FlowChart({
       </div>
 
       <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-        <div className="border-l-4 bg-muted/40 px-2 py-1.5 text-left" style={{ borderColor: IN }}>
+        <button
+          type="button"
+          aria-pressed={hide !== "in"}
+          title="Mostrar ou esconder no gráfico"
+          onClick={() => setHide(hide === "in" ? null : "in")}
+          className="nv-flow-tile"
+          style={{ "--c": IN } as React.CSSProperties}
+        >
           <div className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
             <Droplets size={11} style={{ color: ink(IN) }} /> Ingerido
           </div>
@@ -155,8 +168,15 @@ export function FlowChart({
             {nf(totalIn)}
             <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">ml</span>
           </div>
-        </div>
-        <div className="border-l-4 bg-muted/40 px-2 py-1.5 text-left" style={{ borderColor: OUT }}>
+        </button>
+        <button
+          type="button"
+          aria-pressed={hide !== "out"}
+          title="Mostrar ou esconder no gráfico"
+          onClick={() => setHide(hide === "out" ? null : "out")}
+          className="nv-flow-tile"
+          style={{ "--c": OUT } as React.CSSProperties}
+        >
           <div className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
             <Waves size={11} style={{ color: ink(OUT) }} /> Urinado
           </div>
@@ -167,8 +187,8 @@ export function FlowChart({
           <div className="text-[10px] text-muted-foreground">
             {trips} {trips === 1 ? "ida" : "idas"}
           </div>
-        </div>
-        <div className="border-l-4 border-violet-500 bg-muted/40 px-2 py-1.5 text-left">
+        </button>
+        <div className="nv-flow-tile" style={{ "--c": "#8b5cf6" } as React.CSSProperties}>
           <div className="text-[10px] font-semibold text-muted-foreground">Diferença</div>
           <div className="text-[17px] font-extrabold tabular-nums leading-tight">
             {sgn(diff)}
@@ -182,7 +202,7 @@ export function FlowChart({
         </div>
       </div>
 
-      <div className="mt-2 min-h-[34px] text-xs tabular-nums" aria-live="polite">
+      <div className="mt-2 min-h-[32px] text-xs tabular-nums" aria-live="polite">
         {sel ? (
           <>
             <b>{sel.b.long}</b> <span style={{ color: ink(IN) }}>entrou {nf(sel.inMl)} ml</span> ·{" "}
@@ -197,7 +217,7 @@ export function FlowChart({
           </>
         ) : (
           <span className="text-muted-foreground">
-            Toque numa coluna para fixar a leitura dela.
+            Toque no gráfico para fixar a leitura de {daily ? "um período" : "uma hora"}.
           </span>
         )}
       </div>
@@ -252,10 +272,20 @@ export function FlowChart({
 
           {mode === "acum" ? (
             <>
-              {lastPast >= 0 && <polygon points={gap} fill="#8b5cf6" opacity={0.16} />}
+              {lastPast >= 0 && !hide && <polygon points={gap} fill="#8b5cf6" opacity={0.16} />}
+              {lastPast >= 0 && hide && (
+                <polygon
+                  points={[...(hide === "in" ? lineOut : lineIn), `${xEnd(lastPast)},${y(0)}`].join(
+                    " ",
+                  )}
+                  fill={hide === "in" ? OUT : IN}
+                  opacity={0.14}
+                />
+              )}
               {lastPast >= 0 && (
                 <>
                   <polyline
+                    opacity={hide === "in" ? 0 : 1}
                     points={lineIn.join(" ")}
                     fill="none"
                     stroke={IN}
@@ -264,6 +294,7 @@ export function FlowChart({
                     strokeLinecap="round"
                   />
                   <polyline
+                    opacity={hide === "out" ? 0 : 1}
                     points={lineOut.join(" ")}
                     fill="none"
                     stroke={OUT}
@@ -276,7 +307,7 @@ export function FlowChart({
               {rows.map((r, i) =>
                 r.future ? null : (
                   <g key={i}>
-                    {r.inMl > 0 && (
+                    {r.inMl > 0 && hide !== "in" && (
                       <circle
                         cx={xEnd(i)}
                         cy={y(r.cumIn)}
@@ -286,7 +317,7 @@ export function FlowChart({
                         strokeWidth={1.5}
                       />
                     )}
-                    {r.outMl > 0 && (
+                    {r.outMl > 0 && hide !== "out" && (
                       <circle
                         cx={xEnd(i)}
                         cy={y(r.cumOut)}
@@ -307,8 +338,8 @@ export function FlowChart({
                   x={xMid(i) - bw - 0.5}
                   y={y(r.inMl)}
                   width={bw}
-                  height={Math.max(0, y(0) - y(r.inMl))}
-                  rx={Math.min(3, bw / 2)}
+                  height={hide === "in" ? 0 : Math.max(0, y(0) - y(r.inMl))}
+                  rx={Math.min(4, bw / 2)}
                   fill={IN}
                   opacity={r.future ? 0.3 : 1}
                 />
@@ -316,8 +347,8 @@ export function FlowChart({
                   x={xMid(i) + 0.5}
                   y={y(r.outMl)}
                   width={bw}
-                  height={Math.max(0, y(0) - y(r.outMl))}
-                  rx={Math.min(3, bw / 2)}
+                  height={hide === "out" ? 0 : Math.max(0, y(0) - y(r.outMl))}
+                  rx={Math.min(4, bw / 2)}
                   fill={OUT}
                   opacity={r.future ? 0.3 : 1}
                 />
@@ -351,7 +382,8 @@ export function FlowChart({
         </span>
         {mode === "acum" && (
           <span className="inline-flex items-center gap-1">
-            <i className="size-2 rounded-sm bg-violet-500/40" /> Diferença (o que ficou no corpo)
+            <i className="size-2 rounded-sm bg-violet-500/40" /> Diferença (suor, respiração e o que
+            ficou no corpo)
           </span>
         )}
       </div>

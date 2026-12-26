@@ -1,8 +1,7 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronUp, Info, PencilLine, Plus, Search } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronUp, Info, Minus, PencilLine, Plus, Search } from "lucide-react";
 import { HowItWorks, foodHowTo } from "./HowItWorks";
 import { FoodThumb, foodVisual } from "./FoodArt";
-import { drinkCards, type Card as DrinkCard } from "./DrinkBoard";
 import { NutritionInfoCard } from "./MealSuggestions";
 import { LivePlate } from "./LivePlate";
 import { useMealDays } from "./area-metrics";
@@ -11,7 +10,8 @@ import { EditingHeader, KindRail, NutritionSummary, SidePanel, SwapButton } from
 import { foodKinds, mealCombos, typicalFoods, type FoodKind } from "@/lib/care-intake-categories";
 import { measureUnit, parseFoodText, sumNutrients } from "@/lib/food-parser";
 import { foodPhoto } from "@/lib/food-photo";
-import { foodsForKind, isRegionalFood, normalize, searchFoods } from "@/lib/food-search";
+import { detectDrink, onlyDrink, type DetectedDrink } from "@/lib/drink-detect";
+import { foodsForKind, isRegionalFood, searchFoods } from "@/lib/food-search";
 
 /** Cor de cada tipo de refeição, usada nos setores, no cabeçalho e no prato. */
 export const mealTone: Record<FoodKind, string> = {
@@ -101,7 +101,12 @@ type Props = {
   patientId?: string;
   kind: FoodKind;
   onKind: (kind: FoodKind) => void;
-  onPickDrink?: (card: DrinkCard) => void;
+  /** Bebida que já está no mesmo registro. */
+  drink?: { text: string; ml: number } | null;
+  /** Coloca (ou tira, com null) a bebida no registro, sem sair desta tela. */
+  onPickDrink?: (card: DetectedDrink | null) => void;
+  /** Avisa quando o que está sendo digitado é uma bebida. */
+  onDrinkTyped?: (typed: boolean) => void;
   description: string;
   onDescription: (value: string) => void;
   portion: string;
@@ -123,7 +128,9 @@ export function MealBoard({
   patientId,
   kind,
   onKind,
+  drink,
   onPickDrink,
+  onDrinkTyped,
   description,
   onDescription,
   portion,
@@ -179,36 +186,41 @@ export function MealBoard({
   );
   const q = query.trim();
   const search = useMemo(() => searchFoods(q), [q]);
-  const found = search.items;
+  // Café, suco e outras bebidas ficam só na lista de bebidas, para não aparecerem duas vezes.
+  const found = useMemo(() => search.items.filter((i) => !onlyDrink(i.text)), [search]);
+  const detected = useMemo(
+    () =>
+      detectDrink(
+        q,
+        found.map((i) => i.label),
+      ),
+    [q, found],
+  );
+  const drinkHits = onPickDrink ? detected.cards : [];
+  const isDrink = detected.isDrink && drinkHits.length > 0;
+  useEffect(() => onDrinkTyped?.(isDrink), [isDrink, onDrinkTyped]);
+  useEffect(() => () => onDrinkTyped?.(false), [onDrinkTyped]);
   // A categoria é só uma sugestão: destaca a mais provável, sem limitar a busca.
   const suggestedKind = q.length >= 2 ? search.suggestedKind : null;
 
   // Texto livre: o que foi digitado é reconhecido pelo leitor de alimentos, mesmo fora das categorias.
   const typed = useMemo(() => (q.length >= 2 ? parseFoodText(q) : []), [q]);
+  const drinkOn = (c: DetectedDrink) => drink?.text === c.text;
   const addTyped = () => {
+    if (isDrink) {
+      if (!drinkOn(drinkHits[0])) onPickDrink?.(drinkHits[0]);
+      return;
+    }
     if (!typed.length || isOn(q)) return;
     toggle(q);
     setQuery("");
   };
 
-  // Bebidas aparecem na busca de qualquer refeição; tocar leva ao registro de bebida.
-  const drinkHits = useMemo(() => {
-    if (q.length < 2) return [] as DrinkCard[];
-    const tokens = normalize(q).split(" ");
-    return drinkCards
-      .filter((c) => c.kind !== "agua")
-      .filter((c) => {
-        const hay = normalize(`${c.label} ${c.text}`).split(" ");
-        return tokens.every((t) => hay.some((w) => w.startsWith(t)));
-      })
-      .slice(0, 12);
-  }, [q]);
-
   const foods = useMemo(() => parseFoodText(`${portion} ${description}`), [portion, description]);
   const hasSelection = description.trim().length > 0;
   // No celular a lista fica aberta enquanto a pessoa escolhe vários alimentos; a barra leva ao prato.
   const [showPlate, setShowPlate] = useState(hasSelection);
-  const onPlate = hasSelection && showPlate;
+  const onPlate = (hasSelection || !!drink) && showPlate;
   const [writing, setWriting] = useState(!hasSelection);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const total = useMemo(() => sumNutrients(foods.map((f) => f.nutrients)), [foods]);
@@ -308,6 +320,63 @@ export function MealBoard({
       </section>
     ) : null;
 
+  const drinkSection = drinkHits.length > 0 && (
+    <section aria-label="Bebidas encontradas">
+      <h3 className="nv-ft-head">
+        Bebidas{" "}
+        <span>{isDrink ? "vai junto no registro e na hidratação" : "também encontradas"}</span>
+      </h3>
+      <ul className="nv-ft-grid">
+        {drinkHits.map((c, i) => {
+          const on = drinkOn(c);
+          const ml = on ? drink!.ml : c.ml;
+          const step = (n: number) =>
+            onPickDrink?.({ ...c, ml: Math.min(1500, Math.max(10, ml + n)) });
+          return (
+            <li key={c.key} className="nv-rise" style={{ animationDelay: `${i * 20}ms` }}>
+              <div className="nv-ft nv-ft-drink" data-on={on || undefined}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`${on ? "Remover" : "Adicionar"} ${c.label}`}
+                  onClick={() => onPickDrink?.(on ? null : c)}
+                  className="nv-ft-main"
+                >
+                  <span className="nv-ft-pic">
+                    <FoodThumb text={c.text} label={c.label} className="size-full" />
+                    <span aria-hidden="true" className="nv-ft-add">
+                      {on ? (
+                        <Check size={16} strokeWidth={3} />
+                      ) : (
+                        <Plus size={16} strokeWidth={2.5} />
+                      )}
+                    </span>
+                    <span className="nv-ft-tag">Bebida</span>
+                  </span>
+                  <span className="nv-ft-txt">
+                    <strong>{c.label}</strong>
+                    {!on && <span>{c.ml} ml</span>}
+                  </span>
+                </button>
+                {on && (
+                  <div className="nv-ft-ml" role="group" aria-label={`Volume de ${c.label}`}>
+                    <button type="button" aria-label="Menos 50 ml" onClick={() => step(-50)}>
+                      <Minus size={14} />
+                    </button>
+                    <b aria-live="polite">{ml} ml</b>
+                    <button type="button" aria-label="Mais 50 ml" onClick={() => step(50)}>
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)_24rem] lg:overflow-hidden">
       <div className={onPlate ? "hidden lg:contents" : "contents"}>
@@ -361,7 +430,7 @@ export function MealBoard({
                     addTyped();
                   }
                 }}
-                placeholder="Buscar ou digitar alimento"
+                placeholder="Buscar alimento ou bebida"
               />
             </label>
           </div>
@@ -374,7 +443,7 @@ export function MealBoard({
         )}
 
         <div className="grid gap-4">
-          {q.length >= 2 && typed.length > 0 && (
+          {q.length >= 2 && typed.length > 0 && !isDrink && (
             <button
               type="button"
               onClick={addTyped}
@@ -389,26 +458,7 @@ export function MealBoard({
               <Check size={14} />
             </button>
           )}
-          {drinkHits.length > 0 && onPickDrink && (
-            <section aria-label="Bebidas encontradas">
-              <h3 className="text-[13px] font-bold">Bebidas encontradas</h3>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {drinkHits.map((c) => (
-                  <li key={c.key}>
-                    <button
-                      type="button"
-                      onClick={() => onPickDrink(c)}
-                      style={{ cursor: "pointer" }}
-                      className="h-9 border border-border bg-card px-3 text-xs font-semibold transition hover:bg-muted active:scale-95"
-                    >
-                      {c.label}{" "}
-                      <span className="font-normal text-muted-foreground">· {c.ml} ml</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {isDrink && drinkSection}
           {q.length >= 2 ? (
             found.length ? (
               section(
@@ -417,10 +467,9 @@ export function MealBoard({
                 found,
                 "busca",
               )
-            ) : (
+            ) : drinkHits.length ? null : (
               <p className="border border-dashed border-border p-4 text-sm text-muted-foreground">
-                Nenhum alimento com esse nome. Descreva no campo “O que você comeu?”. Para bebidas,
-                use a aba Bebidas.
+                Nenhum alimento ou bebida com esse nome. Descreva no campo “O que você comeu?”.
               </p>
             )
           ) : (
@@ -436,13 +485,16 @@ export function MealBoard({
               )}
             </>
           )}
+          {!isDrink && drinkSection}
         </div>
-        {hasSelection && (
+        {(hasSelection || drink) && (
           <button type="button" onClick={() => setShowPlate(true)} className="nv-mb-bar">
             <span>
-              {items.length} {items.length === 1 ? "alimento" : "alimentos"} no prato
+              {items.length > 0 &&
+                `${items.length} ${items.length === 1 ? "alimento" : "alimentos"}`}
+              {drink ? `${items.length > 0 ? " e " : ""}1 bebida` : " no prato"}
             </span>
-            <strong>{nf(total.kcal)} kcal</strong>
+            <strong>{nf(meal.kcal)} kcal</strong>
             <span>
               Ver prato <ChevronUp size={16} aria-hidden="true" />
             </span>
@@ -456,7 +508,7 @@ export function MealBoard({
         tone={tone}
         pinned={overview}
         registerNote={registerNote}
-        hiddenOnMobile={hasSelection && !showPlate}
+        hiddenOnMobile={(hasSelection || !!drink) && !showPlate}
         summary={
           overview ? undefined : totals || foods.length > 0 ? (
             <NutritionSummary

@@ -301,10 +301,19 @@ function MealDetail({
                         type="button"
                         onClick={() => onEdit(e)}
                         aria-label={`Editar ${what}`}
-                        title={locked ? "Registros com mais de 24 horas pedem a senha" : "Editar"}
+                        title={
+                          locked
+                            ? "Registros com mais de 24 horas pedem a senha"
+                            : "Editar (trancado para não mudar sem querer)"
+                        }
                         className="grid size-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
                       >
-                        {locked ? <Lock size={16} /> : <Pencil size={16} />}
+                        <span className="nv-lock-pen">
+                          {locked ? <Lock size={16} /> : <Pencil size={16} />}
+                          {!locked && e.entryType !== "beverage" && (
+                            <Lock size={9} strokeWidth={3} aria-hidden="true" />
+                          )}
+                        </span>
                       </button>
                       <button
                         type="button"

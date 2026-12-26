@@ -3,17 +3,14 @@ import { Pane } from "./WindowDeck";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Clock, Droplets, Trash2, Info, Lock, Pencil, Thermometer, X } from "lucide-react";
+import { Clock, Droplets, Thermometer, X } from "lucide-react";
 import { feel, useHourlyTemps } from "@/lib/weather";
 import { useDialog } from "@/lib/dialog";
 import { useRecordLock } from "./useRecordLock";
 import { acreDateKey, acreDateTimeInput, acreTimeLabel } from "@/lib/acre-time";
 import {
-  MEDICAL_NOTE,
   VOLUME_LABEL,
   avgIntervalMin,
-  hourlyCounts,
-  hourlyMl,
   hydrationInsight,
   logsOfDay,
   pacingPlan,
@@ -22,9 +19,8 @@ import {
 } from "@/lib/urination";
 import { useCareLogs, useLiquids } from "./useCareLogs";
 import { ClientHealthHub, type UrineSummary } from "./ClientHealthHub";
-import { Collapsible } from "./HealthBits";
-import { EmptyState } from "./EmptyState";
-import { WaterUrineCompare } from "./WaterUrineCompare";
+import { UrineDiary } from "./UrineDiary";
+import { UrineRhythm } from "./UrineRhythm";
 import {
   MorningUrine,
   UrineColorPicker,
@@ -48,11 +44,8 @@ import {
 } from "@/lib/urine-guide";
 
 const COLS = "id,at,volume,ml,notes";
-const toneDot = {
-  ok: "bg-emerald-500",
-  info: "bg-sky-500",
-  warn: "bg-amber-500",
-} as const;
+/** Dias carregados: o diário volta até 60 dias e mostra até 30 de uma vez. */
+const DIARY_DAYS = 92;
 
 export function ClientUrinationPage({
   patientId,
@@ -75,9 +68,9 @@ export function ClientUrinationPage({
     tempCol ? `${COLS},temp_c` : COLS,
     patientId,
     ownerId,
+    DIARY_DAYS,
   );
-  const { liquids, goalMl } = useLiquids(patientId, ownerId);
-  const range = "dia" as "dia" | "semana";
+  const { liquids, goalMl } = useLiquids(patientId, ownerId, DIARY_DAYS);
   const [open, setOpen] = useState(false);
   const [when, setWhen] = useState(() => acreDateTimeInput());
   const [volume, setVolume] = useState<UrineVolume>("moderado");
@@ -110,18 +103,9 @@ export function ClientUrinationPage({
   const today = acreDateKey();
   const nowMs = Date.now();
   const todayLogs = useMemo(() => logsOfDay(items, today), [items, today]);
-  const weekAgo = nowMs - 7 * 86_400_000;
-  const scope =
-    range === "dia" ? todayLogs : items.filter((l) => new Date(l.at).getTime() >= weekAgo);
-  const scopeLiquids =
-    range === "dia"
-      ? logsOfDay(liquids, today)
-      : liquids.filter((l) => new Date(l.at).getTime() >= weekAgo);
   const liquidToday = logsOfDay(liquids, today).reduce((a, l) => a + l.ml, 0);
   const urineMlToday = todayLogs.reduce((a, l) => a + (l.ml ?? 0), 0);
 
-  const counts = hourlyCounts(scope);
-  const ml24 = hourlyMl(scopeLiquids);
   const interval = avgIntervalMin(todayLogs);
   const twoH = nowMs - 2 * 3_600_000;
   const insight = hydrationInsight({
@@ -150,10 +134,6 @@ export function ClientUrinationPage({
         }).length,
       })
     : null;
-  const perLiter =
-    liquidToday > 0 && todayLogs.length
-      ? (todayLogs.length / (liquidToday / 1000)).toFixed(1).replace(".", ",")
-      : "–";
 
   const whenMs = new Date(when + ":00-05:00").getTime();
   const first = isFirstOfMorning(items, whenMs, editId);
@@ -641,31 +621,10 @@ export function ClientUrinationPage({
       )}
 
       <Pane tab="Ritmo">
-        <Collapsible
-          title="Ritmo de hidratação"
-          summary={insight.title}
-          icon={<span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />}
-        >
-          <p className="flex items-center gap-1.5 text-sm font-bold">
-            <span className={`size-2 shrink-0 rounded-full ${toneDot[insight.tone]}`} />
-            {insight.title}
-          </p>
-          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{insight.text}</p>
-          {plan && (
-            <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
-              <b className="text-foreground">Ritmo para o resto do dia:</b> faltam{" "}
-              {plan.remainingMl} ml. Beba cerca de {plan.cupMl} ml a cada {plan.everyMin} min (
-              {plan.cups} copos), até {plan.stopAt}, e evite beber muito de uma vez.
-            </p>
-          )}
-          <p className="mt-2 flex gap-1.5 border-t border-border pt-2 text-[11.5px] leading-snug text-muted-foreground">
-            <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {MEDICAL_NOTE}
-          </p>
-        </Collapsible>
+        <UrineRhythm logs={items} insight={insight} plan={plan} onNew={() => openNew()} />
       </Pane>
 
-      <div className="grid gap-3">
+      <div className="grid">
         <ClientHealthHub
           patientId={patientId}
           ownerId={ownerId}
@@ -673,123 +632,18 @@ export function ClientUrinationPage({
           onUrineSummary={setSel}
         />
 
-        <Pane tab="Ritmo">
-          <Collapsible
-            title="Água × micção"
-            summary="Quanto você bebeu e foi ao banheiro, dia a dia"
-            icon={<Droplets size={16} className="text-cyan-500" />}
-          >
-            <WaterUrineCompare patientId={patientId} ownerId={ownerId} />
-          </Collapsible>
-        </Pane>
-
         <Pane tab="Registros">
-          <Collapsible
-            title={`Registros ${range === "dia" ? "de hoje" : "dos últimos 7 dias"}`}
-            summary={`${scope.length} ${scope.length === 1 ? "ida" : "idas"}`}
-            icon={<Droplets size={16} className="text-sky-500" />}
-            defaultOpen
-          >
-            {!scope.length ? (
-              <EmptyState
-                icon={Droplets}
-                tone="#eab308"
-                compact
-                title="Nenhum registro ainda"
-                text="Toque em “Registrar xixi agora” quando for ao banheiro."
-              />
-            ) : (
-              <ul className="divide-y divide-border">
-                {scope.map((l) => (
-                  <li key={l.id} className="flex items-center gap-3 py-2 text-sm">
-                    <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
-                      {range === "semana"
-                        ? new Date(l.at).toLocaleDateString("pt-BR", {
-                            timeZone: "America/Rio_Branco",
-                            day: "2-digit",
-                            month: "2-digit",
-                          }) + " "
-                        : ""}
-                      {acreTimeLabel(l.at)}
-                    </span>
-                    <UrineRowText log={l} />
-                    {(l.temp_c ?? wx.at(l.at)) !== null ? (
-                      <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
-                        style={{
-                          background: `${feel((l.temp_c ?? wx.at(l.at))!).color}22`,
-                          color: feel((l.temp_c ?? wx.at(l.at))!).color,
-                        }}
-                        title={`Temperatura na hora do registro: ${feel((l.temp_c ?? wx.at(l.at))!).label}`}
-                      >
-                        <Thermometer size={11} /> {Math.round((l.temp_c ?? wx.at(l.at))!)}°
-                      </span>
-                    ) : null}
-                    {lock.isLocked(l.at) ? (
-                      <button
-                        type="button"
-                        aria-label="Registro trancado: liberar com a senha"
-                        onClick={() => void lock.unlock()}
-                        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                      >
-                        <Lock size={15} />
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          aria-label="Editar registro"
-                          onClick={() => void startEdit(l)}
-                          className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-sky-500"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Excluir registro"
-                          onClick={() => void askRemove(l)}
-                          className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-500"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Collapsible>
+          <UrineDiary
+            logs={items}
+            liquids={liquids}
+            tempAt={wx.at}
+            isLocked={lock.isLocked}
+            onNew={() => openNew()}
+            onEdit={(l) => void startEdit(l)}
+            onRemove={(l) => void askRemove(l)}
+          />
         </Pane>
       </div>
     </section>
-  );
-}
-
-/** Linha do registro: quantidade, cor (com amostra) e sinais marcados. */
-function UrineRowText({ log }: { log: UrinationLog }) {
-  const n = readUrineNote(log.notes);
-  const c = colorOf(n.color);
-  const tone = readUrine(n.color, n.signs)?.tone;
-  return (
-    <span className="min-w-0 flex-1 truncate">
-      {VOLUME_LABEL[log.volume]}
-      {log.ml ? ` · ${log.ml} ml` : ""}
-      {c && (
-        <>
-          {" · "}
-          <i
-            aria-hidden="true"
-            className="mr-1 inline-block size-3 rounded-full border border-border align-[-1px]"
-            style={{ background: c.hex }}
-          />
-          {c.label}
-        </>
-      )}
-      {n.signs.length
-        ? ` · ${n.signs.length} ${n.signs.length === 1 ? "sinal marcado" : "sinais marcados"}`
-        : ""}
-      {tone === "alert" && <b className="text-red-700 dark:text-red-300"> · procure atendimento</b>}
-      {n.text ? ` · ${n.text}` : ""}
-    </span>
   );
 }
