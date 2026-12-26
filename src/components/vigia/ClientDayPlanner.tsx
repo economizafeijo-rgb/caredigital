@@ -42,6 +42,7 @@ import {
 import { detectCaffeine } from "@/lib/intake-detect";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
+import { unlockMeal } from "@/lib/meal-lock";
 import { mealKindOf } from "@/lib/day-plan";
 import { careReminderState, type ReminderTask } from "@/lib/care-reminders";
 import { clientSectionHashes, type ClientSection } from "@/lib/client-pages";
@@ -834,6 +835,7 @@ export function ClientDayPlanner({
           );
           return;
         }
+        if (!(await unlockMeal(dialog, m.t))) return;
         const raw = await dialog.prompt(
           "Editar porção",
           "Informe a nova quantidade (de 1 a 2.000).",
@@ -858,6 +860,7 @@ export function ClientDayPlanner({
         );
         return;
       }
+      if (!(await unlockMeal(dialog, m.t))) return;
       const text = await dialog.prompt(
         "O que foi consumido?",
         `Ajuste a descrição de ${label}.`,

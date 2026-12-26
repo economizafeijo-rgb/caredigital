@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialog } from "@/lib/dialog";
+import { unlockMeal } from "@/lib/meal-lock";
 import { foodKinds, beverageKinds } from "@/lib/care-intake-categories";
 import { DayStrip, EntryCover, EntryFacts, EntryPhoto, StatusIcon, longDay } from "./HistoryParts";
 import { PillTabs } from "./PillTabs";
@@ -406,6 +407,7 @@ export function PatientActivityHistory({
       setEditingWater(true);
       return;
     }
+    if (!(await unlockMeal(dialog, selected.occurredAt))) return;
     const text = await dialog.prompt(
       "O que foi consumido?",
       "Ajuste a descrição da refeição. O horário continua o mesmo.",

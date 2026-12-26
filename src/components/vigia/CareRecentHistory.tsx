@@ -14,6 +14,7 @@ import {
 import { ingredientById } from "@/lib/nutrition-catalog";
 import { measureUnit, nutrientsFor, parseFoodText } from "@/lib/food-parser";
 import { useDialog } from "@/lib/dialog";
+import { unlockMeal } from "@/lib/meal-lock";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { supabase } from "@/integrations/supabase/client";
 import { AnimatedLock } from "./AnimatedLock";
@@ -513,7 +514,8 @@ export function CareRecentHistory({
     );
     return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
   };
-  function openEdit(row: RecordRow) {
+  async function openEdit(row: RecordRow) {
+    if (row.kind === "meal" && !(await unlockMeal(dialog, row.at))) return;
     setEditing(row);
     setFName(row.edit?.name ?? "");
     setFAmount(row.edit?.amount ? String(row.edit.amount) : "");
@@ -696,7 +698,7 @@ export function CareRecentHistory({
                   <button
                     type="button"
                     className="care-history-del"
-                    onClick={() => openEdit(row)}
+                    onClick={() => void openEdit(row)}
                     title="Editar registro"
                     aria-label={`Editar ${row.title}`}
                   >
@@ -784,7 +786,8 @@ export function CareRecentHistory({
               {editing.kind === "beverage" && (
                 <label>
                   Bebida
-                  <input autoComplete="off"
+                  <input
+                    autoComplete="off"
                     value={fName}
                     onChange={(e) => setFName(e.target.value)}
                     maxLength={100}
@@ -827,7 +830,8 @@ export function CareRecentHistory({
                           >
                             <Minus size={13} />
                           </button>
-                          <input autoComplete="off"
+                          <input
+                            autoComplete="off"
                             inputMode="decimal"
                             value={fQty[i] ?? ""}
                             onChange={(e) =>
@@ -893,7 +897,8 @@ export function CareRecentHistory({
                     >
                       <Minus size={14} />
                     </button>
-                    <input autoComplete="off"
+                    <input
+                      autoComplete="off"
                       id="edit-ml"
                       inputMode="numeric"
                       value={fAmount}
@@ -930,7 +935,8 @@ export function CareRecentHistory({
               )}
               <label>
                 Horário (Acre)
-                <input autoComplete="off"
+                <input
+                  autoComplete="off"
                   type="datetime-local"
                   value={fWhen}
                   max={acreLocal(new Date().toISOString())}

@@ -185,4 +185,29 @@ describe("registro de consumo por área", () => {
     fireEvent.click(screen.getByRole("button", { name: /Registrar agora/ }));
     expect(await screen.findByText("Confirmar registro?")).toBeTruthy();
   });
+
+  it("bebida digitada na busca de alimentos acende Bebidas e entra no registro sem sair da tela", async () => {
+    render(
+      <DialogProvider>
+        <ClientQuickIntake patientId="p1" mode="all" />
+      </DialogProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Registrar/ }));
+    const search = screen.getByPlaceholderText("Buscar alimento ou bebida");
+    const tab = () => screen.getByRole("button", { name: /^Bebidas/ });
+    fireEvent.change(search, { target: { value: "suco de laranja 300 ml" } });
+    expect(tab().hasAttribute("data-typed")).toBe(true);
+    // continua na tela da refeição
+    expect(screen.getByLabelText(/O que você comeu/)).toBeTruthy();
+    fireEvent.keyDown(search, { key: "Enter" });
+    const volume = screen.getByRole("group", { name: "Volume de Suco de laranja" });
+    expect(volume.textContent).toContain("300 ml");
+    fireEvent.click(screen.getByRole("button", { name: "Mais 50 ml" }));
+    expect(volume.textContent).toContain("350 ml");
+    fireEvent.change(search, { target: { value: "calab" } });
+    expect(tab().hasAttribute("data-typed")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Registrar agora/ }));
+    expect(await screen.findByText("Confirmar registro?")).toBeTruthy();
+    expect(document.body.textContent).toContain("350 ml");
+  });
 });

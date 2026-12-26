@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, Check, Info, X } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, Check, Info, LockKeyhole, LockKeyholeOpen, X } from "lucide-react";
 import {
   ConfirmActions,
   ConfirmCard,
@@ -9,7 +9,7 @@ import {
 
 type DialogRequest = {
   id: number;
-  kind: "confirm" | "prompt";
+  kind: "confirm" | "prompt" | "unlock";
   title: string;
   message: string;
   danger?: boolean;
@@ -33,6 +33,8 @@ const DialogContext = createContext<{
     initial?: string,
     secret?: boolean,
   ) => Promise<string | null>;
+  /** Trava contra toque sem querer: só libera segurando o botão. */
+  unlock: (title: string, message: string) => Promise<boolean>;
   /** Aviso rápido de confirmação (registro salvo, alterado, excluído…). */
   notify: (message: string, tone?: NoticeTone) => void;
 } | null>(null);
@@ -62,6 +64,16 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         resolve: (value) => resolve(Boolean(value)),
       }),
     );
+  const unlock = (title: string, message: string) =>
+    new Promise<boolean>((resolve) =>
+      setRequest({
+        id: Date.now() + Math.random(),
+        kind: "unlock",
+        title,
+        message,
+        resolve: (value) => resolve(value === true),
+      }),
+    );
   const prompt = (title: string, message: string, placeholder = "", initial = "", secret = false) =>
     new Promise<string | null>((resolve) =>
       setRequest({
@@ -80,7 +92,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     setRequest(null);
   };
   return (
-    <DialogContext.Provider value={{ confirm, prompt, notify }}>
+    <DialogContext.Provider value={{ confirm, prompt, unlock, notify }}>
       {children}
       <NoticeStack
         notices={notices}
@@ -143,12 +155,16 @@ function DialogOverlay({
         edit={ask}
         onClose={() => close(null)}
         footer={
-          <ConfirmActions
-            label={request.confirmLabel ?? (ask ? "Confirmar" : danger ? "Excluir" : "Continuar")}
-            danger={danger}
-            onCancel={() => close(null)}
-            onConfirm={() => close(ask ? value : true)}
-          />
+          request.kind === "unlock" ? (
+            <HoldToUnlock onCancel={() => close(null)} onUnlock={() => close(true)} />
+          ) : (
+            <ConfirmActions
+              label={request.confirmLabel ?? (ask ? "Confirmar" : danger ? "Excluir" : "Continuar")}
+              danger={danger}
+              onCancel={() => close(null)}
+              onConfirm={() => close(ask ? value : true)}
+            />
+          )
         }
       >
         {ask && (
@@ -171,5 +187,67 @@ function DialogOverlay({
         )}
       </ConfirmCard>
     </DialogFrame>
+  );
+}
+
+const HOLD_MS = 900;
+/** Botão que precisa ficar pressionado para liberar; soltar antes volta ao começo. */
+function HoldToUnlock({ onCancel, onUnlock }: { onCancel: () => void; onUnlock: () => void }) {
+  const [state, setState] = useState<"idle" | "holding" | "open">("idle");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const release = () => {
+    setState("open");
+    timer.current = window.setTimeout(onUnlock, 260);
+  };
+  const start = () => {
+    if (state !== "idle") return;
+    setState("holding");
+    timer.current = window.setTimeout(release, HOLD_MS);
+  };
+  const stop = () => {
+    if (state !== "holding") return;
+    window.clearTimeout(timer.current);
+    setState("idle");
+  };
+  const isKey = (e: React.KeyboardEvent) => e.key === "Enter" || e.key === " ";
+  return (
+    <div className="nv-dlg-actions">
+      <button type="button" data-focus onClick={onCancel}>
+        Cancelar
+      </button>
+      <button
+        type="button"
+        data-tone="primary"
+        data-hold={state}
+        className="nv-hold"
+        style={{ "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
+        onPointerDown={(e) => !e.button && start()}
+        onPointerUp={stop}
+        onPointerLeave={stop}
+        onPointerCancel={stop}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          if (!isKey(e)) return;
+          e.preventDefault();
+          if (!e.repeat) start();
+        }}
+        onKeyUp={(e) => {
+          if (!isKey(e)) return;
+          e.preventDefault();
+          stop();
+        }}
+        onBlur={stop}
+        // Leitores de tela acionam sem ponteiro nem tecla: aí a própria ação já é deliberada.
+        onClick={(e) => e.detail === 0 && state === "idle" && release()}
+      >
+        {state === "open" ? (
+          <LockKeyholeOpen size={17} aria-hidden="true" />
+        ) : (
+          <LockKeyhole size={17} aria-hidden="true" />
+        )}
+        {state === "open" ? "Liberado" : "Segure para editar"}
+      </button>
+    </div>
   );
 }

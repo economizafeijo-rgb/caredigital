@@ -15210,3 +15210,1029 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
     flex: 0 0 auto;
   }
 }
+
+/* ── Diário da micção: gráfico, idas do dia e detalhe numa tela só ── */
+.nv-diary {
+  --out: #d97706;
+  --in: #0284c7;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18.5rem;
+  gap: 0.75rem;
+  min-height: min(calc(100dvh - 13.75rem), 40rem);
+}
+.nv-diary-main,
+.nv-diary-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.nv-diary-main > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+.nv-diary h3 {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 800;
+}
+.nv-diary-seg {
+  display: flex;
+  padding: 2px;
+  border-radius: 0.625rem;
+  background: var(--muted);
+}
+.nv-diary-seg button {
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nv-diary-seg button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+.nv-diary-nav {
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.nv-diary-nav span {
+  min-width: 7rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nv-diary-nav button,
+.nv-diary-detail > header button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: var(--muted-foreground);
+}
+.nv-diary-nav button:not(:disabled):hover,
+.nv-diary-detail > header button:not(:disabled):hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.nv-diary :disabled {
+  cursor: default;
+}
+.nv-diary-nav button:disabled,
+.nv-diary-detail > header button:disabled {
+  opacity: 0.3;
+}
+.nv-diary-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.nv-diary-kpis button {
+  display: grid;
+  min-width: 0;
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  text-align: left;
+  line-height: 1.25;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.nv-diary-kpis button:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
+}
+.nv-diary-kpis button[aria-pressed="true"]:not([data-serie]) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.nv-diary-kpis button[data-serie][aria-pressed="false"] {
+  border-style: dashed;
+}
+.nv-diary-kpis button[data-serie][aria-pressed="false"] > * {
+  opacity: 0.5;
+}
+.nv-diary-kpis span {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nv-diary-kpis i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--out);
+}
+.nv-diary-kpis [data-serie="in"] i {
+  background: var(--in);
+}
+.nv-diary-kpis b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-diary-kpis small {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-diary-chart {
+  position: relative;
+  flex: 1 1 9rem;
+  min-height: 9rem;
+  overflow: hidden;
+}
+.nv-diary-chart svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.nv-diary-chart text {
+  fill: var(--muted-foreground);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.nv-diary-grid line {
+  stroke: var(--foreground);
+  opacity: 0.09;
+}
+.nv-diary-base {
+  stroke: var(--foreground);
+  opacity: 0.35;
+}
+.nv-diary-night rect {
+  fill: #6366f1;
+  opacity: 0.1;
+}
+.nv-diary-now line {
+  stroke: var(--primary);
+  stroke-dasharray: 3 4;
+}
+.nv-diary-now text {
+  fill: var(--primary);
+  font-weight: 700;
+}
+.nv-diary-avg line {
+  stroke: var(--out);
+  stroke-dasharray: 5 4;
+  opacity: 0.55;
+}
+.nv-diary-in path,
+path.nv-diary-in {
+  fill: url(#nv-diary-in);
+}
+.nv-diary-trip,
+.nv-diary-day {
+  cursor: pointer;
+  outline: none;
+}
+.nv-diary-trip {
+  transition: opacity 0.18s;
+}
+.nv-diary-trip[data-dim="true"] {
+  opacity: 0.42;
+}
+.nv-diary-col {
+  fill: url(#nv-diary-out);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: nv-diary-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.nv-diary-col[data-guess="true"] {
+  fill: color-mix(in srgb, var(--out) 16%, transparent);
+  stroke: var(--out);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.nv-diary-trip:hover .nv-diary-col {
+  filter: brightness(1.12);
+}
+.nv-diary-trip[data-on="true"] .nv-diary-col,
+.nv-diary-trip:focus-visible .nv-diary-col {
+  stroke: var(--foreground);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.nv-diary-trip text {
+  font-weight: 600;
+}
+.nv-diary-trip[data-on="true"] text {
+  fill: var(--foreground);
+  font-size: 12px;
+  font-weight: 800;
+}
+@keyframes nv-diary-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.nv-diary-day rect {
+  fill: var(--foreground);
+  opacity: 0;
+}
+.nv-diary-day:hover rect,
+.nv-diary-day:focus-visible rect {
+  opacity: 0.05;
+}
+.nv-diary-day[data-on="true"] rect {
+  opacity: 0.08;
+}
+.nv-diary-day[data-on="true"] text {
+  fill: var(--foreground);
+  font-weight: 800;
+}
+.nv-diary-tip {
+  position: absolute;
+  z-index: 2;
+  max-width: 14rem;
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--popover, var(--card));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: center;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+.nv-diary-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  pointer-events: none;
+}
+.nv-diary-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-diary-strip > p {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.nv-diary-strip button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-align: left;
+}
+.nv-diary-strip button:hover {
+  background: var(--muted);
+}
+.nv-diary-strip button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.nv-diary-strip span {
+  display: grid;
+}
+.nv-diary-strip b {
+  font-variant-numeric: tabular-nums;
+}
+.nv-diary-strip small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.nv-diary-strip .nv-diary-open {
+  border-color: transparent;
+  background: var(--muted);
+}
+.nv-diary-strip .nv-diary-add {
+  border-style: dashed;
+  color: var(--primary);
+  font-weight: 700;
+}
+.nv-diary-vial {
+  flex: none;
+  width: 0.875rem;
+  height: 1.625rem;
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 40%, transparent);
+  border-top-width: 3px;
+  border-radius: 0.1875rem 0.1875rem 0.4375rem 0.4375rem;
+  background: linear-gradient(to top, var(--urine) var(--level), transparent var(--level));
+}
+.nv-diary-detail > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.nv-diary-detail > header div {
+  display: grid;
+  line-height: 1.2;
+}
+.nv-diary-detail > header b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.nv-diary-detail > header small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.nv-diary-detail .nv-urine-jar {
+  flex: 1 1 8.5rem;
+  min-height: 8.5rem;
+  max-height: 17rem;
+}
+.nv-diary-detail .nv-urine-canvas {
+  position: absolute;
+  inset: 0 54% 0 0;
+  width: 46%;
+}
+.nv-diary-detail .nv-urine-tag {
+  grid-column: 2;
+}
+.nv-diary-detail dl {
+  display: grid;
+  font-size: 12px;
+}
+.nv-diary-detail dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0.125rem;
+  border-top: 1px solid var(--border);
+}
+.nv-diary-detail dl > div:first-child {
+  border-top: 0;
+}
+.nv-diary-detail dt {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.nv-diary-detail dd {
+  overflow: hidden;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-diary-detail > p {
+  --tone: #b45309;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.nv-diary-detail > p[data-tone="alert"] {
+  --tone: #dc2626;
+}
+.nv-diary-detail > footer {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: auto;
+}
+.nv-diary-detail > footer button,
+.nv-diary-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.nv-diary-detail > footer button:first-child {
+  flex: 1;
+}
+.nv-diary-detail > footer button:hover {
+  background: var(--muted);
+}
+.nv-diary-detail > footer button:last-child:hover {
+  color: #dc2626;
+}
+.nv-diary-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* ── Ritmo: relógio de 24 horas ── */
+.nv-rhythm {
+  display: grid;
+  grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.nv-rhythm-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.nv-rhythm-dial svg {
+  width: 100%;
+  max-height: calc(100dvh - 15.5rem);
+  min-height: 15rem;
+}
+.nv-rhythm-dial text {
+  fill: var(--muted-foreground);
+  font-size: 8.5px;
+}
+.nv-rhythm-dial text.nv-rhythm-cap {
+  font-size: 9.5px;
+}
+.nv-rhythm-dial text.nv-rhythm-big {
+  fill: var(--foreground);
+  font-size: 18px;
+  font-weight: 800;
+}
+.nv-rhythm-night {
+  fill: #6366f1;
+  opacity: 0.12;
+}
+.nv-rhythm-ring {
+  fill: none;
+  stroke: var(--foreground);
+  opacity: 0.12;
+}
+.nv-rhythm-hour {
+  cursor: pointer;
+  outline: none;
+}
+.nv-rhythm-hit {
+  fill: var(--foreground);
+  opacity: 0;
+}
+.nv-rhythm-hour:hover .nv-rhythm-hit,
+.nv-rhythm-hour:focus-visible .nv-rhythm-hit,
+.nv-rhythm-hour[data-on="true"] .nv-rhythm-hit {
+  opacity: 0.08;
+}
+.nv-rhythm-petal {
+  fill: #d97706;
+  opacity: 0.75;
+}
+.nv-rhythm-petal[data-empty="true"] {
+  fill: var(--foreground);
+  opacity: 0.12;
+}
+.nv-rhythm-hour[data-on="true"] .nv-rhythm-petal:not([data-empty="true"]) {
+  fill: #f59e0b;
+  opacity: 1;
+}
+.nv-rhythm-dot {
+  fill: #0284c7;
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+.nv-rhythm-now {
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.nv-rhythm-dial > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.125rem 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.nv-rhythm-dial > p span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+.nv-rhythm-dial > p i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: #d97706;
+}
+.nv-rhythm-dial > p i[data-k="dot"] {
+  border-radius: 50%;
+  background: #0284c7;
+}
+.nv-rhythm-dial > p i[data-k="night"] {
+  background: rgb(99 102 241 / 0.35);
+}
+.nv-rhythm-dial > p i[data-k="now"] {
+  width: 0.75rem;
+  height: 2px;
+  background: var(--primary);
+}
+.nv-rhythm-side {
+  display: grid;
+  align-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.nv-rhythm-side article {
+  --tone: #0284c7;
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+}
+.nv-rhythm-side article[data-tone] {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--border));
+  background: color-mix(in srgb, var(--tone) 9%, var(--card));
+}
+.nv-rhythm-side article[data-tone="ok"] {
+  --tone: #059669;
+}
+.nv-rhythm-side article[data-tone="warn"] {
+  --tone: #d97706;
+}
+.nv-rhythm-side h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.nv-rhythm-side h3 b {
+  margin-left: auto;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.nv-rhythm-side article > p {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.nv-rhythm-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--muted);
+}
+.nv-rhythm-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+  transition: width 0.5s;
+}
+.nv-rhythm-side article > p.nv-rhythm-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+.nv-rhythm-cups {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-rhythm-cups button {
+  display: grid;
+  flex: 1 0 2.75rem;
+  justify-items: center;
+  gap: 0.1875rem;
+  padding: 0.25rem 0;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.nv-rhythm-cups button:hover {
+  background: var(--muted);
+}
+.nv-rhythm-cups button[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+.nv-rhythm-cups i {
+  width: 1rem;
+  height: 1.25rem;
+  border: 1.5px solid #0284c7;
+  border-top: 0;
+  background: linear-gradient(transparent 28%, #38bdf8 28%);
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
+}
+.nv-rhythm-today ol {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-rhythm-today button {
+  min-height: 2.125rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nv-rhythm-today button:hover {
+  background: var(--muted);
+}
+.nv-rhythm-today button[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+.nv-rhythm-today button[data-new="true"] {
+  border-style: dashed;
+  color: var(--primary);
+  font-weight: 700;
+}
+.nv-rhythm-note {
+  display: flex;
+  gap: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.nv-rhythm-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ── Gráficos: entrada e saída ao lado da análise ── */
+.nv-uri-view {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nv-uri-view button {
+  flex: none;
+}
+/* No computador a escolha fica na linha do período, sem gastar altura. */
+@media (min-width: 1024px) {
+  .nv-uri-view {
+    margin: -2.5rem 0 0 11rem;
+  }
+  .nv-urine-graphs .nv-flow > .items-start p {
+    display: none;
+  }
+}
+.nv-urine-graphs[hidden] {
+  display: none;
+}
+.nv-urine-graphs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.nv-urine-graphs > * {
+  min-height: min-content;
+}
+.nv-flow-tile {
+  min-width: 0;
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: linear-gradient(var(--c), var(--c)) left / 3px 100% no-repeat;
+  text-align: left;
+}
+button.nv-flow-tile:hover {
+  border-color: var(--c);
+}
+button.nv-flow-tile[aria-pressed="false"] {
+  border-style: dashed;
+}
+button.nv-flow-tile[aria-pressed="false"] > * {
+  opacity: 0.45;
+}
+.nv-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.nv-analysis header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.nv-analysis h3 {
+  font-size: 14px;
+  font-weight: 800;
+}
+.nv-analysis header span,
+.nv-analysis-note {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.nv-analysis-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.nv-analysis-rows button {
+  display: grid;
+  gap: 0.0625rem;
+  min-width: 0;
+  padding: 0.1875rem 0.5rem 0.4375rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  text-align: left;
+}
+.nv-analysis-rows button:hover {
+  background: var(--muted);
+}
+.nv-analysis-rows button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.nv-analysis-rows span {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+.nv-analysis-rows b {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.nv-analysis-rows small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.nv-analysis [data-tone] {
+  --tone: #0284c7;
+}
+.nv-analysis [data-tone="ok"] {
+  --tone: #059669;
+}
+.nv-analysis [data-tone="warn"] {
+  --tone: #d97706;
+}
+.nv-analysis-meter {
+  position: relative;
+  height: 0.375rem;
+  margin-top: 0.1875rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.nv-analysis-meter u {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--tone) 45%, transparent);
+}
+.nv-analysis-meter em {
+  position: absolute;
+  top: -0.1875rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: -0.375rem;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--tone);
+}
+.nv-analysis-text {
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.nv-analysis-dist {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  min-height: 4.25rem;
+}
+.nv-analysis-dist > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.nv-analysis-dist b {
+  font-variant-numeric: tabular-nums;
+}
+.nv-analysis-dist [data-top="true"] {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.nv-analysis-dist i {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 60%;
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent);
+}
+.nv-analysis-dist u {
+  width: 100%;
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+.nv-analysis-dist small {
+  font-size: 10px;
+  font-weight: 400;
+}
+
+@media (max-width: 1023px) {
+  .nv-diary,
+  .nv-rhythm,
+  .nv-urine-graphs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nv-diary {
+    gap: 0.5rem;
+    min-height: 0;
+  }
+  .nv-diary-chart {
+    flex-basis: 11rem;
+    min-height: 11rem;
+  }
+  .nv-diary-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .nv-diary-detail > header,
+  .nv-diary-detail > p,
+  .nv-diary-detail > footer,
+  .nv-diary-primary {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 767px) {
+  .nv-diary-main > header h3 {
+    display: none;
+  }
+  .nv-diary-main > header {
+    justify-content: space-between;
+    gap: 0.25rem;
+  }
+  .nv-diary-seg button {
+    padding: 0 0.4375rem;
+  }
+  .nv-diary-nav span {
+    min-width: 0;
+    font-size: 11.5px;
+  }
+  .nv-diary-nav button {
+    width: 1.75rem;
+  }
+  .nv-diary-kpis {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .nv-diary-kpis button {
+    grid-column: span 2;
+  }
+  .nv-diary-kpis button[data-serie] {
+    grid-column: span 3;
+  }
+  .nv-diary-detail .nv-urine-jar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nv-diary-detail .nv-urine-canvas {
+    inset: 0 0 32%;
+    width: 100%;
+    height: 68%;
+  }
+  .nv-diary-detail .nv-urine-lead {
+    display: none;
+  }
+  .nv-diary-detail .nv-urine-tag {
+    grid-column: 1;
+    align-self: end;
+    margin: 0.375rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .nv-diary-detail dl > div {
+    display: grid;
+    gap: 0;
+    padding: 0.1875rem 0;
+  }
+  .nv-diary-detail dt {
+    font-size: 10.5px;
+  }
+  .nv-diary-detail dd {
+    text-align: left;
+  }
+  .nv-rhythm-dial svg {
+    max-height: 17rem;
+  }
+  .nv-rhythm-cups button {
+    min-height: 2.75rem;
+  }
+  .nv-rhythm-today button {
+    min-height: 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-diary-col {
+    animation: none;
+  }
+}
+
+/* ── Bebida reconhecida na busca de alimentos ── */
+.nv-ft-drink {
+  display: flex;
+  flex-direction: column;
+}
+.nv-ft.nv-ft-drink .nv-ft-main {
+  height: auto;
+  flex: 1 1 auto;
+}
+.nv-ft-ml {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0.375rem 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.nv-ft-ml button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* ── Trava da refeição registrada: segurar para editar ── */
+.nv-dlg-actions .nv-hold {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.nv-hold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.38);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+  pointer-events: none;
+}
+.nv-hold[data-hold="holding"]::before {
+  transform: scaleX(1);
+  transition: transform var(--hold) linear;
+}
+.nv-hold[data-hold="open"]::before {
+  transform: scaleX(1);
+}
+.nv-lock-pen {
+  position: relative;
+  display: grid;
+}
+.nv-lock-pen svg:nth-child(2) {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+}

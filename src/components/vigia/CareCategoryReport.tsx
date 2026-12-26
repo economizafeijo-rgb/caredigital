@@ -1,5 +1,6 @@
 import { ink } from "@/lib/ink";
 import { useDialog } from "@/lib/dialog";
+import { unlockMeal } from "@/lib/meal-lock";
 import { ensureUnlocked } from "@/lib/record-lock";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -134,7 +135,8 @@ export function CareCategoryReport({
   const [loading, setLoading] = useState(true);
   const [warning, setWarning] = useState("");
   const [all, setAll] = useState(false);
-  const { prompt, notify } = useDialog();
+  const dialog = useDialog();
+  const { prompt, notify } = dialog;
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedTaskDetails, setSelectedTaskDetails] = useState<TaskDetails | null>(null);
   const [selectedWaterResponse, setSelectedWaterResponse] = useState<{
@@ -886,7 +888,13 @@ export function CareCategoryReport({
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
-                              onClick={() => setEditing(true)}
+                              onClick={async () => {
+                                if (
+                                  selectedEvent.entryType !== "meal" ||
+                                  (await unlockMeal(dialog, selectedEvent.at))
+                                )
+                                  setEditing(true);
+                              }}
                               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground"
                             >
                               <Pencil size={15} /> Editar registro

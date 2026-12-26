@@ -22,6 +22,7 @@ import {
   type BeverageKind,
 } from "@/lib/care-intake-categories";
 import { isLiquid, parseFoodText, sumNutrients, measureUnit } from "@/lib/food-parser";
+import { liquidKindOf } from "@/lib/drink-detect";
 import { ingredientById } from "@/lib/nutrition-catalog";
 
 import { drinkGroups, drinkPresetFor, drinkPresets } from "@/lib/drink-presets";
@@ -44,22 +45,6 @@ function suggestMealType(wallTime: string): FoodKind {
   if (minutes >= 900 && minutes < 1080) return "lanche";
   if (minutes >= 1080 && minutes < 1260) return "jantar";
   return "ceia";
-}
-
-/** Tipo de bebida (registro de hidratação) a partir do nome do líquido encontrado no alimento. */
-function liquidKindOf(name: string): BeverageKind {
-  const n = name.toLowerCase();
-  if (/água de coco|agua de coco/.test(n)) return "agua_coco";
-  if (/água|agua/.test(n)) return "agua";
-  if (/suco|limonada|caldo de cana/.test(n)) return "suco";
-  if (/chá|cha /.test(n)) return "cha";
-  if (/café|cafe/.test(n)) return "cafe";
-  if (/leite|achocolatado|nescau/.test(n)) return "leite";
-  if (/vitamina|smoothie|shake/.test(n)) return "vitamina";
-  if (/refrigerante|refri|guaraná|coca/.test(n)) return "refrigerante";
-  if (/isot[oô]nico/.test(n)) return "isotonico";
-  if (/energ[eé]tico/.test(n)) return "energetico";
-  return "outra";
 }
 
 type AskRequest = {
@@ -204,6 +189,8 @@ export function ClientQuickIntake({
   const [stash, setStash] = useState<{ food?: Draft; beverage?: Draft }>({});
   const openedBySignal = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
+  // A busca de alimentos reconheceu uma bebida: a aba Bebidas acende, mas a tela continua a mesma.
+  const [drinkTyped, setDrinkTyped] = useState(false);
 
   const isFood = isFoodKind(kind);
   const isWater = kind === "agua";
@@ -509,6 +496,7 @@ export function ClientQuickIntake({
     }
   }
 
+  const lit = group === "food" && drinkTyped ? "beverage" : group;
   const groupToggle =
     mode !== "water" ? (
       <div
@@ -524,7 +512,7 @@ export function ClientQuickIntake({
           onClick={() => switchGroup("food")}
           className={
             "relative flex h-8 min-w-0 items-center justify-center gap-1 px-1.5 text-[11px] font-semibold transition " +
-            (group === "food"
+            (lit === "food"
               ? "bg-primary text-primary-foreground shadow"
               : "text-muted-foreground hover:text-foreground")
           }
@@ -539,10 +527,12 @@ export function ClientQuickIntake({
         <button
           type="button"
           aria-pressed={group === "beverage"}
+          data-typed={lit !== group || undefined}
+          title={lit !== group ? "Bebida reconhecida na busca" : undefined}
           onClick={() => switchGroup("beverage")}
           className={
             "relative flex h-8 min-w-0 items-center justify-center gap-1 px-1.5 text-[11px] font-semibold transition " +
-            (group === "beverage"
+            (lit === "beverage"
               ? "bg-primary text-primary-foreground shadow"
               : "text-muted-foreground hover:text-foreground")
           }
@@ -716,16 +706,26 @@ export function ClientQuickIntake({
                     }}
                     description={description}
                     onDescription={setDescription}
+                    drink={
+                      drinkSelected
+                        ? { text: drinkDraft!.description, ml: Number(drinkDraft!.amount) || 0 }
+                        : null
+                    }
+                    onDrinkTyped={setDrinkTyped}
                     onPickDrink={(c) => {
-                      // Guarda a refeição montada e abre a bebida escolhida junto dela:
-                      // os dois são registrados juntos e a bebida também vai para a hidratação.
-                      const saved = stash.beverage;
-                      setStash((current) => ({ ...current, food: live }));
-                      setGroup("beverage");
-                      setKind(c.kind);
-                      setDescription(c.text);
-                      setPortion("");
-                      setAmount(String(c.ml || saved?.amount || 200));
+                      // A bebida entra no mesmo registro sem sair da refeição; ao salvar, vai para
+                      // a hidratação junto com o prato.
+                      setStash((current) => ({
+                        ...current,
+                        beverage: c
+                          ? {
+                              kind: c.kind,
+                              description: c.text,
+                              portion: "",
+                              amount: String(c.ml || 200),
+                            }
+                          : undefined,
+                      }));
                       setError("");
                     }}
                     portion={portion}
