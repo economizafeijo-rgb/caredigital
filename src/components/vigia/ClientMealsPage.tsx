@@ -13,7 +13,6 @@ import { useDailyNutrition } from "./DailyNutritionPanel";
 import { DayDetailDialog } from "./DayDetailDialog";
 import { DayLookup } from "./DayLookup";
 import { FoodPhoto } from "./FoodPhoto";
-import { MealsToday } from "./MealsToday";
 import { NutritionBoard } from "./NutritionBoard";
 import { PillTabs } from "./PillTabs";
 import { PlateHero } from "./PlateHero";
@@ -50,7 +49,6 @@ export function ClientMealsPage({
   const nutrition = useDailyNutrition(patientId, ownerId, revision);
   const platformStart = usePlatformStart(patientId, ownerId);
   const [lookupDay, setLookupDay] = useState<string | null>(null);
-  const [intakeSignal, setIntakeSignal] = useState(0);
   const [details, setDetails] = useState<MealDetail[]>([]);
   const [detailsError, setDetailsError] = useState(false);
   const [filter, setFilter] = useState<"todos" | "confirmados" | "pendentes">("todos");
@@ -90,23 +88,14 @@ export function ClientMealsPage({
         .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at)),
     [meals, byTask, filter, query],
   );
-  const register = () => setIntakeSignal((v) => v + 1);
 
   return (
     <div className="care-page-meals flex min-w-0 flex-col gap-5 pb-2">
       <Pane tab="Hoje">
         <PlateHero
           data={nutrition}
-          actions={
-            <ClientQuickIntake
-              patientId={patientId}
-              mode="food"
-              openSignal={intakeSignal}
-              onRecorded={onRecorded}
-            />
-          }
+          actions={<ClientQuickIntake patientId={patientId} mode="food" onRecorded={onRecorded} />}
         />
-        <MealsToday data={nutrition} onRegister={register} />
         <div className="flex flex-wrap items-stretch gap-3">
           <Link
             to="/cliente"

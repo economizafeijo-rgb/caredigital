@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  mealTitle,
+  mealSlices,
   mergeItems,
   plateSlices,
   wedgeBox,
@@ -69,10 +69,10 @@ describe("prato do dia", () => {
     expect(s.reduce((a, x) => a + x.value, 0)).toBe(86);
   });
 
-  it("dá nome à refeição pelo tipo escolhido e, sem tipo, pelo horário", () => {
-    expect(mealTitle({ ...meal("arroz"), kind: "jantar" }, 12)).toBe("Jantar");
-    expect(mealTitle({ ...meal("arroz"), kind: "refeicao" }, 12.5)).toBe("Almoço");
-    expect(mealTitle(drink, 12)).toBe("Bebida");
+  it("o prato da refeição ocupa só a parte dela na borda do dia", () => {
+    const s = mealSlices(mergeItems([drink]), "kcal", 0.25, 800);
+    expect(s[0]).toMatchObject({ part: 1, from: 0.25 });
+    expect(s[0].to).toBeCloseTo(0.35);
   });
 
   it("desenha a fatia e o retângulo que a envolve", () => {

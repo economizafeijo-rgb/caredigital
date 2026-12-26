@@ -15,7 +15,7 @@ function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
   t.anisotropy = 4;
   return t;
 }
-/** Números repetíveis: a lua e a maçã não mudam a cada abertura. */
+/** Números repetíveis: a lua e o prato não mudam a cada abertura. */
 function seeded(seed: number) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -1084,107 +1084,264 @@ function bathScale(): Model {
   };
 }
 
-/* ── Maçã ── */
-function apple(): Model {
+/* ── Refeição: prato feito com garfo e faca ── */
+function mealPlate(): Model {
   const root = new THREE.Group();
-  ground(root, -0.95, 1.6);
-  const skin = paint(512, 256, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, "#c9b23a");
-    g.addColorStop(0.16, "#c8452c");
-    g.addColorStop(0.5, "#b3141f");
-    g.addColorStop(0.85, "#a51a20");
-    g.addColorStop(1, "#c9a845");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 512, 256);
-    const r = seeded(5);
-    for (let i = 0; i < 260; i++) {
-      c.strokeStyle = `rgba(${235},${150 + r() * 70},${70},${0.03 + r() * 0.1})`;
-      c.lineWidth = 0.6 + r() * 2;
-      const x = r() * 512;
-      const y = r() * 150;
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + r() * 8 - 4, y + 30 + r() * 90);
-      c.stroke();
+  ground(root, -0.3, 2.1, 0.45);
+  const china = new THREE.MeshPhysicalMaterial({
+    color: 0xf7f6f2,
+    roughness: 0.22,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.12,
+    side: THREE.DoubleSide,
+  });
+  root.add(
+    lathe(
+      curve(
+        [
+          [0.001, -0.18],
+          [0.8, -0.18],
+          [0.98, -0.12],
+          [1.1, -0.02],
+          [1.42, 0.06],
+          [1.45, 0.03],
+          [1.1, -0.09],
+          [0.8, -0.25],
+          [0.001, -0.25],
+        ],
+        90,
+      ),
+      china,
+      120,
+    ),
+  );
+  const food = new THREE.Group();
+  root.add(food);
+  const r = seeded(17);
+  const dummy = new THREE.Object3D();
+  /** Grãos apoiados num monte arredondado. */
+  const heap = (
+    n: number,
+    grain: THREE.BufferGeometry,
+    mat: THREE.Material,
+    at: [number, number],
+    size: [number, number, number],
+    tones: [number, number],
+  ) => {
+    const m = new THREE.InstancedMesh(grain, mat, n);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996;
+      const d = Math.sqrt((i + 0.5) / n);
+      dummy.position.set(
+        at[0] + Math.cos(a) * d * size[0],
+        -0.17 + Math.sqrt(Math.max(0, 1 - d * d)) * size[1] + r() * 0.025,
+        at[1] + Math.sin(a) * d * size[2],
+      );
+      dummy.rotation.set(r() * 0.9 - 0.45, r() * TAU, r() * 0.9 - 0.45);
+      dummy.scale.setScalar(0.85 + r() * 0.3);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      m.setColorAt(i, c.setScalar(tones[0] + r() * (tones[1] - tones[0])));
     }
-    for (let i = 0; i < 260; i++) {
-      c.fillStyle = "rgba(255,236,190,.42)";
+    food.add(m);
+  };
+  const mound = (color: number, at: [number, number], size: [number, number, number]) => {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 32, 16, 0, TAU, 0, Math.PI / 2),
+      new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, clearcoat: 0.3 }),
+    );
+    m.position.set(at[0], -0.18, at[1]);
+    m.scale.set(...size);
+    food.add(m);
+  };
+  // Arroz e feijão.
+  mound(0xe9e3d2, [-0.42, -0.36], [0.55, 0.36, 0.5]);
+  heap(
+    620,
+    new THREE.CapsuleGeometry(0.015, 0.05, 3, 6).rotateZ(Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xfffbf0, roughness: 0.5 }),
+    [-0.42, -0.36],
+    [0.57, 0.37, 0.52],
+    [0.86, 1],
+  );
+  mound(0x4a2013, [-0.4, 0.5], [0.52, 0.1, 0.42]);
+  heap(
+    130,
+    new THREE.SphereGeometry(0.052, 12, 8).scale(1.4, 0.85, 0.95),
+    new THREE.MeshPhysicalMaterial({ color: 0x8a3d22, roughness: 0.3, clearcoat: 0.7 }),
+    [-0.4, 0.5],
+    [0.48, 0.14, 0.38],
+    [0.65, 1],
+  );
+  // Bife grelhado.
+  const grill = paint(256, 256, (c) => {
+    c.fillStyle = "#8d4a28";
+    c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++) {
+      const v = r();
+      c.fillStyle = v > 0.5 ? "rgba(196,120,70,.22)" : "rgba(60,24,10,.25)";
       c.beginPath();
-      c.arc(r() * 512, 30 + r() * 210, 0.6 + r() * 0.9, 0, TAU);
+      c.arc(r() * 256, r() * 256, 1 + r() * 6, 0, TAU);
       c.fill();
     }
+    c.strokeStyle = "rgba(38,15,7,.8)";
+    c.lineWidth = 11;
+    for (let i = -4; i < 9; i++) {
+      c.beginPath();
+      c.moveTo(i * 44, 0);
+      c.lineTo(i * 44 + 120, 256);
+      c.stroke();
+    }
   });
-  skin.wrapS = THREE.RepeatWrapping;
-  const geo = new THREE.LatheGeometry(
-    curve(
-      [
-        [0.02, -0.72],
-        [0.2, -0.86],
-        [0.46, -0.84],
-        [0.78, -0.5],
-        [0.96, 0.02],
-        [0.9, 0.5],
-        [0.58, 0.78],
-        [0.28, 0.74],
-        [0.03, 0.5],
-      ],
-      70,
-    ),
-    96,
+  const cut = new THREE.Shape();
+  cut.moveTo(-0.5, -0.1);
+  cut.bezierCurveTo(-0.5, 0.3, -0.05, 0.36, 0.2, 0.27);
+  cut.bezierCurveTo(0.5, 0.2, 0.58, -0.02, 0.44, -0.2);
+  cut.bezierCurveTo(0.26, -0.38, 0, -0.2, -0.2, -0.3);
+  cut.bezierCurveTo(-0.38, -0.36, -0.5, -0.3, -0.5, -0.1);
+  const steakGeo = new THREE.ExtrudeGeometry(cut, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelSize: 0.05,
+    bevelThickness: 0.05,
+    bevelSegments: 5,
+    curveSegments: 24,
+  });
+  const uv = steakGeo.attributes.uv;
+  const sp = steakGeo.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, sp.getX(i) * 0.85 + 0.5, sp.getY(i) * 0.85 + 0.5);
+  const steak = new THREE.Mesh(
+    steakGeo,
+    new THREE.MeshPhysicalMaterial({
+      map: grill,
+      bumpMap: grill,
+      bumpScale: 1.5,
+      roughness: 0.5,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.4,
+    }),
   );
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const z = p.getZ(i);
-    const k = 1 + 0.025 * Math.cos(5 * Math.atan2(z, x)) * (p.getY(i) < 0 ? 1.6 : 0.6);
-    p.setXYZ(i, x * k, p.getY(i), z * k);
-  }
-  geo.computeVertexNormals();
-  root.add(
-    new THREE.Mesh(
-      geo,
+  steak.rotation.set(-Math.PI / 2, 0, 0.35);
+  steak.position.set(0.5, -0.1, 0.36);
+  food.add(steak);
+  // Folhas onduladas e tomate.
+  for (let i = 0; i < 9; i++) {
+    const ring = new THREE.RingGeometry(0.01, 0.3 - (i % 3) * 0.035, 40, 6);
+    const p = ring.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const a = Math.atan2(p.getY(k), p.getX(k));
+      const d = Math.hypot(p.getX(k), p.getY(k)) / 0.3;
+      p.setZ(k, d * d * (0.09 + Math.sin(a * 7 + i) * 0.045 + Math.sin(a * 13 + i * 2) * 0.02));
+    }
+    ring.computeVertexNormals();
+    const leaf = new THREE.Mesh(
+      ring,
       new THREE.MeshPhysicalMaterial({
-        map: skin,
-        roughness: 0.3,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.16,
+        color: [0x5da53a, 0x7fbf4b, 0x3f8a2f][i % 3],
+        roughness: 0.5,
+        side: THREE.DoubleSide,
       }),
-    ),
-  );
-  const stem = new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(0, 0.5, 0),
-        new THREE.Vector3(0.02, 0.85, 0),
-        new THREE.Vector3(0.14, 1.08, 0),
-      ),
-      16,
-      0.035,
-      10,
-    ),
-    new THREE.MeshStandardMaterial({ color: 0x5b3a1e, roughness: 0.9 }),
-  );
-  const leafShape = new THREE.Shape();
-  leafShape.moveTo(0, 0);
-  leafShape.quadraticCurveTo(0.3, 0.26, 0.72, 0.04).quadraticCurveTo(0.34, -0.24, 0, 0);
-  const leafGeo = new THREE.ShapeGeometry(leafShape, 24);
-  const lp = leafGeo.attributes.position;
-  for (let i = 0; i < lp.count; i++)
-    lp.setZ(i, Math.sin(lp.getX(i) * 3.4) * 0.12 - Math.abs(lp.getY(i)) * 0.3);
-  leafGeo.computeVertexNormals();
-  const leaf = new THREE.Mesh(
-    leafGeo,
-    new THREE.MeshPhysicalMaterial({ color: 0x3f8f35, roughness: 0.45, side: THREE.DoubleSide }),
-  );
-  leaf.position.set(0.07, 0.86, 0);
-  leaf.rotation.set(-0.7, -0.2, 0.3);
-  root.add(stem, leaf);
+    );
+    const a = i * 2.4;
+    const d = 0.06 + 0.03 * i;
+    leaf.position.set(0.48 + Math.cos(a) * d, -0.1 + i * 0.022, -0.44 + Math.sin(a) * d);
+    leaf.rotation.set(-Math.PI / 2 + Math.sin(a) * 0.3, Math.cos(a) * 0.3, a);
+    food.add(leaf);
+  }
+  const slice = paint(128, 128, (c) => {
+    c.fillStyle = "#d63324";
+    c.fillRect(0, 0, 128, 128);
+    c.fillStyle = "#ee7a55";
+    for (let i = 0; i < 5; i++) {
+      c.save();
+      c.translate(64, 64);
+      c.rotate((i * TAU) / 5);
+      c.beginPath();
+      c.ellipse(34, 0, 17, 13, 0, 0, TAU);
+      c.fill();
+      c.fillStyle = "#f6cf7a";
+      for (const [x, y] of [
+        [28, -5],
+        [37, 4],
+        [41, -4],
+      ]) {
+        c.beginPath();
+        c.ellipse(x, y, 3.2, 2, 0, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = "#ee7a55";
+      c.restore();
+    }
+  });
+  const skin = new THREE.MeshPhysicalMaterial({ color: 0xc9281c, roughness: 0.25, clearcoat: 0.8 });
+  const flesh = new THREE.MeshPhysicalMaterial({ map: slice, roughness: 0.3, clearcoat: 0.6 });
+  [
+    [0.3, 0.12, -0.58, 0.25],
+    [0.56, 0.14, -0.34, -0.2],
+    [0.72, 0.1, -0.6, 0.15],
+  ].forEach(([x, y, z, t]) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 40), [
+      skin,
+      flesh,
+      flesh,
+    ]);
+    m.position.set(x, y, z);
+    m.rotation.set(0.25, 0, t);
+    food.add(m);
+  });
+  // Talheres de inox.
+  const steel = new THREE.MeshPhysicalMaterial({
+    color: 0xd5dade,
+    metalness: 0.95,
+    roughness: 0.2,
+    envMapIntensity: 1.5,
+  });
+  const press = (shape: THREE.Shape) => {
+    const g = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.025,
+      bevelEnabled: true,
+      bevelSize: 0.012,
+      bevelThickness: 0.015,
+      bevelSegments: 3,
+      curveSegments: 16,
+    });
+    return new THREE.Mesh(g.rotateX(-Math.PI / 2), steel);
+  };
+  const f = new THREE.Shape();
+  f.moveTo(-0.055, -1.15);
+  f.quadraticCurveTo(0, -1.22, 0.055, -1.15);
+  f.lineTo(0.032, 0.1);
+  f.quadraticCurveTo(0.15, 0.2, 0.15, 0.42);
+  f.lineTo(0.15, 0.98);
+  for (const x of [0.15, 0.05, -0.05]) {
+    f.lineTo(x - 0.055, 0.98);
+    f.lineTo(x - 0.055, 0.5);
+    f.lineTo(x - 0.1, 0.5);
+    f.lineTo(x - 0.1, 0.98);
+  }
+  f.lineTo(-0.15, 0.98);
+  f.lineTo(-0.15, 0.42);
+  f.quadraticCurveTo(-0.15, 0.2, -0.032, 0.1);
+  const fork = press(f);
+  fork.position.set(-1.72, -0.25, 0);
+  const b = new THREE.Shape();
+  b.moveTo(-0.06, -1.15);
+  b.quadraticCurveTo(0, -1.22, 0.06, -1.15);
+  b.lineTo(0.05, -0.05);
+  b.lineTo(0.09, 0.02);
+  b.quadraticCurveTo(0.1, 0.75, -0.05, 1.02);
+  b.lineTo(-0.05, -0.05);
+  const knife = press(b);
+  knife.position.set(1.72, -0.25, 0);
+  root.add(fork, knife);
   return {
     root,
-    view: { dist: 6.2, y: 1.6, look: 0.02 },
-    update(_s, t, _dt, _tilt, tap) {
-      leaf.rotation.z = 0.3 + Math.sin(t * 1.5) * 0.05 + Math.sin(tap * 9) * 0.3 * tap;
+    view: { dist: 7, y: 5.7, look: -0.12 },
+    update(_s, _t, _dt, _tilt, tap) {
+      food.position.y = Math.max(0, Math.sin(tap * Math.PI * 2)) * tap * 0.22;
+      fork.rotation.y = Math.sin(tap * 12) * 0.12 * tap;
+      knife.rotation.y = -Math.sin(tap * 12) * 0.12 * tap;
     },
   };
 }
@@ -1761,7 +1918,7 @@ export const BUILD: Record<ObjectKind, () => Model> = {
   mannequin,
   thermometer,
   scale: bathScale,
-  apple,
+  meal: mealPlate,
   clock,
   rings,
   salt: saltShaker,

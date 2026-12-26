@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { DAY_CUTOFF_HOUR } from "@/lib/acre-time";
+import { groupMeals, mealTime } from "@/lib/meals";
 import { WATER_LAST_RECOMMENDED_HOUR } from "@/lib/nutrition-science";
 import {
   acreDayHour,
@@ -100,6 +101,12 @@ export function EvolutionDayView({
     };
   });
   let foodTotal = 0;
+  const dayMeals = groupMeals(
+    m.foods.map((f) => ({
+      ...f,
+      entryType: f.source === "Bebida" ? ("beverage" as const) : ("food" as const),
+    })),
+  ).filter((meal) => !meal.drinksOnly || meal.entries.some((f) => f.kcal > 0));
   const foodHours = m.hours.map((h, i) => {
     foodTotal += h.kcal;
     return {
@@ -194,7 +201,10 @@ export function EvolutionDayView({
       )}
 
       {(on("hidratacao") || on("alimentacao")) && (
-        <div className={`grid gap-3 ${focus ? "" : "xl:grid-cols-2"}`}>
+        <div
+          data-fold-title={focus ? undefined : "Alimentação e hidratação nas 24 horas"}
+          className={`grid gap-3 ${focus ? "" : "xl:grid-cols-2"}`}
+        >
           {on("hidratacao") && (
             <Panel
               title="Hidratação nas 24 horas"
@@ -524,19 +534,23 @@ export function EvolutionDayView({
                       ))}
                     </div>
                   </div>
-                  <ul className="mt-2 grid max-h-36 gap-1 overflow-y-auto text-xs">
-                    {m.foods.map((food, i) => (
-                      <li
-                        key={i}
-                        className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-1.5"
-                      >
-                        <span className="font-mono font-bold">{clock(food.at)}</span>
-                        <span className="min-w-0 flex-1 truncate" title={food.label}>
-                          {food.label}
-                        </span>
-                        <span className="shrink-0 tabular-nums font-semibold">
-                          {nf(food.kcal)} kcal
-                        </span>
+                  <ul className="mt-2 grid max-h-44 gap-1 overflow-y-auto text-xs">
+                    {dayMeals.map((meal) => (
+                      <li key={meal.id} className="rounded-lg bg-muted/50 px-2.5 py-1.5">
+                        <p className="flex items-baseline justify-between gap-2">
+                          <span className="min-w-0 truncate">
+                            <b className="text-[13px]">{meal.title}</b>{" "}
+                            <span className="tabular-nums text-muted-foreground">
+                              {mealTime(meal)}
+                            </span>
+                          </span>
+                          <b className="shrink-0 tabular-nums">
+                            {nf(meal.entries.reduce((t, f) => t + f.kcal, 0))} kcal
+                          </b>
+                        </p>
+                        <p className="mt-0.5 leading-snug text-muted-foreground">
+                          {meal.entries.map((f) => f.label).join(", ")}
+                        </p>
                       </li>
                     ))}
                   </ul>
@@ -554,7 +568,10 @@ export function EvolutionDayView({
       )}
 
       {(on("suplementos") || on("medicacao")) && (
-        <div className={`grid gap-3 ${focus ? "" : "lg:grid-cols-2"}`}>
+        <div
+          data-fold-title={focus ? undefined : "Medicação e suplementação"}
+          className={`grid gap-3 ${focus ? "" : "lg:grid-cols-2"}`}
+        >
           {on("suplementos") && (
             <Panel
               title="Suplementação"
@@ -673,7 +690,10 @@ export function EvolutionDayView({
       )}
 
       {(on("sono") || on("peso") || on("atividade")) && (
-        <div className={`grid gap-3 ${focus ? "" : "md:grid-cols-3"}`}>
+        <div
+          data-fold-title={focus ? undefined : "Sono, peso e atividade"}
+          className={`grid gap-3 ${focus ? "" : "md:grid-cols-3"}`}
+        >
           {on("sono") && (
             <Panel title="Sono" note="Noite registrada neste dia">
               {m.sleep ? (

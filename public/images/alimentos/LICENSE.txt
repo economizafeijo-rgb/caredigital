@@ -9,3 +9,4 @@ agua.webp: "Glass-of-water.jpg", domínio público, https://commons.wikimedia.or
 
 vatapa.webp: "Vatapá.jpg", de Elingunnur, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), recortada e reduzida, https://commons.wikimedia.org/wiki/File:Vatap%C3%A1.jpg
 brigadeiro.webp: "Brigadeiro (2724257004).jpg", de Kátia Goretti Dias Vazzoller, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), recortada e reduzida, https://commons.wikimedia.org/wiki/File:Brigadeiro_(2724257004).jpg
+peru.webp: "Roasted Turkey.jpg", de Kimberly Vardeman, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), recortada e reduzida, https://commons.wikimedia.org/wiki/File:Roasted_Turkey.jpg

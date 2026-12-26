@@ -17,7 +17,7 @@ const OBJECT: Record<ExcessKey, ObjectKind> = {
   alcool: "wine",
   cafeina: "mug",
   lactose: "milk",
-  calorias: "apple",
+  calorias: "meal",
 };
 const ORDER = Object.keys(EXCESS) as ExcessKey[];
 const WINDOW = 14;

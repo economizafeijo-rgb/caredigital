@@ -356,6 +356,7 @@ export async function loadPeriodRaw(
       at: row.happened_at,
       label: text || "Refeição",
       source: row.event_type === "logged" ? "Refeição registrada" : "Refeição confirmada",
+      kind: row.details?.kind,
       kcal: total.kcal,
       protein: total.protein,
       carbs: total.carbs,

@@ -57,6 +57,7 @@ export function DayPlate({
   describe,
   note,
   label,
+  rest = [],
 }: {
   slices: PlateSlice[];
   active: string | null;
@@ -65,6 +66,8 @@ export function DayPlate({
   /** Valor curto mostrado na etiqueta da porção escolhida. */
   note?: (s: PlateSlice) => string;
   label: string;
+  /** Trechos da borda ocupados pelas outras refeições do dia. */
+  rest?: { from: number; to: number }[];
 }) {
   const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -85,9 +88,12 @@ export function DayPlate({
   } | null>(null);
   const spin = useRef(0);
 
-  const shape = slices.map((s) => `${s.id}:${(s.to - s.from).toFixed(4)}`).join("|");
+  const shape = slices.map((s) => `${s.id}:${(s.part ?? s.to - s.from).toFixed(4)}`).join("|");
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sizes = useMemo(() => slices.map((s) => ({ id: s.id, part: s.to - s.from })), [shape]);
+  const sizes = useMemo(
+    () => slices.map((s) => ({ id: s.id, part: s.part ?? s.to - s.from })),
+    [shape],
+  );
 
   useEffect(() => {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -230,6 +236,16 @@ export function DayPlate({
         </linearGradient>
       </defs>
       <circle r={RIM} fill="none" stroke="#0f172a" strokeOpacity=".09" strokeWidth="7" />
+      {rest.map((r, i) => (
+        <path
+          key={i}
+          d={arc(r.from + 0.002, Math.max(r.from + 0.004, r.to - 0.002))}
+          fill="none"
+          stroke="#64748b"
+          strokeOpacity=".55"
+          strokeWidth="7"
+        />
+      ))}
       {slices.map((s) => (
         <path
           key={s.id}

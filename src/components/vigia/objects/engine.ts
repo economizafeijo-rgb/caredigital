@@ -17,7 +17,7 @@ export type ObjectKind =
   | "mannequin"
   | "thermometer"
   | "scale"
-  | "apple"
+  | "meal"
   | "clock"
   | "rings"
   | "salt"

@@ -13983,3 +13983,81 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
     min-height: 1.5625rem;
   }
 }
+
+/* ── Alimentação: refeições inteiras, com data e hora ── */
+.nv-meals {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+.nv-meals li {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+.nv-meals li[data-on] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.nv-meals button {
+  cursor: pointer;
+}
+.nv-meals button:first-child {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.5rem;
+  text-align: left;
+}
+.nv-meals button:last-child {
+  display: grid;
+  width: 2.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.875rem;
+  color: var(--muted-foreground);
+}
+@media (hover: hover) {
+  .nv-meals li:not([data-on]):hover {
+    background: color-mix(in srgb, var(--muted) 60%, transparent);
+  }
+  .nv-meals button:last-child:hover {
+    color: var(--foreground);
+  }
+}
+.nv-meals-photo {
+  width: 4.25rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0.625rem;
+}
+/* No computador a lista usa a altura do prato e rola sozinha quando o dia tem muitas refeições. */
+@media (min-width: 1280px) {
+  .nv-meals {
+    min-height: 0;
+    flex: 1 1 clamp(9rem, calc(100dvh - 33rem), 26rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  .nv-meals-photo {
+    height: 3rem;
+  }
+}
+/* Tela baixa: o prato cede altura para tudo caber sem cortar. */
+@media (min-width: 640px) and (max-height: 700px) {
+  .nv-meal-plate {
+    max-width: 13rem;
+  }
+  .nv-meal-keys button {
+    min-height: 1.75rem;
+  }
+}

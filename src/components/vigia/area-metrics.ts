@@ -164,7 +164,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     unit: "kcal",
     color: "#fbbf24",
     scene: "food",
-    object: "apple",
+    object: "meal",
     get: (d) => some(d.kcal),
     goal: (d) => target(d, "calorias"),
     items: eaten("calorias", "#fbbf24"),

@@ -42,6 +42,8 @@ export type FoodEntry = {
   at: string;
   label: string;
   source: string;
+  /** Tipo de refeição escolhido no registro. */
+  kind?: string;
   kcal: number;
   protein: number;
   carbs: number;
