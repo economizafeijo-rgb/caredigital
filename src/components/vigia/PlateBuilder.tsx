@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus, Search, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { FoodThumb } from "./FoodArt";
 import {
+  addedText,
   isLiquid,
+  isOnlyAdditive,
   measureUnit,
   nutrientsFor,
   parseFoodText,
@@ -13,7 +15,19 @@ import { ingredientById, ingredients } from "@/lib/nutrition-catalog";
 
 const nf = (n: number, d = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: d });
 const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const pieces = (d: string) => d.split(/\s*,\s*/).filter(Boolean);
+/** Trechos do prato; "café, 2 colheres de açúcar" é um só, porque o açúcar está no café. */
+const pieces = (d: string) =>
+  d
+    .split(/\s*,\s*/)
+    .filter(Boolean)
+    .reduce<string[]>((list, part, _, all) => {
+      const last = list.at(-1);
+      const food = last && isOnlyAdditive(part) && parseFoodText(last).at(-1);
+      if (food && !/^acucar|^mel$/.test(food.id) && (all.length === 2 || isLiquid(food.id)))
+        list[list.length - 1] = `${last} com ${part}`;
+      else list.push(part);
+      return list;
+    }, []);
 
 /** Alimentos do catálogo que o leitor de texto reconhece com o mesmo nome. */
 let cache: { id: string; label: string }[] | null = null;
@@ -325,7 +339,14 @@ const clampGrams = (g: number) => Math.round(Math.max(1, Math.min(5000, g)) * 10
 type Parsed = ReturnType<typeof parseFoodText>[number];
 /** Texto com quantidade explícita que o leitor lê de volta como o MESMO alimento (ou null). */
 export function explicit(food: Parsed, g: number): string | null {
-  const name = food.name.split(",")[0];
+  // O açúcar e o sal colocados no alimento continuam nele, com a quantidade escrita.
+  const extra = addedText(food.added, "en")
+    .map((t) => ` com ${t}`)
+    .join("");
+  const same = (back: Parsed) =>
+    addedText(back.added).join() === addedText(food.added).join() || !food.added;
+  const known = food.added ? ingredientById.get(food.id)?.name : null;
+  const name = (known ?? food.name).split(",")[0];
   const plain = name.replace(/\s*\(.*?\)/g, "").trim();
   const words = plain.split(/\s+/);
   // Do nome completo até palavras soltas: o primeiro que o leitor reconhece como o mesmo alimento vale.
@@ -341,10 +362,15 @@ export function explicit(food: Parsed, g: number): string | null {
     ]),
   ];
   for (const c of candidates) {
-    const text = `${c} ${clampGrams(g)} ${measureUnit(food.id)}`;
+    const text = `${c} ${clampGrams(g)} ${measureUnit(food.id)}${extra}`;
     const back = parseFoodText(text);
     // O texto precisa voltar com o mesmo alimento E a mesma quantidade; senão a edição "some".
-    if (back.length === 1 && back[0].id === food.id && Math.abs(back[0].grams - clampGrams(g)) < 1)
+    if (
+      back.length === 1 &&
+      back[0].id === food.id &&
+      same(back[0]) &&
+      Math.abs(back[0].grams - clampGrams(g)) < 1
+    )
       return text;
   }
   return null;

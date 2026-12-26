@@ -15,7 +15,7 @@ const FOOD_RULES: Rule[] = [
   {
     tag: "g:gluten",
     label: "Glúten (trigo)",
-    re: /\b(pao|paes|macarr|massa|bolo|trigo|biscoit|bolach|pizza|cerveja|pastel|coxinha|empad|torrada|lasanha|nhoque|cuscuz de trigo|panqueca)/,
+    re: /\b(pao|paes|macarr|massa|bolo|panetone|chocotone|trigo|biscoit|bolach|pizza|cerveja|pastel|coxinha|empad|torrada|lasanha|nhoque|cuscuz de trigo|panqueca)/,
   },
   { tag: "g:ovo", label: "Ovo", re: /\b(ovo|ovos|omelete|maionese|gema|clara)/ },
   {
@@ -48,7 +48,7 @@ const FOOD_RULES: Rule[] = [
   {
     tag: "g:acucar",
     label: "Açúcar e doces",
-    re: /\b(refrigerante|doce|sorvete|bolo|chocolate|acucar|bala|sobremesa|pudim|pave\b|brigadeiro|mel\b|suco de caixa|achocolatado)/,
+    re: /\b(refrigerante|doce|sorvete|bolo|chocolate|acucar|bala|sobremesa|pudim|pave\b|panetone|chocotone|brigadeiro|mel\b|suco de caixa|achocolatado)/,
   },
   {
     tag: "g:carne_verm",

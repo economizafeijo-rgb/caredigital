@@ -1,5 +1,11 @@
 import { groupMeals } from "./meals";
-import { measureUnit, sumNutrients, type Nutrients, type ParsedFood } from "./food-parser";
+import {
+  measureUnit,
+  sumNutrients,
+  type AddedPart,
+  type Nutrients,
+  type ParsedFood,
+} from "./food-parser";
 
 /** Nutrientes que o prato do dia sabe repartir. */
 export type PlateKey = "kcal" | "protein" | "carbs" | "fat" | "fiber";
@@ -27,6 +33,8 @@ export type PlateItem = {
   n: Nutrients;
   /** Em quantos registros do dia o alimento apareceu. */
   times: number;
+  /** Açúcar, mel ou sal colocado no alimento, já somado em `n`. */
+  added?: AddedPart[];
 };
 
 /** "Farofa de mandioca temperada (caseira), pronta" → "Farofa de mandioca temperada". */
@@ -43,12 +51,14 @@ export const foodMeals = <T extends PlateEntry>(entries: T[]) =>
 export function entryItems(e: PlateEntry): PlateItem[] {
   if (!e.direct && e.foods.length)
     return e.foods.map((f) => ({
-      key: f.id,
+      // Café com açúcar e café puro são itens diferentes.
+      key: [f.id, ...(f.added ?? []).map((a) => a.id)].join("+"),
       name: shortFood(f.name),
       qty: f.grams,
       unit: measureUnit(f.id),
       n: f.nutrients,
       times: 1,
+      added: f.added,
     }));
   const name = shortFood(e.foodName ?? (e.text || e.source).split(" · ")[0]);
   return [
@@ -76,6 +86,7 @@ export function mergeItems(entries: PlateEntry[]): PlateItem[] {
             qty: had.qty + item.qty,
             n: sumNutrients([had.n, item.n]),
             times: had.times + 1,
+            added: [...(had.added ?? []), ...(item.added ?? [])],
           }
         : item,
     );

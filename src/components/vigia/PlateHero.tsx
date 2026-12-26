@@ -77,7 +77,7 @@ export function PlateHero({ data, actions }: { data: DailyNutrition; actions: Re
     <section
       aria-label="Refeições de hoje"
       data-fit-list=""
-      className="grid min-w-0 items-center gap-x-6 gap-y-4 rounded-2xl border border-border bg-card p-4 shadow-card sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(17rem,1fr)_minmax(18rem,1.15fr)]"
+      className="nv-meal-hero grid min-w-0 items-center gap-x-6 gap-y-4 rounded-2xl border border-border bg-card p-4 shadow-card sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
     >
       <div className="nv-meal-plate mx-auto w-full max-w-[17rem]">
         <DayPlate

@@ -280,6 +280,8 @@ export const typicalFoods: Record<FoodKind, { label: string; text: string }[]> =
     { label: "Bolo de milho", text: "1 fatia de bolo de milho" },
     { label: "Bolo de cenoura", text: "1 fatia de bolo de cenoura" },
     { label: "Bolo de leite", text: "1 fatia de bolo de leite" },
+    { label: "Panetone", text: "1 fatia de panetone" },
+    { label: "Chocotone", text: "1 fatia de chocotone" },
     { label: "Queijo da região", text: "1 fatia de queijo da região" },
     { label: "Biscoito", text: "6 biscoitos" },
     { label: "Bolo", text: "1 fatia de bolo" },
