@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Vendor } from "@/lib/marketplace";
@@ -11,7 +11,6 @@ export function LojistaPage() {
   const [state, setState] = useState<"loading" | "out" | "none" | "vendor" | "error">("loading");
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [staffIds, setStaffIds] = useState<string[]>([]);
-  const form = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
@@ -58,12 +57,6 @@ export function LojistaPage() {
     void load();
   }, [load]);
 
-  // Novos lojistas não criam loja sozinhos: enviam uma solicitação para a administração.
-  function start() {
-    form.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    form.current?.querySelector("input")?.focus({ preventScroll: true });
-  }
-
   if (state === "loading")
     return (
       <p
@@ -88,30 +81,20 @@ export function LojistaPage() {
     );
   }
   return (
-    <div className="grid items-start gap-3 max-md:px-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <>
       {state === "error" && (
         <p
           role="alert"
-          className="col-span-full rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
+          className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm"
         >
           Não foi possível consultar a sua loja. A atualização do banco para lojistas ainda precisa
           ser aplicada.
         </p>
       )}
-      <LojistaLanding onStart={start} />
-      {(state === "none" || state === "out") && (
-        <div ref={form} id="cadastro" className="scroll-mt-4 lg:sticky lg:top-0">
-          <SellerRequestForm />
-          {state === "out" && (
-            <p className="mt-3 text-center text-sm text-muted-foreground">
-              Já tem uma loja aprovada?{" "}
-              <a href="/entrar" className="font-semibold text-primary hover:underline">
-                Entrar no painel do lojista
-              </a>
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+      {/* Novos lojistas não criam loja sozinhos: enviam uma solicitação para a administração. */}
+      <LojistaLanding>
+        {state !== "error" && <SellerRequestForm loginHint={state === "out"} />}
+      </LojistaLanding>
+    </>
   );
 }
