@@ -41,7 +41,13 @@ export type ObjectState = {
 export type Model = {
   root: THREE.Object3D;
   /** Distância da câmera e altura do olhar. */
-  view: { dist: number; y: number; look?: number };
+  view: {
+    dist: number;
+    y: number;
+    look?: number;
+    /** Largura do objeto em relação à altura: um objeto fino não precisa de quadro quadrado. */
+    slim?: number;
+  };
   /** Movimento contínuo (batimento, ponteiros, vapor). Sem isto o objeto descansa parado. */
   alive?: boolean;
   /** `tilt` é a inclinação da superfície do líquido, em radianos. */
@@ -149,7 +155,11 @@ export function mountObject(canvas: HTMLCanvasElement, kind: ObjectKind, first: 
     spin.position.y = hop;
     camera.aspect = w / h;
     // Em quadro estreito, afasta para o objeto não ser cortado.
-    camera.position.set(0, model.view.y, model.view.dist / Math.min(1, camera.aspect));
+    camera.position.set(
+      0,
+      model.view.y,
+      model.view.dist / Math.min(1, camera.aspect / (model.view.slim ?? 1)),
+    );
     camera.lookAt(0, model.view.look ?? 0, 0);
     camera.updateProjectionMatrix();
     const el = renderer.domElement;
