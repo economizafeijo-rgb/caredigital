@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { reminderClock } from "@/lib/care-reminders";
-import { entryItems, entryNutrients, mealTitle, mergeItems } from "@/lib/day-plate";
-import { microTargets, type Nutrients } from "@/lib/food-parser";
+import { entryNutrients, foodMeals, mergeItems } from "@/lib/day-plate";
+import { microTargets, sumNutrients, type Nutrients } from "@/lib/food-parser";
+import { mealDate, mealTime } from "@/lib/meals";
 import type { DailyNutrition } from "./DailyNutritionPanel";
 import { FoodPhoto } from "./FoodPhoto";
 import { MACRO_COLORS } from "./MacroBreakdown";
@@ -223,21 +224,14 @@ const MACROS = [
   { key: "fat", label: "Gordura", color: MACRO_COLORS.fat, kcal: 9 },
 ] as const;
 
-/** Quanto cada registro somou: barras na mesma escala, abertas por alimento ao tocar. */
+/** Quanto cada refeição somou: barras na mesma escala, abertas por alimento ao tocar. */
 function MealBars({ data }: { data: DailyNutrition }) {
   const [open, setOpen] = useState<number | null>(null);
-  const rows = data.entries
-    .slice()
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
-    .map((e) => {
-      const [h, m] = reminderClock(e.at).split(":").map(Number);
-      return {
-        e,
-        n: entryNutrients(e),
-        title: mealTitle(e, h + m / 60),
-        items: entryItems(e).sort((a, b) => b.n.kcal - a.n.kcal),
-      };
-    });
+  const rows = foodMeals(data.entries).map((meal) => ({
+    meal,
+    n: sumNutrients(meal.entries.map(entryNutrients)),
+    items: mergeItems(meal.entries).sort((a, b) => b.n.kcal - a.n.kcal),
+  }));
   const max = Math.max(1, ...rows.map((r) => r.n.kcal));
   if (!rows.length)
     return (
@@ -276,18 +270,16 @@ function MealBars({ data }: { data: DailyNutrition }) {
                 <FoodPhoto name={r.items[0].name} className="size-12" />
                 <span className="min-w-0">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-bold">
-                      {r.title}
-                      <span className="ml-2 font-medium tabular-nums text-muted-foreground">
-                        {reminderClock(r.e.at)}
-                      </span>
-                    </span>
+                    <span className="truncate text-sm font-bold">{r.meal.title}</span>
                     <span className="shrink-0 text-sm tabular-nums">
                       <b>{n0(r.n.kcal)} kcal</b>
                       <span className="ml-2 text-muted-foreground">
                         {Math.round((r.n.kcal / (data.total.kcal || 1)) * 100)}%
                       </span>
                     </span>
+                  </span>
+                  <span className="block text-[13px] tabular-nums text-muted-foreground">
+                    {mealDate(r.meal.at)}, {mealTime(r.meal)}
                   </span>
                   <span
                     className="mt-1.5 flex h-3 gap-0.5 transition-[width] duration-700 ease-out"

@@ -27,7 +27,7 @@ export const WIDGETS: Widget[] = [
     title: "Refeições",
     area: "alimentacao",
     art: "alimentacao",
-    object: "apple",
+    object: "meal",
   },
   { key: "sodio", title: "Sódio", area: "alimentacao", art: "alimentacao", object: "salt" },
   { key: "acucar", title: "Açúcar", area: "alimentacao", art: "alimentacao", object: "sugar" },

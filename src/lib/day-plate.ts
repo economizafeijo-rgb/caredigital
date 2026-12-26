@@ -1,3 +1,4 @@
+import { groupMeals } from "./meals";
 import { measureUnit, sumNutrients, type Nutrients, type ParsedFood } from "./food-parser";
 
 /** Nutrientes que o prato do dia sabe repartir. */
@@ -33,6 +34,10 @@ export const shortFood = (name: string) => name.split(/,|\s\(/)[0].trim();
 
 export const entryNutrients = (e: PlateEntry): Nutrients =>
   e.direct ?? sumNutrients(e.foods.map((f) => f.nutrients));
+
+/** Refeições do dia sem a água avulsa, que não tem calorias e já aparece na Hidratação. */
+export const foodMeals = <T extends PlateEntry>(entries: T[]) =>
+  groupMeals(entries).filter((m) => !m.drinksOnly || m.entries.some((e) => entryNutrients(e).kcal));
 
 /** Um item por alimento ou bebida do registro. */
 export function entryItems(e: PlateEntry): PlateItem[] {
@@ -87,6 +92,8 @@ export type PlateSlice = {
   /** Início e fim no prato, de 0 a 1. */
   from: number;
   to: number;
+  /** Tamanho da porção no prato, quando difere do trecho da borda. */
+  part?: number;
 };
 
 /**
@@ -118,27 +125,19 @@ export function plateSlices(items: PlateItem[], key: PlateKey, target: number): 
   });
 }
 
-const KIND_TITLE: Record<string, string> = {
-  cafe_manha: "Café da manhã",
-  almoco: "Almoço",
-  jantar: "Jantar",
-  ceia: "Ceia",
-  lanche: "Lanche",
-  fruta: "Fruta",
-  salada: "Salada",
-  sopa: "Sopa",
-  sobremesa: "Sobremesa",
-};
-/** Nome da refeição: o tipo que a pessoa escolheu ou, sem tipo, o do horário. */
-export function mealTitle(e: PlateEntry, hour: number) {
-  if (e.entryType === "beverage") return "Bebida";
-  if (e.kind && KIND_TITLE[e.kind]) return KIND_TITLE[e.kind];
-  if (e.entryType === "food") return "Alimento";
-  if (hour < 9.5) return "Café da manhã";
-  if (hour < 11.5) return "Lanche da manhã";
-  if (hour < 14.5) return "Almoço";
-  if (hour < 18) return "Lanche da tarde";
-  return hour < 21 ? "Jantar" : "Ceia";
+/**
+ * Prato de uma refeição só. As porções se comparam dentro da refeição; na borda, o trecho dela
+ * começa em `from` e usa a parte que ela representa do dia (`full`).
+ */
+export function mealSlices(items: PlateItem[], key: PlateKey, from: number, full: number) {
+  const total = items.reduce((a, i) => a + Math.max(0, i.n[key]), 0);
+  const k = total / Math.max(full, total, 1e-9);
+  return plateSlices(items, key, 0).map((s) => ({
+    ...s,
+    part: s.to - s.from,
+    from: from + s.from * k,
+    to: from + s.to * k,
+  }));
 }
 
 /** Contorno de uma fatia de círculo centrada em (0,0), começando no alto e no sentido horário. */

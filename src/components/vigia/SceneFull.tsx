@@ -57,7 +57,7 @@ export const SCENES: Record<SceneKey, Def> = {
   metas: def("Metas do dia", "indicadores", "rings", METRICS.metas, "rings"),
   agua: def("Hidratação", "hidratacao", "glass", METRICS.agua, "liquid"),
   bebidas: def("Bebidas", "hidratacao", "glass", BEBIDAS, "liquid"),
-  calorias: def("Refeições", "alimentacao", "apple", METRICS.calorias, "food"),
+  calorias: def("Refeições", "alimentacao", "meal", METRICS.calorias, "food"),
   proteina: def("Proteína", "alimentacao", "eggs", METRICS.proteina, "food"),
   carbo: def("Carboidrato", "alimentacao", "bread", METRICS.carbo, "food"),
   gordura: def("Gordura", "alimentacao", "oil", METRICS.gordura, "food"),

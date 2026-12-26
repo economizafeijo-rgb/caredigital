@@ -1,6 +1,6 @@
 import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
-import { Apple, Beef, Droplet, Flame, Sparkles, Target, Wheat } from "lucide-react";
+import { Beef, Droplet, Flame, Sparkles, Target, UtensilsCrossed, Wheat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import {
@@ -319,7 +319,7 @@ export function DailyNutritionPanel({ data }: { data: DailyNutrition }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 text-lg font-bold">
-            <Apple size={20} className="text-emerald-500" /> Nutrição de hoje
+            <UtensilsCrossed size={20} className="text-emerald-500" /> Nutrição de hoje
           </h3>
           <p className="text-sm text-muted-foreground">
             Calculado automaticamente a partir das refeições e líquidos que você registrou.

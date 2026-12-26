@@ -88,6 +88,7 @@ const RULES: [RegExp, string][] = [
   [/ovos?\b/, "ovocozido"],
   [/arroz/, "arroz"],
   [/feijao/, "feijao"],
+  [/\bperu\b/, "peru"],
   [/frango assado/, "frangoassado"],
   [/sobrecoxa|coxa de frango/, "frangoassado"],
   [/peito de frango|frango/, "frango"],

@@ -160,7 +160,7 @@ const OBJECT: Record<MetricKey, ObjectKind> = {
   sono: "moon",
   exercicio: "dumbbell",
   semana: "dumbbell",
-  calorias: "apple",
+  calorias: "meal",
   proteina: "eggs",
   carbs: "bread",
   gordura: "oil",

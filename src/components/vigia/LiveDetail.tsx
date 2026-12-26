@@ -12,7 +12,7 @@ const n = (v: number, d = 0) => v.toLocaleString("pt-BR", { maximumFractionDigit
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const OBJECT: Partial<Record<GoalMetric, [ObjectKind, string]>> = {
   hidratacao: ["glass", "#38bdf8"],
-  calorias: ["apple", "#fbbf24"],
+  calorias: ["meal", "#fbbf24"],
   suplementos: ["supplement", "#a78bfa"],
   medicacao: ["pills", "#fb7185"],
   sono: ["moon", "#a5b4fc"],
