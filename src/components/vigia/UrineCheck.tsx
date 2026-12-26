@@ -24,7 +24,7 @@ import {
   type UrineSignId,
   type UrineTone,
 } from "@/lib/urine-guide";
-import type { UrinationLog } from "@/lib/urination";
+import { VOLUME_LABEL, type UrinationLog, type UrineVolume } from "@/lib/urination";
 import { Fold, useCompact } from "./Fold";
 import { RealObject } from "./objects/RealObject";
 
@@ -35,19 +35,31 @@ const TONE_ICON: Record<UrineTone, typeof Eye> = {
   alert: AlertTriangle,
 };
 
+/** Altura do líquido no frasco: pelos ml quando informados, senão por pouco, moderado ou muito. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function jarLevel(volume: UrineVolume, ml?: number | null) {
+  if (ml) return Math.min(0.85, Math.max(0.12, (ml / 600) * 0.85));
+  return { pouco: 0.25, moderado: 0.5, muito: 0.78 }[volume];
+}
+
 /** Frasco coletor com a cor escolhida e a indicação do que pode ser, ligada ao líquido. */
 export function UrineJar({
   color,
   reading,
   active = 0,
   onPick,
-  empty = "Toque na cor mais parecida",
+  empty = "Sem registro",
+  amount,
+  level,
 }: {
   color: UrineColorId | null;
   reading: UrineReading | null;
   active?: number;
   onPick?: (i: number) => void;
   empty?: string;
+  /** Quantidade registrada: aparece mesmo sem cor marcada. */
+  amount?: string;
+  level?: number;
 }) {
   const c = colorOf(color);
   const f = reading?.findings[active] ?? reading?.findings[0];
@@ -58,8 +70,9 @@ export function UrineJar({
     <div className="nv-urine-jar" data-tone={reading?.tone}>
       <RealObject
         kind="jar"
-        level={c ? 0.72 : 0}
-        color={c?.hex ?? "#f3d23c"}
+        level={level ?? (c ? 0.72 : 0)}
+        // Sem cor marcada o líquido fica neutro, para não sugerir uma cor.
+        color={c?.hex ?? "#c3cfd8"}
         text="amostra"
         label={`Frasco com urina ${c ? c.label.toLowerCase() : "sem cor marcada"}`}
         className="nv-urine-canvas"
@@ -76,7 +89,10 @@ export function UrineJar({
         onClick={() => onPick?.((at + 1) % reading!.findings.length)}
         aria-live="polite"
       >
-        <span className="nv-urine-tag-color">{c?.label ?? "Cor não marcada"}</span>
+        <span className="nv-urine-tag-color">
+          {[c?.label, f || c ? amount : null].filter(Boolean).join(" · ") ||
+            (amount ? "Quantidade" : "Primeira da manhã")}
+        </span>
         {f ? (
           <>
             <b>
@@ -93,7 +109,7 @@ export function UrineJar({
             )}
           </>
         ) : (
-          <b>{empty}</b>
+          <b>{amount ?? empty}</b>
         )}
       </button>
     </div>
@@ -103,12 +119,15 @@ export function UrineJar({
 export function UrineColorPicker({
   value,
   onChange,
+  names = false,
 }: {
   value: UrineColorId | null;
   onChange: (c: UrineColorId | null) => void;
+  /** Mostra o nome embaixo de cada cor. */
+  names?: boolean;
 }) {
   return (
-    <div className="nv-urine-colors" role="group" aria-label="Cor da urina">
+    <div className="nv-urine-colors" data-names={names} role="group" aria-label="Cor da urina">
       {URINE_COLORS.map((c) => (
         <button
           key={c.id}
@@ -118,7 +137,9 @@ export function UrineColorPicker({
           title={c.label}
           onClick={() => onChange(value === c.id ? null : c.id)}
           style={{ "--urine": c.hex } as React.CSSProperties}
-        />
+        >
+          {names && <span>{c.label}</span>}
+        </button>
       ))}
     </div>
   );
@@ -261,9 +282,13 @@ export function MorningUrine({
         reading={sel.reading}
         active={active}
         onPick={setActive}
-        empty={
-          sel.log ? "Marque a cor para analisar" : isToday ? "Registre ao acordar" : "Sem registro"
+        empty={isToday ? "Registre ao acordar" : "Sem registro"}
+        amount={
+          sel.log
+            ? `${VOLUME_LABEL[sel.log.volume]}${sel.log.ml ? ` · ${sel.log.ml} ml` : ""}`
+            : undefined
         }
+        level={sel.log ? jarLevel(sel.log.volume, sel.log.ml) : undefined}
       />
       <div className="nv-urine-info">
         <header>
@@ -298,8 +323,8 @@ export function MorningUrine({
           <div className="grid gap-1.5">
             <p className="text-[12.5px] leading-snug text-muted-foreground">
               {sel.log
-                ? "Este registro está sem cor. Toque na cor mais parecida para ver o que pode ser."
-                : "Toque na cor mais parecida com a de hoje cedo. O sistema mostra no frasco o que pode ser e o que fazer."}
+                ? "A cor é opcional. Se quiser saber o que pode ser, toque na mais parecida."
+                : "Registre a quantidade ao acordar. Se quiser, toque também na cor mais parecida para ver o que pode ser."}
             </p>
             <UrineColorPicker
               value={null}

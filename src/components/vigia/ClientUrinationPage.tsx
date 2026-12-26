@@ -31,6 +31,7 @@ import {
   UrineJar,
   UrineReadingView,
   UrineSignPicker,
+  jarLevel,
 } from "./UrineCheck";
 import { Fold, useCompact } from "./Fold";
 import {
@@ -87,7 +88,7 @@ export function ClientUrinationPage({
   const [color, setColor] = useState<UrineColorId | null>(null);
   const [signs, setSigns] = useState<UrineSignId[]>([]);
   const [finding, setFinding] = useState(0);
-  const [fold, setFold] = useState<string | null>("sinais");
+  const [fold, setFold] = useState<string | null>("quanto");
   const compact = useCompact();
   // Com a janela aberta, a página de trás não rola nem se mexe.
   useEffect(() => {
@@ -168,7 +169,7 @@ export function ClientUrinationPage({
     setColor(preset);
     setSigns([]);
     setFinding(0);
-    setFold("sinais");
+    setFold(preset ? "cor" : "quanto");
     setOpen(true);
   }
 
@@ -220,7 +221,7 @@ export function ClientUrinationPage({
     setColor(preset ?? note.color);
     setSigns(note.signs);
     setFinding(0);
-    setFold("sinais");
+    setFold(preset ? "cor" : "quanto");
     setOpen(true);
   }
   async function askRemove(l: UrinationLog) {
@@ -238,37 +239,35 @@ export function ClientUrinationPage({
     setSigns(x);
     setFinding(0);
   };
+  const pickColor = (c: UrineColorId | null) => {
+    setColor(c);
+    setFinding(0);
+  };
+  const amountText = `${VOLUME_LABEL[volume]}${ml ? ` · ${ml} ml` : ""}`;
   const signHint = !signs.length
-    ? "Nada marcado"
+    ? "Opcional"
     : signs.length === 1
       ? URINE_SIGNS.find((x) => x.id === signs[0])?.label
       : `${signs.length} marcados`;
   const whenHint = `${when.slice(0, 10) === today ? "Hoje" : when.slice(0, 10).split("-").reverse().slice(0, 2).join("/")} às ${when.slice(11, 16)}`;
   // Blocos do formulário: no computador ficam todos à vista; no celular, em barras retráteis.
-  const jar = <UrineJar color={color} reading={reading} active={finding} onPick={setFinding} />;
+  const jar = (
+    <UrineJar
+      color={color}
+      reading={reading}
+      active={finding}
+      onPick={setFinding}
+      amount={amountText}
+      level={jarLevel(volume, Number(ml))}
+    />
+  );
   const out = reading ? (
     <UrineReadingView reading={reading} active={finding} onPick={setFinding} />
   ) : (
-    <p className="text-[12px] leading-snug text-muted-foreground">
-      A análise aparece aqui assim que você marcar a cor ou um sinal.
+    <p className="text-[12.5px] leading-snug text-muted-foreground">
+      <b className="text-foreground">Já pode confirmar.</b> Cor e sinais são opcionais: se você
+      marcar, o que pode ser aparece aqui.
     </p>
-  );
-  const corField = (
-    <fieldset className="grid gap-1 text-[13px] font-semibold">
-      <legend className="mb-0.5">
-        Cor{" "}
-        <span className="font-normal text-muted-foreground">
-          {colorOf(color)?.label ?? "toque na mais parecida"}
-        </span>
-      </legend>
-      <UrineColorPicker
-        value={color}
-        onChange={(c) => {
-          setColor(c);
-          setFinding(0);
-        }}
-      />
-    </fieldset>
   );
   const whenField = (
     <fieldset className="grid gap-1 text-[13px] font-semibold">
@@ -299,7 +298,7 @@ export function ClientUrinationPage({
       </div>
       {/* Data e hora separadas: no celular (iOS) o campo único de data-hora às vezes não aparece. */}
       <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
-        <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
+        <label className="nv-urine-dt grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
           Data
           <input
             autoComplete="off"
@@ -310,7 +309,7 @@ export function ClientUrinationPage({
             className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm font-normal text-foreground"
           />
         </label>
-        <label className="grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
+        <label className="nv-urine-dt grid gap-0.5 text-[10px] font-semibold text-muted-foreground">
           Hora
           <input
             autoComplete="off"
@@ -506,9 +505,8 @@ export function ClientUrinationPage({
                     {editId ? "Editar micção" : "Registrar micção"}
                   </h3>
                   <p className="text-[11px] text-muted-foreground">
-                    {first
-                      ? "Primeira urina da manhã: marque a cor e os sinais."
-                      : "Cor e sinais são opcionais."}
+                    {first ? "Primeira urina da manhã. " : ""}Só a quantidade e a hora são
+                    necessárias.
                   </p>
                 </div>
                 <button
@@ -527,25 +525,16 @@ export function ClientUrinationPage({
                 <div className="nv-urine-form" data-compact="" data-fold={fold ?? ""}>
                   {jar}
                   <div className="nv-urine-folds">
-                    {corField}
                     <Fold
-                      id="sinais"
+                      id="quanto"
                       open={fold}
                       onOpen={setFold}
-                      title="Sentiu algo?"
-                      hint={signHint}
+                      title="Quantidade"
+                      hint={amountText}
                     >
-                      <UrineSignPicker value={signs} onChange={pickSigns} tabs />
-                    </Fold>
-                    <Fold
-                      id="leitura"
-                      open={fold}
-                      onOpen={setFold}
-                      title="O que pode ser"
-                      hint={reading ? TONE_LABEL[reading.tone] : "Marque a cor"}
-                      tone={reading?.tone}
-                    >
-                      {out}
+                      {amountField}
+                      {mlField}
+                      {notesField}
                     </Fold>
                     <Fold
                       id="quando"
@@ -558,37 +547,64 @@ export function ClientUrinationPage({
                       {tempNote}
                     </Fold>
                     <Fold
-                      id="quanto"
+                      id="cor"
                       open={fold}
                       onOpen={setFold}
-                      title="Quantidade e observação"
-                      hint={`${VOLUME_LABEL[volume]}${ml ? ` · ${ml} ml` : ""}`}
+                      title="Cor"
+                      hint={colorOf(color)?.label ?? "Opcional"}
                     >
-                      {amountField}
-                      {mlField}
-                      {notesField}
+                      <UrineColorPicker value={color} onChange={pickColor} names />
                     </Fold>
+                    <Fold
+                      id="sinais"
+                      open={fold}
+                      onOpen={setFold}
+                      title="Sentiu algo?"
+                      hint={signHint}
+                    >
+                      <UrineSignPicker value={signs} onChange={pickSigns} tabs />
+                    </Fold>
+                    {reading && (
+                      <Fold
+                        id="leitura"
+                        open={fold}
+                        onOpen={setFold}
+                        title="O que pode ser"
+                        hint={TONE_LABEL[reading.tone]}
+                        tone={reading.tone}
+                      >
+                        {out}
+                      </Fold>
+                    )}
                   </div>
                 </div>
               ) : (
                 <div className="nv-urine-form">
-                  {jar}
-                  <div className="nv-urine-out">{out}</div>
+                  <div className="nv-urine-side">
+                    {jar}
+                    <div className="nv-urine-out">{out}</div>
+                  </div>
                   <div className="nv-urine-ask">
-                    {corField}
-                    <fieldset className="grid gap-1 text-[13px] font-semibold">
-                      <legend className="mb-0.5">Sentiu algo?</legend>
+                    <div className="nv-urine-main">
+                      {amountField}
+                      {mlField}
+                    </div>
+                    <div className="nv-urine-when">
+                      {whenField}
+                      {notesField}
+                    </div>
+                    <fieldset>
+                      <legend>
+                        Cor <small>{colorOf(color)?.label ?? "opcional"}</small>
+                      </legend>
+                      <UrineColorPicker value={color} onChange={pickColor} />
+                    </fieldset>
+                    <fieldset>
+                      <legend>
+                        Sentiu algo? <small>{signs.length ? signHint : "opcional"}</small>
+                      </legend>
                       <UrineSignPicker value={signs} onChange={pickSigns} />
                     </fieldset>
-                    <div className="nv-urine-pair">
-                      {whenField}
-                      <div className="grid content-start gap-2">
-                        {amountField}
-                        {mlField}
-                      </div>
-                    </div>
-                    {tempNote}
-                    {notesField}
                   </div>
                 </div>
               )}

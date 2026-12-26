@@ -14527,6 +14527,26 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
   outline: 2.5px solid var(--primary);
   outline-offset: 1.5px;
 }
+.nv-urine-colors[data-names="true"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding: 0.1875rem;
+}
+.nv-urine-form[data-compact] .nv-urine-colors[data-names="true"] button {
+  display: grid;
+  align-content: end;
+  height: 3.125rem;
+  padding: 0;
+  overflow: hidden;
+}
+.nv-urine-colors[data-names="true"] span {
+  padding: 0.125rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+}
 .nv-urine-signs {
   display: flex;
   flex-wrap: wrap;
@@ -14698,8 +14718,8 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
 .nv-urine-dialog {
   display: flex;
   width: 100%;
-  max-width: 66rem;
-  max-height: 96dvh;
+  max-width: min(74rem, calc(100vw - 2rem));
+  max-height: 97dvh;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -14719,18 +14739,14 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
   padding: 0.625rem 0.875rem calc(0.75rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
 }
+/* Computador: frasco e leitura de um lado; quantidade, hora, cor e sinais do outro, sem rolar. */
 .nv-urine-form {
   display: grid;
-  grid-template:
-    "jar ask" 14rem
-    "out ask" 1fr / 21.5rem minmax(0, 1fr);
-  gap: 0.625rem 1rem;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: 1rem;
   min-height: 0;
   padding: 0 0.875rem 0.625rem;
   overflow-y: auto;
-}
-.nv-urine-form .nv-urine-jar {
-  grid-area: jar;
 }
 .nv-urine-form .nv-urine-canvas {
   position: absolute;
@@ -14740,22 +14756,151 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
 .nv-urine-form .nv-urine-tag {
   grid-column: 2;
 }
-/* Altura reservada: a janela não muda de tamanho enquanto a pessoa marca as opções. */
+/* A coluna do frasco acompanha a altura do formulário: a leitura não aumenta a janela. */
+.nv-urine-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+  height: 0;
+  min-height: 100%;
+}
+.nv-urine-side .nv-urine-jar {
+  flex: 1 0 9rem;
+  max-height: 17rem;
+}
 .nv-urine-out {
-  grid-area: out;
-  min-height: 15.5rem;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .nv-urine-ask {
   display: grid;
-  grid-area: ask;
   align-content: start;
   gap: 0.5rem;
   min-width: 0;
 }
-.nv-urine-pair {
+.nv-urine-ask legend,
+.nv-urine-ask .nv-fold-row > label {
+  margin-bottom: 0.25rem;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nv-urine-ask legend small {
+  margin-left: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.nv-urine-main {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 1rem;
+  padding: 0.5rem 0.75rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.nv-urine-main > * {
+  gap: 0;
+}
+.nv-urine-main .nv-fold-row {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  column-gap: 0.375rem;
+}
+.nv-urine-main .nv-fold-row > label {
+  grid-column: 1 / -1;
+}
+.nv-urine-main .nv-fold-row > div {
+  flex-wrap: nowrap;
+}
+.nv-urine-main .nv-fold-row > div button {
+  flex: 1;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 0.5rem;
+  white-space: nowrap;
+}
+.nv-urine-when {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.nv-urine-when > fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.nv-urine-when > fieldset > :nth-child(2) {
+  flex-wrap: nowrap;
+}
+.nv-urine-when > fieldset > :nth-child(2) button {
+  height: 2.25rem;
+  padding: 0 0.4375rem;
+  white-space: nowrap;
+}
+.nv-urine-when > fieldset > :nth-child(3) {
+  flex: 1;
+  min-width: 15.5rem;
+}
+.nv-urine-when .nv-urine-dt input {
+  padding-inline: 0.5rem 0.25rem;
+}
+/* As abas da leitura já trocam a possibilidade. */
+.nv-urine-side .nv-urine-more {
+  display: none;
+}
+.nv-urine-side .nv-urine-tag-color {
+  white-space: nowrap;
+}
+/* Data e hora se explicam pelo próprio campo: o nome fica só para leitor de tela. */
+.nv-urine-when .nv-urine-dt {
+  font-size: 0;
+  gap: 0;
+}
+.nv-urine-ask .nv-urine-colors button {
+  height: 2rem;
+}
+.nv-urine-ask .nv-urine-signs {
+  align-content: start;
+}
+.nv-urine-ask .nv-urine-signs button {
+  min-height: 1.6875rem;
+}
+.nv-urine-when > .nv-fold-row {
+  align-content: start;
+  gap: 0;
+}
+.nv-urine-when > .nv-fold-row input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.25rem;
+}
+/* Tablet em pé: uma coluna mais estreita, blocos um embaixo do outro. */
+@media (max-width: 1023px) {
+  .nv-urine-form {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .nv-urine-main,
+  .nv-urine-when {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .nv-urine-form .nv-urine-tag b {
+    font-size: 12.5px;
+  }
+  .nv-urine-side .nv-urine-tag-color {
+    white-space: normal;
+  }
+}
+/* Três colunas de sinais, todos à vista. */
+.nv-urine-ask fieldset > .grid:has(> .nv-urine-signs) {
+  grid-template-columns: 1fr 1.1fr 1.1fr;
+  gap: 0.75rem;
+}
+.nv-urine-ask .nv-urine-signs > button {
+  flex: 0 1 auto;
 }
 @media (max-width: 767px) {
   .nv-urine-card {
@@ -14775,7 +14920,7 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
   background: rgb(0 0 0 / 0.6);
 }
 /* Celular, em pé ou deitado: tela inteira, sem rolagem, com barras retráteis. */
-@media (max-width: 767px), (max-height: 640px) {
+@media (max-width: 767px), (max-height: 480px) {
   .nv-urine-overlay {
     display: block;
     overflow: hidden;
@@ -14997,6 +15142,25 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
 .nv-urine-form[data-compact] .nv-urine-colors button {
   height: 2.375rem;
 }
+/* Celular com espaço: campos maiores, fáceis de tocar. */
+@media (max-width: 767px) and (min-height: 701px) {
+  .nv-fold-body {
+    gap: 0.75rem;
+  }
+  .nv-fold-body > fieldset:not(:has(.nv-urine-dt)) > div > button,
+  .nv-fold-body > .nv-fold-row input,
+  .nv-fold-body .nv-urine-dt input {
+    height: 2.875rem;
+  }
+  .nv-fold-body > .nv-fold-row > div button,
+  .nv-fold-body > fieldset:has(.nv-urine-dt) > div > button {
+    height: 2.5rem;
+    border-radius: 0.625rem;
+  }
+  .nv-urine-form[data-compact] .nv-urine-colors[data-names="true"] button {
+    height: 4rem;
+  }
+}
 /* Celular baixo: tudo um pouco mais junto para a lista de sinais caber sem rolar. */
 @media (max-height: 700px) {
   .nv-urine-form[data-compact] {
@@ -15030,7 +15194,7 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
   }
 }
 /* Deitado: frasco de um lado, cores e barras do outro. */
-@media (max-height: 640px) and (min-width: 640px) {
+@media (max-height: 480px) and (min-width: 640px) {
   .nv-urine-form[data-compact] {
     flex-direction: row;
   }
