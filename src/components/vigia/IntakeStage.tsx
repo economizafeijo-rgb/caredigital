@@ -189,12 +189,17 @@ export function IntakeStage({
       className="nv-is nv-dark nv-flip"
       style={{ "--c": color, "--t": tone } as CSSProperties}
     >
-      <SceneButton scene={scene} className="absolute right-2 top-2 z-[2] sm:left-2 sm:right-auto" />
+      {/* O copo abre para cima: no computador o botão fica no canto de baixo, sem cobrir a borda. */}
+      <SceneButton
+        scene={scene}
+        className={`absolute right-2 top-2 z-[2] sm:left-2 sm:right-auto ${kind === "glass" ? "sm:bottom-2 sm:top-auto" : ""}`}
+      />
       <div className="nv-is-scene" data-scene={scene}>
         <RealObject
           kind={kind}
           level={Math.min(1, total / (limit || 1000))}
           color={color}
+          text={limit ? undefined : "sem-meta"}
           label={`${title}: ${say(total)}`}
           className="nv-is-object"
         />
