@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Send } from "lucide-react";
 import { SEGMENTS } from "@/lib/marketplace";
 import { submitSellerRequest } from "@/lib/admin-stores";
 import { NiceSelect } from "./NiceSelect";
@@ -10,8 +10,10 @@ const field =
 /**
  * Quem quer vender na NextVita envia uma solicitação. A administração avalia,
  * cria a loja com o e-mail e a senha de acesso e coloca a loja no ar.
+ * Duas etapas curtas: contato e, depois, o negócio.
  */
-export function SellerRequestForm() {
+export function SellerRequestForm({ loginHint = false }: { loginHint?: boolean }) {
+  const [step, setStep] = useState(0);
   const [f, setF] = useState({
     businessName: "",
     ownerName: "",
@@ -31,6 +33,7 @@ export function SellerRequestForm() {
     setErr("");
     if (f.phone.replace(/\D/g, "").length < 10)
       return setErr("Informe o WhatsApp com DDD, por exemplo 68 99999-0000.");
+    if (step === 0) return setStep(1);
     setBusy(true);
     try {
       await submitSellerRequest(f);
@@ -44,7 +47,10 @@ export function SellerRequestForm() {
 
   if (sent)
     return (
-      <section className="grid place-items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center">
+      <section
+        role="status"
+        className="grid flex-1 place-content-center justify-items-center gap-3 py-8 text-center"
+      >
         <CheckCircle2 size={36} className="text-emerald-600 dark:text-emerald-400" />
         <h2 className="text-xl font-extrabold">Solicitação enviada</h2>
         <p className="max-w-md text-sm text-muted-foreground">
@@ -55,113 +61,161 @@ export function SellerRequestForm() {
     );
 
   return (
-    <section
-      aria-labelledby="seller-request-title"
-      className="rounded-2xl border border-border bg-card p-3.5"
-    >
+    <section aria-labelledby="seller-request-title" className="flex flex-1 flex-col">
       <h2 id="seller-request-title" className="text-lg font-extrabold tracking-tight">
         Quero vender na NextVita
       </h2>
       <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
-        A equipe avalia, monta a sua loja e envia o acesso. Não precisa criar conta agora.
+        {step === 0
+          ? "Etapa 1 de 2. Não precisa criar conta agora."
+          : "Etapa 2 de 2. A equipe avalia e envia o acesso."}
       </p>
-      <form onSubmit={submit} className="mt-3 grid grid-cols-2 gap-2.5">
-        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
-          Nome da loja ou do negócio
-          <input
-            autoComplete="off"
-            className={field}
-            value={f.businessName}
-            onChange={(e) => setF({ ...f, businessName: e.target.value })}
-            maxLength={80}
-            required
+      <div aria-hidden="true" className="mt-2.5 grid grid-cols-2 gap-1.5">
+        {[0, 1].map((n) => (
+          <i
+            key={n}
+            className={`h-1 rounded-full transition-colors duration-300 ${n <= step ? "bg-primary" : "bg-muted"}`}
           />
-        </label>
-        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
-          Seu nome
-          <input
-            autoComplete="off"
-            className={field}
-            value={f.ownerName}
-            onChange={(e) => setF({ ...f, ownerName: e.target.value })}
-            maxLength={80}
-            required
-          />
-        </label>
-        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
-          E-mail
-          <input
-            type="email"
-            className={field}
-            value={f.email}
-            onChange={(e) => setF({ ...f, email: e.target.value })}
-            required
-          />
-        </label>
-        <label className="col-span-2 text-[13px] font-semibold sm:max-lg:col-span-1">
-          WhatsApp (com DDD)
-          <input
-            autoComplete="off"
-            inputMode="tel"
-            className={field}
-            value={f.phone}
-            onChange={(e) => setF({ ...f, phone: e.target.value })}
-            placeholder="68 99999-0000"
-            required
-          />
-        </label>
-        <div className="text-[13px] font-semibold">
-          O que você vende
-          <NiceSelect
-            className="mt-1"
-            ariaLabel="Segmento"
-            value={f.segment}
-            onChange={(v) => setF({ ...f, segment: v })}
-            options={SEGMENTS.map((s) => ({ value: s.key, label: s.label }))}
-          />
+        ))}
+      </div>
+      <form onSubmit={submit} className="mt-3 flex flex-1 flex-col gap-3">
+        <div key={step} className="nv-auth-in grid grid-cols-2 gap-2.5">
+          {step === 0 ? (
+            <>
+              <label className="col-span-2 text-[13px] font-semibold">
+                Nome da loja ou do negócio
+                <input
+                  autoComplete="off"
+                  className={field}
+                  value={f.businessName}
+                  onChange={(e) => setF({ ...f, businessName: e.target.value })}
+                  maxLength={80}
+                  required
+                />
+              </label>
+              <label className="col-span-2 text-[13px] font-semibold">
+                Seu nome
+                <input
+                  autoComplete="off"
+                  className={field}
+                  value={f.ownerName}
+                  onChange={(e) => setF({ ...f, ownerName: e.target.value })}
+                  maxLength={80}
+                  required
+                />
+              </label>
+              <label className="col-span-2 text-[13px] font-semibold">
+                E-mail
+                <input
+                  type="email"
+                  autoComplete="email"
+                  className={field}
+                  value={f.email}
+                  onChange={(e) => setF({ ...f, email: e.target.value })}
+                  required
+                />
+              </label>
+              <label className="col-span-2 text-[13px] font-semibold">
+                WhatsApp (com DDD)
+                <input
+                  autoComplete="off"
+                  inputMode="tel"
+                  className={field}
+                  value={f.phone}
+                  onChange={(e) => setF({ ...f, phone: e.target.value })}
+                  placeholder="68 99999-0000"
+                  required
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <div className="text-[13px] font-semibold">
+                O que você vende
+                <NiceSelect
+                  className="mt-1"
+                  ariaLabel="Segmento"
+                  value={f.segment}
+                  onChange={(v) => setF({ ...f, segment: v })}
+                  options={SEGMENTS.map((s) => ({ value: s.key, label: s.label }))}
+                />
+              </div>
+              <label className="text-[13px] font-semibold">
+                Cidade
+                <input
+                  autoComplete="off"
+                  className={field}
+                  value={f.city}
+                  onChange={(e) => setF({ ...f, city: e.target.value })}
+                  required
+                />
+              </label>
+              <label className="text-[13px] font-semibold col-span-2">
+                Endereço da loja (opcional)
+                <input
+                  autoComplete="off"
+                  className={field}
+                  value={f.address}
+                  onChange={(e) => setF({ ...f, address: e.target.value })}
+                  maxLength={200}
+                />
+              </label>
+              <label className="text-[13px] font-semibold col-span-2">
+                Seus produtos (opcional)
+                <textarea
+                  className="mt-1 block min-h-16 w-full rounded-[0.625rem] border border-input bg-surface px-3 py-2 text-sm font-normal"
+                  value={f.message}
+                  onChange={(e) => setF({ ...f, message: e.target.value })}
+                  maxLength={1000}
+                />
+              </label>
+            </>
+          )}
+          {err && (
+            <p
+              role="alert"
+              className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-300 col-span-2"
+            >
+              {err}
+            </p>
+          )}
         </div>
-        <label className="text-[13px] font-semibold">
-          Cidade
-          <input
-            autoComplete="off"
-            className={field}
-            value={f.city}
-            onChange={(e) => setF({ ...f, city: e.target.value })}
-            required
-          />
-        </label>
-        <label className="text-[13px] font-semibold col-span-2">
-          Endereço da loja (opcional)
-          <input
-            autoComplete="off"
-            className={field}
-            value={f.address}
-            onChange={(e) => setF({ ...f, address: e.target.value })}
-            maxLength={200}
-          />
-        </label>
-        <label className="text-[13px] font-semibold col-span-2">
-          Seus produtos (opcional)
-          <textarea
-            className="mt-1 block min-h-16 w-full rounded-[0.625rem] border border-input bg-surface px-3 py-2 text-sm font-normal"
-            value={f.message}
-            onChange={(e) => setF({ ...f, message: e.target.value })}
-            maxLength={1000}
-          />
-        </label>
-        {err && (
-          <p
-            role="alert"
-            className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-300 col-span-2"
-          >
-            {err}
-          </p>
-        )}
-        <div className="col-span-2">
-          <button type="submit" disabled={busy} className="nv-btn nv-btn-main w-full">
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-            Enviar solicitação
-          </button>
+        <div className="mt-1 grid gap-2">
+          <div className="flex gap-2">
+            {step === 1 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setErr("");
+                  setStep(0);
+                }}
+                className="nv-btn nv-btn-line"
+              >
+                <ArrowLeft size={16} aria-hidden="true" /> Voltar
+              </button>
+            )}
+            <button type="submit" disabled={busy} className="nv-btn nv-btn-main flex-1">
+              {step === 0 ? (
+                <>
+                  Continuar <ArrowRight size={16} aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                  Enviar solicitação
+                </>
+              )}
+            </button>
+          </div>
+          {loginHint && (
+            <p className="text-center text-[13px] text-muted-foreground">
+              Já tem uma loja?{" "}
+              <a href="/entrar" className="font-semibold text-primary hover:underline">
+                Entrar no painel
+              </a>
+            </p>
+          )}
         </div>
       </form>
     </section>

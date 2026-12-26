@@ -14084,3 +14084,146 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
     min-height: 1.75rem;
   }
 }
+
+/* ── Seja lojista: painel único do tamanho da tela ── */
+.nv-sell {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.nv-sell-pitch,
+.nv-sell-form,
+.nv-sell-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.nv-sell-pitch {
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+.nv-sell-form {
+  padding: 0.625rem 1rem;
+}
+.nv-sell-hint,
+.nv-sell-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-sell-panel {
+  flex: 1;
+  gap: 0.75rem;
+}
+.nv-sell-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1rem 1.125rem;
+  border-radius: 0.875rem;
+  background: #0b3523;
+  color: #fff;
+}
+.nv-sell-hero > img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: min(62%, 34rem);
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+  mask-image: linear-gradient(to right, transparent, #000 75%);
+}
+.nv-sell-hero h1 {
+  max-width: 32rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.1vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.nv-sell-hero p {
+  max-width: 32rem;
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: #e3f0e9;
+}
+.nv-sell-tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.nv-sell-tabs > button {
+  height: 2.5rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  transition:
+    border-color 160ms ease,
+    color 160ms ease;
+}
+.nv-sell-tabs > button:hover {
+  color: var(--foreground);
+}
+.nv-sell-tabs > button[aria-selected="true"] {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+@media (max-width: 1023px) {
+  .nv-sell[data-applying] .nv-sell-pitch,
+  .nv-sell:not([data-applying]) .nv-sell-form {
+    display: none;
+  }
+  .nv-sell-hint {
+    display: none;
+  }
+  .nv-sell-seg {
+    line-height: 1.2 !important;
+  }
+  .nv-sell-hero > img {
+    width: 100%;
+    opacity: 0.35;
+  }
+}
+@media (min-width: 1024px) {
+  .nv-sell {
+    height: clamp(29rem, calc(100dvh - 10.75rem), 35rem);
+  }
+  .nv-sell-pitch {
+    min-height: 0;
+    padding: 0.875rem;
+  }
+  .nv-sell-form {
+    min-height: 0;
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+    scrollbar-width: thin;
+  }
+  /* Sobra de altura vai para a foto, não para cartões vazios. */
+  .nv-sell-hero {
+    display: flex;
+    min-height: 6.5rem;
+    max-height: 13rem;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .nv-sell-panel {
+    min-height: 0;
+    flex: 0 0 17rem;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) and (min-height: 700px) {
+  .nv-sell-panel {
+    flex-basis: 19rem;
+  }
+}
