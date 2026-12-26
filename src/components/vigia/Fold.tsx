@@ -1,7 +1,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
-const QUERY = "(max-width: 767px), (max-height: 640px)";
+const QUERY = "(max-width: 767px), (max-height: 480px)";
 const subscribe = (cb: () => void) => {
   const m = window.matchMedia(QUERY);
   m.addEventListener("change", cb);
