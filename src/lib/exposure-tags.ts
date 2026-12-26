@@ -1,5 +1,7 @@
 /** Classifica o que a pessoa ingeriu (comida, bebida, remédio, suplemento) em grupos que costumam dar sintomas. */
 
+import { nameMakeup } from "./food-makeup";
+
 export type ExposureKind = "alimento" | "bebida" | "remedio" | "suplemento";
 
 export const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -195,6 +197,13 @@ export function tagsFor(label: string, kind: ExposureKind): string[] {
     !/whey/.test(text)
   )
     out.push("g:lactose");
+  // Alimentos que levam trigo sem dizer no nome: esfirra, x-tudo, cachorro-quente.
+  if (
+    (kind === "alimento" || kind === "bebida") &&
+    !out.includes("g:gluten") &&
+    nameMakeup(label).includes("gluten")
+  )
+    out.push("g:gluten");
   const key = itemKey(label);
   if (key) out.push(`i:${key}`);
   return out;

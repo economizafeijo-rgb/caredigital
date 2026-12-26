@@ -46,6 +46,7 @@ import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
 import { SiteSearch } from "./site/SiteSearch";
 import { MenuIcon, type MenuArt } from "./MenuIcon";
+import { pulseOpen } from "@/lib/care-now";
 import { DialogExit } from "./DialogExit";
 import { DialogFit } from "./DialogFit";
 import { DepthMotion } from "./DepthMotion";
@@ -739,6 +740,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         {groups.map((group) => (
           <NavSection key={group.title} title={group.title} current={group.items.some(isActive)}>
             {group.items.map(sideLink)}
+            {profile === "client" && group.title === "Hoje" && (
+              <button
+                type="button"
+                className="nv-rail-link w-full text-left"
+                aria-haspopup="dialog"
+                title={railOpen ? undefined : "Balança ao vivo"}
+                onClick={() => pulseOpen.set(true)}
+              >
+                <span className="nv-rail-icon">
+                  <MenuIcon name="peso" size={24} color="currentColor" />
+                </span>
+                <span className="truncate">Balança ao vivo</span>
+              </button>
+            )}
           </NavSection>
         ))}
       </nav>

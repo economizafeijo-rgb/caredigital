@@ -20,7 +20,7 @@ export type Widget = {
 /** Um widget por função de acompanhamento da plataforma, mais as ferramentas do dia. */
 export const WIDGETS: Widget[] = [
   { key: "proximos", title: "Próximos", area: "agenda", art: "agenda", color: "#3fe0c8" },
-  { key: "pesovivo", title: "Peso ao vivo", area: "peso", art: "peso", color: "#14b8a6" },
+  { key: "pesovivo", title: "Balança ao vivo", area: "peso", art: "peso", color: "#14b8a6" },
   { key: "agua", title: "Hidratação", area: "hidratacao", art: "hidratacao", object: "glass" },
   {
     key: "calorias",

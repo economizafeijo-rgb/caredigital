@@ -3,7 +3,12 @@
  * Valores médios educativos por 100 ml/g, a partir de Mayo Clinic, EFSA, FDA, Alberta Health,
  * NIDDK e tabelas de composição de alimentos. Não substituem rótulo nem orientação profissional.
  */
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/(couve|feijao).manteiga/g, "$1");
 
 type Rule = [RegExp, number, string];
 
@@ -58,6 +63,7 @@ export function detectCaffeine(
 
 /** g de lactose por 100 ml/g. A primeira regra que combina vence. */
 const LACTOSE_RULES: Rule[] = [
+  [/^(?!.*(sem|zero) lactose).*pizza/, 1, "Pizza"],
   [
     /sem lactose|zero lactose|deslactos|delactos|lactose free|bebida (vegetal|de (soja|aveia|amendoa|coco|arroz))|leite (de )?(soja|amendoa|coco|aveia|arroz)/,
     0,
@@ -69,7 +75,6 @@ const LACTOSE_RULES: Rule[] = [
     "Queijo curado",
   ],
   [/pao de queijo/, 1.5, "Pão de queijo"],
-  [/pizza/, 1, "Pizza"],
   [/misto.?quente/, 1.2, "Misto-quente"],
   [/nescafe.*leite/, 3.5, "Nescafé com leite"],
   [/cappuccino|capuccino|latte|macchiato/, 2.3, "Capuccino / latte"],
@@ -80,11 +85,18 @@ const LACTOSE_RULES: Rule[] = [
   [/cereal.*leite|leite.*cereal/, 2.5, "Cereal com leite"],
   [/canjica|curau|mungunza/, 3, "Doce de milho com leite"],
   [/bolo de leite/, 3, "Bolo de leite"],
+  [/chocotone/, 2.5, "Chocotone"],
+  [/panetone/, 1, "Panetone"],
+  [/\bbolos? (?!de (carne|arroz))|\bbolos?$|brownie|cupcake/, 1, "Bolo (leite na massa)"],
+  [/pure de batata/, 1, "Purê com leite"],
+  [/x.?tudo|x.?burg|cheeseburg|cachorro.quente com queijo/, 0.4, "Sanduíche com queijo"],
+  [/biscoito.*recheado/, 0.8, "Biscoito recheado"],
   [/leite condensado/, 12, "Leite condensado"],
   [/doce de leite/, 10, "Doce de leite"],
   [/brigadeiro/, 7, "Brigadeiro"],
   [/\bpave\b/, 5, "Pavê"],
   [/sorvete|gelato/, 5, "Sorvete"],
+  [/barra de chocolate/, 6, "Chocolate"],
   [/chocolate ao leite|bombom/, 8, "Chocolate ao leite"],
   [/creme de leite|nata\b/, 3.5, "Creme de leite"],
   [/manteiga/, 0.6, "Manteiga"],
@@ -114,7 +126,7 @@ export function detectLactose(text: string, amount: number): LactoseHit | null {
       // Leite em pó cru (não dissolvido) concentra a lactose em ~35 g por 100 g.
       const powder =
         /leite (ninho |integral |desnatado )*(em )?po( integral| desnatado)?$/.test(t) &&
-        !/dissolvid|preparad/.test(t);
+        !/dissolvid|preparad|cafe/.test(t);
       const rate = powder ? 35 : per100;
       return {
         g: Math.round(((rate * amount) / 100) * 10) / 10,

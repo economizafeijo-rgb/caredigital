@@ -5,6 +5,7 @@ import { FoodThumb, foodVisual } from "./FoodArt";
 import { NutritionInfoCard } from "./MealSuggestions";
 import { LivePlate } from "./LivePlate";
 import { useMealDays } from "./area-metrics";
+import { FoodContents } from "./FoodContents";
 import { PlateBuilder, PlateRows, plateItems, withoutItem } from "./PlateBuilder";
 import { EditingHeader, KindRail, NutritionSummary, SidePanel, SwapButton } from "./IntakeParts";
 import { foodKinds, mealCombos, typicalFoods, type FoodKind } from "@/lib/care-intake-categories";
@@ -160,6 +161,7 @@ export function MealBoard({
     return { ...n, amount: `${grams} ${parsed.length === 1 ? measureUnit(parsed[0].id) : "g"}` };
   }, [focus]);
 
+  const contents = useMemo(() => parseFoodText(description), [description]);
   const focusPhoto =
     (focus && focusInfo && (foodPhoto(focus.label) || foodPhoto(focus.text))) || photoOf(kind);
 
@@ -548,6 +550,8 @@ export function MealBoard({
           }}
           onRemove={(item) => onDescription(withoutItem(description, item))}
         />
+
+        <FoodContents foods={contents} title="O que tem no seu prato" />
 
         {forecast.length > 0 && meal.kcal > 0 && (
           <section aria-label="Seu dia depois desta refeição" className="nv-fc">

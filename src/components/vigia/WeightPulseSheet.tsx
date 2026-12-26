@@ -54,7 +54,7 @@ export function PulseSheet({ onClose, over }: { onClose: () => void; over?: bool
   };
   return (
     <Sheet
-      title="Peso ao vivo"
+      title="Balança ao vivo"
       width={1080}
       over={over}
       onClose={onClose}
