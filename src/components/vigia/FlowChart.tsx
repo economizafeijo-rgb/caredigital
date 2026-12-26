@@ -1,6 +1,7 @@
 import { ink } from "@/lib/ink";
 import { useChartHeight } from "@/hooks/use-chart-height";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useKept } from "@/lib/use-kept";
 import { Droplets, Waves } from "lucide-react";
 import type { Bucket } from "@/lib/health-ranges";
 
@@ -37,7 +38,7 @@ export function FlowChart({
   hint?: string;
 }) {
   const [mode, setMode] = useState<"acum" | "bar">("acum");
-  const [hover, setHover] = useState<number | null>(null);
+  const { value: hover, peek: setHover, toggle } = useKept<number>();
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(320);
   useEffect(() => {
@@ -105,13 +106,14 @@ export function FlowChart({
   const lineOut = pts("cumOut");
   const gap = [...lineIn, ...[...lineOut].reverse()].join(" ");
 
-  const sel = hover !== null ? rows[hover] : null;
-  const pointer = (clientX: number, svg: SVGSVGElement) => {
+  const sel = hover !== null ? (rows[hover] ?? null) : null;
+  const slotAt = (clientX: number, svg: SVGSVGElement) => {
     const rect = svg.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * W;
     const i = Math.floor((x - PAD.l) / slot);
-    setHover(i < 0 || i >= n ? null : i);
+    return i < 0 || i >= n ? null : i;
   };
+  const pointer = (clientX: number, svg: SVGSVGElement) => setHover(slotAt(clientX, svg));
   const bw = Math.max(2, Math.min(12, slot / 2 - 1.5));
 
   return (
@@ -195,7 +197,7 @@ export function FlowChart({
           </>
         ) : (
           <span className="text-muted-foreground">
-            Toque ou passe o dedo no gráfico para ler cada hora.
+            Toque numa coluna para fixar a leitura dela.
           </span>
         )}
       </div>
@@ -211,6 +213,10 @@ export function FlowChart({
           onPointerMove={(e) => pointer(e.clientX, e.currentTarget)}
           onPointerDown={(e) => pointer(e.clientX, e.currentTarget)}
           onPointerLeave={() => setHover(null)}
+          onClick={(e) => {
+            const i = slotAt(e.clientX, e.currentTarget);
+            if (i !== null) toggle(i);
+          }}
         >
           {ticks.map((t) => (
             <g key={t}>

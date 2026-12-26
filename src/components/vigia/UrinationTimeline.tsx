@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useKept } from "@/lib/use-kept";
 import { acreDateKey } from "@/lib/acre-time";
 import { makeMonthBuckets, rangeDays, type RangeId } from "@/lib/health-ranges";
 import type { UrineRow } from "./useHealthSeries";
@@ -50,7 +51,7 @@ export function UrinationTimeline({
   const wrap = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
-  const [sel, setSel] = useState<number | null>(null);
+  const { value: picked, peek: setSel, toggle } = useKept<number>();
   // Filtro da lista por dia (toque no nome do dia).
   const [daySel, setDaySel] = useState<number | null>(null);
   useEffect(() => {
@@ -153,6 +154,7 @@ export function UrinationTimeline({
   };
   const listed =
     daySel === null ? trips : trips.filter((tp) => tp.t >= daySel && tp.t < daySel + 86_400_000);
+  const sel = picked !== null && trips[picked] ? picked : null;
   const focus = sel !== null ? trips[sel] : (trips[trips.length - 1] ?? null);
   const withMl = trips.filter((t) => t.ml !== null);
   const totalMl = withMl.reduce((a, t) => a + (t.ml ?? 0), 0);
@@ -336,7 +338,7 @@ export function UrinationTimeline({
                       <g
                         key={tp.i}
                         onMouseEnter={() => setSel(tp.i)}
-                        onClick={() => setSel(tp.i)}
+                        onClick={() => toggle(tp.i)}
                         style={{
                           cursor: "pointer",
                           opacity: dim ? 0.4 : 1,
@@ -494,7 +496,7 @@ export function UrinationTimeline({
               <li key={tp.i}>
                 <button
                   type="button"
-                  onClick={() => setSel(tp.i)}
+                  onClick={() => toggle(tp.i)}
                   className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 !rounded-lg px-2 py-2 text-left hover:bg-muted ${focus?.i === tp.i ? "bg-muted" : ""}`}
                 >
                   <span>
