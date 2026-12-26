@@ -1,5 +1,6 @@
 import { URINE_GUESS } from "@/lib/body-engine";
 import { jarLevel } from "./objects/jar";
+import { colorOf, readUrineNote } from "@/lib/urine-guide";
 import { useEffect, useState } from "react";
 import { acreAddDays, acreDateKey } from "@/lib/acre-time";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +28,8 @@ export type Metric = {
   goal?: (d: DayMetrics) => number | null;
   /** Quanto o objeto 3D enche, quando não é a fração da meta. */
   fill?: (d: DayMetrics) => number;
+  /** Cor do objeto naquele dia, quando o registro diz a cor (urina). */
+  tint?: (d: DayMetrics) => string | undefined;
   /** Complemento da legenda do dia. */
   extra?: (d: DayMetrics) => string;
   items?: (d: DayMetrics) => SceneItem[];
@@ -60,6 +63,15 @@ export function urineOf(d: DayMetrics) {
     ml: log.reduce((t, u) => t + (u.ml ?? URINE_GUESS[u.volume ?? ""] ?? URINE_GUESS.moderado), 0),
     exact: log.every((u) => u.ml),
   };
+}
+
+/** Cor da última urina do dia que teve a cor marcada. */
+export function urineTint(d: DayMetrics) {
+  const colored = (d.extras?.urineLog ?? [])
+    .map((u) => ({ at: Date.parse(u.at), c: colorOf(readUrineNote(u.notes).color) }))
+    .filter((u) => u.c)
+    .sort((a, b) => b.at - a.at);
+  return colored[0]?.c?.hex;
 }
 
 const some = (v: number | null | undefined) => (v && v > 0 ? v : null);
@@ -241,6 +253,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     focus: "miccao",
     get: (d) => some(d.extras?.urine),
     fill: (d) => jarLevel(urineOf(d).ml),
+    tint: urineTint,
     extra: (d) => {
       const { ml, exact } = urineOf(d);
       return ml ? `${exact ? "" : "cerca de "}${ml.toLocaleString("pt-BR")} ml no total` : "";

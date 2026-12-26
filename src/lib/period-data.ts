@@ -275,8 +275,9 @@ export async function loadPeriodRaw(
           db
             .from(t)
             .select(
-              { care_caffeine_logs: "at,mg", care_urination_logs: "at,volume,ml" }[t as string] ??
-                "at",
+              { care_caffeine_logs: "at,mg", care_urination_logs: "at,volume,ml,notes" }[
+                t as string
+              ] ?? "at",
             ),
         )
           .gte("at", startIso)

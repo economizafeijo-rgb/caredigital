@@ -91,7 +91,16 @@ function useHeroStat(
   else if (goal) note = `Meta de ${fmt(goal, m)}`;
   else if (avg !== null) note = `Média de 14 dias: ${fmt(avg, m)}`;
   else note = "O primeiro registro aparece aqui";
-  return { key, m, value, goal, level, note, text: objectText(key, m, today, value) };
+  return {
+    tint: (today && m.tint?.(today)) ?? m.color,
+    key,
+    m,
+    value,
+    goal,
+    level,
+    note,
+    text: objectText(key, m, today, value),
+  };
 }
 
 /**
@@ -148,7 +157,7 @@ export function ClientSectionHeader({
         <RealObject
           kind={hero.object}
           level={hasStat ? stat.level : 0.5}
-          color={area === "sintomas" ? "#e11d48" : stat.m.color}
+          color={area === "sintomas" ? "#e11d48" : stat.tint}
           text={stat.text}
           at={0.35}
           label={`${title}: ${stat.value === null ? "sem registro hoje" : fmt(stat.value, stat.m)}. Arraste para girar, toque para abrir em tela cheia.`}

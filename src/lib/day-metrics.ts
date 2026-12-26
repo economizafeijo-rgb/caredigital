@@ -55,7 +55,12 @@ export type FoodEntry = {
   sugarG?: number;
   satFatG?: number;
 };
-export type UrineLog = { at: string; ml?: number | null; volume?: string | null };
+export type UrineLog = {
+  at: string;
+  ml?: number | null;
+  volume?: string | null;
+  notes?: string | null;
+};
 export type DoseEntry = {
   at: string;
   day: string;
