@@ -115,6 +115,8 @@ export const sodiumPer100: Record<string, number> = {
   almondega_carne: 450,
   azeitona: 1500,
   maionese: 787,
+  maionese_caseira: 255,
+  cozido_porco: 224,
   cebola_palha: 500,
   sardinha_lata: 400,
   pastel: 1040,

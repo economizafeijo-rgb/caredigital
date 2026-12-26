@@ -74,6 +74,11 @@ const aliases: Array<[RegExp, string]> = [
     /picadinho( de| com| do)?( carne| boi| bovin\w*)?|carne picada|carne em cubos/,
     "picadinho_carne",
   ],
+  // Cozido de porco antes do genérico de cozido (senão cai no de carne).
+  [
+    /cozido( de| com| do)? (porco|su[ií]n\w*)|porco cozido|carne su[ií]na cozida|cozido_porco/,
+    "cozido_porco",
+  ],
   [
     /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|cozid[aã]o/,
     "cozido_carne",
@@ -141,6 +146,7 @@ const aliases: Array<[RegExp, string]> = [
   [/p[eé]\s*-?de\s*-?moleque/, "pe_moleque"],
   [/miojo|macarr[aã]o instant[aâ]neo|lámen|lamen|nissin/, "macarrao_instantaneo"],
   [/catchup|ketchup/, "ketchup"],
+  [/maionese caseira|maionese de liquidificador|maionese_caseira/, "maionese_caseira"],
   [/maionese/, "maionese"],
   [/cebola (de |em )?palha|cebola frita( crocante)?|cebola crocante/, "cebola_palha"],
   [
@@ -343,7 +349,10 @@ const aliases: Array<[RegExp, string]> = [
   [/suco de uva/, "suco_uva"],
   [/peixe (frito )?empanado|peixe frito (na|com) farinha|pescada empanada/, "peixe_frito_empanado"],
   [/peixe frito (sem farinha|sem empanar|puro|simples)/, "peixe_frito_simples"],
-  [/carne de porco assada|porco assado|pernil/, "pernil_assado"],
+  [
+    /carne de porco assada|porco assado|assado de porco|assado su[ií]no|pernil/,
+    "pernil_assado",
+  ],
   [/lombo/, "lombo_assado"],
   [/peixe cozido|caldeirada|peixe ensopado/, "peixe"],
   [/carne( bovina| de boi| de gado)? assada/, "carne_assada"],
@@ -563,6 +572,7 @@ const defaultPortion: Record<string, number> = {
   sardinha_lata: 90,
   ketchup: 15,
   maionese: 15,
+  maionese_caseira: 15,
   suco_laranja: 250,
   suco_caju: 250,
   suco_abacaxi: 250,
@@ -828,6 +838,7 @@ const defaultPortion: Record<string, number> = {
   cha_preto: 200,
   cha_cidreira: 200,
   cozido_carne: 350,
+  cozido_porco: 350,
   picadinho_carne: 80,
   bife_acebolado: 100,
   almondega_carne: 60,

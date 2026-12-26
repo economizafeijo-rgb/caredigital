@@ -56,6 +56,14 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "frequente",
     "Carne com legumes no caldo: refeição completa; prefira carne magra e pouco sal.",
   ],
+  cozido_porco: [
+    "moderacao",
+    "Com legumes no caldo é refeição completa, mas o porco é mais gorduroso: prefira lombo, retire a gordura visível e vá com calma no sal.",
+  ],
+  maionese_caseira: [
+    "ocasional",
+    "Óleo e ovo: muito gordurosa e calórica, bem mais que a industrializada. 1 colher de sopa por vez; guarde na geladeira e consuma em poucos dias.",
+  ],
   picadinho_carne: [
     "moderacao",
     "Boa fonte de proteína; prefira carne magra, pouco óleo e pouco sal.",

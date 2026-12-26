@@ -2310,6 +2310,15 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     note: "Estimativa para o cozido caseiro: carne bovina (músculo ou costela magra), batata, mandioca, cenoura, repolho e chuchu, com o caldo. Referências: TACO (carne bovina cozida: ~24 g de proteína e 242 kcal por 100 g; músculo sem gordura: 194 kcal) e IBGE (carne com legumes: ~150 kcal). Com os legumes e o caldo, a média cai para ~100 a 120 kcal por 100 g; com costela gorda sobe.",
   },
   {
+    id: "cozido_porco",
+    name: "Cozido de porco com legumes (com caldo)",
+    group: "proteinas",
+    protein: 16.5,
+    kcal: 155,
+    provenance: "TBCA",
+    note: "TBCA (BRC1075F): carne suína cozida (lombo) com vegetais, sem óleo e com sal — 224 mg de sódio por 100 g. Com cortes mais gordos (costelinha, pernil com capa) ou óleo no preparo, calorias e gordura sobem.",
+  },
+  {
     id: "bife_acebolado",
     name: "Bife acebolado (carne de boi frita com cebola)",
     group: "proteinas",
@@ -3316,6 +3325,16 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     flags: ["gorduroso", "industrializado"],
     note: "Estimativa para a maionese tradicional. 1 colher de sopa ≈ 15 g; versões light têm menos da metade das calorias.",
   },
+  {
+    id: "maionese_caseira",
+    name: "Maionese caseira",
+    group: "cereais",
+    protein: 3.2,
+    kcal: 618,
+    provenance: "estimativa",
+    flags: ["gorduroso"],
+    note: "Estimativa calculada ingrediente a ingrediente (TACO/TBCA) para a maionese caseira de liquidificador, feita com óleo e ovo: bem mais gordurosa e calórica que a industrializada. 1 colher de sopa ≈ 15 g. Guarde na geladeira e consuma em poucos dias; por levar ovo, não deixe fora da refrigeração.",
+  },
 ];
 /** Alimentos típicos do Acre e da Amazônia, destacados na calculadora. */
 export const regionalFoodIds = new Set([
@@ -3686,6 +3705,7 @@ const macroMap: Record<
   crepioca: [26, 6.7, 0.2],
   sopa_carne_legumes: [5.5, 1.6, 1],
   cozido_carne: [8, 4.5, 1.4],
+  cozido_porco: [2.4, 9, 0.9, "TBCA"],
   picadinho_carne: [3, 9, 0.6],
   bife_acebolado: [3, 12, 0.5],
   almondega_carne: [8, 12, 0.6],
@@ -3794,6 +3814,7 @@ const macroMap: Record<
   macarrao_instantaneo: [22.5, 6.21, 2.02, "TBCA"],
   ketchup: [29.6, 0.11, 0.32, "TBCA"],
   maionese: [7.9, 30.5, 0, "TACO"],
+  maionese_caseira: [1.3, 66.7, 0.5, "estimativa"],
   feijoada_lata: [11, 5.5, 3.5],
   sardinha_lata: [0, 11.5, 0],
   peixe_frito: [4, 13, 0.2],

@@ -158,3 +158,42 @@ describe("peru de Natal", () => {
     expect(parseFoodText("frango assado").map((f) => f.id)).toEqual(["frango_assado"]);
   });
 });
+
+describe("maionese caseira, cozido de porco, assado de porco e cozido de carne", () => {
+  it("acha e reconhece os quatro sem confundir os vizinhos", () => {
+    // Maionese caseira é item novo; a industrializada continua sendo a genérica.
+    expect(labels("maionese caseira")).toContain("maionese caseira");
+    expect(parseFoodText("maionese caseira").map((f) => f.id)).toEqual(["maionese_caseira"]);
+    const colher = parseFoodText("15 g de maionese caseira");
+    expect(colher.map((f) => f.id)).toEqual(["maionese_caseira"]);
+    expect(colher[0].grams).toBe(15);
+    expect(parseFoodText("maionese").map((f) => f.id)).toEqual(["maionese"]);
+    expect(parseFoodText("maionese industrializada").map((f) => f.id)).toEqual(["maionese"]);
+
+    // Cozido de porco é item novo e não cai no cozido de carne.
+    expect(labels("cozido de porco")).toContain("cozido de porco com legumes");
+    expect(parseFoodText("cozido de porco").map((f) => f.id)).toEqual(["cozido_porco"]);
+    expect(parseFoodText("porco cozido").map((f) => f.id)).toEqual(["cozido_porco"]);
+    const prato = parseFoodText("350 g de cozido de porco");
+    expect(prato.map((f) => f.id)).toEqual(["cozido_porco"]);
+    expect(prato[0].grams).toBe(350);
+
+    // Assado de porco é o pernil assado que já existia.
+    expect(labels("assado de porco")).toContain("carne de porco assada");
+    expect(parseFoodText("assado de porco").map((f) => f.id)).toEqual(["pernil_assado"]);
+    const fatia = parseFoodText("120 g de assado de porco");
+    expect(fatia.map((f) => f.id)).toEqual(["pernil_assado"]);
+    expect(fatia[0].grams).toBe(120);
+
+    // Cozido de carne já existia e continua intacto.
+    expect(labels("cozido de carne")).toContain("cozido de carne com legumes");
+    expect(parseFoodText("cozido de carne").map((f) => f.id)).toEqual(["cozido_carne"]);
+    expect(parseFoodText("350 g de cozido de carne").map((f) => f.id)).toEqual(["cozido_carne"]);
+
+    // Vizinhos que não podem quebrar.
+    expect(parseFoodText("frango assado").map((f) => f.id)).toEqual(["frango_assado"]);
+    expect(parseFoodText("peru de natal").map((f) => f.id)).toEqual(["peru_natal"]);
+    expect(parseFoodText("peito de peru").map((f) => f.id)).toEqual(["presunto"]);
+    expect(parseFoodText("assado de panela").map((f) => f.id)).toEqual(["carne_assada"]);
+  });
+});
