@@ -7,6 +7,7 @@ import { smoothPath } from "@/lib/chart";
 import { useCountUp } from "@/lib/use-count-up";
 import { short, weekday } from "./area-metrics";
 import { DayIntakeDialog } from "./IntakeViews";
+import { PulseHero } from "./PulseHero";
 import { RealObject } from "./objects/RealObject";
 import { deltaText, kgText, type BodyLiveData } from "./useBodyLive";
 
@@ -64,6 +65,12 @@ const TABS = [
   ["aprende", "Como aprende"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+const VIEWS = [
+  ["agora", "Ganho ou perda"],
+  ["corpo", "Seu corpo"],
+  ["balanca", "Na balança agora"],
+] as const;
+type View = (typeof VIEWS)[number][0];
 
 /** Peso estimado agora, o gráfico vivo e o que o sistema já aprendeu. */
 export function LiveWeight({
@@ -73,11 +80,11 @@ export function LiveWeight({
   body: BodyLiveData | null;
   onRegister?: () => void;
 }) {
-  const [view, setView] = useState<"corpo" | "balanca">("corpo");
+  const [view, setView] = useState<View>("agora");
   const [day, setDay] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("grafico");
   const live = body?.live ?? null;
-  const kg = live ? (view === "corpo" ? live.kg : live.scaleKg) : 0;
+  const kg = live ? (view === "balanca" ? live.scaleKg : live.kg) : 0;
   const shown = useCountUp(kg);
   const register = onRegister ?? (() => openArea("peso"));
 
@@ -107,49 +114,48 @@ export function LiveWeight({
   const water = live.parts.salt + live.parts.carbs + live.parts.alcohol;
   return (
     <section className="nv-lw" aria-label="Peso ao vivo" data-fit-list="">
-      <div className="nv-lw-now">
-        <div className="nv-lw-scale" data-scene="peso">
-          <RealObject
-            kind="scale"
-            level={0.6}
-            color={LINE}
-            text={kg.toFixed(1)}
-            label={`Balança com o peso estimado de ${kgText(kg)} kg. Toque para ver em tela cheia.`}
-          />
-        </div>
-        <div className="nv-lw-read">
-          <div className="nv-lw-seg" role="group" aria-label="O que mostrar">
-            <button type="button" aria-pressed={view === "corpo"} onClick={() => setView("corpo")}>
-              Seu corpo
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === "balanca"}
-              onClick={() => setView("balanca")}
-            >
-              Na balança agora
+      <div className="nv-lw-seg" data-wide="" role="group" aria-label="O que mostrar">
+        {VIEWS.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "agora" ? (
+        <PulseHero />
+      ) : (
+        <div className="nv-lw-now">
+          <div className="nv-lw-scale" data-scene="peso">
+            <RealObject
+              kind="scale"
+              level={0.6}
+              color={LINE}
+              text={kg.toFixed(1)}
+              label={`Balança com o peso estimado de ${kgText(kg)} kg. Toque para ver em tela cheia.`}
+            />
+          </div>
+          <div className="nv-lw-read">
+            <p className="nv-lw-kg" aria-live="polite">
+              <strong>{kgText(shown)}</strong> kg
+            </p>
+            {view === "corpo" ? (
+              <p className="nv-lw-say" data-trend={live.trend}>
+                {say}
+              </p>
+            ) : (
+              <Inside live={live} />
+            )}
+            <p className="nv-lw-note">
+              {view === "corpo"
+                ? `Entre ${kgText(live.lo)} e ${kgText(live.hi)} kg · estimado às ${acreTimeLabel(body.at)}`
+                : "Com o que você comeu e bebeu hoje ainda dentro do corpo"}
+            </p>
+            <button type="button" className="nv-lw-main" onClick={register}>
+              Atualizar peso real
             </button>
           </div>
-          <p className="nv-lw-kg" aria-live="polite">
-            <strong>{kgText(shown)}</strong> kg
-          </p>
-          {view === "corpo" ? (
-            <p className="nv-lw-say" data-trend={live.trend}>
-              {say}
-            </p>
-          ) : (
-            <Inside live={live} />
-          )}
-          <p className="nv-lw-note">
-            {view === "corpo"
-              ? `Entre ${kgText(live.lo)} e ${kgText(live.hi)} kg · estimado às ${acreTimeLabel(body.at)}`
-              : "Com o que você comeu e bebeu hoje ainda dentro do corpo"}
-          </p>
-          <button type="button" className="nv-lw-main" onClick={register}>
-            Atualizar peso real
-          </button>
         </div>
-      </div>
+      )}
 
       <div className="nv-lw-seg" data-wide="" role="group" aria-label="Detalhes do peso ao vivo">
         {TABS.map(([k, label]) => (

@@ -64,8 +64,8 @@ export type WidgetLayout = {
   /** Minimizados pela pessoa. */
   mini: Partial<Record<WidgetKey, boolean>>;
   floats: Partial<Record<WidgetKey, Spot>>;
-  /** Barra lateral recolhida: fica só o botão flutuante. */
-  hidden?: boolean;
+  /** Barra lateral recolhida: fica só uma aba fina na borda. */
+  closed?: boolean;
   /** Lugar do botão flutuante no celular. */
   dock?: Spot;
 };
@@ -91,7 +91,7 @@ export function cleanLayout(raw: unknown): WidgetLayout {
     order,
     mini,
     floats,
-    ...(r.hidden === true ? { hidden: true } : {}),
+    ...(r.closed === true ? { closed: true } : {}),
     ...(r.dock ? { dock: { x: frac(r.dock.x), y: frac(r.dock.y), small: true } } : {}),
   };
 }

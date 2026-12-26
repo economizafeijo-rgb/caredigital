@@ -65,7 +65,7 @@ export function ClientWeightPage({
 
   return (
     <div className="grid grid-cols-1 gap-3" aria-label="Registro e evolução do peso">
-      <Pane tab="Resumo|Ao vivo">
+      <Pane tab="Resumo">
         <PulseStrip />
       </Pane>
       <Pane tab="Resumo">
