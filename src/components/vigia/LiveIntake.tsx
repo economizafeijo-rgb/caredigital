@@ -10,7 +10,7 @@ import { useIntakeRecords } from "./useIntakeRecords";
 
 const MICROS = [
   { k: "fiber", label: "Fibras", unit: "g", ref: 25, color: "#a3e635" },
-  { k: "vitC", label: "Vitamina C", unit: "mg", ref: 90, color: "#fb923c" },
+  { k: "vitC", label: "Vitamina C", unit: "mg", ref: 100, color: "#fb923c" },
   { k: "vitA", label: "Vitamina A", unit: "mcg", ref: 900, color: "#fbbf24" },
   { k: "calcium", label: "Cálcio", unit: "mg", ref: 1000, color: "#e2e8f0" },
   { k: "iron", label: "Ferro", unit: "mg", ref: 14, color: "#f87171" },

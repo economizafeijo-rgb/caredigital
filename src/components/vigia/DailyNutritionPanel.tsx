@@ -1,3 +1,4 @@
+import { mealDrinkCopies } from "@/lib/meal-drink-copy";
 import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { Beef, Droplet, Flame, Sparkles, Target, UtensilsCrossed, Wheat } from "lucide-react";
@@ -145,7 +146,18 @@ export function useDailyNutrition(
             kind: row.details?.kind,
           });
         }
+        // O suco escrito na refeição também vai para a hidratação: aqui ele conta uma vez só.
+        const copies = mealDrinkCopies(
+          list,
+          (drinks.data ?? []).map((r: any) => ({
+            id: r.id,
+            at: r.consumed_at,
+            name: String(r.name ?? ""),
+            ml: Number(r.amount_ml),
+          })),
+        );
         for (const row of drinks.data ?? []) {
+          if (copies.has(row.id)) continue;
           const text = String(row.name || row.kind || "");
           const ml = Number(row.amount_ml);
           const named = parseFoodText(text, ml);

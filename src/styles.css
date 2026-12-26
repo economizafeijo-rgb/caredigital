@@ -14280,3 +14280,112 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
     flex-basis: 19rem;
   }
 }
+
+/* ── Nutrientes do dia: macronutrientes, vitaminas e minerais, um por linha ── */
+.nv-nut {
+  --nut-macro: #b45309;
+  --nut-vitamina: #15803d;
+  --nut-mineral: #1d6fd1;
+  --nut-over: #c2410c;
+}
+.dark .nv-nut {
+  --nut-macro: #f5a524;
+  --nut-vitamina: #4ade80;
+  --nut-mineral: #60a5fa;
+  --nut-over: #fb923c;
+}
+.nv-nut [data-group="macro"] {
+  --nut: var(--nut-macro);
+}
+.nv-nut [data-group="vitamina"] {
+  --nut: var(--nut-vitamina);
+}
+.nv-nut [data-group="mineral"] {
+  --nut: var(--nut-mineral);
+}
+.nv-nut-row {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  transition: background-color 160ms;
+}
+.nv-nut-row[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--nut) 14%, transparent);
+}
+@media (hover: hover) {
+  .nv-nut-row:not([aria-pressed="true"]):hover {
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  }
+}
+.nv-nut-mark {
+  display: grid;
+  place-items: center;
+  height: 1.625rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--nut) 18%, transparent);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.nv-nut-bar {
+  display: block;
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+}
+.nv-nut-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nut);
+  transition: width 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.nv-nut-bar[data-over] > i {
+  background: var(--nut-over);
+}
+@media (min-width: 1280px) {
+  .nv-nut-row {
+    grid-template-columns: 2.125rem minmax(0, 1fr) auto;
+    gap: 0.375rem;
+    padding-inline: 0.375rem;
+    min-height: 2rem;
+    padding-block: 0.125rem;
+  }
+  .nv-nut-mark {
+    height: 1.5rem;
+  }
+}
+@media (min-width: 1280px) {
+  .nv-nut-cols {
+    height: calc(100dvh - 18.7rem);
+    min-height: 20rem;
+  }
+  /* Em janela baixa, cada coluna rola por dentro. */
+  .nv-nut-cols > div {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  /* O detalhe acompanha a altura das colunas e rola por dentro. */
+  .nv-nut-side {
+    position: relative;
+  }
+  .nv-nut-side > div {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 1280px) and (max-height: 820px) {
+  .nv-nut-cols {
+    height: calc(100dvh - 17.5rem);
+  }
+}
