@@ -1,5 +1,6 @@
 import { JAR_STEP_ML } from "./jar";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Model, ObjectKind, ObjectState } from "./engine";
 
 const V = (x: number, y: number) => new THREE.Vector2(x, y);
@@ -118,6 +119,7 @@ function liquid(root: THREE.Object3D, inner: THREE.Vector2[], opacity: number, m
   const world = new THREE.Matrix4();
   const z = new THREE.Vector3(0, 0, 1);
   return {
+    mat,
     top,
     topMat,
     height: lo,
@@ -170,153 +172,283 @@ const counts = (s: ObjectState): [number, number] => {
   return [a || 0, b || 0];
 };
 
-/* ── Garrafa medidora: o nível é o quanto da meta já foi bebido ── */
-function waterBottle(): Model {
+/* ── Copo de água: vidro grosso, gelo flutuando e o fio de água quando o nível sobe ── */
+function waterGlass(): Model {
   const root = new THREE.Group();
-  const wall = curve(
-    [
-      [0.43, -1.42],
-      [0.52, -1.34],
-      [0.53, -0.9],
-      [0.52, -0.5],
-      [0.46, -0.1],
-      [0.47, 0.2],
-      [0.52, 0.5],
-      [0.52, 0.72],
-      [0.46, 0.88],
-      [0.41, 0.94],
-      [0.41, 1.0],
-    ],
-    80,
-  );
-  ground(root, -1.44, 1.05);
-  glass(root, [V(0, -1.42), ...wall], 0xc4e8ff, 0.2);
-  const lo = -1.36;
-  const hi = 0.82;
-  const water = liquid(
-    root,
-    wall.filter((q) => q.y > lo && q.y < hi).map((q) => V(q.x - 0.045, q.y)),
-    0.86,
-    0.03,
-  );
+  const lo = -1.02;
+  const hi = 1.14;
+  /** Raio de fora numa altura: parede reta que abre de leve. */
+  const wide = (y: number) => 0.5 + ((y + 1.24) / 2.44) * 0.17;
+  const inside = (y: number) => wide(y) - 0.055;
 
-  // Escala impressa na frente, nas mesmas alturas que o líquido alcança.
+  ground(root, -1.25, 1.15, 0.38);
+  // Luz que atravessa a água e cai na mesa.
+  const glowMat = new THREE.MeshBasicMaterial({
+    map: paint(128, 128, (c) => {
+      const g = c.createRadialGradient(64, 64, 2, 64, 64, 62);
+      g.addColorStop(0, "rgba(255,255,255,.75)");
+      g.addColorStop(0.5, "rgba(255,255,255,.22)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 128, 128);
+    }),
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.8), glowMat);
+  glow.rotation.set(-Math.PI / 2, 0, -0.25);
+  glow.position.set(0.42, -1.245, 0.34);
+  root.add(glow);
+
+  // Parede de fora, borda arredondada e parede de dentro até o fundo.
+  glass(
+    root,
+    [
+      V(0, -1.24),
+      V(0.44, -1.24),
+      V(0.485, -1.22),
+      V(wide(-1.18), -1.18),
+      V(wide(0), 0),
+      V(wide(1.17), 1.17),
+      V(wide(1.19) - 0.012, 1.192),
+      V(wide(1.19) - 0.036, 1.198),
+      V(inside(1.17) + 0.004, 1.18),
+    ],
+    0xc6e3f2,
+    0.05,
+  );
+  // Fundo maciço: escurece nas bordas como vidro grosso.
+  const base = lathe(
+    [V(0, -1.21), V(0.42, -1.21), V(0.47, -1.17), V(0.485, -1.08), V(0.4, -1.045), V(0, -1.06)],
+    new THREE.MeshPhysicalMaterial({
+      color: 0x7fb9d6,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.04,
+      clearcoat: 1,
+      envMapIntensity: 2,
+      depthWrite: false,
+    }),
+  );
+  base.renderOrder = 1;
+  root.add(base);
+
+  const steps = Array.from({ length: 13 }, (_, n) => lo + ((hi - lo) * n) / 12);
+  const water = liquid(root, [V(0.4, lo - 0.02), ...steps.map((y) => V(inside(y), y))], 0.9, 0.03);
+  // Água de verdade: clara no meio, cor funda só nas bordas.
+  water.mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `float nvEdge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 1.7);
+      vec3 nvTint = diffuseColor.rgb;
+      diffuseColor.a = clamp(0.5 + nvEdge * 0.45, 0.0, 0.95);
+      outgoingLight = mix(nvTint * 0.95 + vec3(0.03) + outgoingLight * 0.22, nvTint * 0.45, nvEdge);
+      #include <opaque_fragment>`,
+    );
+  };
+  water.topMat.clearcoat = 0.3;
+  water.topMat.envMapIntensity = 0.55;
+  const meniscus = new THREE.Mesh(
+    new THREE.RingGeometry(0.945, 1, 72),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }),
+  );
+  meniscus.position.z = 0.004;
+  meniscus.renderOrder = 5;
+  water.top.add(meniscus);
+  const ripples = [0, 0.5].map((at) => {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.93, 1, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }),
+    );
+    m.position.z = 0.006;
+    m.renderOrder = 5;
+    water.top.add(m);
+    return { m, at };
+  });
+
+  // Escala gravada no vidro, nas mesmas alturas que a água alcança.
   const scale = new THREE.Mesh(
-    new THREE.LatheGeometry(
-      wall.filter((q) => q.y > lo && q.y < hi).map((q) => V(q.x + 0.008, q.y)),
-      40,
-      -0.7,
-      1.4,
-    ),
+    new THREE.CylinderGeometry(wide(hi) + 0.004, wide(lo) + 0.004, hi - lo, 48, 1, true, -0.8, 1.6),
     new THREE.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
       toneMapped: false,
       map: paint(512, 832, (c) => {
-        c.fillStyle = "#ffffff";
-        c.strokeStyle = "#ffffff";
-        c.lineCap = "round";
+        c.fillStyle = c.strokeStyle = "#ffffff";
+        c.lineCap = c.lineJoin = "round";
         c.textBaseline = "middle";
-        c.font = "700 66px Inter, system-ui, sans-serif";
-        for (let i = 1; i <= 16; i++) {
-          const y = 832 * (1 - (0.03 + (i / 16) * 0.89));
-          const big = i % 4 === 0;
-          c.globalAlpha = big ? 1 : 0.6;
-          c.lineWidth = big ? 13 : 8;
-          c.beginPath();
-          c.moveTo(150, y);
-          c.lineTo(big ? 240 : 198, y);
-          c.stroke();
-          if (big) c.fillText(`${(i / 16) * 100}`, 266, y + 4);
+        c.font = "600 46px Inter, system-ui, sans-serif";
+        for (let i = 1; i <= 4; i++) {
+          const y = 832 * (1 - (0.03 + (i / 4) * 0.89));
+          // Contorno escuro: legível no vidro vazio, na água e nos dois temas.
+          for (const [ink, extra] of [
+            ["#0d5a83", 7],
+            ["#ffffff", 0],
+          ] as const) {
+            c.strokeStyle = ink;
+            c.lineWidth = 6 + extra;
+            c.beginPath();
+            c.moveTo(60, y);
+            c.lineTo(112, y);
+            c.stroke();
+            c.lineWidth = extra;
+            if (extra) c.strokeText(`${i * 25}%`, 128, y + 3);
+          }
+          c.fillText(`${i * 25}%`, 128, y + 3);
         }
       }),
     }),
   );
+  scale.position.y = (hi + lo) / 2;
   scale.renderOrder = 7;
   root.add(scale);
 
-  // O torno mapeia a textura por ponto da curva; aqui ela passa a seguir a altura.
-  const pos = scale.geometry.attributes.position;
-  const uv = scale.geometry.attributes.uv;
-  for (let i = 0; i < pos.count; i++) uv.setY(i, (pos.getY(i) - lo) / (hi - lo));
-
-  const steel = new THREE.MeshPhysicalMaterial({
-    color: 0xeef3f6,
-    metalness: 0.9,
-    roughness: 0.24,
-    clearcoat: 0.5,
-  });
-  const band = new THREE.MeshPhysicalMaterial({
-    color: 0x0a5c94,
-    roughness: 0.45,
-    clearcoat: 0.4,
-    side: THREE.DoubleSide,
-  });
-  const cap = new THREE.Group();
-  cap.add(
-    lathe(
-      [V(0, 0.99), V(0.455, 0.99), V(0.465, 1.01), V(0.465, 1.27), V(0.44, 1.31), V(0, 1.32)],
-      steel,
-      72,
-    ),
-  );
-  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.055, 72), band);
-  seal.position.y = 1.03;
-  // Alça de fita: sai de um lado da tampa e volta do outro.
-  const strap = new THREE.Shape();
-  strap.moveTo(-0.45, 0);
-  strap.bezierCurveTo(-0.45, 0.36, 0.45, 0.36, 0.45, 0);
-  strap.lineTo(0.37, 0);
-  strap.bezierCurveTo(0.36, 0.25, -0.36, 0.25, -0.37, 0);
-  const handle = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(strap, {
-      depth: 0.16,
-      bevelEnabled: true,
-      bevelSize: 0.012,
-      bevelThickness: 0.012,
-      bevelSegments: 3,
-      curveSegments: 32,
+  // Reflexo da janela: uma faixa clara que acompanha a parede do copo.
+  const shine = new THREE.Mesh(
+    new THREE.CylinderGeometry(wide(1.05) + 0.006, wide(-0.95) + 0.006, 2, 12, 1, true, 0.82, 0.2),
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      map: paint(64, 256, (c) => {
+        const g = c.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(0.12, "rgba(255,255,255,.7)");
+        g.addColorStop(0.7, "rgba(255,255,255,.32)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.roundRect(10, 0, 44, 256, 22);
+        c.fill();
+      }),
     }),
-    band,
   );
-  handle.position.set(0, 1.27, -0.08);
-  handle.rotation.y = 0.25;
-  cap.add(seal, handle);
-  root.add(cap);
+  shine.position.y = 0.05;
+  shine.renderOrder = 7;
+  root.add(shine);
+
+  const iceMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: 0xa9d8ee,
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.12,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 2.1,
+    depthWrite: false,
+  });
+  const ice = [
+    { a: 0.5, r: 0.25, size: 0.32, turn: 0.4, low: 0 },
+    { a: 2.7, r: 0.24, size: 0.29, turn: 1.3, low: 0.02 },
+    { a: 4.5, r: 0.23, size: 0.27, turn: 2.2, low: 0.05 },
+  ].map((o) => {
+    const m = new THREE.Mesh(new RoundedBoxGeometry(o.size, o.size, o.size, 4, 0.055), iceMat);
+    m.renderOrder = 4;
+    root.add(m);
+    return { ...o, m };
+  });
 
   const bubbleMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.6,
     roughness: 0.05,
     clearcoat: 1,
   });
   const rnd = seeded(7);
-  const bubbles = Array.from({ length: 14 }, () => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.018 + rnd() * 0.022, 12, 10), bubbleMat);
+  const bubbles = Array.from({ length: 16 }, () => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.009 + rnd() * 0.013, 10, 8), bubbleMat);
     m.renderOrder = 4;
     root.add(m);
-    return { m, a: rnd() * TAU, r: 0.2 + rnd() * 0.18, at: rnd(), v: 0.1 + rnd() * 0.12 };
+    return { m, a: rnd() * TAU, r: 0.12 + rnd() * 0.3, at: rnd(), v: 0.08 + rnd() * 0.12 };
   });
-  const deep = new THREE.Color();
+
+  // Fio de água: só aparece enquanto o nível sobe.
+  const streamMat = new THREE.MeshPhysicalMaterial({
+    color: 0x9fdcf8,
+    emissive: 0x6cc4ea,
+    emissiveIntensity: 0.4,
+    alphaMap: paint(8, 128, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, "#000");
+      g.addColorStop(0.35, "#fff");
+      g.addColorStop(1, "#fff");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 8, 128);
+    }),
+    transparent: true,
+    opacity: 0,
+    roughness: 0.04,
+    clearcoat: 1,
+    envMapIntensity: 2,
+    depthWrite: false,
+  });
+  const stream = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.024, 1, 20, 1, true),
+    streamMat,
+  );
+  stream.renderOrder = 5;
+  root.add(stream);
+
+  const tone = new THREE.Color();
+  let last = -1;
+  let pour = 0;
   return {
     root,
-    view: { dist: 7.4, y: 1.0, look: 0.04, slim: 0.76 },
-    update(s, t, _dt, tilt, tap) {
-      deep.set(s.color).offsetHSL(0, 0.05, -0.14);
-      water.set(s.level, `#${deep.getHexString()}`, tilt, 0.3);
-      const depth = water.height - lo;
+    view: { dist: 6.5, y: 1.75, look: -0.02, slim: 0.72 },
+    update(s, t, dt, tilt, tap) {
+      // Sem meta não há porcentagem para mostrar.
+      scale.visible = s.text !== "sem-meta";
+      const rise = last < 0 ? 0 : s.level - last;
+      last = s.level;
+      // Nível parado: o fio some em poucos quadros e nunca fica preso no descanso.
+      if (rise > 0) pour += ((rise > 0.0008 ? 1 : 0) - pour) * Math.min(1, dt * 7);
+      else pour = Math.max(0, pour - 0.14);
+      tone.set(s.color);
+      glowMat.color.copy(tone);
+      glowMat.opacity = Math.min(1, s.level * 1.6) * 0.5;
+      water.set(s.level, s.color, tilt, 0.28);
+      water.topMat.opacity = 0.62;
+      const y = water.height;
+      const depth = y - lo;
+      const wave = Math.max(pour, tap);
+      for (const r of ripples) {
+        const k = (t * 1.1 + r.at) % 1;
+        r.m.scale.setScalar(0.08 + k * 0.86);
+        r.m.material.opacity = (1 - k) * 0.55 * wave;
+        r.m.visible = wave > 0.02;
+      }
+      for (const c of ice) {
+        const half = c.size / 2;
+        const x = Math.cos(c.a + t * 0.05) * c.r;
+        const z = Math.sin(c.a + t * 0.05) * c.r;
+        const bob = Math.sin(t * 1.5 + c.a * 2) * 0.012 * Math.min(1, depth * 3);
+        const float = y - half * 0.62 - c.low - x * Math.tan(tilt.x) - z * Math.tan(tilt.y) + bob;
+        c.m.visible = s.level > 0.02;
+        c.m.position.set(x, Math.max(lo + half, float) + tap * 0.05, z);
+        c.m.rotation.set(
+          0.16 + tilt.y + bob * 3,
+          c.turn + t * 0.05 + tap * 0.6,
+          0.1 - tilt.x + bob * 2,
+        );
+      }
       for (const b of bubbles) {
-        const k = (b.at + t * b.v * (1 + tap * 3)) % 1;
-        b.m.visible = depth > 0.18;
+        const k = (b.at + t * b.v * (1 + wave * 4)) % 1;
+        b.m.visible = depth > 0.2;
         b.m.position.set(
           Math.cos(b.a) * b.r,
-          lo + 0.06 + k * Math.max(0, depth - 0.1),
+          lo + 0.04 + k * Math.max(0, depth - 0.07),
           Math.sin(b.a) * b.r,
         );
       }
-      cap.position.y = tap * 0.1;
-      cap.rotation.y = tap * 1.6;
+      const from = 1.95;
+      stream.visible = pour > 0.03;
+      streamMat.opacity = pour * 0.85;
+      stream.scale.set(1 + Math.sin(t * 21) * 0.07, from - y, 1 + Math.cos(t * 17) * 0.07);
+      stream.position.set(0.04, (from + y) / 2, 0.02);
     },
   };
 }
@@ -1988,7 +2120,7 @@ function eggCarton(): Model {
 }
 
 export const BUILD: Record<ObjectKind, () => Model> = {
-  glass: waterBottle,
+  glass: waterGlass,
   mug: coffee,
   milk: milkBottle,
   wine: wineGlass,
