@@ -15,3 +15,8 @@ it("arrumação estragada ou antiga vira uma arrumação válida, com todos os w
 it("mover troca só a posição do widget arrastado", () => {
   expect(moveKey(["agua", "sono", "peso"], "agua", 2)).toEqual(["sono", "peso", "agua"]);
 });
+
+it("a barra de widgets volta a aparecer para quem tinha ficado só com o botão solto", () => {
+  expect(cleanLayout({ hidden: true }).closed).toBeUndefined();
+  expect(cleanLayout({ closed: true }).closed).toBe(true);
+});

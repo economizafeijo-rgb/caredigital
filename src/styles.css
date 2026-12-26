@@ -11149,7 +11149,38 @@ body[data-site] {
 .nv-rail-w {
   display: none;
 }
-@media (min-width: 80rem) {
+.nv-rail-tab {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .nv-rail-tab {
+    display: flex;
+    width: 2.25rem;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.625rem;
+    padding-top: 1.125rem;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--primary);
+  }
+  .nv-rail-tab:hover {
+    background: var(--muted);
+  }
+  .nv-rail-tab span {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    writing-mode: vertical-rl;
+  }
+}
+/* Entre 1024 e 1280 px a navegação fica embaixo: a barra termina acima dela. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  body:has(.nv-apptabs) :is(.nv-rail-w, .nv-rail-tab) {
+    margin-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 64rem) {
   .nv-rail-w {
     display: flex;
     width: 4.75rem;
@@ -11310,15 +11341,6 @@ body[data-site] {
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--card);
-}
-.nv-wg-show {
-  height: 2.5rem;
-  margin-top: 0.75rem;
-  padding-inline: 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 .nv-wg {
   height: 13.25rem;
@@ -12373,7 +12395,7 @@ body[data-site] {
 }
 .nv-ex-shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(4.625rem, 1fr));
   gap: 0.375rem;
 }
 .nv-ex-shelf button {
@@ -13076,6 +13098,116 @@ body[data-site] {
   flex: 1 1 18rem;
   /* A base desce entre o peso e o saldo, que ficam nos cantos. */
   margin-bottom: -4.25rem;
+}
+/* Na página do peso: a mesma balança, mais baixa. */
+.nv-pw-hero {
+  --tone: #0d9488;
+}
+.nv-pw-hero[data-state="ganhando"] {
+  --tone: #f59e0b;
+}
+.nv-pw-hero[data-state="perdendo"] {
+  --tone: #38bdf8;
+}
+.nv-pw-hero > .nv-pw-3d {
+  height: 14rem;
+  flex: none;
+  margin-bottom: -3.25rem;
+}
+.nv-pw-hero .nv-pw-kg {
+  font-size: 1.875rem;
+}
+.nv-pw-wait {
+  position: relative;
+  padding: 0 0.875rem 0.875rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.nv-pw-full {
+  position: absolute;
+  top: 3.5rem;
+  right: 0.75rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.nv-pw-full:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+.nv-pw-flow {
+  display: inline-grid;
+  height: 0.9375rem;
+  overflow: hidden;
+  margin-right: 0.25rem;
+  color: #38bdf8;
+  vertical-align: -0.0625rem;
+}
+.nv-pw-flow[data-up] {
+  color: #f59e0b;
+}
+.nv-pw-flow svg {
+  animation: nv-pw-flow 1.1s linear infinite;
+}
+.nv-pw-flow[data-up] svg {
+  animation-direction: reverse;
+}
+@keyframes nv-pw-flow {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-pw-flow svg {
+    animation: none;
+  }
+}
+/* ── Versão nova disponível ── */
+.nv-update {
+  position: fixed;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 600;
+  display: flex;
+  max-width: calc(100vw - 1.5rem);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 18px 40px -14px rgb(3 8 16 / 0.6);
+  translate: -50% 0;
+}
+.nv-update button {
+  display: inline-flex;
+  height: 2.5rem;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+}
+@media (max-width: 30rem) {
+  .nv-pw-hero > .nv-pw-3d {
+    height: 12.5rem;
+    margin-bottom: -0.75rem;
+  }
+  .nv-lw-seg[data-wide] button {
+    padding-inline: 0.25rem;
+  }
 }
 .nv-pw-pan {
   position: absolute;

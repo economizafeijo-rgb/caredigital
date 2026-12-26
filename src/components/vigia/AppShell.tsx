@@ -46,6 +46,7 @@ import { HydrationProvider } from "./HydrationTracker";
 import { ProductQuickViewHost } from "./StoreViews";
 import { SiteSearch } from "./site/SiteSearch";
 import { MenuIcon, type MenuArt } from "./MenuIcon";
+import { UpdateBar } from "./UpdateBar";
 import { pulseOpen } from "@/lib/care-now";
 import { DialogExit } from "./DialogExit";
 import { DialogFit } from "./DialogFit";
@@ -1006,6 +1007,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </main>
           </div>
+          <UpdateBar />
           {profile === "client" && location.pathname !== "/entrar" && (
             <Suspense fallback={null}>
               <CareHub rail={!fullScreen && !lojistaArea} />

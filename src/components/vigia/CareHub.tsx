@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { LayoutGrid, PanelRightClose, X } from "lucide-react";
+import { LayoutGrid, PanelRightClose, PanelRightOpen, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acreDateKey } from "@/lib/acre-time";
 import { dueId, fireAlert, flushSnoozed, holdCareHub, SERVICE_OF } from "@/lib/alerts";
@@ -351,19 +351,31 @@ function Hub({ link, rail }: { link: PatientLink; rail: boolean }) {
 
   return (
     <>
-      {rail && !layout.hidden && (
+      {rail && layout.closed && (
+        <button
+          type="button"
+          className="nv-rail-tab"
+          aria-label="Mostrar a barra de widgets"
+          title="Mostrar os widgets"
+          onClick={() => change((l) => ({ ...l, closed: false }))}
+        >
+          <PanelRightOpen size={17} aria-hidden="true" />
+          <span>Widgets</span>
+        </button>
+      )}
+      {rail && !layout.closed && (
         <Rail
           order={layout.order.filter((k) => !layout.floats[k])}
           days={days}
           patientId={link.patientId}
           onAll={() => setBoard(true)}
-          onHide={() => change((l) => ({ ...l, hidden: true }))}
+          onHide={() => change((l) => ({ ...l, closed: true }))}
           onFloat={float}
         />
       )}
       <WidgetLayer {...shared} />
       {createPortal(
-        <div className={rail && !layout.hidden ? "xl:hidden" : ""}>
+        <div className={rail ? "lg:hidden" : ""}>
           <Floating
             spot={layout.dock ?? { x: 1, y: 0.92, small: true }}
             title="Widgets"
@@ -411,18 +423,6 @@ function Hub({ link, rail }: { link: PatientLink; rail: boolean }) {
                   openArea(a);
                 }}
               />
-              {layout.hidden && (
-                <button
-                  type="button"
-                  className="nv-wg-show max-xl:!hidden"
-                  onClick={() => {
-                    setBoard(false);
-                    change((l) => ({ ...l, hidden: false }));
-                  }}
-                >
-                  Mostrar a barra de widgets na lateral
-                </button>
-              )}
             </section>
           </DialogFrame>,
           document.body,
