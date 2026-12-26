@@ -4,7 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { OPEN_AREA, pulseOpen } from "@/lib/care-now";
 import { weightNow } from "./useBodyLive";
-import { PulseSheet, PulseWidget } from "./WeightPulse";
+import { PulseWidget } from "./WeightPulse";
+import { PulseSheet } from "./WeightPulseSheet";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -2119,7 +2119,408 @@ function eggCarton(): Model {
   };
 }
 
+/** Peso ao vivo: cada pesinho de aço vale isto em kcal gastas. */
+const WEIGHT_KCAL = 200;
+/** Lugares das refeições no prato: três na frente, três atrás e duas em cima. */
+const FOOD_SPOTS = [
+  [0, 0, 0.2],
+  [-0.25, 0.01, 0.12],
+  [0.25, 0.01, 0.12],
+  [-0.13, 0.13, -0.04],
+  [0.13, 0.13, -0.04],
+  [0, 0.27, -0.12],
+  [-0.27, 0.22, -0.16],
+  [0.27, 0.22, -0.16],
+];
+/** Balança de dois pratos: pesos de aço (o que o corpo gastou) contra as refeições do dia. */
+function balance(): Model {
+  const root = new THREE.Group();
+  ground(root, -1.17, 1.6, 0.55);
+  const metal = (color: string, roughness: number) =>
+    new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness, clearcoat: 0.5 });
+  const steel = metal("#dbe4ee", 0.16);
+  const gold = metal("#d8a64a", 0.2);
+  const dish = metal("#e2b35c", 0.24);
+  dish.side = THREE.DoubleSide;
+  const dark = new THREE.MeshPhysicalMaterial({
+    color: "#16202d",
+    metalness: 0.35,
+    roughness: 0.25,
+    clearcoat: 1,
+  });
+
+  const base = lathe(
+    [
+      V(0, -1.16),
+      V(0.66, -1.16),
+      V(0.7, -1.13),
+      V(0.7, -1.08),
+      V(0.66, -1.05),
+      V(0.2, -1.0),
+      V(0, -1),
+    ],
+    dark,
+  );
+  const glow = new THREE.Mesh(
+    new THREE.TorusGeometry(0.6, 0.012, 10, 90),
+    new THREE.MeshBasicMaterial({ color: "#2dd4bf", toneMapped: false }),
+  );
+  glow.rotation.x = Math.PI / 2;
+  glow.position.y = -1.035;
+  const column = lathe(
+    curve([
+      [0.2, -1.01],
+      [0.1, -0.9],
+      [0.065, -0.6],
+      [0.05, 0],
+      [0.045, 0.45],
+      [0.075, 0.6],
+    ]),
+    steel,
+  );
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 14, 40), gold);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = -0.62;
+  root.add(base, glow, column, collar);
+
+  const TOP = 0.66;
+  const ARM = 1.12;
+  // Mostrador: o ponteiro cai para o lado do ganho (direita) ou da perda (esquerda).
+  const face = paint(512, 256, (c) => {
+    c.translate(256, 250);
+    const arc = (r: number, a: number, b: number, w: number, color: string) => {
+      c.beginPath();
+      c.arc(0, 0, r, a, b);
+      c.lineWidth = w;
+      c.strokeStyle = color;
+      c.stroke();
+    };
+    c.beginPath();
+    c.arc(0, 0, 246, Math.PI * 1.14, Math.PI * 1.86);
+    c.lineTo(0, 0);
+    c.closePath();
+    c.fillStyle = "#0f1a28";
+    c.fill();
+    arc(214, Math.PI * 1.17, Math.PI * 1.47, 22, "#0ea5e9");
+    arc(214, Math.PI * 1.475, Math.PI * 1.525, 22, "#14b8a6");
+    arc(214, Math.PI * 1.53, Math.PI * 1.83, 22, "#f59e0b");
+    for (let i = -10; i <= 10; i++) {
+      const a = Math.PI * 1.5 + i * 0.1;
+      const long = i % 5 === 0;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * 192, Math.sin(a) * 192);
+      c.lineTo(Math.cos(a) * (long ? 164 : 178), Math.sin(a) * (long ? 164 : 178));
+      c.lineWidth = long ? 7 : 4;
+      c.strokeStyle = "#e2e8f0";
+      c.stroke();
+    }
+  });
+  const dial = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.16, 0.58),
+    new THREE.MeshBasicMaterial({
+      map: face,
+      transparent: true,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }),
+  );
+  dial.position.set(0, TOP + 0.28, -0.05);
+  const needle = new THREE.Group();
+  const hand = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.46, 12), metal("#ff5a4f", 0.35));
+  hand.position.y = 0.25;
+  needle.add(hand);
+  needle.position.set(0, TOP, 0.03);
+  root.add(dial, needle);
+
+  const beam = new THREE.Group();
+  beam.position.set(0, TOP, 0.06);
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, ARM, 24), steel);
+    arm.rotation.z = (-side * Math.PI) / 2;
+    arm.position.x = (side * ARM) / 2;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.052, 24, 18), gold);
+    tip.position.x = side * ARM;
+    beam.add(arm, tip);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 40), gold);
+  hub.rotation.x = Math.PI / 2;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.055, 24, 18), steel);
+  cap.position.z = 0.06;
+  beam.add(hub, cap);
+  root.add(beam);
+
+  const DROP = 0.98;
+  const RIM = 0.5;
+  const makePan = () => {
+    const pan = new THREE.Group();
+    const bowl = lathe(
+      curve([
+        [0, -DROP - 0.1],
+        [0.26, -DROP - 0.09],
+        [0.43, -DROP - 0.04],
+        [RIM, -DROP + 0.03],
+      ]),
+      dish,
+    );
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(RIM, 0.014, 12, 80), gold);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = -DROP + 0.03;
+    pan.add(bowl, rim);
+    const from = new THREE.Vector3(0, -0.03, 0);
+    for (let i = 0; i < 3; i++) {
+      const a = Math.PI / 2 + (i * TAU) / 3 + Math.PI;
+      const to = new THREE.Vector3(Math.cos(a) * RIM, -DROP + 0.03, Math.sin(a) * RIM);
+      const line = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.007, 0.007, from.distanceTo(to), 6),
+        steel,
+      );
+      line.position.copy(from).add(to).multiplyScalar(0.5);
+      line.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        to.clone().sub(from).normalize(),
+      );
+      pan.add(line);
+    }
+    root.add(pan);
+    return pan;
+  };
+  const left = makePan();
+  const right = makePan();
+  const FLOOR = -DROP - 0.075;
+
+  const slug = new THREE.LatheGeometry(
+    [
+      V(0, 0),
+      V(0.1, 0),
+      V(0.108, 0.012),
+      V(0.108, 0.15),
+      V(0.098, 0.165),
+      V(0.04, 0.165),
+      V(0.034, 0.19),
+      V(0, 0.195),
+    ],
+    36,
+  );
+  const weights = Array.from({ length: 14 }, (_, i) => {
+    const m = new THREE.Mesh(slug, steel);
+    const k = i % 7;
+    const a = (k * TAU) / 6 + Math.PI / 6;
+    m.position.set(
+      k === 6 ? 0 : Math.cos(a) * 0.23,
+      FLOOR + (k === 6 ? 0 : 0.012) + (i > 6 ? 0.185 : 0),
+      k === 6 ? 0 : Math.sin(a) * 0.23,
+    );
+    left.add(m);
+    return m;
+  });
+  const flameMap = paint(128, 192, (c) => {
+    const drop = (s: number, stops: [number, string][]) => {
+      const g = c.createLinearGradient(0, 184, 0, 184 - 170 * s);
+      stops.forEach(([p, color]) => g.addColorStop(p, color));
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(64, 184 - 172 * s);
+      c.bezierCurveTo(
+        64 + 8 * s,
+        184 - 120 * s,
+        64 + 52 * s,
+        184 - 90 * s,
+        64 + 48 * s,
+        184 - 46 * s,
+      );
+      c.bezierCurveTo(64 + 46 * s, 184 - 10 * s, 64 + 20 * s, 184, 64, 184);
+      c.bezierCurveTo(64 - 20 * s, 184, 64 - 46 * s, 184 - 10 * s, 64 - 48 * s, 184 - 46 * s);
+      c.bezierCurveTo(64 - 50 * s, 184 - 80 * s, 64 - 14 * s, 184 - 100 * s, 64, 184 - 172 * s);
+      c.fill();
+    };
+    c.filter = "blur(2px)";
+    drop(1, [
+      [0, "#0369a1"],
+      [0.5, "#0ea5e9"],
+      [1, "#7dd3fc"],
+    ]);
+    drop(0.58, [
+      [0, "#38bdf8"],
+      [0.6, "#bae6fd"],
+      [1, "#ffffff"],
+    ]);
+  });
+  const flame = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: flameMap,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  flame.center.set(0.5, 0.05);
+  left.add(flame);
+
+  type Disc = {
+    mesh: THREE.Group;
+    y: number;
+    v: number;
+    wait: number;
+    size: number;
+    big: number;
+    down: boolean;
+    out: boolean;
+  };
+  const discs = new Map<string, Disc>();
+  const loader = new THREE.TextureLoader();
+  const plate = () =>
+    paint(128, 128, (c) => {
+      c.fillStyle = "#f59e0b";
+      c.fillRect(0, 0, 128, 128);
+      c.beginPath();
+      c.arc(64, 64, 38, 0, TAU);
+      c.fillStyle = "#fff7e6";
+      c.fill();
+      c.beginPath();
+      c.arc(64, 64, 24, 0, TAU);
+      c.strokeStyle = "#f3c777";
+      c.lineWidth = 5;
+      c.stroke();
+    });
+  const makeDisc = (src: string | null) => {
+    const g = new THREE.Group();
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.3, 44), gold);
+    side.rotation.x = Math.PI / 2;
+    const map = src ? loader.load(src) : plate();
+    map.colorSpace = THREE.SRGBColorSpace;
+    const front = new THREE.Mesh(
+      new THREE.CircleGeometry(0.9, 44),
+      new THREE.MeshBasicMaterial({ map, toneMapped: false }),
+    );
+    front.position.z = 0.156;
+    g.add(side, front);
+    g.rotation.x = -0.22;
+    right.add(g);
+    return g;
+  };
+
+  let turn = 0;
+  let speed = 0;
+  let sway = 0;
+  let swayV = 0;
+  let burn = 0;
+  let wasTap = 0;
+  let first = true;
+
+  return {
+    root,
+    alive: true,
+    view: { dist: 5.7, y: 0.7, look: 0.03, slim: 1.5 },
+    update(s, t, dt, _tilt, tap) {
+      const w = s.weigh ?? { turn: 0, burn: 0, items: [] };
+      const still = dt === 0;
+      if (tap > wasTap) speed += 1.1;
+      wasTap = tap;
+
+      // Refeições: as novas caem no prato, as que saíram do horário escolhido somem.
+      const show = w.items.slice(-FOOD_SPOTS.length);
+      const alive = new Set(show.map((i) => i.key));
+      show.forEach((item, i) => {
+        let d = discs.get(item.key);
+        if (!d) {
+          d = {
+            mesh: makeDisc(item.src),
+            y: 1.5,
+            v: 0,
+            wait: first ? 0.25 + i * 0.16 : 0,
+            size: 0,
+            big: 1,
+            down: false,
+            out: false,
+          };
+          discs.set(item.key, d);
+        }
+        d.out = false;
+        const [x, y, z] = FOOD_SPOTS[i];
+        const r = 0.12 + 0.075 * Math.min(1, item.kcal / 700);
+        d.mesh.position.x = x;
+        d.mesh.position.z = z;
+        d.mesh.userData.y = FLOOR + 0.02 + y + r;
+        d.size = r;
+        d.big += ((w.pick === item.key ? 1.45 : 1) - d.big) * (still ? 1 : 1 - Math.exp(-9 * dt));
+      });
+      for (const [key, d] of discs) {
+        if (!alive.has(key)) {
+          d.out = true;
+          d.size *= still ? 0 : Math.exp(-9 * dt);
+          if (d.size < 0.01) {
+            right.remove(d.mesh);
+            d.mesh.traverse((o) => {
+              const m = o as THREE.Mesh;
+              m.geometry?.dispose();
+              const mat = m.material as THREE.MeshBasicMaterial | undefined;
+              if (mat && mat !== (gold as unknown)) {
+                mat.map?.dispose();
+                mat.dispose();
+              }
+            });
+            discs.delete(key);
+            continue;
+          }
+        } else if (still) {
+          d.y = 0;
+          d.down = true;
+        } else if (d.wait > 0) d.wait -= dt;
+        else {
+          d.v -= 9 * dt;
+          d.y += d.v * dt;
+          if (d.y < 0) {
+            d.y = 0;
+            // O choque da comida no prato faz a haste balançar.
+            if (!d.down) speed -= 0.55;
+            d.down = true;
+            d.v = d.v < -0.8 ? -d.v * 0.32 : 0;
+          }
+        }
+        d.mesh.visible = d.wait <= 0;
+        d.mesh.scale.setScalar(d.size * d.big);
+        d.mesh.position.y = d.mesh.userData.y + d.y + (d.big - 1) * 0.3;
+      }
+      first = false;
+
+      if (still) {
+        turn = w.turn;
+        speed = sway = swayV = 0;
+        burn = w.burn;
+      } else {
+        speed += ((w.turn - turn) * 26 - speed * 2.7) * dt;
+        turn = Math.max(-0.36, Math.min(0.36, turn + speed * dt));
+        swayV += (-sway * 34 - swayV * 1.7 + speed * 5) * dt;
+        sway += swayV * dt;
+        burn += (w.burn - burn) * (1 - Math.exp(-5 * dt));
+      }
+      // Nunca totalmente parada: o ar mexe de leve, como numa balança de precisão.
+      const live = turn + (still ? 0 : Math.sin(t * 1.7) * 0.004);
+      beam.rotation.z = -live;
+      needle.rotation.z = -Math.max(-1, Math.min(1, live * 3.2));
+      const x = Math.cos(live) * ARM;
+      const y = Math.sin(live) * ARM;
+      left.position.set(-x, TOP + y, 0.06);
+      right.position.set(x, TOP - y, 0.06);
+      left.rotation.z = right.rotation.z = Math.max(-0.2, Math.min(0.2, sway * 0.22));
+
+      let top = 0;
+      weights.forEach((m, i) => {
+        const part = Math.max(0, Math.min(1, burn / WEIGHT_KCAL - i));
+        m.visible = part > 0.02;
+        m.scale.set(0.7 + 0.3 * part, Math.max(0.05, part), 0.7 + 0.3 * part);
+        if (m.visible) top = Math.max(top, m.position.y - FLOOR + 0.19 * part);
+      });
+      const f = 1 + 0.09 * Math.sin(t * 9) + 0.05 * Math.sin(t * 17.3);
+      flame.position.set(0, FLOOR + top + 0.02, 0);
+      flame.scale.set(0.2 * (2 - f), 0.3 * f, 1);
+      flame.visible = burn > 1;
+    },
+  };
+}
+
 export const BUILD: Record<ObjectKind, () => Model> = {
+  balance,
   glass: waterGlass,
   mug: coffee,
   milk: milkBottle,

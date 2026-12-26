@@ -17,6 +17,7 @@ export type ObjectKind =
   | "mannequin"
   | "thermometer"
   | "scale"
+  | "balance"
   | "meal"
   | "clock"
   | "rings"
@@ -26,6 +27,16 @@ export type ObjectKind =
   | "oil"
   | "eggs";
 
+export type Weigh = {
+  /** Inclinação em radianos: positiva pende para a comida. */
+  turn: number;
+  /** Kcal gastas: viram pesinhos de aço no prato da esquerda. */
+  burn: number;
+  items: { key: string; src: string | null; kcal: number }[];
+  /** Refeição em destaque. */
+  pick?: string | null;
+};
+
 export type ObjectState = {
   /** 0 a 1: quanto da meta (nível do líquido, fase da lua, anéis). */
   level: number;
@@ -34,6 +45,8 @@ export type ObjectState = {
   text?: string;
   /** Batimentos por minuto do coração. */
   bpm?: number;
+  /** Balança de dois pratos do peso ao vivo. */
+  weigh?: Weigh;
   /** Altura da fita no manequim, 0 (quadril) a 1 (pescoço). */
   at?: number;
 };
@@ -187,6 +200,7 @@ export function mountObject(canvas: HTMLCanvasElement, kind: ObjectKind, first: 
     shown.color = state.color;
     shown.text = state.text;
     shown.bpm = state.bpm;
+    shown.weigh = state.weigh;
     const past = vel;
     if (!drag) {
       vel += (home - angle) * 5 * dt;

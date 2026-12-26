@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ObjectKind, ObjectState, mountObject } from "./engine";
 
-export type { ObjectKind } from "./engine";
+export type { ObjectKind, Weigh } from "./engine";
 
 type Handle = NonNullable<ReturnType<typeof mountObject>>;
 
@@ -16,6 +16,7 @@ export function RealObject({
   text,
   bpm,
   at,
+  weigh,
   label,
   className = "",
   fallback = null,
@@ -30,7 +31,7 @@ export function RealObject({
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const state = useRef<ObjectState>({ level, color });
-  state.current = { level: Number.isFinite(level) ? level : 0, color, text, bpm, at };
+  state.current = { level: Number.isFinite(level) ? level : 0, color, text, bpm, at, weigh };
 
   useEffect(() => {
     let on = true;
@@ -53,7 +54,7 @@ export function RealObject({
 
   useEffect(() => {
     handle.current?.set(state.current);
-  }, [level, color, text, bpm, at]);
+  }, [level, color, text, bpm, at, weigh]);
 
   if (failed) return <>{fallback}</>;
   return (
