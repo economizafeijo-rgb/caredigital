@@ -80,27 +80,6 @@ export function niceMax(v: number) {
   return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8].find((s) => m <= s) ?? 10) * p;
 }
 
-export type HourStat = {
-  hour: number;
-  n: number;
-  /** Em quantos dias diferentes houve ida nesta hora. */
-  days: number;
-  avgMl: number | null;
-};
-/** Idas por hora do dia. */
-export function byHour(trips: Trip[]): HourStat[] {
-  return Array.from({ length: 24 }, (_, hour) => {
-    const l = trips.filter((t) => Math.floor(hourAt(t.t)) === hour);
-    const ml = l.filter((t) => t.ml !== null);
-    return {
-      hour,
-      n: l.length,
-      days: new Set(l.map((t) => t.day)).size,
-      avgMl: ml.length ? Math.round(ml.reduce((a, t) => a + t.ml!, 0) / ml.length) : null,
-    };
-  });
-}
-
 /** Costume dos dias anteriores a `today`: idas por dia, até esta hora do dia e durante a noite. */
 export function usualDay(trips: Trip[], today: string, hour: number) {
   const past = trips.filter((t) => t.day < today);
@@ -113,6 +92,24 @@ export function usualDay(trips: Trip[], today: string, hour: number) {
     byNow: per(past.filter((t) => hourAt(t.t) <= hour)),
     night: per(past.filter((t) => t.night)),
   };
+}
+
+/**
+ * Quanto já se acumulou, em média, até cada hora (0 a 24) nos dias anteriores a `today`.
+ * Em ml só entram os dias em que toda ida tem o volume, para não puxar a média para baixo.
+ */
+export function usualCurve(trips: Trip[], today: string, unit: "idas" | "ml"): number[] | null {
+  const past = new Map<string, Trip[]>();
+  for (const t of trips) if (t.day < today) past.set(t.day, [...(past.get(t.day) ?? []), t]);
+  const days = [...past.values()].filter((l) => unit === "idas" || l.every((t) => t.ml !== null));
+  if (days.length < 3) return null;
+  return Array.from({ length: 25 }, (_, h) => {
+    const sum = days
+      .flat()
+      .filter((t) => hourAt(t.t) <= h)
+      .reduce((a, t) => a + (unit === "ml" ? t.ml! : 1), 0);
+    return sum / days.length;
+  });
 }
 
 /**

@@ -16432,7 +16432,7 @@ path.nv-diary-in {
   color: #38bdf8;
 }
 
-/* Quadro do dia: as duas faixas usam o mesmo eixo de horas. */
+/* Quadro do dia: a linha sobe a cada ida. */
 .nv-rit-day {
   padding: 0.5rem 0.875rem 0.375rem;
 }
@@ -16441,7 +16441,7 @@ path.nv-diary-in {
   align-items: center;
   gap: 0.75rem;
 }
-.nv-rit-head > div {
+.nv-rit-head > div:first-child {
   min-width: 0;
   flex: 1;
 }
@@ -16459,7 +16459,7 @@ path.nv-diary-in {
 .nv-rit-head p b {
   color: var(--foreground);
 }
-.nv-rit-head > button {
+.nv-rit-new {
   display: inline-flex;
   height: 2.5rem;
   flex: none;
@@ -16472,170 +16472,127 @@ path.nv-diary-in {
   font-size: 0.8125rem;
   font-weight: 700;
 }
+.nv-rit-unit {
+  display: flex;
+  flex: none;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+.nv-rit-unit button {
+  height: 2.125rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.5625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.nv-rit-unit button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
 .nv-rit-plot {
   position: relative;
-  margin-top: 0.125rem;
+  height: clamp(10.5rem, calc(100dvh - 27.75rem), 22rem);
+  margin-top: 0.25rem;
 }
 /* O gráfico não pode perder o eixo das horas: se faltar espaço, rola a janela. */
 .nv-rit-plot[data-fit-scroll] {
   max-height: none !important;
   overflow: visible !important;
 }
-.nv-rit-lane {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.35;
-}
-.nv-rit-lane span {
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-.nv-rit-sky {
-  position: relative;
-  height: 3.625rem;
-  overflow: hidden;
-  margin-top: 0.125rem;
-  border-radius: 0.75rem;
-  background: linear-gradient(
-    90deg,
-    #0b1534 0,
-    #14214d 19%,
-    #6d5a92 24%,
-    #2e7fb5 31%,
-    #3b93c9 50%,
-    #2e7fb5 68%,
-    #7a5a95 75%,
-    #14214d 82%,
-    #0b1534 100%
-  );
-}
-.nv-rit-part {
+.nv-rit-plot svg {
   position: absolute;
-  bottom: 0.1875rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.1875rem;
-  color: #fff;
-  font-size: 0.6875rem;
+  inset: 0;
+  overflow: visible;
+}
+.nv-rit-plot text {
+  fill: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.nv-rit-plot .nv-rit-part {
   font-weight: 600;
-  translate: -50% 0;
 }
-.nv-rit-star {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0.6;
+.nv-rit-band {
+  fill: var(--foreground);
+  opacity: 0.035;
 }
-.nv-rit-trip {
-  position: absolute;
-  top: 0.1875rem;
-  display: grid;
-  width: 3rem;
-  justify-items: center;
-  color: #fff;
-  font-size: 0.6875rem;
+.nv-rit-grid {
+  stroke: var(--foreground);
+  opacity: 0.1;
+}
+.nv-rit-usual {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  stroke-linejoin: round;
+}
+.nv-rit-plot .nv-rit-tag,
+.nv-rit-plot .nv-rit-label {
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.nv-rit-plot .nv-rit-label {
+  fill: var(--foreground);
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  translate: -50% 0;
 }
-.nv-rit-trip svg {
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
-  transition: scale 180ms var(--ease-out);
+.nv-rit-plot .nv-rit-vol {
+  fill: var(--muted-foreground);
+  font-weight: 500;
 }
-.nv-rit-trip:hover svg,
-.nv-rit-trip[aria-pressed="true"] svg {
-  scale: 1.2;
+.nv-rit-area {
+  fill: #f59e0b;
+  opacity: 0.2;
 }
-.nv-rit-trip[data-tight]:not([aria-pressed="true"]) > span {
-  visibility: hidden;
-}
-.nv-rit-trip[aria-pressed="true"] {
-  z-index: 1;
-}
-.nv-rit-bars {
-  position: relative;
-  display: grid;
-  height: clamp(3.25rem, calc(100dvh - 34.5rem), 10rem);
-  grid-template-columns: repeat(24, minmax(0, 1fr));
-  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 28%, transparent);
-}
-.nv-rit-bars button {
-  position: relative;
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding-inline: 1.5px;
-  border-radius: 0.375rem 0.375rem 0 0 !important;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-}
-.nv-rit-bars button:hover {
-  background: color-mix(in srgb, var(--foreground) 7%, transparent);
-}
-.nv-rit-bars button[aria-pressed="true"] {
-  background: color-mix(in srgb, #f59e0b 20%, transparent);
-}
-.nv-rit-bars button i {
-  width: 100%;
-  max-width: 1.75rem;
-  border-radius: 4px 4px 0 0;
-  background: #d99a2b;
-  transform-origin: bottom;
-  animation: nv-rit-up 500ms var(--ease-out) both;
-}
-.nv-rit-bars button[aria-pressed="true"] i {
-  background: #f59e0b;
-}
-@keyframes nv-rit-up {
-  from {
-    transform: scaleY(0);
-  }
-}
-.nv-rit-axis {
-  position: relative;
-  height: 1.25rem;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-.nv-rit-sky .nv-rit-now {
-  background: #2dd4bf;
-}
-.nv-rit-axis > * {
-  position: absolute;
-  top: 0.1875rem;
-  line-height: 1.1;
-  translate: -50% 0;
-}
-.nv-rit-axis > :first-child {
-  translate: 0 0;
-}
-.nv-rit-axis > [data-last] {
-  translate: -100% 0;
-}
-.nv-rit-axis > b {
-  z-index: 1;
-  padding: 0.0625rem 0.4375rem;
-  border-radius: 1rem;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  white-space: nowrap;
+.nv-rit-line {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 3;
+  stroke-linejoin: round;
 }
 .nv-rit-now {
-  position: absolute;
-  inset-block: 0;
-  width: 2px;
-  background: var(--primary);
-  pointer-events: none;
-  translate: -50% 0;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.nv-rit-here {
+  fill: var(--primary);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.nv-rit-pill {
+  fill: var(--primary);
+}
+.nv-rit-plot .nv-rit-pilltext {
+  fill: var(--primary-foreground);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.nv-rit-step {
+  cursor: pointer;
+  outline: none;
+}
+.nv-rit-step path {
+  fill: #fbbf24;
+  stroke: var(--card);
+  stroke-width: 1.8;
+}
+.nv-rit-step path + text {
+  fill: #3b2300;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.nv-rit-step:hover path,
+.nv-rit-step:focus-visible path,
+.nv-rit-step[aria-pressed="true"] path {
+  stroke: var(--foreground);
 }
 .nv-rit-cups {
   display: flex;
@@ -16688,16 +16645,14 @@ path.nv-diary-in {
   .nv-rit-top article:not(.nv-rit-next) > p {
     display: none;
   }
-  .nv-rit-bars {
-    height: 5rem;
+  .nv-rit-plot {
+    height: 12.5rem;
   }
-  .nv-rit-part svg {
-    display: none;
+  .nv-rit-head > div:first-child {
+    flex-basis: 100%;
   }
-  .nv-rit-lane {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .nv-rit-new {
+    margin-left: auto;
   }
   .nv-rit-foot {
     grid-template-columns: minmax(0, 1fr);
@@ -16711,20 +16666,10 @@ path.nv-diary-in {
   .nv-rit-head p {
     min-height: 2.3rem;
   }
-  .nv-rit-bars button {
-    padding-inline: 1px;
-    font-size: 0.625rem;
-  }
   .nv-rit-cups button {
     min-height: 2.75rem;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .nv-rit-bars button i {
-    animation: none;
-  }
-}
-
 /* ── Gráficos: entrada e saída ao lado da análise ── */
 .nv-uri-view {
   width: fit-content;
