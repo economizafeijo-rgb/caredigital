@@ -3,7 +3,6 @@ import type { UrinationLog } from "./urination";
 import {
   DAY,
   H1,
-  byHour,
   dayStart,
   daysUntil,
   gapText,
@@ -12,6 +11,7 @@ import {
   nextTrip,
   spread,
   toTrips,
+  usualCurve,
 } from "./urine-diary";
 
 const at = (h: number, day = "2026-12-26") => dayStart(day) + h * H1;
@@ -53,10 +53,21 @@ describe("diário da micção", () => {
     expect(Math.min(...cheio)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...cheio)).toBeLessThanOrEqual(100);
   });
-  it("conta as idas por hora", () => {
-    const s = byHour(toTrips([log(at(7.2), 100), log(at(7.9), 300), log(at(9), null)]));
-    expect(s[7]).toEqual({ hour: 7, n: 2, days: 1, avgMl: 200 });
-    expect(s[9]).toEqual({ hour: 9, n: 1, days: 1, avgMl: null });
+  it("acumula o costume hora a hora, sem contar hoje", () => {
+    const day = (d: number, h: number, ml: number | null) => ({
+      ...log(at(h), ml),
+      id: `${d}-${h}`,
+      at: new Date(new Date(at(h)).getTime() - d * 86_400_000).toISOString(),
+    });
+    const trips = toTrips([
+      day(0, 7, 900),
+      ...[1, 2, 3].flatMap((d) => [day(d, 7.5, 200), day(d, 12, d === 3 ? null : 400)]),
+    ]);
+    const today = trips[trips.length - 1].day;
+    const c = usualCurve(trips, today, "idas")!;
+    expect([c[7], c[8], c[12], c[24]]).toEqual([0, 1, 2, 2]);
+    // Só 2 dias com todos os volumes: ainda não dá para comparar.
+    expect(usualCurve(trips, today, "ml")).toBeNull();
   });
   it("estima a próxima ida só com histórico suficiente", () => {
     const few = toTrips([8, 10, 12].map((h) => log(at(h))));

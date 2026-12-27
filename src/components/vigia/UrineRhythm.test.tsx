@@ -42,25 +42,33 @@ describe("ritmo da micção", () => {
   it("diz a próxima ida, o costume e os horários em palavras", () => {
     show();
     expect(screen.getByText("Perto das 15:20")).toBeTruthy();
-    expect(screen.getByText("2 idas")).toBeTruthy();
-    expect(screen.getByText("Igual ao seu costume.")).toBeTruthy();
+    expect(screen.getAllByText("2 idas").length).toBe(2);
+    expect(screen.getByText("A esta hora, o seu costume é 2.")).toBeTruthy();
     expect(screen.getByText("3 por dia")).toBeTruthy();
-    expect(screen.getByText("por volta das 7h, 11h e 15h")).toBeTruthy();
     expect(screen.getByText(/Meta batida: 2.100 de 2.000 ml/)).toBeTruthy();
   });
 
-  it("mostra a hora tocada e mantém a escolha até tocar de novo", () => {
+  it("mostra a ida tocada e mantém a escolha até tocar de novo", () => {
     show();
-    const bar = screen.getByRole("button", { name: "7h: 5 de 5 dias" });
-    fireEvent.click(bar);
-    expect(screen.getByText(/você foi em 5 de 5 dias.*Hoje: 07:10, 540 ml/)).toBeTruthy();
-    fireEvent.click(bar);
-    expect(screen.queryByText(/você foi em 5 de 5/)).toBeNull();
+    const step = screen.getByRole("button", { name: "2ª ida, 11:20, 300 ml" });
+    fireEvent.click(step);
+    expect(screen.getByText("2ª ida, às 11:20:").parentElement!.textContent).toMatch(
+      /300 ml, 4h10 depois da anterior/,
+    );
+    fireEvent.click(step);
+    expect(screen.queryByText("2ª ida, às 11:20:")).toBeNull();
+  });
+
+  it("soma o volume ao longo do dia", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Volume" }));
+    expect(screen.getByText("840 ml")).toBeTruthy();
+    expect(screen.getByText(/a esta hora o costume é 600 ml/)).toBeTruthy();
   });
 
   it("não inventa costume sem registros", () => {
     show({ logs: [], goalMl: 0, liquidMl: 0 });
-    expect(screen.getByText(/Registre por alguns dias/)).toBeTruthy();
+    expect(screen.getByText(/Nenhuma ida hoje ainda/)).toBeTruthy();
     expect(screen.getByText(/Defina a sua meta de água/)).toBeTruthy();
   });
 });
