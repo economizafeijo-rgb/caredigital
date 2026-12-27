@@ -621,7 +621,14 @@ export function ClientUrinationPage({
       )}
 
       <Pane tab="Ritmo">
-        <UrineRhythm logs={items} insight={insight} plan={plan} onNew={() => openNew()} />
+        <UrineRhythm
+          logs={items}
+          insight={insight}
+          plan={plan}
+          goalMl={goalMl}
+          liquidMl={liquidToday}
+          onNew={() => openNew()}
+        />
       </Pane>
 
       <div className="grid">

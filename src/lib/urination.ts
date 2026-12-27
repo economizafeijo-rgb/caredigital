@@ -76,7 +76,10 @@ export function hydrationInsight(i: {
     return {
       tone: "warn",
       title: "Muito líquido em pouco tempo",
-      text: "Você bebeu bastante nas últimas 2 horas e foi várias vezes ao banheiro. Prefira copos pequenos e espaçados.",
+      text:
+        i.lastTwoHoursCount >= 3
+          ? "Você bebeu bastante nas últimas 2 horas e foi várias vezes ao banheiro. Prefira copos pequenos e espaçados."
+          : "Você bebeu bastante nas últimas 2 horas. Prefira copos pequenos e espaçados.",
     };
   if (count >= 10)
     return {

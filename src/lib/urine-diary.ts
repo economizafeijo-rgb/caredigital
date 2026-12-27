@@ -80,7 +80,13 @@ export function niceMax(v: number) {
   return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8].find((s) => m <= s) ?? 10) * p;
 }
 
-export type HourStat = { hour: number; n: number; avgMl: number | null };
+export type HourStat = {
+  hour: number;
+  n: number;
+  /** Em quantos dias diferentes houve ida nesta hora. */
+  days: number;
+  avgMl: number | null;
+};
 /** Idas por hora do dia. */
 export function byHour(trips: Trip[]): HourStat[] {
   return Array.from({ length: 24 }, (_, hour) => {
@@ -89,9 +95,24 @@ export function byHour(trips: Trip[]): HourStat[] {
     return {
       hour,
       n: l.length,
+      days: new Set(l.map((t) => t.day)).size,
       avgMl: ml.length ? Math.round(ml.reduce((a, t) => a + t.ml!, 0) / ml.length) : null,
     };
   });
+}
+
+/** Costume dos dias anteriores a `today`: idas por dia, até esta hora do dia e durante a noite. */
+export function usualDay(trips: Trip[], today: string, hour: number) {
+  const past = trips.filter((t) => t.day < today);
+  const days = new Set(past.map((t) => t.day)).size;
+  if (days < 3) return null;
+  const per = (l: Trip[]) => l.length / days;
+  return {
+    days,
+    perDay: per(past),
+    byNow: per(past.filter((t) => hourAt(t.t) <= hour)),
+    night: per(past.filter((t) => t.night)),
+  };
 }
 
 /**

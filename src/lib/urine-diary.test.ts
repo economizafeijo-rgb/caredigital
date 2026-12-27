@@ -55,8 +55,8 @@ describe("diário da micção", () => {
   });
   it("conta as idas por hora", () => {
     const s = byHour(toTrips([log(at(7.2), 100), log(at(7.9), 300), log(at(9), null)]));
-    expect(s[7]).toEqual({ hour: 7, n: 2, avgMl: 200 });
-    expect(s[9]).toEqual({ hour: 9, n: 1, avgMl: null });
+    expect(s[7]).toEqual({ hour: 7, n: 2, days: 1, avgMl: 200 });
+    expect(s[9]).toEqual({ hour: 9, n: 1, days: 1, avgMl: null });
   });
   it("estima a próxima ida só com histórico suficiente", () => {
     const few = toTrips([8, 10, 12].map((h) => log(at(h))));
