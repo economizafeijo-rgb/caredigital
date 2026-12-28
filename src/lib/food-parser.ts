@@ -80,7 +80,7 @@ const aliases: Array<[RegExp, string]> = [
     "cozido_porco",
   ],
   [
-    /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|cozid[aã]o/,
+    /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|\bde cozido\b(?!\s+de\s+(frango|galinha|peixe))|cozid[aã]o/,
     "cozido_carne",
   ],
   // Pato vem antes de "sopa" (ensopado) e dos genéricos.
@@ -303,6 +303,7 @@ const aliases: Array<[RegExp, string]> = [
   [/pao_molho_salsicha/, "pao_molho_salsicha"],
   [/cachorro.quente|hot.?dog/, "cachorro_quente"],
   [/(macaxeira|mandioca|aipim) frita/, "mandioca_frita"],
+  [/farofa (de|com|c\/) carne mo[ií]da|farofa_carne_moida/, "farofa_carne_moida"],
   [/farofa (de|com|c\/) (charque|carne[- ]seca|carne de sol|jab[aá])/, "farofa_charque"],
   [/farofa/, "farofa"],
   [/cuscuz/, "cuscuz"],
@@ -728,6 +729,7 @@ const defaultPortion: Record<string, number> = {
   charque_cozido: 80,
   charque_cru: 80,
   farofa_charque: 60,
+  farofa_carne_moida: 60,
   feijoada_charque: 300,
   vatapa: 100,
   galinha_picante: 150,

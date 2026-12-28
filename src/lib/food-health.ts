@@ -76,6 +76,7 @@ const overrides: Record<string, [HealthLevel, string]> = {
   charque_cozido: ["moderacao", "Muito sódio mesmo dessalgado: porção pequena e sem sal extra."],
   charque_cru: ["moderacao", "Vem salgado (cerca de 5,9 g de sódio por 100 g): dessalgue antes."],
   farofa_charque: ["moderacao", "Charque e gordura somam sódio alto; sirva uma porção pequena."],
+  farofa_carne_moida: ["moderacao", "Farinha, carne e manteiga/óleo somam caloria e sal; sirva uma porção pequena e prefira carne magra."],
   galinha_picante: [
     "moderacao",
     "Boa proteína; tire a pele e vá com calma na pimenta se tiver gastrite.",

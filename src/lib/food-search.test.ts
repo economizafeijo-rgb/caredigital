@@ -197,3 +197,40 @@ describe("maionese caseira, cozido de porco, assado de porco e cozido de carne",
     expect(parseFoodText("assado de panela").map((f) => f.id)).toEqual(["carne_assada"]);
   });
 });
+
+describe("carne moída, cozido e farofa de carne moída", () => {
+  it("acha e reconhece os três sem confundir os vizinhos", () => {
+    // Carne moída já existia como refogada; a frase pura cai nela.
+    expect(labels("carne moída")).toContain("carne moida refogada");
+    expect(parseFoodText("carne moída").map((f) => f.id)).toEqual(["carne_moida"]);
+    const carne = parseFoodText("100 g de carne moída");
+    expect(carne.map((f) => f.id)).toEqual(["carne_moida"]);
+    expect(carne[0].grams).toBe(100);
+
+    // "Cozido" sem complemento é o de carne com legumes, convenção do app.
+    expect(labels("cozido")).toContain("cozido de carne com legumes");
+    expect(parseFoodText("cozido").map((f) => f.id)).toEqual(["cozido_carne"]);
+    const prato = parseFoodText("350 g de cozido");
+    expect(prato.map((f) => f.id)).toEqual(["cozido_carne"]);
+    expect(prato[0].grams).toBe(350);
+
+    // Farofa de carne moída é item novo.
+    expect(labels("farofa de carne moída")).toContain("farofa de carne moida");
+    expect(parseFoodText("farofa de carne moída").map((f) => f.id)).toEqual([
+      "farofa_carne_moida",
+    ]);
+    const farofa = parseFoodText("60 g de farofa de carne moída");
+    expect(farofa.map((f) => f.id)).toEqual(["farofa_carne_moida"]);
+    expect(farofa[0].grams).toBe(60);
+
+    // Vizinhos que não podem quebrar.
+    expect(parseFoodText("bolinha de carne moída").map((f) => f.id)).toEqual([
+      "almondega_carne",
+    ]);
+    expect(parseFoodText("almôndega").map((f) => f.id)).toEqual(["almondega_carne"]);
+    expect(parseFoodText("farofa").map((f) => f.id)).toEqual(["farofa"]);
+    expect(parseFoodText("farofa de charque").map((f) => f.id)).toEqual(["farofa_charque"]);
+    expect(parseFoodText("cozido de carne").map((f) => f.id)).toEqual(["cozido_carne"]);
+    expect(parseFoodText("cozido de porco").map((f) => f.id)).toEqual(["cozido_porco"]);
+  });
+});
