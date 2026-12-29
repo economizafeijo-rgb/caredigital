@@ -128,6 +128,13 @@ export const drinkPresets: DrinkPreset[] = [
     250,
     "soro de reidratação",
   ),
+  d(
+    "outra",
+    "Esporte e reidratação",
+    "Hidrali Sais 45 tutti-frutti (garrafa 500 ml)",
+    500,
+    "hidrali sais 45",
+  ),
   d("outra", "Esporte e reidratação", "Shake de whey com água (1 dose)", 280, "whey"),
   d("outra", "Energéticos", "Energético (lata 250 ml)", 250, "energético"),
   d("outra", "Energéticos", "Energético sem açúcar (lata 250 ml)", 250, "energético zero"),

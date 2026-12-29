@@ -38,7 +38,7 @@ const KINDS: (DrinkKind & { re: RegExp })[] = [
     label: "Soro de reidratação",
     icon: Droplets,
     color: "#7dd3fc",
-    re: /\bsoro\b|reidrata|pedialyte|floralyte|rehidrat|hidrafix|eletr[oó]lit/i,
+    re: /\bsoro\b|reidrata|pedialyte|floralyte|rehidrat|hidrafix|hidrali|sais 45|eletr[oó]lit/i,
   },
   {
     id: "isotonico",

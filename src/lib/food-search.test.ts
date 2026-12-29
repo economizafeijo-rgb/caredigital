@@ -281,3 +281,15 @@ describe("cuscuz com leite UHT, leite em pó e leite integral", () => {
     expect(parseFoodText("cereal com leite").map((f) => f.id)).toEqual(["cereal_com_leite"]);
   });
 });
+
+describe("hidrali sais 45", () => {
+  it("reconhece o Hidrali sem roubar soro genérico nem isotônico", () => {
+    for (const q of ["hidrali", "hidrali sais 45", "soro hidrali", "sais 45", "1 garrafa de hidrali"])
+      expect(parseFoodText(q).map((f) => f.id), q).toEqual(["hidrali_sais_45"]);
+    expect(parseFoodText("hidrali")[0].grams).toBe(250);
+    expect(parseFoodText("soro caseiro").map((f) => f.id)).toEqual(["soro_reidratacao"]);
+    expect(parseFoodText("soro de reidratação").map((f) => f.id)).toEqual(["soro_reidratacao"]);
+    expect(parseFoodText("isotônico").map((f) => f.id)).toEqual(["isotonico"]);
+    expect(parseFoodText("gatorade").map((f) => f.id)).toEqual(["isotonico"]);
+  });
+});

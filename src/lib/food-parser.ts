@@ -340,6 +340,7 @@ const aliases: Array<[RegExp, string]> = [
     "energetico_zero",
   ],
   [/energ[eé]tico|red ?bull|monster|\btnt\b|\bbaly\b|fusion energ/, "energetico"],
+  [/hidrali( sais)?( 45)?|sais 45/, "hidrali_sais_45"],
   [/\bsoro\b|reidrata[cç][aã]o|pedialyte|floralyte|rehidrat|hidrafix/, "soro_reidratacao"],
   [/whey|shake (de )?prote[ií]na|shake proteico/, "whey_shake"],
   [/coca.?cola|\bcoca\b/, "coca_cola"],
@@ -837,6 +838,7 @@ const defaultPortion: Record<string, number> = {
   energetico: 250,
   energetico_zero: 250,
   soro_reidratacao: 250,
+  hidrali_sais_45: 250,
   whey_shake: 280,
   guarana_antarctica: 350,
   guarana_regional: 350,
@@ -1259,6 +1261,7 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     } else {
       const countMatch = segment
         .replace(/\b(4|quatro) queijos/, "queijos")
+        .replace(/hidrali( sais)? 45|sais 45/, "hidrali")
         .match(/(\d+(?:[.,]\d+)?)|\b(um|uma|dois|duas|tr[eê]s|quatro|cinco|meio|meia)\b/);
       const count = countMatch
         ? countMatch[1]
@@ -1483,6 +1486,7 @@ const liquidIds = new Set([
   "energetico",
   "energetico_zero",
   "soro_reidratacao",
+  "hidrali_sais_45",
   "whey_shake",
   "guarana_antarctica",
   "guarana_regional",
