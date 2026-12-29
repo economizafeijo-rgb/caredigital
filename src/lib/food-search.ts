@@ -39,6 +39,7 @@ const synonyms: Record<string, string[]> = {
   refri: ["refrigerante"],
   pao: ["pao frances", "paozinho"],
   cuscuz: ["cuscuz de milho"],
+  cuzcuz: ["cuscuz"],
   carne: ["bife", "boi", "bovina"],
   frango: ["galinha"],
   galinha: ["frango"],

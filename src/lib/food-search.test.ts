@@ -234,3 +234,50 @@ describe("carne moída, cozido e farofa de carne moída", () => {
     expect(parseFoodText("cozido de porco").map((f) => f.id)).toEqual(["cozido_porco"]);
   });
 });
+
+describe("cuscuz com leite UHT, leite em pó e leite integral", () => {
+  it("acha e reconhece os três, inclusive com a grafia cuzcuz, sem roubar os vizinhos", () => {
+    // Busca pelos três nomes pedidos.
+    expect(labels("cuscuz com leite uht")).toContain("cuscuz com leite uht");
+    expect(labels("cuscuz com leite em pó")).toContain("cuscuz com leite em po");
+    expect(labels("cuscuz com leite integral")).toContain("cuscuz com leite integral");
+    expect(labels("cuzcuz com leite")).toContain("cuscuz com leite integral");
+
+    // Reconhecimento, com as duas grafias e com gramas.
+    expect(parseFoodText("cuzcuz com leite uht").map((f) => f.id)).toEqual([
+      "cuscuz_leite_uht",
+    ]);
+    const uht = parseFoodText("300 g de cuscuz com leite UHT");
+    expect(uht.map((f) => f.id)).toEqual(["cuscuz_leite_uht"]);
+    expect(uht[0].grams).toBe(300);
+
+    expect(parseFoodText("cuzcuz com leite em pó").map((f) => f.id)).toEqual([
+      "cuscuz_leite_po",
+    ]);
+    const po = parseFoodText("175 g de cuscuz com leite em pó");
+    expect(po.map((f) => f.id)).toEqual(["cuscuz_leite_po"]);
+    expect(po[0].grams).toBe(175);
+
+    expect(parseFoodText("cuscuz com leite integral").map((f) => f.id)).toEqual([
+      "cuscuz_leite_integral",
+    ]);
+    const integral = parseFoodText("300 g de cuzcuz com leite integral");
+    expect(integral.map((f) => f.id)).toEqual(["cuscuz_leite_integral"]);
+    expect(integral[0].grams).toBe(300);
+
+    // Sem complemento, cai no leite integral líquido.
+    expect(parseFoodText("cuscuz com leite").map((f) => f.id)).toEqual([
+      "cuscuz_leite_integral",
+    ]);
+
+    // Vizinhos que não podem quebrar.
+    expect(parseFoodText("cuscuz").map((f) => f.id)).toEqual(["cuscuz"]);
+    expect(parseFoodText("cuzcuz").map((f) => f.id)).toEqual(["cuscuz"]);
+    expect(parseFoodText("150 g de cuscuz de milho").map((f) => f.id)).toEqual(["cuscuz"]);
+    expect(parseFoodText("leite integral").map((f) => f.id)).toEqual(["leite_integral"]);
+    expect(parseFoodText("leite em pó").map((f) => f.id)).toEqual(["leite_po_integral"]);
+    expect(parseFoodText("café com leite em pó").map((f) => f.id)).toEqual(["cafe_leite_po"]);
+    expect(parseFoodText("café com leite").map((f) => f.id)).toEqual(["cafe_com_leite"]);
+    expect(parseFoodText("cereal com leite").map((f) => f.id)).toEqual(["cereal_com_leite"]);
+  });
+});

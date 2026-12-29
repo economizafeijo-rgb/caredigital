@@ -83,6 +83,17 @@ const aliases: Array<[RegExp, string]> = [
     /cozido( de| com| do)? (carne|boi|bovin|costela|m[uú]sculo|legumes)|^cozido\b|\bde cozido\b(?!\s+de\s+(frango|galinha|peixe))|cozid[aã]o/,
     "cozido_carne",
   ],
+  // Cuscuz com leite: específicos antes das regras de leite e do cuscuz genérico.
+  // Aceita a grafia "cuzcuz". "Cuscuz com leite" sem complemento cai no integral líquido.
+  [/cu[sz]cuz( de milho)? (com|c\/) leite em p[oó]|cuscuz_leite_po/, "cuscuz_leite_po"],
+  [
+    /cu[sz]cuz( de milho)? (com|c\/) leite (uht|de caixinha|de caixa)|cuscuz_leite_uht/,
+    "cuscuz_leite_uht",
+  ],
+  [
+    /cu[sz]cuz( de milho)? (com|c\/) leite( integral)?\b|cuscuz_leite_integral/,
+    "cuscuz_leite_integral",
+  ],
   // Pato vem antes de "sopa" (ensopado) e dos genéricos.
   [/pato (no|ao|com) tucupi|arroz de pato no tucupi/, "pato_tucupi"],
   [/pato frito/, "pato_frito"],
@@ -306,7 +317,7 @@ const aliases: Array<[RegExp, string]> = [
   [/farofa (de|com|c\/) carne mo[ií]da|farofa_carne_moida/, "farofa_carne_moida"],
   [/farofa (de|com|c\/) (charque|carne[- ]seca|carne de sol|jab[aá])/, "farofa_charque"],
   [/farofa/, "farofa"],
-  [/cuscuz/, "cuscuz"],
+  [/cu[sz]cuz/, "cuscuz"],
   [/(quibe|kibe)( acreano)?( de arroz)?/, "quibe_arroz"],
   [/feij[aã]o[- ]preto/, "feijao_preto"],
   [/suco( natural)? de goiaba/, "suco_goiaba"],
@@ -549,7 +560,7 @@ const aliases: Array<[RegExp, string]> = [
   [/batata doce|batata-doce/, "batata_doce"],
   [/batata/, "batata"],
   [/macaxeira|mandioca|aipim/, "macaxeira"],
-  [/cuscuz/, "cuscuz"],
+  [/cu[sz]cuz/, "cuscuz"],
   [/mingau/, "mingau_aveia"],
   [/aveia/, "aveia"],
   [/tapioca/, "tapioca"],
@@ -935,6 +946,9 @@ const defaultPortion: Record<string, number> = {
   alface: 40,
   tomate: 60,
   cuscuz: 150,
+  cuscuz_leite_uht: 300,
+  cuscuz_leite_po: 175,
+  cuscuz_leite_integral: 300,
   tapioca: 80,
   macaxeira: 150,
   batata: 130,
@@ -1164,6 +1178,10 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
       /(cereal|sucrilhos|flocos de milho|corn ?flakes)( de milho)? com leite/g,
       "cereal_com_leite",
     )
+    // Cuscuz com leite é um prato só (aceita a grafia "cuzcuz"); específicos antes do genérico.
+    .replace(/cu[sz]cuz( de milho)? com leite em p[oó]/g, "cuscuz_leite_po")
+    .replace(/cu[sz]cuz( de milho)? com leite (uht|de caixinha|de caixa)/g, "cuscuz_leite_uht")
+    .replace(/cu[sz]cuz( de milho)? com leite( integral)?\b/g, "cuscuz_leite_integral")
     .replace(/tapioca com ovos?/g, "crepioca")
     .replace(/p[aã]o com ovos?/g, "pão_com_ovo")
     .replace(
