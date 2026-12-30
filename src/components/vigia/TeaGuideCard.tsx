@@ -1,55 +1,62 @@
+import { useState } from "react";
 import type { TeaGuide } from "@/lib/tea-guide";
+
+const TABS = ["Preparo", "Como tomar", "Não usar", "Cuidados"] as const;
 
 /** Para que serve, como preparar, quanto tomar e quem não deve usar um chá medicinal. */
 export function TeaGuideCard({ guide }: { guide: TeaGuide }) {
-  const box = "border border-white/10 bg-white/[.04] p-4";
-  const title = "mb-1.5 text-sm font-bold";
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Preparo");
+  const list = "grid gap-1 pl-5";
   return (
-    <section aria-label={`Guia do chá: ${guide.name}`} className="grid gap-3 text-sm leading-snug">
-      <div className="border border-lime-400/40 bg-lime-400/10 p-4">
-        <h5 className={title}>Para que serve</h5>
-        <p className="text-base font-semibold">{guide.use}</p>
-        <p className="mt-1 text-white/70">{guide.evidence}</p>
+    <section
+      data-nofold
+      aria-label={`Guia do chá: ${guide.name}`}
+      className="grid gap-2 text-[13px] leading-snug"
+    >
+      <p>
+        <b className="block text-[15px]">{guide.use}</b>
+        <span className="opacity-80">{guide.evidence}</span>
+      </p>
+      <p className="border-l-4 border-rose-500 bg-rose-500/10 px-2.5 py-1.5 font-semibold">
+        {guide.warning}
+      </p>
+      <div role="group" aria-label="Assunto do guia" className="grid grid-cols-4 gap-1">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => setTab(t)}
+            className={`h-9 whitespace-nowrap rounded-lg text-xs font-bold transition-colors ${tab === t ? "bg-lime-600 text-white dark:bg-lime-400 dark:text-black" : "bg-current/10 hover:bg-current/15"}`}
+          >
+            {t}
+          </button>
+        ))}
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className={box}>
-          <h5 className={title}>Como preparar</h5>
-          <ol className="grid list-decimal gap-1 pl-4 text-white/80">
+      <div className="min-h-[11.5rem] sm:min-h-[6.5rem]">
+        {tab === "Preparo" && (
+          <ol className={`${list} list-decimal`}>
             {guide.prepare.map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ol>
-        </div>
-        <div className={box}>
-          <h5 className={title}>Como tomar</h5>
-          <ul className="grid list-disc gap-1 pl-4 text-white/80">
-            {guide.dose.map((t) => (
+        )}
+        {(tab === "Como tomar" || tab === "Não usar") && (
+          <ul className={`${list} list-disc`}>
+            {(tab === "Não usar" ? guide.avoid : guide.dose).map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ul>
-        </div>
-        <div className="border border-rose-400/50 bg-rose-400/10 p-4">
-          <h5 className={title}>Quem não deve usar</h5>
-          <ul className="grid list-disc gap-1 pl-4 text-white/85">
-            {guide.avoid.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        {[
-          ["Remédios e álcool", guide.mix],
-          ["O que pode sentir", guide.effects],
-          ["Quando procurar o médico", guide.doctor],
-        ].map(([t, text]) => (
-          <div key={t} className={box}>
-            <h5 className={title}>{t}</h5>
-            <p className="text-white/80">{text}</p>
+        )}
+        {tab === "Cuidados" && (
+          <div className="grid gap-1.5 sm:grid-cols-3 sm:gap-4">
+            <p>{guide.mix}</p>
+            <p>{guide.effects}</p>
+            <p>{guide.doctor}</p>
           </div>
-        ))}
+        )}
       </div>
-      <p className="text-xs text-white/60">
+      <p className="text-[11px] opacity-80">
         Fontes:{" "}
         {guide.sources.map((s, i) => (
           <span key={s.url}>
@@ -59,7 +66,6 @@ export function TeaGuideCard({ guide }: { guide: TeaGuide }) {
             </a>
           </span>
         ))}
-        . Informação educativa.
       </p>
     </section>
   );

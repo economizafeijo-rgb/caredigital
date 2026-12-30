@@ -3,6 +3,8 @@ export type TeaGuide = {
   /** Resumo de uma linha, com o aviso que não pode faltar. */
   short: string;
   use: string;
+  /** Quem não pode usar, em uma linha sempre visível. */
+  warning: string;
   evidence: string;
   prepare: string[];
   dose: string[];
@@ -19,6 +21,7 @@ export const TEA_GUIDE: Partial<Record<string, TeaGuide>> = {
     name: "Espinheira-santa",
     short:
       "Ajuda na azia e na má digestão. Não use na gravidez, na amamentação nem em menores de 12 anos.",
+    warning: "Não use na gravidez, na amamentação nem em menores de 12 anos.",
     use: "Ajuda a aliviar azia, queimação e má digestão.",
     evidence:
       "A Anvisa reconhece pelo longo uso tradicional. Os estudos em pessoas são poucos: não há prova de que cure gastrite ou úlcera.",
