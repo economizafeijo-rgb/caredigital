@@ -11,6 +11,8 @@ import { nutrientsFor } from "@/lib/food-parser";
 import { ingredients, regionalFoodIds, type Ingredient } from "@/lib/nutrition-catalog";
 import { logFoodPortion, withLocalFoods } from "@/lib/food-save";
 import { foodPhoto, PHOTO_CREDIT } from "@/lib/food-photo";
+import { TEA_GUIDE } from "@/lib/tea-guide";
+import { TeaGuideCard } from "./TeaGuideCard";
 import { baseUnit, clampPortion, startAmount } from "@/lib/portion-units";
 import { CountText } from "./CountText";
 import { useDailyNutrition, type DailyNutrition } from "./DailyNutritionPanel";
@@ -453,9 +455,10 @@ function FoodSheet({
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
+  const guide = TEA_GUIDE[food.id];
   const [amount, setAmount] = useState(startAmount(food));
-  const [tab, setTab] = useState<"dia" | "vitaminas" | "inverso" | "comparar">(
-    day ? "dia" : "vitaminas",
+  const [tab, setTab] = useState<"guia" | "dia" | "vitaminas" | "inverso" | "comparar">(
+    guide ? "guia" : day ? "dia" : "vitaminas",
   );
   const [state, setState] = useState<{ busy?: boolean; ok?: string; error?: string }>({});
   // A mesma tentativa repete o identificador, para não registrar duas vezes.
@@ -539,7 +542,9 @@ function FoodSheet({
       }
     >
       <div className="grid min-w-0 gap-3">
-        <HealthHint food={food} onPick={(id) => foods.some((f) => f.id === id) && onPick(id)} />
+        {!guide && (
+          <HealthHint food={food} onPick={(id) => foods.some((f) => f.id === id) && onPick(id)} />
+        )}
         <div className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">
           <PortionPlate food={food} amount={amount} />
           <div className="grid min-w-0 content-center gap-2.5">
@@ -550,10 +555,13 @@ function FoodSheet({
               </span>
             </p>
             <PortionControls food={food} amount={amount} onAmount={change} />
-            <div className="grid gap-1.5 max-sm:-ml-[7.25rem]">
-              <MacroStrip n={n} className="h-2" />
-              <MacroList n={n} />
-            </div>
+            {/* O chá medicinal não tem macros: o espaço fica para o guia de uso. */}
+            {!guide && (
+              <div className="grid gap-1.5 max-sm:-ml-[7.25rem]">
+                <MacroStrip n={n} className="h-2" />
+                <MacroList n={n} />
+              </div>
+            )}
           </div>
         </div>
         <PillTabs
@@ -562,6 +570,7 @@ function FoodSheet({
           label="Mais sobre o alimento"
           className="justify-self-start [&_button]:!h-9 [&_button]:!text-[13px]"
           options={[
+            ...(guide ? [{ value: "guia" as const, label: "Para que serve" }] : []),
             ...(day ? [{ value: "dia" as const, label: "No seu dia" }] : []),
             { value: "vitaminas" as const, label: "Vitaminas" },
             { value: "inverso" as const, label: "Quanto preciso?" },
@@ -569,6 +578,7 @@ function FoodSheet({
           ]}
         />
         <div key={tab} className="nv-fade-in min-w-0 sm:min-h-[8.5rem]">
+          {tab === "guia" && guide && <TeaGuideCard guide={guide} />}
           {tab === "dia" && day && (
             <DayImpact
               // Depois de registrar, a porção já está no total do dia.
