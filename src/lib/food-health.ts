@@ -68,6 +68,10 @@ const overrides: Record<string, [HealthLevel, string]> = {
     "moderacao",
     "Boa fonte de proteína; prefira carne magra, pouco óleo e pouco sal.",
   ],
+  cha_espinheira_santa: [
+    "moderacao",
+    "Chá medicinal: 150 ml por vez, até 4 vezes ao dia e por tempo limitado. Não use na gravidez, na amamentação nem em menores de 12 anos.",
+  ],
   cha_cidreira: [
     "frequente",
     "Sem açúcar, até 3 xícaras por dia; quem tem problema de tireoide deve conversar com o médico.",

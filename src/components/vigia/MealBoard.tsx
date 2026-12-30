@@ -5,6 +5,7 @@ import { FoodThumb, foodVisual } from "./FoodArt";
 import { NutritionInfoCard } from "./MealSuggestions";
 import { LivePlate } from "./LivePlate";
 import { useMealDays } from "./area-metrics";
+import { TEA_GUIDE } from "@/lib/tea-guide";
 import { FoodContents } from "./FoodContents";
 import { PlateBuilder, PlateRows, plateItems, withoutItem } from "./PlateBuilder";
 import { EditingHeader, KindRail, NutritionSummary, SidePanel, SwapButton } from "./IntakeParts";
@@ -322,6 +323,8 @@ export function MealBoard({
       </section>
     ) : null;
 
+  const guided = (c: DetectedDrink) => parseFoodText(c.text).some((f) => TEA_GUIDE[f.id]);
+
   const drinkSection = drinkHits.length > 0 && (
     <section aria-label="Bebidas encontradas">
       <h3 className="nv-ft-head">
@@ -360,6 +363,24 @@ export function MealBoard({
                     {!on && <span>{c.ml} ml</span>}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  aria-label={`${guided(c) ? "Para que serve e como tomar" : "Informações nutricionais de"} ${c.label}`}
+                  title={guided(c) ? "Para que serve e como tomar" : "Informações nutricionais"}
+                  onClick={() => setInfo({ label: c.label, text: `${ml} ml de ${c.text}` })}
+                  className="nv-ft-info"
+                >
+                  <Info size={15} />
+                </button>
+                {guided(c) && (
+                  <button
+                    type="button"
+                    onClick={() => setInfo({ label: c.label, text: `${ml} ml de ${c.text}` })}
+                    className="w-full border-t border-border px-2.5 py-2 text-left text-xs font-bold text-primary"
+                  >
+                    Para que serve e como tomar
+                  </button>
+                )}
                 {on && (
                   <div className="nv-ft-ml" role="group" aria-label={`Volume de ${c.label}`}>
                     <button type="button" aria-label="Menos 50 ml" onClick={() => step(-50)}>

@@ -1,3 +1,5 @@
+import { TEA_GUIDE } from "@/lib/tea-guide";
+import { TeaGuideCard } from "./TeaGuideCard";
 import { FoodContents } from "./FoodContents";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,6 +14,7 @@ const nf = (n: number, digits = 1) => n.toLocaleString("pt-BR", { maximumFractio
 export function NutritionInfoCard({ item, onClose }: { item: Suggestion; onClose: () => void }) {
   const foods = parseFoodText(item.text);
   const total = sumNutrients(foods.map((f) => f.nutrients));
+  const guides = foods.flatMap((f) => TEA_GUIDE[f.id] ?? []);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -92,6 +95,9 @@ export function NutritionInfoCard({ item, onClose }: { item: Suggestion; onClose
       </header>
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8">
         <div className="mx-auto grid max-w-5xl gap-5">
+          {guides.map((g) => (
+            <TeaGuideCard key={g.name} guide={g} />
+          ))}
           {foods.length === 0 ? (
             <p className="text-white/70">Ainda não temos os valores nutricionais deste item.</p>
           ) : (

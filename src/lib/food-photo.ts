@@ -18,6 +18,8 @@ const DISHES: [RegExp, string][] = [
   [/\bpave\b/, "pave"],
   [/salada de frutas/, "saladafrutas"],
   [/pure de batata/, "pure"],
+  [/^(macaxeira|mandioca|aipim)\b.*cozid/, "macaxeiracozida"],
+  [/^batatas?[ -]doces?\b(?!.*(frita|assada|chips|forno))/, "batatadoce"],
   [/cerveja|chope/, "cerveja"],
   [/vinho branco/, "vinhobranco"],
   [/vinho tinto|^vinho$/, "vinho"],
@@ -167,6 +169,14 @@ export const PHOTO_CREDIT: Record<string, { text: string; url: string }> = {
   "/images/alimentos/vatapa.webp": {
     text: "Foto: Elingunnur, CC BY 3.0 (recortada)",
     url: "https://commons.wikimedia.org/wiki/File:Vatap%C3%A1.jpg",
+  },
+  "/images/alimentos/macaxeiracozida.webp": {
+    text: "Foto: Juan Emilio Prades Bel, CC BY 4.0 (recortada)",
+    url: "https://commons.wikimedia.org/wiki/File:Yuca_cocida.jpg",
+  },
+  "/images/alimentos/batatadoce.webp": {
+    text: "Foto: Dtarazona, CC BY-SA 3.0 (recortada)",
+    url: "https://commons.wikimedia.org/wiki/File:Camote_hervido_(Peru).JPG",
   },
   "/images/alimentos/panetone.webp": {
     text: "Foto: Popo le Chien, CC BY-SA 3.0 (recortada)",

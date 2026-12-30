@@ -97,6 +97,7 @@ export const drinkPresets: DrinkPreset[] = [
   d("cha", "Chás", "Chá de capim-santo", 200, "chá de capim-santo"),
   d("cha", "Chás", "Chá de cidreira", 200, "chá de cidreira"),
   d("cha", "Chás", "Chá de boldo", 150, "chá de boldo"),
+  d("cha", "Chás", "Chá de espinheira-santa", 150, "chá de espinheira-santa"),
   d("cha", "Chás", "Chá de hortelã", 200, "chá de hortelã"),
   d("cha", "Chás", "Chá verde", 200, "chá verde"),
   d("cha", "Chás", "Chá preto ou mate", 200, "chá preto"),
