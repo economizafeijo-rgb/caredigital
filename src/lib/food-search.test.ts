@@ -293,3 +293,21 @@ describe("hidrali sais 45", () => {
     expect(parseFoodText("gatorade").map((f) => f.id)).toEqual(["isotonico"]);
   });
 });
+
+describe("maçã, batata-doce, macaxeira cozida e chá de espinheira-santa", () => {
+  const ids = (q: string) => parseFoodText(q).map((f) => f.id);
+  it("acha os três alimentos pelo nome, com ou sem acento", () => {
+    for (const q of ["maça", "maçã", "maca"]) expect(ids(q), q).toEqual(["maca"]);
+    const first = (q: string) => searchFoods(q).items[0]?.label ?? "";
+    expect(first("maça")).toMatch(/^Maçã/);
+    expect(first("batata doce")).toMatch(/^Batata.doce/i);
+    expect(first("macaxeira cozida")).toMatch(/macaxeira/i);
+    expect(ids("batata doce")).toEqual(["batata_doce"]);
+    expect(ids("macaxeira cozida")).toEqual(["macaxeira"]);
+  });
+  it("reconhece a espinheira-santa sem virar camomila", () => {
+    for (const q of ["chá de espinheira santa", "espinheira-santa", "150 ml de chá de espinheira-santa"])
+      expect(ids(q), q).toEqual(["cha_espinheira_santa"]);
+    expect(ids("chá de camomila")).toEqual(["cha_camomila"]);
+  });
+});

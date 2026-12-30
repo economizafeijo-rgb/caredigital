@@ -18,6 +18,7 @@ import { drinkPresets, type DrinkPreset } from "@/lib/drink-presets";
 import { checkIntake } from "@/lib/hydration-need";
 import { measureUnit, parseFoodText, sumNutrients } from "@/lib/food-parser";
 import { normalize } from "@/lib/food-search";
+import { TEA_GUIDE } from "@/lib/tea-guide";
 
 /** Cor de cada tipo de bebida (cabeçalho, abas e botão), no mesmo padrão das refeições. */
 export const drinkTone: Record<BeverageKind, string> = {
@@ -125,6 +126,7 @@ export function DrinkBoard({
     () => (isWater ? [] : parseFoodText(description, ml || null)),
     [description, ml, isWater],
   );
+  const tea = parsed.map((f) => TEA_GUIDE[f.id]).find(Boolean);
   const hasSelection = !isWater && description.trim().length > 0;
   const { showList, browse, setBrowse } = useListToggle(hasSelection, description);
   const total = useMemo(() => sumNutrients(parsed.map((f) => f.nutrients)), [parsed]);
@@ -485,6 +487,20 @@ export function DrinkBoard({
           >
             {check.message}
           </p>
+        )}
+
+        {tea && (
+          <button
+            type="button"
+            onClick={() => setInfo({ key: "guia", label: description, text: description, ml, kind })}
+            className="flex w-full items-start gap-2 rounded-xl border border-lime-600/40 bg-lime-500/10 p-2.5 text-left text-xs transition hover:bg-lime-500/20"
+          >
+            <Info size={15} className="mt-px shrink-0 text-lime-700 dark:text-lime-300" />
+            <span>
+              <b className="block">Para que serve e como tomar</b>
+              {tea.short}
+            </span>
+          </button>
         )}
 
         {parsed.length > 0 ? (

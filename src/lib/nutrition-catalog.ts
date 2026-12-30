@@ -450,6 +450,15 @@ const baseIngredients: Omit<Ingredient, "carbs" | "fat" | "fiber">[] = [
     note: "Infusão de folhas: praticamente sem calorias e sem cafeína (rótulos de sachê: 0 kcal). Com açúcar ou mel, some as colheres à parte.",
   },
   {
+    id: "cha_espinheira_santa",
+    name: "Chá de espinheira-santa sem açúcar",
+    group: "bebidas",
+    protein: 0,
+    kcal: 1,
+    provenance: "estimativa",
+    note: "Infusão de folhas: praticamente sem calorias e sem cafeína. Uso tradicional para azia e má digestão (Anvisa). Não use na gravidez, na amamentação nem em menores de 12 anos.",
+  },
+  {
     id: "cafe",
     name: "Café coado sem açúcar (infusão 10%)",
     group: "bebidas",
@@ -3555,6 +3564,7 @@ const macroMap: Record<
   suco_maracuja: [6, 0.1, 0.2],
   cha_camomila: [0, 0, 0],
   cha_cidreira: [0, 0, 0],
+  cha_espinheira_santa: [0, 0, 0],
   cafe: [1.5, 0.1, 0, "TACO"],
   banana_nanica: [23.8, 0.1, 1.9, "TACO"],
   banana_pacova: [20.3, 0.1, 2, "TACO"],

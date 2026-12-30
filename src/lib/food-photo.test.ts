@@ -46,11 +46,17 @@ describe("foto do alimento", () => {
   ])("%s", (name, want) => expect(slug(name)).toBe(want));
   it.each([
     "Suco de uva (envasado)",
-    "Batata-doce cozida",
     "Coxinha de frango",
     "Leite condensado",
     "Jambu refogado",
   ])("%s fica com a ilustração, sem foto de outro alimento", (name) =>
     expect(slug(name)).toBeNull(),
   );
+});
+
+it("batata-doce cozida tem foto própria; frita e assada seguem com a ilustração", () => {
+  expect(foodPhoto("Batata-doce cozida")).toBe("/images/alimentos/batatadoce.webp");
+  expect(foodPhoto("Macaxeira/mandioca cozida")).toBe("/images/alimentos/macaxeiracozida.webp");
+  expect(foodPhoto("Batata-doce frita")).toBeNull();
+  expect(foodPhoto("Batata-doce assada")).toBeNull();
 });

@@ -80,7 +80,7 @@ const KINDS: (DrinkKind & { re: RegExp })[] = [
     label: "Chá",
     icon: Leaf,
     color: "#86c06c",
-    re: /\bchá\b|mate|chimarrão|tereré|camomila|erva.doce|kombucha/i,
+    re: /\bchá\b|mate|chimarrão|tereré|camomila|erva.doce|espinheira|kombucha/i,
   },
   {
     id: "energetico",

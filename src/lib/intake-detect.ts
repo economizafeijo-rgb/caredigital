@@ -14,7 +14,7 @@ type Rule = [RegExp, number, string];
 
 /** mg de cafeína por 100 ml (ou 100 g). A primeira regra que combina vence; 0 = sem cafeína. */
 const CAFFEINE_RULES: Rule[] = [
-  [/camomila|erva.?doce|hortela|boldo|capim|gengibre|hibisco|cidreira/, 0, "Chá de ervas"],
+  [/camomila|erva.?doce|hortela|boldo|capim|gengibre|hibisco|cidreira|espinheira/, 0, "Chá de ervas"],
   [/descafeinad/, 0.5, "Café descafeinado"],
   [/pre.?treino|pre-workout/, 66, "Pré-treino"],
   [/energetic|red ?bull|monster|\btnt\b/, 32, "Energético"],
