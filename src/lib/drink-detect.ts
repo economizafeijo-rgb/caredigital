@@ -52,7 +52,8 @@ const CARDS: DetectedDrink[] = [
 
 /** Sopas, caldos e iogurte são líquidos na conta de água, mas quem busca quer o alimento. */
 const eaten = /^(sopa|sopao|caldo_piranha|tacaca|iogurte)/;
-const isDrink = (id: string) => isLiquid(id) && !eaten.test(id);
+export const isDrinkId = (id: string) => isLiquid(id) && !eaten.test(id);
+const isDrink = isDrinkId;
 const small = new Set(["de", "da", "do", "com", "um", "uma", "e"]);
 const vessel = /^(copos?|xicaras?|canecas?|latas?|garrafas?|garrafinhas?|tacas?|doses?)$/;
 

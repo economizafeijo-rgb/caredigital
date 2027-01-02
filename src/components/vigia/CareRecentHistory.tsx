@@ -12,7 +12,15 @@ import {
   X,
 } from "lucide-react";
 import { ingredientById } from "@/lib/nutrition-catalog";
-import { measureUnit, nutrientsFor, parseFoodText } from "@/lib/food-parser";
+import {
+  foodsText,
+  measureUnit,
+  nutrientsFor,
+  parseFoodText,
+  type AddedPart,
+} from "@/lib/food-parser";
+import { mealDrinkLinks } from "@/lib/meal-drink-copy";
+import { deleteIntake, drinkChanges, syncMealDrinks } from "@/lib/meal-drink-sync";
 import { useDialog } from "@/lib/dialog";
 import { unlockMeal } from "@/lib/meal-lock";
 import { ensureUnlocked } from "@/lib/record-lock";
@@ -490,7 +498,7 @@ export function CareRecentHistory({
   const [fAmount, setFAmount] = useState("");
   const [fDesc, setFDesc] = useState("");
   const [fWhen, setFWhen] = useState("");
-  const [fItems, setFItems] = useState<{ id: string; name: string }[]>([]);
+  const [fItems, setFItems] = useState<{ id: string; name: string; added?: AddedPart[] }[]>([]);
   const [fQty, setFQty] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const itemKcal = (id: string, q: string) => {
@@ -514,6 +522,23 @@ export function CareRecentHistory({
     );
     return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
   };
+  /** Bebidas da hidratação que vieram do texto desta refeição. */
+  const copiesOf = (row: RecordRow) =>
+    row.kind !== "meal"
+      ? []
+      : [
+          ...mealDrinkLinks(
+            [{ at: row.at, foods: parseFoodText(row.edit?.description ?? "") }],
+            rows
+              .filter((r) => r.kind === "beverage" && r.rawId)
+              .map((r) => ({
+                id: r.rawId!,
+                at: r.at,
+                name: r.edit?.name ?? "",
+                ml: Number(r.edit?.amount) || 0,
+              })),
+          ).values(),
+        ];
   async function openEdit(row: RecordRow) {
     if (row.kind === "meal" && !(await unlockMeal(dialog, row.at))) return;
     setEditing(row);
@@ -522,7 +547,7 @@ export function CareRecentHistory({
     setFDesc(row.edit?.description ?? "");
     setFWhen(acreLocal(row.at));
     const parsed = row.kind === "meal" ? parseFoodText(row.edit?.description ?? "") : [];
-    setFItems(parsed.map((x) => ({ id: x.id, name: x.name.split(",")[0] })));
+    setFItems(parsed.map((x) => ({ id: x.id, name: x.name.split(",")[0], added: x.added })));
     setFQty(parsed.map((x) => String(Math.round(x.grams))));
   }
   async function saveEdit() {
@@ -572,12 +597,9 @@ export function CareRecentHistory({
       p_description:
         row.kind === "meal"
           ? fItems.length > 0
-            ? fItems
-                .map(
-                  (it, i) =>
-                    `${it.name} ${Number(fQty[i].replace(",", "."))} ${measureUnit(it.id)}`,
-                )
-                .join(", ")
+            ? foodsText(
+                fItems.map((it, i) => ({ ...it, grams: Number(fQty[i].replace(",", ".")) })),
+              )
             : fDesc.trim()
           : row.kind === "beverage"
             ? fName.trim()
@@ -585,11 +607,25 @@ export function CareRecentHistory({
       p_amount_ml: row.kind === "meal" ? null : amount,
       p_consumed_at: new Date(when).toISOString(),
     });
-    setSaving(false);
     if (err) {
+      setSaving(false);
       dialog.notify?.(err.message || "Não foi possível salvar a alteração.", "danger");
       return;
     }
+    if (row.kind === "meal") {
+      const before = parseFoodText(row.edit?.description ?? "");
+      const after = fItems.length
+        ? fItems.map((it, i) => ({ id: it.id, grams: Number(fQty[i].replace(",", ".")) }))
+        : parseFoodText(fDesc);
+      await syncMealDrinks(
+        patientId,
+        drinkChanges(copiesOf(row), before, after, fWhen !== acreLocal(row.at)),
+        new Date(when).toISOString(),
+      ).catch(() =>
+        dialog.notify?.("A bebida desta refeição não mudou na hidratação. Confira.", "danger"),
+      );
+    }
+    setSaving(false);
     dialog.notify?.("Registro atualizado. Métricas recalculadas.");
     setEditing(null);
     setReload((n) => n + 1);
@@ -615,6 +651,9 @@ export function CareRecentHistory({
       p_entry_type: row.kind,
       p_entry_id: row.rawId,
     });
+    if (!err)
+      for (const c of copiesOf(row))
+        await deleteIntake(patientId, "beverage", c.id).catch(() => undefined);
     setBusyId(null);
     if (err) {
       dialog.notify?.(err.message || "Não foi possível excluir o registro.", "danger");

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Lock, Pencil, Trash2, X } from "lucide-react";
+import { CupSoda, Lock, Pencil, Trash2, X } from "lucide-react";
 import { ACRE_TIME_ZONE, acreTimeLabel } from "@/lib/acre-time";
-import { entryItems, entryNutrients, mergeItems } from "@/lib/day-plate";
+import { entryItems, entryNutrients, mealCups, mergeItems } from "@/lib/day-plate";
 import { addedText, microTargets, sumNutrients, type Nutrients } from "@/lib/food-parser";
 import { entryFoods } from "@/lib/food-makeup";
 import { mealDate, mealTime, type Meal } from "@/lib/meals";
@@ -11,7 +11,7 @@ import { ContentTags, FoodContents } from "./FoodContents";
 import { FoodCover } from "./FoodCover";
 import { FoodPhoto } from "./FoodPhoto";
 import { MACRO_COLORS } from "./MacroBreakdown";
-import { MealEditDialog, mealIsLocked } from "./MealEditDialog";
+import { mealIsLocked } from "./MealEditDialog";
 import { useEntryActions } from "./useEntryActions";
 
 type Entry = DailyNutrition["entries"][number];
@@ -37,6 +37,11 @@ function MacroStrip({ n }: { n: Nutrients }) {
 }
 
 const nutrientsOf = (meal: DayMeal) => sumNutrients(meal.entries.map(entryNutrients));
+/** "Suco de laranja 300 ml, Água 200 ml" */
+const drinksOf = (meal: DayMeal) =>
+  mealCups(meal.entries)
+    .map((c) => `${c.item.name} ${n0(c.item.qty)} ml`)
+    .join(", ");
 /** Alimentos da refeição, do que mais somou calorias ao que menos somou. */
 const itemsOf = (meal: DayMeal) => mergeItems(meal.entries).sort((a, b) => b.n.kcal - a.n.kcal);
 
@@ -47,17 +52,20 @@ export function MealList({
   selected,
   onSelect,
   amount,
+  detail,
+  onDetail,
 }: {
   data: DailyNutrition;
   meals: DayMeal[];
   selected: string | null;
   onSelect: (id: string) => void;
   amount: (meal: DayMeal) => string;
+  /** Refeição com os detalhes abertos. */
+  detail: string | null;
+  onDetail: (id: string | null) => void;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Entry | null>(null);
   const actions = useEntryActions(data);
-  const open = meals.find((m) => m.id === openId);
+  const open = meals.find((m) => m.id === detail);
   // Traz a refeição escolhida para dentro da lista, sem mexer na página.
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -74,13 +82,6 @@ export function MealList({
     day: "numeric",
     month: "long",
   }).format(new Date());
-
-  const edit = async (e: Entry) => {
-    setOpenId(null);
-    if (e.entryType === "meal") {
-      if (await actions.unlock(e)) setEditing(e);
-    } else await actions.edit(e);
-  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -109,10 +110,16 @@ export function MealList({
                     {mealDate(meal.at)}, {mealTime(meal)}
                   </span>
                   <span className="nv-meals-foods line-clamp-2 text-[13px] leading-snug text-muted-foreground">
-                    {itemsOf(meal)
+                    {(meal.drinksOnly ? itemsOf(meal) : itemsOf(meal).filter((i) => !i.drink))
                       .map((i) => i.name)
                       .join(", ")}
                   </span>
+                  {!meal.drinksOnly && drinksOf(meal) && (
+                    <span className="nv-meals-drink">
+                      <CupSoda size={14} aria-hidden="true" />
+                      <span>{drinksOf(meal)}</span>
+                    </span>
+                  )}
                   <ContentTags entries={meal.entries} />
                 </span>
               </button>
@@ -120,10 +127,11 @@ export function MealList({
                 type="button"
                 aria-haspopup="dialog"
                 aria-label={`Detalhes e edição: ${meal.title}, ${mealTime(meal)}`}
-                title="Detalhes e edição"
-                onClick={() => setOpenId(meal.id)}
+                title="Ver e editar a refeição e a bebida"
+                onClick={() => onDetail(meal.id)}
               >
-                <ChevronRight size={18} />
+                <Pencil size={16} />
+                <span>Editar</span>
               </button>
             </li>
           ))}
@@ -138,23 +146,18 @@ export function MealList({
       {open && (
         <MealDetail
           meal={open}
-          onClose={() => setOpenId(null)}
-          onEdit={(e) => void edit(e)}
-          onDelete={async (e) => {
-            setOpenId(null);
-            await actions.remove(e);
+          onClose={() => onDetail(null)}
+          onEdit={(e) => {
+            onDetail(null);
+            void actions.edit(e);
+          }}
+          onDelete={(e) => {
+            onDetail(null);
+            void actions.remove(e);
           }}
         />
       )}
       {actions.dialog}
-      {editing && (
-        <MealEditDialog
-          meal={editing}
-          patientId={data.patientId}
-          onClose={() => setEditing(null)}
-          onSaved={data.refresh}
-        />
-      )}
     </div>
   );
 }
@@ -287,9 +290,7 @@ function MealDetail({
                       >
                         <span className="nv-lock-pen">
                           {locked ? <Lock size={16} /> : <Pencil size={16} />}
-                          {!locked && e.entryType !== "beverage" && (
-                            <Lock size={9} strokeWidth={3} aria-hidden="true" />
-                          )}
+                          {!locked && <Lock size={9} strokeWidth={3} aria-hidden="true" />}
                         </span>
                       </button>
                       <button

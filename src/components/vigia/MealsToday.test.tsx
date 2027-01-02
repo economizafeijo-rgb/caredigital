@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { foodMeals, type PlateEntry } from "@/lib/day-plate";
 import { parseFoodText } from "@/lib/food-parser";
@@ -27,17 +28,28 @@ describe("O que você comeu hoje", () => {
       entry("12:34", "100 g de feijão", "b"),
     ];
     const pick = vi.fn();
-    render(
-      <MealList
-        data={
-          { entries, loaded: true, patientId: "p", refresh: () => {} } as unknown as DailyNutrition
-        }
-        meals={foodMeals(entries) as Parameters<typeof MealList>[0]["meals"]}
-        selected={null}
-        onSelect={pick}
-        amount={() => "230 kcal"}
-      />,
-    );
+    const Board = () => {
+      const [detail, setDetail] = useState<string | null>(null);
+      return (
+        <MealList
+          data={
+            {
+              entries,
+              loaded: true,
+              patientId: "p",
+              refresh: () => {},
+            } as unknown as DailyNutrition
+          }
+          meals={foodMeals(entries) as Parameters<typeof MealList>[0]["meals"]}
+          selected={null}
+          onSelect={pick}
+          amount={() => "230 kcal"}
+          detail={detail}
+          onDetail={setDetail}
+        />
+      );
+    };
+    render(<Board />);
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Almoço")).toBeTruthy();
     expect(screen.getByText("25/12, 12:30 às 12:34")).toBeTruthy();

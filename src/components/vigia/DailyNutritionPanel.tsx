@@ -1,4 +1,4 @@
-import { mealDrinkCopies } from "@/lib/meal-drink-copy";
+import { mealDrinkLinks, type DrinkLink } from "@/lib/meal-drink-copy";
 import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { Beef, Droplet, Flame, Sparkles, Target, UtensilsCrossed, Wheat } from "lucide-react";
@@ -37,10 +37,16 @@ type Entry = {
   amountMl?: number;
   /** Tipo de refeição escolhido no registro (almoço, lanche…). */
   kind?: string;
+  /** Água: fica na tabela da hidratação. */
+  water?: boolean;
+  /** Cópias, na hidratação, dos líquidos escritos nesta refeição. */
+  copies?: DrinkLink[];
 };
 export type DailyNutrition = {
   total: Nutrients;
   entries: Entry[];
+  /** Água do dia, à parte: não tem nutrientes, mas acompanha as refeições. */
+  waters: Entry[];
   target: ReturnType<typeof goalTargets>;
   objective: string | null;
   loaded: boolean;
@@ -56,6 +62,7 @@ export function useDailyNutrition(
   days = 1,
 ): DailyNutrition {
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [waters, setWaters] = useState<Entry[]>([]);
   const [prefs, setPrefs] = useState<{
     objective: string | null;
     weight: number | null;
@@ -114,8 +121,15 @@ export function useDailyNutrition(
         .select("birth_date,sex,height_cm,weight_kg,activity_level,care_goal,health_conditions")
         .eq("id", patientId)
         .maybeSingle(),
+      db
+        .from("care_hydration")
+        .select("id,amount_ml,recorded_at")
+        .eq("patient_id", patientId)
+        .eq("owner_id", ownerId)
+        .gte("recorded_at", from)
+        .limit(60 * days),
     ]).then(
-      ([meals, drinks, portions, pref, prof]: any[]) => {
+      ([meals, drinks, portions, pref, prof, water]: any[]) => {
         if (!active) return;
         const pd = prof?.data;
         setPlan(
@@ -147,13 +161,27 @@ export function useDailyNutrition(
           });
         }
         // O suco escrito na refeição também vai para a hidratação: aqui ele conta uma vez só.
-        const copies = mealDrinkCopies(
+        const copies = mealDrinkLinks(
           list,
           (drinks.data ?? []).map((r: any) => ({
             id: r.id,
             at: r.consumed_at,
             name: String(r.name ?? ""),
             ml: Number(r.amount_ml),
+          })),
+        );
+        for (const link of copies.values()) (list[link.meal].copies ??= []).push(link);
+        setWaters(
+          (water?.data ?? []).map((row: any) => ({
+            at: row.recorded_at,
+            source: "Bebida",
+            text: `Água · ${row.amount_ml} ml`,
+            foods: [],
+            entryType: "beverage" as const,
+            entryId: row.id,
+            amountMl: Number(row.amount_ml),
+            kind: "agua",
+            water: true,
           })),
         );
         for (const row of drinks.data ?? []) {
@@ -188,6 +216,7 @@ export function useDailyNutrition(
             entryType: "beverage",
             entryId: row.id,
             amountMl: ml,
+            kind: row.kind,
           });
         }
         for (const row of portions.data ?? []) {
@@ -259,13 +288,14 @@ export function useDailyNutrition(
     return {
       total,
       entries,
+      waters,
       target,
       objective: prefs.objective,
       loaded,
       patientId,
       refresh: () => window.dispatchEvent(new Event("nv-intake-changed")),
     };
-  }, [entries, prefs, plan, loaded]);
+  }, [entries, waters, prefs, plan, loaded]);
 }
 
 function Ring({

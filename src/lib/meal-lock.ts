@@ -8,6 +8,7 @@ import type { useDialog } from "./dialog";
 export async function unlockMeal(
   dialog: ReturnType<typeof useDialog>,
   at: string | number | Date,
+  what: "refeição" | "bebida" = "refeição",
 ): Promise<boolean> {
   if (isRecordLocked(at)) return ensureUnlocked(at, dialog.prompt, dialog.notify);
   const time = new Date(at).toLocaleTimeString("pt-BR", {
@@ -16,7 +17,7 @@ export async function unlockMeal(
     minute: "2-digit",
   });
   return dialog.unlock(
-    "Refeição trancada",
-    `A refeição das ${time} já foi registrada. Para não mudar sem querer, segure o botão até liberar a edição.`,
+    what === "bebida" ? "Bebida trancada" : "Refeição trancada",
+    `A ${what} das ${time} já foi registrada. Para não mudar sem querer, segure o botão até liberar a edição.`,
   );
 }

@@ -363,10 +363,7 @@ const aliases: Array<[RegExp, string]> = [
   [/suco de uva/, "suco_uva"],
   [/peixe (frito )?empanado|peixe frito (na|com) farinha|pescada empanada/, "peixe_frito_empanado"],
   [/peixe frito (sem farinha|sem empanar|puro|simples)/, "peixe_frito_simples"],
-  [
-    /carne de porco assada|porco assado|assado de porco|assado su[ií]no|pernil/,
-    "pernil_assado",
-  ],
+  [/carne de porco assada|porco assado|assado de porco|assado su[ií]no|pernil/, "pernil_assado"],
   [/lombo/, "lombo_assado"],
   [/peixe cozido|caldeirada|peixe ensopado/, "peixe"],
   [/carne( bovina| de boi| de gado)? assada/, "carne_assada"],
@@ -1093,12 +1090,83 @@ export function isOnlyAdditive(text: string) {
 const FRUIT_IN_JUICE =
   "laranja|lim[aã]o|ma[cç][aã]|abacaxi|manga|mam[aã]o|morango|acerola|maracuj[aá]|melancia|mel[aã]o|uva|goiaba|caju|beterraba|cenoura|couve|gengibre|hortel[aã]|banana|kiwi|pepino";
 
+/**
+ * Nome curto de cada alimento da tabela, quando é só dele. É assim que as refeições editadas são
+ * salvas, e por aqui "Ovo de galinha cozido 50 g" volta como ovo, sem passar pelos sinônimos.
+ */
+const nameKey = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+let nameIndex: { byName: Map<string, number>; items: Ingredient[] } | null = null;
+function names() {
+  if (nameIndex) return nameIndex;
+  const items = [...ingredientById.values()];
+  const byName = new Map<string, number>();
+  const shared = new Set<string>();
+  items.forEach((item, i) => {
+    const short = nameKey(item.name.split(",")[0]);
+    if (byName.has(short)) shared.add(short);
+    byName.set(short, i);
+  });
+  shared.forEach((k) => byName.delete(k));
+  items.forEach((item, i) => {
+    const full = nameKey(item.name);
+    if (!byName.has(full)) byName.set(full, i);
+  });
+  nameIndex = { byName, items };
+  return nameIndex;
+}
+const LOCK = /zq(\d+)zq/;
+/** Troca "<nome da tabela> 50 g" por uma marca com o alimento certo. */
+function lockNames(text: string) {
+  return text
+    .split(/([,;](?!\d))/)
+    .map((part) => {
+      const m = part.match(/^(\s*)(\D.*?)(\s+\d+(?:[.,]\d+)?\s*(?:g|ml)\b.*)$/i);
+      if (!m) return part;
+      const { byName, items } = names();
+      const i = byName.get(nameKey(m[2]));
+      return i === undefined || isAdditive(items[i].id) ? part : `${m[1]}zq${i}zq${m[3]}`;
+    })
+    .join("");
+}
+
+/** Escreve os alimentos de um jeito que a leitura devolve os mesmos, com as mesmas quantidades. */
+export function foodsText(
+  foods: { id: string; name: string; grams: number; added?: AddedPart[] }[],
+): string {
+  const { byName, items } = names();
+  return foods
+    .map((f) => {
+      const item = ingredientById.get(f.id);
+      let name = f.name.split(",")[0];
+      if (item && !/^suco natural de fruta/i.test(name)) {
+        const short = item.name.split(",")[0];
+        const at = byName.get(nameKey(short));
+        name =
+          at !== undefined && items[at].id === f.id ? short : item.name.replace(/\s*,\s*/g, " ");
+      }
+      const extra = (f.added ?? [])
+        .map((a) => `${addedLabel(a.id)} ${Math.round(a.grams * 10) / 10} g`)
+        .join(" e ");
+      return `${name} ${Math.round(f.grams * 10) / 10} ${measureUnit(f.id)}${extra ? ` com ${extra}` : ""}`;
+    })
+    .join(", ");
+}
+
 /** Reconhece alimentos e quantidades em um texto livre. `liquidMl` é usado quando o registro é de um líquido. */
 export function parseFoodText(text: string, liquidMl?: number | null): ParsedFood[] {
   // Preparos que levam "com" no nome não devem ser separados em dois alimentos.
-  const source = text
+  const source = lockNames(text)
     .toLowerCase()
     .normalize("NFC")
+    // "Manteiga com sal" é o produto: o sal dela já está na tabela.
+    .replace(/(manteiga|margarina) com sal\b/g, "$1")
     .replace(/nescaf[eé] com leite (cremoso|\(?lata\)?)/g, "nescafe_leite_lata")
     .replace(/[()]/g, " ")
     // "com pele"/"sem pele" descreve o preparo, não é outro alimento (o "com" separaria em dois itens).
@@ -1227,21 +1295,42 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     more: number;
   }[] = [];
   // Bebida com adição (café com açúcar, limonada com açúcar): o volume vale para o líquido, não para o açúcar.
+  const aliasOf = (part: string): (typeof aliases)[number] | undefined => {
+    const locked = part.match(LOCK);
+    return locked
+      ? [LOCK, names().items[Number(locked[1])].id]
+      : aliases.find(([pattern]) => pattern.test(part));
+  };
   const liquidSegments = segments.filter((part) => {
-    const al = aliases.find(([pattern]) => pattern.test(part));
+    const al = aliasOf(part);
     return al && !isAdditive(al[1]);
   }).length;
   for (const [index, segment] of segments.entries()) {
-    const alias = aliases.find(([pattern]) => pattern.test(segment));
+    const alias = aliasOf(segment);
     const additive = alias ? isAdditive(alias[1]) : false;
     // "sem açúcar", "açúcar zero" e adoçante não somam açúcar.
     if (additive && /\bsem\b|\bzero\b|ado[cç]ante/.test(segment)) continue;
     const more = /\bpouc|\bmenos/.test(segment) ? 0.5 : /\bmuit|\bbastante/.test(segment) ? 1.5 : 1;
+    // Registros antigos: em "café com açúcar 200 ml" e "tapioca com sal 80 g" a medida é do alimento.
+    const last = found.at(-1);
+    const whole = segment.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/);
+    const size = whole ? Number(whole[1].replace(",", ".")) : 0;
+    const ofFood =
+      joined[index] && last?.estimatedPortion
+        ? additive
+          ? whole?.[2] === "ml" && isLiquid(last.id)
+          : !alias && /\bsal\b/.test(segment) && whole?.[2] === "g" && size >= 15
+        : false;
+    if (ofFood && last) {
+      last.grams = Math.round(size);
+      last.nutrients = nutrientsFor(ingredientById.get(last.id)!, size);
+      last.estimatedPortion = false;
+    }
     if (!alias) {
       if (/\bsal\b/.test(segment) && !/\bsem\b|sal de frutas?/.test(segment))
         extras.push({
           item: null,
-          grams: saltGrams(segment),
+          grams: ofFood ? null : saltGrams(segment),
           at: found.length,
           joined: joined[index],
           more,
@@ -1294,7 +1383,7 @@ export function parseFoodText(text: string, liquidMl?: number | null): ParsedFoo
     if (!grams || grams <= 0 || grams > 3000) continue;
     if (additive) {
       // Sem quantidade no texto, ela é estimada pelo tamanho da bebida, mais adiante.
-      const said = Boolean(explicit) || /colher|sach[eê]|\d/.test(segment);
+      const said = !ofFood && (Boolean(explicit) || /colher|sach[eê]|\d/.test(segment));
       extras.push({
         item,
         grams: said ? grams : null,
