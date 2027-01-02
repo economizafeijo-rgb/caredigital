@@ -1,3 +1,4 @@
+import { useIntakeBump } from "./useIntakeBump";
 import { ink } from "@/lib/ink";
 import { useEffect, useMemo, useState } from "react";
 import { Thermometer } from "lucide-react";
@@ -40,6 +41,7 @@ export function HydrationWeather({
   const wx = useHourlyTemps(days + 1, { patientId, ownerId });
   const [rows, setRows] = useState<Row[] | null>(null);
 
+  const bump = useIntakeBump();
   useEffect(() => {
     let alive = true;
     const db = supabase as any;
@@ -77,7 +79,7 @@ export function HydrationWeather({
     return () => {
       alive = false;
     };
-  }, [patientId, ownerId]);
+  }, [patientId, ownerId, bump]);
 
   const data = useMemo(() => {
     const end = Date.parse(acreDateKey() + "T12:00:00Z");

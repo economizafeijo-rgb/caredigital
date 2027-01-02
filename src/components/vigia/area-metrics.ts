@@ -1,3 +1,4 @@
+import { useIntakeBump } from "./useIntakeBump";
 import { URINE_GUESS } from "@/lib/body-engine";
 import { jarLevel } from "./objects/jar";
 import { colorOf, readUrineNote } from "@/lib/urine-guide";
@@ -347,6 +348,7 @@ if (typeof window !== "undefined")
   for (const e of [CARE_CHANGED_EVENT, "nv-intake-changed"])
     window.addEventListener(e, () => {
       recent = null;
+      cache = null;
     });
 function loadDays(patientId: string, ownerId: string, waterTarget: number | null) {
   const today = acreDateKey();
@@ -414,6 +416,7 @@ export function useAreaDays(
 /** Dias já carregados para uma tela que só conhece o usuário; aproveita a leitura feita pelas áreas. */
 export function useMealDays(patientId?: string) {
   const [days, setDays] = useState<DayMetrics[] | null>(null);
+  const bump = useIntakeBump();
   useEffect(() => {
     if (!patientId) return;
     let on = true;
@@ -430,7 +433,7 @@ export function useMealDays(patientId?: string) {
     return () => {
       on = false;
     };
-  }, [patientId]);
+  }, [patientId, bump]);
   return days;
 }
 

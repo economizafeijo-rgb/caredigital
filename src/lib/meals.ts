@@ -37,6 +37,8 @@ const TOGETHER = 90 * MIN;
 /** Mesma refeição do dia, registrada com mais demora. */
 const SAME_MEAL = 180 * MIN;
 const WITH_DRINK = 45 * MIN;
+/** Água se bebe o dia todo: só entra no prato a que foi tomada junto. */
+const WITH_WATER = 20 * MIN;
 
 /** Nome da refeição pelo horário do Acre. */
 export function mealByHour(hour: number) {
@@ -98,7 +100,7 @@ export function groupMeals<T extends MealPart>(entries: T[]): Meal<T>[] {
   }
   const alone: T[] = [];
   for (const e of sorted.filter((x) => x.entryType === "beverage")) {
-    const to = nearest(e, (d, far) => far <= WITH_DRINK);
+    const to = nearest(e, (d, far) => far <= (e.kind === "agua" ? WITH_WATER : WITH_DRINK));
     if (to) to.entries.push(e);
     else alone.push(e);
   }

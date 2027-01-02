@@ -6299,6 +6299,32 @@ body[data-site] {
   stroke: var(--ring);
   stroke-width: 6;
 }
+.nv-meal-plate {
+  container-type: inline-size;
+}
+/* Prato estreito: o lápis já diz que é para editar. */
+@container (max-width: 235px) {
+  .nv-meal-verb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .nv-meal-verb + * {
+    text-transform: capitalize;
+  }
+}
+.nv-plate-cup {
+  cursor: pointer;
+  outline: none;
+}
+.nv-plate-cup:hover .nv-plate-cup-rim,
+.nv-plate-cup:focus-visible .nv-plate-cup-rim,
+.nv-plate-cup[aria-pressed="true"] .nv-plate-cup-rim {
+  stroke: var(--primary);
+  stroke-width: 4;
+}
 .nv-plate-more,
 .nv-plate-empty,
 .nv-plate-tag text {
@@ -14740,11 +14766,33 @@ body:has(.nv-bm-main[data-guided]) .nv-wg-launch {
 }
 .nv-meals button:last-child {
   display: grid;
-  width: 2.5rem;
+  width: 3.25rem;
   flex-shrink: 0;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 0.25rem;
   border-radius: 0.875rem;
   color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.nv-meals-drink {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.nv-meals-drink > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-meals-drink svg {
+  flex-shrink: 0;
+  color: #0ea5e9;
 }
 @media (hover: hover) {
   .nv-meals li:not([data-on]):hover {

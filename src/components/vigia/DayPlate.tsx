@@ -43,6 +43,23 @@ function arc(from: number, to: number) {
   const end = Math.min(to, from + 0.9999);
   return `M${p(from)}A${RIM},${RIM} 0 ${end - from > 0.5 ? 1 : 0} 1 ${p(end)}`;
 }
+/** Cantos livres em volta do prato, onde ficam os copos. */
+const SPOTS = [
+  [117, -117],
+  [-117, -117],
+  [117, 117],
+  [-117, 117],
+];
+const CUP = 31;
+export type PlateCup = {
+  id: string;
+  name: string;
+  /** "300 ml · 135 kcal" */
+  note: string;
+  /** Trecho da borda do prato, quando a bebida soma no nutriente escolhido. */
+  from: number;
+  to: number;
+};
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /**
@@ -58,6 +75,9 @@ export function DayPlate({
   note,
   label,
   rest = [],
+  cups = [],
+  cup = null,
+  onCup,
 }: {
   slices: PlateSlice[];
   active: string | null;
@@ -68,6 +88,10 @@ export function DayPlate({
   label: string;
   /** Trechos da borda ocupados pelas outras refeições do dia. */
   rest?: { from: number; to: number }[];
+  /** Bebidas da refeição, servidas ao lado do prato. */
+  cups?: PlateCup[];
+  cup?: string | null;
+  onCup?: (id: string | null) => void;
 }) {
   const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -256,6 +280,69 @@ export function DayPlate({
           stroke={foodVisual(s.items[0].name).color}
         />
       ))}
+      {cups
+        .filter((c) => c.to > c.from)
+        .map((c) => (
+          <path
+            key={c.id}
+            d={arc(c.from + 0.002, Math.max(c.from + 0.004, c.to - 0.002))}
+            pathLength={100}
+            className="nv-plate-arc"
+            data-dim={cup !== null && cup !== c.id ? "" : undefined}
+            stroke={foodVisual(c.name).color}
+          />
+        ))}
+      {cups.slice(0, SPOTS.length).map((c, i) => {
+        const on = cup === c.id;
+        const src = foodPhoto(c.name);
+        const more = i === SPOTS.length - 1 && cups.length > SPOTS.length;
+        // Sem comida, a bebida vai para o meio do prato.
+        const center = !slices.length && cups.length === 1;
+        const [x, y] = center ? [0, 0] : SPOTS[i];
+        return (
+          <g
+            key={c.id}
+            transform={`translate(${x} ${y}) scale(${center ? 1.9 : 1})`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={on}
+            aria-label={`${c.name}: ${c.note}`}
+            className="nv-plate-cup"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onCup?.(on ? null : c.id)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              onCup?.(on ? null : c.id);
+            }}
+          >
+            <circle cy="4" r={CUP + 3} fill={`url(#${uid}shade)`} />
+            <circle className="nv-plate-cup-rim" r={CUP} fill={`url(#${uid}bowl)`} />
+            <clipPath id={`${uid}cup${i}`}>
+              <circle r={CUP - 3} />
+            </clipPath>
+            <g clipPath={`url(#${uid}cup${i})`}>
+              <circle r={CUP} fill={foodVisual(c.name).color} />
+              {src && (
+                <image
+                  href={src}
+                  x={-CUP}
+                  y={-CUP}
+                  width={CUP * 2}
+                  height={CUP * 2}
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              )}
+              <circle r={CUP} fill={`url(#${uid}light)`} />
+            </g>
+            {more && (
+              <text className="nv-plate-more" style={{ fontSize: 18 }} dy=".36em">
+                +{cups.length - SPOTS.length + 1}
+              </text>
+            )}
+          </g>
+        );
+      })}
       {slices.map((s) => {
         const src = s.items.length === 1 ? foodPhoto(s.items[0].name) : null;
         const on = active === s.id;
@@ -307,7 +394,7 @@ export function DayPlate({
           </g>
         );
       })}
-      {!slices.length && (
+      {!slices.length && !cups.length && (
         <text className="nv-plate-empty" dy=".36em">
           Prato vazio
         </text>

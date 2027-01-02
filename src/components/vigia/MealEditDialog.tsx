@@ -3,9 +3,19 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Lock, Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { useDialog } from "@/lib/dialog";
+import type { PlateEntry } from "@/lib/day-plate";
+import { drinkChanges, saveDrink, syncMealDrinks } from "@/lib/meal-drink-sync";
+import type { DrinkLink } from "@/lib/meal-drink-copy";
 import { isRecordLocked } from "@/lib/record-lock";
 import { ingredientById } from "@/lib/nutrition-catalog";
-import { measureUnit, nutrientsFor, parseFoodText } from "@/lib/food-parser";
+import {
+  addedText,
+  foodsText,
+  measureUnit,
+  nutrientsFor,
+  parseFoodText,
+  type AddedPart,
+} from "@/lib/food-parser";
 import { searchFoods } from "@/lib/food-search";
 import { acreDateKey } from "@/lib/acre-time";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,16 +24,23 @@ export type EditableMeal = {
   at: string;
   text: string;
   entryId?: string;
-  foods: { id: string; name: string; grams: number }[];
+  foods: { id: string; name: string; grams: number; added?: AddedPart[] }[];
+  copies?: DrinkLink[];
 };
 
-type Item = { id: string; name: string; qty: string };
+type Item = { id: string; name: string; qty: string; added?: AddedPart[] };
 
 const n0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
+/** Calorias do açúcar ou mel colocado no alimento. */
+const extraKcal = (it: Item) =>
+  (it.added ?? []).reduce((sum, a) => {
+    const ing = ingredientById.get(a.id);
+    return sum + (ing ? nutrientsFor(ing, a.grams).kcal : 0);
+  }, 0);
 const qtyOf = (q: string) => Number(q.replace(",", ".")) || 0;
 
 /** Data e hora do Acre no formato do campo datetime-local. */
-function acreLocal(iso: string) {
+export function acreLocal(iso: string) {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Rio_Branco",
@@ -45,11 +62,14 @@ export const mealIsLocked = (e: { at: string }) => isRecordLocked(e.at);
 /** Edição de uma refeição: alimentos (inserir, remover), quantidades, data e hora. */
 export function MealEditDialog({
   meal,
+  drinks = [],
   patientId,
   onClose,
   onSaved,
 }: {
   meal: EditableMeal;
+  /** Bebidas registradas junto: acompanham a refeição quando o horário muda. */
+  drinks?: PlateEntry[];
   patientId: string;
   onClose: () => void;
   onSaved: () => void;
@@ -60,6 +80,7 @@ export function MealEditDialog({
       id: f.id,
       name: f.name.split(",")[0],
       qty: String(Math.round(f.grams)),
+      added: f.added,
     })),
   );
   const [desc, setDesc] = useState(meal.text);
@@ -73,7 +94,9 @@ export function MealEditDialog({
   );
   const totalKcal = items.reduce((sum, it) => {
     const ing = ingredientById.get(it.id);
-    return sum + (ing && qtyOf(it.qty) > 0 ? nutrientsFor(ing, qtyOf(it.qty)).kcal : 0);
+    return (
+      sum + (ing && qtyOf(it.qty) > 0 ? nutrientsFor(ing, qtyOf(it.qty)).kcal : 0) + extraKcal(it)
+    );
   }, 0);
 
   function addFood(text: string) {
@@ -88,7 +111,12 @@ export function MealEditDialog({
     }
     setItems((list) => [
       ...list,
-      { id: parsed.id, name: parsed.name.split(",")[0], qty: String(Math.round(parsed.grams)) },
+      {
+        id: parsed.id,
+        name: parsed.name.split(",")[0],
+        qty: String(Math.round(parsed.grams)),
+        added: parsed.added,
+      },
     ]);
     setQuery("");
   }
@@ -132,10 +160,13 @@ export function MealEditDialog({
       return;
     }
     const day = (iso: string) => acreLocal(iso).slice(0, 10);
+    // Sem mexer no horário, os segundos do registro ficam como estão.
+    const timeChanged = when !== acreLocal(meal.at);
+    const at = timeChanged ? new Date(time).toISOString() : meal.at;
     const moved = day(new Date(time).toISOString()) !== day(meal.at);
     const ok = await dialog.confirm(
       "Salvar alterações?",
-      `A refeição ficará em ${new Date(time).toLocaleString("pt-BR", { timeZone: "America/Rio_Branco", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${moved ? " (outro dia)" : ""} e as métricas serão recalculadas.`,
+      `A refeição ficará em ${new Date(time).toLocaleString("pt-BR", { timeZone: "America/Rio_Branco", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${moved ? " (outro dia)" : ""} ${timeChanged && drinks.length ? ", com a bebida registrada junto," : ""} e as métricas serão recalculadas.`,
       false,
       "Salvar",
     );
@@ -146,17 +177,40 @@ export function MealEditDialog({
       p_entry_type: "meal",
       p_entry_id: meal.entryId,
       p_description: structured
-        ? items.map((it) => `${it.name} ${qtyOf(it.qty)} ${measureUnit(it.id)}`).join(", ")
+        ? foodsText(items.map((it) => ({ ...it, grams: qtyOf(it.qty) })))
         : desc.trim(),
       p_amount_ml: null,
-      p_consumed_at: new Date(time).toISOString(),
+      p_consumed_at: at,
     });
-    setSaving(false);
     if (error) {
+      setSaving(false);
       dialog.notify?.(error.message || "Não foi possível salvar a alteração.", "danger");
       return;
     }
-    dialog.notify?.("Refeição atualizada. Métricas recalculadas.");
+    try {
+      const after = structured
+        ? items.map((it) => ({ id: it.id, grams: qtyOf(it.qty) }))
+        : parseFoodText(desc);
+      await syncMealDrinks(
+        patientId,
+        drinkChanges(meal.copies ?? [], meal.foods, after, timeChanged),
+        at,
+      );
+      if (timeChanged)
+        for (const d of drinks)
+          await saveDrink(
+            patientId,
+            { id: d.entryId!, kind: d.kind ?? "outra", water: d.water },
+            { name: d.text.split(" · ")[0], kind: d.kind ?? "outra", ml: d.amountMl ?? 200, at },
+          );
+      dialog.notify?.("Refeição atualizada. Métricas recalculadas.");
+    } catch {
+      dialog.notify?.(
+        "A refeição foi salva, mas a bebida dela na hidratação não mudou. Confira a bebida.",
+        "danger",
+      );
+    }
+    setSaving(false);
     onSaved();
     onClose();
   }
@@ -211,7 +265,8 @@ export function MealEditDialog({
                       <span className="min-w-0 flex-1 basis-32">
                         <span className="block text-sm font-bold leading-snug">{it.name}</span>
                         <span className="text-[13px] font-normal tabular-nums text-muted-foreground">
-                          {n0(kcal)} kcal
+                          {n0(kcal + extraKcal(it))} kcal
+                          {it.added?.length ? `, com ${addedText(it.added).join(" e ")}` : ""}
                         </span>
                       </span>
                       <span className="ml-auto flex items-center gap-1">

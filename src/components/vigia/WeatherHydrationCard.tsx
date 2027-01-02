@@ -1,3 +1,4 @@
+import { useIntakeBump } from "./useIntakeBump";
 import { ink } from "@/lib/ink";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,7 @@ const nf = (n: number) => Math.round(n).toLocaleString("pt-BR");
 /** Líquidos por dia (água + bebidas) dos últimos 30 dias, para cruzar com a temperatura. */
 function useLiquidByDay(patientId: string, ownerId: string) {
   const [map, setMap] = useState<Map<string, number>>(new Map());
+  const bump = useIntakeBump();
   useEffect(() => {
     let live = true;
     const db = supabase as any;
@@ -44,7 +46,7 @@ function useLiquidByDay(patientId: string, ownerId: string) {
     return () => {
       live = false;
     };
-  }, [patientId, ownerId]);
+  }, [patientId, ownerId, bump]);
   return map;
 }
 

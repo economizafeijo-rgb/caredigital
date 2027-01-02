@@ -1,4 +1,6 @@
 import { groupMeals } from "./meals";
+import { isDrinkId } from "./drink-detect";
+import type { DrinkLink } from "./meal-drink-copy";
 import {
   measureUnit,
   sumNutrients,
@@ -23,6 +25,10 @@ export type PlateEntry = {
   entryType?: "meal" | "beverage" | "food";
   entryId?: string;
   kind?: string;
+  /** Água: fica na tabela da hidratação. */
+  water?: boolean;
+  /** Cópias, na hidratação, dos líquidos escritos nesta refeição. */
+  copies?: DrinkLink[];
 };
 
 export type PlateItem = {
@@ -35,6 +41,8 @@ export type PlateItem = {
   times: number;
   /** Açúcar, mel ou sal colocado no alimento, já somado em `n`. */
   added?: AddedPart[];
+  /** Vai no copo, ao lado do prato. */
+  drink?: boolean;
 };
 
 /** "Farofa de mandioca temperada (caseira), pronta" → "Farofa de mandioca temperada". */
@@ -43,9 +51,27 @@ export const shortFood = (name: string) => name.split(/,|\s\(/)[0].trim();
 export const entryNutrients = (e: PlateEntry): Nutrients =>
   e.direct ?? sumNutrients(e.foods.map((f) => f.nutrients));
 
-/** Refeições do dia sem a água avulsa, que não tem calorias e já aparece na Hidratação. */
-export const foodMeals = <T extends PlateEntry>(entries: T[]) =>
-  groupMeals(entries).filter((m) => !m.drinksOnly || m.entries.some((e) => entryNutrients(e).kcal));
+/**
+ * Refeições do dia com a bebida de cada uma, inclusive a água tomada junto. A água avulsa fica só
+ * na Hidratação.
+ */
+export const foodMeals = <T extends PlateEntry>(entries: T[], waters: T[] = []) =>
+  groupMeals([...entries.filter((e) => !e.water), ...waters])
+    .map((m) => {
+      if (!m.drinksOnly) return m;
+      const list = m.entries.filter((e) => !e.water);
+      return list.length
+        ? {
+            ...m,
+            title: list.length > 1 ? "Bebidas" : "Bebida",
+            at: list[0].at,
+            until: list.at(-1)!.at,
+            entries: list,
+          }
+        : { ...m, entries: list };
+    })
+    .filter((m) => !m.drinksOnly || m.entries.some((e) => entryNutrients(e).kcal))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
 /** Um item por alimento ou bebida do registro. */
 export function entryItems(e: PlateEntry): PlateItem[] {
@@ -59,6 +85,7 @@ export function entryItems(e: PlateEntry): PlateItem[] {
       n: f.nutrients,
       times: 1,
       added: f.added,
+      drink: isDrinkId(f.id),
     }));
   const name = shortFood(e.foodName ?? (e.text || e.source).split(" · ")[0]);
   return [
@@ -69,9 +96,24 @@ export function entryItems(e: PlateEntry): PlateItem[] {
       unit: e.amountMl ? "ml" : measureUnit(e.foodId ?? ""),
       n: entryNutrients(e),
       times: 1,
+      drink: e.entryType === "beverage" || isDrinkId(e.foodId ?? ""),
     },
   ];
 }
+
+export type Cup<T extends PlateEntry = PlateEntry> = { id: string; item: PlateItem; entry: T };
+/** Cada bebida da refeição, com o registro de onde ela veio. */
+export const mealCups = <T extends PlateEntry>(entries: T[]): Cup<T>[] =>
+  entries.flatMap((entry, i) =>
+    entryItems(entry)
+      .map((item, k) => ({
+        id: `copo:${entry.entryId ?? i}:${k}`,
+        // O nome que a pessoa escolheu: "Suco de laranja", e não o nome completo da tabela.
+        item: entry.entryType === "beverage" ? { ...item, name: entry.text.split(" · ")[0] } : item,
+        entry,
+      }))
+      .filter((c) => c.item.drink),
+  );
 
 /** Junta o mesmo alimento de registros diferentes. */
 export function mergeItems(entries: PlateEntry[]): PlateItem[] {
